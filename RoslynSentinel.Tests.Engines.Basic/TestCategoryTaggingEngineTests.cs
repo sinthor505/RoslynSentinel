@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TestCategorization;
@@ -60,7 +62,6 @@ public class TestCategoryTaggingEngineTests
 
     private static TestProjectPlan Project(TestCategoryPlan plan)
     {
-        Assert.That(plan.Error, Is.Null, plan.Error?.Message);
         Assert.That(plan.Projects, Has.Count.EqualTo(1));
         return plan.Projects[0];
     }
@@ -458,18 +459,24 @@ namespace Fixtures
 
     [Test]
     [Category("TestCategoryPlan")] // sentinel:auto-category
-    public async Task InvalidOptions_ReturnStructuredErrors()
+    public async Task InvalidOptions_ThrowTypedExceptions()
     {
-        var empty = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions(" , "));
-        Assert.That(empty.Error?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(empty.Error!.Message, Does.Contain("targets"));
+        var empty = await Assert.ThrowsAsync<InvalidArgumentException>(
+            async () => await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions(" , ")));
+        Assert.That(empty!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
 
-        var badShare = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", MaxTestShare: 1.5));
-        Assert.That(badShare.Error?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(badShare.Error!.Message, Does.Contain("maxTestShare"));
+        var badShare = await Assert.ThrowsAsync<InvalidArgumentException>(
+            async () => await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", MaxTestShare: 1.5)));
+        Assert.That(badShare!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
 
-        var badScope = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", TestScope: "NoSuchProject"));
-        Assert.That(badScope.Error?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(badScope.Error!.Message, Does.Contain("NoSuchProject"));
+        var badThreshold = await Assert.ThrowsAsync<InvalidArgumentException>(
+            async () => await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", ClassLevelThreshold: -0.1)));
+        Assert.That(badThreshold!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+
+        var badScope = await Assert.ThrowsAsync<NotFoundException>(
+            async () => await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", TestScope: "NoSuchProject")));
+        Assert.That(badScope!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(badScope.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(badScope.MissingTargetName, Is.EqualTo("NoSuchProject"));
     }
 }

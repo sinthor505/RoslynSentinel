@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 209; collection 131, named-no-root 46, primitive 24, tuple 8
+# Counts: total 208; collection 131, named-no-root 45, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,7 +161,7 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (18: collection 5, named-no-root 7, primitive 5, tuple 1)
+# -- Engines.Basic (17: collection 5, named-no-root 6, primitive 5, tuple 1)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
 ChangeNamespaceEngine.DeclaredNamespacesAsync | collection
 ChangeNamespaceEngine.PlanAsync | named-no-root
@@ -179,7 +179,6 @@ MemberMoveEngine.PreviewInstanceMoveCallSitesAsync | collection
 SignatureEditEngine.GetConstructorParametersAsync | collection
 SignatureEditEngine.GetMethodParametersAsync | collection
 TestCategoryTaggingEngine.FormatAttribute | primitive
-TestCategoryTaggingEngine.PlanAsync | named-no-root
 # -- Engines.BuildTest (12: collection 5, primitive 6, tuple 1)
 BuildEngine.ParseDiagnostics | tuple
 TestRunEngine.AggregateOutcome | primitive

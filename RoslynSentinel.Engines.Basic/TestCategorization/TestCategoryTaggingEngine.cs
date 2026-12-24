@@ -1,8 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
-using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 
@@ -64,25 +64,13 @@ public sealed class TestCategoryTaggingEngine
     }
 
     /// <summary>
-    /// Computes the plan over an explicit <paramref name="solution"/>. Failures are returned as
-    /// <see cref="TestCategoryPlan.Error"/>; only cancellation is thrown.
+    /// Computes the plan over an explicit <paramref name="solution"/>. Failures are thrown: an
+    /// <see cref="InvalidArgumentException"/> for an unusable option and a <see cref="NotFoundException"/> for a
+    /// testScope entry that names no project.
     /// </summary>
     internal static async Task<TestCategoryPlan> PlanForSolutionAsync(Solution solution, TestCategoryPlanOptions options, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            return await PlanCoreAsync(solution, options, cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            return TestCategoryPlan.Failed(new ResultError(
-                FailureCode.Exception,
-                $"Test category planning failed unexpectedly ({ex.GetType().Name}). Retry with a narrower targets/testScope; if it persists, report it as a defect."));
-        }
+        return await PlanCoreAsync(solution, options, cancellationToken);
     }
 
     /// <summary>The attribute line the plan would write for <paramref name="category"/>, marker comment included.</summary>
@@ -106,23 +94,20 @@ public sealed class TestCategoryTaggingEngine
         var targets = SplitCsv(options.Targets);
         if (targets.Count == 0)
         {
-            return TestCategoryPlan.Failed(new ResultError(
-                FailureCode.InvalidArgument,
-                "targets is required: pass a CSV of project names or namespace prefixes whose types become categories, e.g. 'MyApp.Engines,MyApp.Services'."));
+            throw new InvalidArgumentException(
+                "targets is required: pass a CSV of project names or namespace prefixes whose types become categories, e.g. 'MyApp.Engines,MyApp.Services'.");
         }
 
         if (double.IsNaN(options.MaxTestShare) || options.MaxTestShare < 0 || options.MaxTestShare > 1)
         {
-            return TestCategoryPlan.Failed(new ResultError(
-                FailureCode.InvalidArgument,
-                $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests), but was {options.MaxTestShare}. The default is 0.25."));
+            throw new InvalidArgumentException(
+                $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests), but was {options.MaxTestShare}. The default is 0.25.");
         }
 
         if (double.IsNaN(options.ClassLevelThreshold) || options.ClassLevelThreshold < 0 || options.ClassLevelThreshold > 1)
         {
-            return TestCategoryPlan.Failed(new ResultError(
-                FailureCode.InvalidArgument,
-                $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's test methods), but was {options.ClassLevelThreshold}. The default is 0.5."));
+            throw new InvalidArgumentException(
+                $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's test methods), but was {options.ClassLevelThreshold}. The default is 0.5.");
         }
 
         var testScope = SplitCsv(options.TestScope);
@@ -155,9 +140,11 @@ public sealed class TestCategoryTaggingEngine
                 if (matches.Count == 0)
                 {
                     // The names offered are every C# project of the solution (a test project is any of them with a test framework; the scope entry may also be an assembly name).
-                    return TestCategoryPlan.Failed(new ResultError(
-                        FailureCode.NotFound,
-                        ProjectNotFoundDetail.Build(entry, infos.Select(i => i.Project.Name).ToList(), "testScope")));
+                    // TODO: with a CSV testScope the "Retry with testScope: 'X'" sentence names only the one entry and drops the others.
+                    throw new NotFoundException(
+                        ProjectNotFoundDetail.Build(entry, infos.Select(i => i.Project.Name).ToList(), "testScope"),
+                        MissingTargetKinds.Project,
+                        entry);
                 }
 
                 scoped.AddRange(matches.Where(m => !scoped.Contains(m)));
@@ -296,7 +283,7 @@ public sealed class TestCategoryTaggingEngine
             options.ClassLevelThreshold,
             options.Framework);
 
-        return new TestCategoryPlan(parameters, ubiquitousInfos, collisionGroups, projects, warnings, null);
+        return new TestCategoryPlan(parameters, ubiquitousInfos, collisionGroups, projects, warnings);
     }
 
     // ---------------------------------------------------------------------------------------------

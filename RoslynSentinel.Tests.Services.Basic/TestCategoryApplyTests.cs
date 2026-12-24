@@ -151,7 +151,6 @@ namespace FixturesBad
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: false));
         var plan = await PlanAsync();
-        Assert.That(plan.Error, Is.Null, plan.Error?.Message);
 
         var result = await _applier.ApplyAsync(plan, NullLogger.Instance);
 
@@ -197,7 +196,6 @@ namespace FixturesBad
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
         var plan = await PlanAsync();
-        Assert.That(plan.Error, Is.Null, plan.Error?.Message);
         Assert.That(plan.Projects.Select(p => p.ProjectName), Is.EquivalentTo(new[] { "FixturesGood", "FixturesBad" }));
 
         var result = await _applier.ApplyAsync(plan, NullLogger.Instance);

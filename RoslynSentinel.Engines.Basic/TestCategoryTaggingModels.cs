@@ -159,20 +159,16 @@ public sealed record TestProjectPlan(
 
 /// <summary>
 /// The in-memory planning model and report: solution-wide parts (parameters used, auto-excluded ubiquitous types,
-/// collision groups) plus one <see cref="TestProjectPlan"/> per scanned test project. <see cref="Error"/> is set
-/// (and everything else empty) when the plan could not be computed.
+/// collision groups) plus one <see cref="TestProjectPlan"/> per scanned test project. A plan that cannot be computed
+/// is not returned: the planner throws.
 /// </summary>
 public sealed record TestCategoryPlan(
-    TestCategoryParametersUsed? Parameters,
+    TestCategoryParametersUsed Parameters,
     IReadOnlyList<UbiquitousTypeInfo> AutoExcludedTypes,
     IReadOnlyList<CategoryCollisionGroup> CollisionGroups,
     IReadOnlyList<TestProjectPlan> Projects,
-    IReadOnlyList<string> Warnings,
-    ResultError? Error)
+    IReadOnlyList<string> Warnings) : IOperationSuccess
 {
     /// <summary>Total test methods scanned across all projects.</summary>
     public int TotalTestsScanned => Projects.Sum(p => p.TestsScanned);
-
-    /// <summary>Builds a failed plan carrying only <paramref name="error"/>.</summary>
-    public static TestCategoryPlan Failed(ResultError error) => new(null, [], [], [], [], error);
 }

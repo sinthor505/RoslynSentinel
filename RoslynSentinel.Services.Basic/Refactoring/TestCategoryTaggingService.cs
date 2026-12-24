@@ -92,11 +92,6 @@ public class TestCategoryTaggingService
                 framework),
             cancellationToken);
 
-        if (plan.Error is not null)
-        {
-            throw WriteRefusal.ToException(plan.Error);
-        }
-
         // Planning above always ran over the full testScope, so shares and exclusions do not depend on applyProjects.
         // applyProjects only narrows what is applied and reported (the boundary), never the plan itself.
         var selected = ResolveApplyProjects(plan, applyProjects, reportProject, dryRun);
@@ -317,18 +312,16 @@ public class TestCategoryTaggingService
         staleReason = e.StaleReason?.ToString(),
     };
 
-    private static object? ShapeParameters(TestCategoryParametersUsed? p) => p is null
-        ? null
-        : new
-        {
-            targets = p.Targets,
-            testScope = p.TestScope,
-            excludedTargets = p.ExcludedTargets,
-            excludedTests = p.ExcludedTests,
-            maxTestShare = p.MaxTestShare,
-            classLevelThreshold = p.ClassLevelThreshold,
-            framework = p.Framework.ToString(),
-        };
+    private static object ShapeParameters(TestCategoryParametersUsed p) => new
+    {
+        targets = p.Targets,
+        testScope = p.TestScope,
+        excludedTargets = p.ExcludedTargets,
+        excludedTests = p.ExcludedTests,
+        maxTestShare = p.MaxTestShare,
+        classLevelThreshold = p.ClassLevelThreshold,
+        framework = p.Framework.ToString(),
+    };
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
