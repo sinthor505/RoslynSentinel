@@ -407,7 +407,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, externalWithUnused);
             using var provider = TestTools.ToolContainer(manager);
             var impl = ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(
-                provider, manager, NullLogger<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>.Instance, manager.EditAttribution);
+                provider, manager, NullLogger<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>.Instance);
 
             var result = await TestCall.Run(() => impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused"));
 
