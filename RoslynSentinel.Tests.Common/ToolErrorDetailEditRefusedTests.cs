@@ -58,5 +58,21 @@ public class ToolErrorDetailEditRefusedTests
         Assert.That(exception.OtherData, Is.EqualTo(otherData));
     }
 
+    [Test]
+    public void ToResultError_PartialWrite_KeepsOtherDataAndFileStateStructuredDetail()
+    {
+        var failure = new WriteFailure("partial write", new Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, string>(), SucceededFiles: ["A.cs"]);
+        var fileStates = new List<object> { new WriteFailureFile("A.cs", WriteFailureFileState.Written, null) };
+        var otherData = new List<OtherDataItem> { new OtherDataItem(OtherDataItem.Sources.Search, "observation") };
+        var error = new ResultError(FailureCode.WriteFailed, "partial write", null, fileStates) { OtherData = otherData };
+        var exception = new PartialWriteException(error, failure);
+
+        var translated = ToolErrorDetail.ToResultError(exception, "Op");
+
+        Assert.That(translated.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+        Assert.That(translated.OtherData, Is.EqualTo(otherData));
+        Assert.That(translated.StructuredDetail, Is.EqualTo(fileStates));
+    }
+
     private sealed record StubFact : IEngineHint;
 }
