@@ -189,7 +189,7 @@ public class BuildToolResultShapeTests
         var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         var data = (BuildResult)result.SuccessData!;
-        Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Services.Basic.WorkspaceManagement.DriftHint(RoslynSentinel.Services.Basic.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
+        Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHint(RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
     }
 
     [Test]

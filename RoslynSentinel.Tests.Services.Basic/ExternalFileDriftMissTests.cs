@@ -2,7 +2,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.OperationLedger;
-using RoslynSentinel.Services.Basic.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

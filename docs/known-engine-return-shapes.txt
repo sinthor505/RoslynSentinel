@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 232; collection 128, named-no-root 77, primitive 19, tuple 8
+# Counts: total 245; collection 131, named-no-root 82, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -209,11 +209,18 @@ TestRunEngine.ParseFixtureTearDownFailures | collection
 TestRunEngine.ParseHungTestName | primitive
 TestRunEngine.ParseTrx | collection
 TestRunEngine.PrependTearDownFailures | collection
-# -- Engines.Core (29: collection 8, named-no-root 16, primitive 5)
+# -- Engines.Core (42: collection 11, named-no-root 21, primitive 10)
 CompilationWarmupEngine.RunAsync | named-no-root
+DiffEngine.ApplyDiff | named-no-root
+DiffEngine.CreateDiff | primitive
 DiscoveryEngine.FindBestInsertionPointAsync | named-no-root
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
 DiscoveryEngine.PreviewRenameImpactAsync | named-no-root
+ScopedOperationLedgerEngine.ForceRelease | primitive
+ScopedOperationLedgerEngine.GetOpenEntries | collection
+ScopedOperationLedgerEngine.IsBlocked | primitive
+ScopedOperationLedgerEngine.TryOpen | primitive
+ScopedOperationLedgerEngine.TryRelease | primitive
 StaticConversionEngine.ConvertMembersToStaticAsync | named-no-root
 SymbolNavigationEngine.BuildFindReferencesNextCall | named-no-root
 SymbolNavigationEngine.DescribeCandidateLocations | primitive
@@ -239,6 +246,12 @@ SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection
 SymbolNavigationEngine.ReadMemberSourceAsync | named-no-root
 SymbolNavigationEngine.TryGetEnumMemberContainerNameAsync | primitive
+ValidateAndApplyService.ValidateAndApplyAsync | named-no-root
+ValidationEngine.BuildUncheckedFindings | collection
+ValidationEngine.FindUncheckedPaths | collection
+ValidationEngine.ValidateChangesAgainstBaselineAsync | named-no-root
+ValidationEngine.ValidateChangesWithCandidateAsync | named-no-root
+ValidationEngine.ValidateChangesWithCandidateAsync | named-no-root
 # -- Git (2: collection 1, primitive 1)
 GitEngine.FindIdenticalContentRenames | collection
 GitEngine.TryGetGitRoot | primitive

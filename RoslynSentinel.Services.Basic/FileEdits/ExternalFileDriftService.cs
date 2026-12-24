@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.OperationLedger;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
