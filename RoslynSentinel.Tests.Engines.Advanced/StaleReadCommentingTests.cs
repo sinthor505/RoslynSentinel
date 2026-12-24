@@ -201,7 +201,7 @@ public class StaleReadCommentingTests
                 Assert.That(data.CommentedThisCall, Is.EqualTo(1));
                 Assert.That(data.RemainingStale, Is.EqualTo(1));
                 Assert.That(data.FilesTouched, Is.EqualTo(2));
-                // TODO SIGNAL-GAP: CommentingResult has no typed per-site failure cause, only the SkippedByReason key.
+                // TODO: SIGNAL-GAP: CommentingResult has no typed per-site failure cause, only the SkippedByReason key.
                 Assert.That(data.SkippedByReason, Is.EquivalentTo(new Dictionary<string, int> { ["apply failed"] = 1 }));
                 Assert.That(File.ReadAllText(writablePath), Is.Not.EqualTo(writableSource), "The earlier file must stay written.");
                 Assert.That(File.ReadAllText(readOnlyPath), Is.EqualTo(readOnlySource));
