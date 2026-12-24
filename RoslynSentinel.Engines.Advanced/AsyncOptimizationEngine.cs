@@ -332,7 +332,7 @@ public class AsyncOptimizationEngine
     /// <summary>
     /// Creates an async version of a synchronous method.
     /// </summary>
-    /// <param name="callerContainingType">Optional containing-type display text (as in ObsoleteCallerFinding.CallerType) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" (escaped in XML) or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in ObsoleteCallerFinding.CallerType) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" (escaped in XML) keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     public async Task<DocumentEditResult> GenerateAsyncOverloadAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default, string? callerContainingType = null)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -423,7 +423,7 @@ public class AsyncOptimizationEngine
     /// <param name="filePath">Absolute path to the source file containing the method.</param>
     /// <param name="methodName">Exact case-sensitive name of the synchronous method to bridge.</param>
     /// <param name="cancellationToken">Optional cancellation token for the Roslyn operations.</param>
-    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     /// <returns>Full updated source for the file. Does NOT write to disk; pass to
     ///          <c>apply_proposed_changes</c> or stage via <c>autoStage=true</c> to persist.</returns>
     /// <exception cref="InvalidOperationException">
@@ -698,7 +698,7 @@ public class AsyncOptimizationEngine
     /// covers the common case.
     /// <paramref name="callerContainingType"/> (optional, last) is the containing-type display text from
     /// <c>ObsoleteCallerFinding.CallerType</c>; it picks the handler among same-named methods in different
-    /// classes, and null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.
+    /// classes, and null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.
     /// </summary>
     public async Task<DocumentEditResult> ConvertEventHandlerCallerToAsyncVoidAsync(
         FilePathWrapper filePath,
@@ -854,7 +854,7 @@ public class AsyncOptimizationEngine
     /// the on-disk content in the workspace -> use this for first-time bridge flows where the new
     /// overload exists only in memory.  When null the current workspace document is used.
     /// </param>
-    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     /// <returns>
     /// <see cref="EditOutcome.Modified"/> with updated text when bridge calls were rewritten;
     /// <see cref="EditOutcome.NoCandidatesFound"/> when no Asyncify-bridge sync calls were found in the body;
@@ -890,6 +890,7 @@ public class AsyncOptimizationEngine
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == asyncMethodName)
             .ToList();
+        ThrowIfDeclaredOnlyInOtherTypes(methodMatches, callerContainingType, asyncMethodName, filePath);
         var inCallerType = NarrowByContainingType(methodMatches, callerContainingType);
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, asyncMethodName, filePath, nameof(asyncMethodName), inCallerType.Contains, preferInterfacePair: true);
 
@@ -1678,8 +1679,8 @@ public class AsyncOptimizationEngine
     /// Resolves one method among same-named <paramref name="matches"/>. When <paramref name="callerContainingType"/>
     /// is given (the display text <c>ObsoleteCallerFinding.CallerType</c> carries, i.e. the containing type's
     /// <c>ToDisplayString()</c> with the default format) the candidates are narrowed to the methods whose containing type
-    /// displays identically, so same-named callers in different classes resolve; a null or "&lt;unknown&gt;" value, or no
-    /// match, keeps all candidates. The narrowed list still goes through <see cref="NameTargetLookup.RequireSingle"/>,
+    /// displays identically, so same-named callers in different classes resolve; a null or "&lt;unknown&gt;" value keeps all candidates; a type that
+    /// matches none of them is refused with NotFound naming the types that declare the name. The narrowed list still goes through <see cref="NameTargetLookup.RequireSingle"/>,
     /// so same-class overloads stay ambiguous.
     /// </summary>
     private static async Task<MethodDeclarationSyntax?> ResolveMethodByNameAsync(
@@ -1689,6 +1690,7 @@ public class AsyncOptimizationEngine
         string? callerContainingType,
         CancellationToken cancellationToken)
     {
+        ThrowIfDeclaredOnlyInOtherTypes(matches, callerContainingType, methodName, (FilePathWrapper)document.FilePath!);
         SemanticModel? semanticModel = null;
         if (matches.Count > 1 && !string.IsNullOrEmpty(callerContainingType) && callerContainingType != "<unknown>")
         {
@@ -1718,7 +1720,6 @@ public class AsyncOptimizationEngine
     /// ambiguity handling still applies. Without a <paramref name="semanticModel"/> it binds a bare compilation of the
     /// tree: a source-declared type displays the same without references.
     /// </summary>
-    // TODO: a containing type matching no candidate is ignored here (AddCancellationToken and FlagMigrationCandidate refuse it)
     internal static List<MethodDeclarationSyntax> NarrowByContainingType(
         List<MethodDeclarationSyntax> matches,
         string? callerContainingType,
@@ -1889,7 +1890,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
     /// <param name="score">Optional eligibility score (default 0 = unscored).</param>
     /// <param name="reason">Optional human-readable rationale for the flag.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
-    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     /// <returns>
     /// A <see cref="FlagMigrationCandidateEngineResult"/> containing the changes to write,
     /// idempotency metadata (<see cref="FlagMigrationCandidateEngineResult.WasAlreadyFlagged"/>,
@@ -3537,7 +3538,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
     /// <param name="filePath">File path (used only for error messages; not read from disk).</param>
     /// <param name="methodName">Method to process.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
-    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     public Task<(string UpdatedSource, PropagateCtFileResult Result)>
         PropagateCancellationTokenInSourceAsync(
             string source,
@@ -3556,6 +3557,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var methodMatches = root.DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName).ToList();
+        ThrowIfDeclaredOnlyInOtherTypes(methodMatches, callerContainingType, methodName, filePath);
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(
             NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName);
 

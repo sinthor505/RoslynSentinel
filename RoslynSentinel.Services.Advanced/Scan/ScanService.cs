@@ -100,7 +100,16 @@ public class ScanService
         string? projectName = scope == ScopeLevel.project ? scopeName : null;
         try
         {
-            // TODO: scope=file with no filePath leaves resolvedFilePath empty, so detectors with an optional file scan the whole solution instead of refusing.
+            // scope=file with no filePath reads the file named in scopeName; duplicate_blocks_in_hierarchy takes a type name there.
+            if (scope == ScopeLevel.file && String.IsNullOrEmpty(filePath) && detector != DetectorId.duplicate_blocks_in_hierarchy)
+            {
+                if (String.IsNullOrEmpty(scopeName))
+                {
+                    throw new InvalidArgumentException("scope=file needs a .cs file path in scopeName; no file was given.");
+                }
+
+                filePath = scopeName;
+            }
             FilePathWrapper resolvedFilePath = String.IsNullOrEmpty(filePath) && scope == ScopeLevel.file ? default : _workspaceManager.ResolveFromWire(filePath!);
             switch (detector)
             {

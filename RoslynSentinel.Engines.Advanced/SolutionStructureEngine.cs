@@ -133,8 +133,7 @@ public class SolutionStructureEngine
         var projects = solution.Projects.AsEnumerable();
         if (!string.IsNullOrEmpty(projectName))
         {
-            // TODO: the refusal says "projectName"; the scan tools call it scopeName
-            projects = ProjectLookup.RequireProjects(solution, projectName);
+            projects = ProjectLookup.RequireProjects(solution, projectName, paramName: "scopeName");
         }
         else
         {
