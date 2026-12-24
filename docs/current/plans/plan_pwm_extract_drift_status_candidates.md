@@ -1,6 +1,6 @@
 # Plan: move drift tracking, status reporting and solution-candidate finding off PersistentWorkspaceManager
 
-**Status:** APPROVED 2026-12-23. Drift tracking, status reporting and candidate finding move off the manager in eight
+**Status:** APPROVED 2026-12-24. Drift tracking, status reporting and candidate finding move off the manager in eight
 sequential steps; views are marked.
 
 **Part of:** [proposal_pwm_composition_facade](../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
@@ -78,6 +78,8 @@ Two kinds of interface sit on PWM and were not told apart in earlier documents a
   ranges). Reaching the 300-500 end state is left to later plans; the line count is not a gate.
 
 - 2026-12-23 Readiness (plan-design): independent review clean at e9e20a161 (two rounds).
+- 2026-12-24 (owner, run start): run Batched, owner away. Staleness check at 712123da8: no production C# changed since
+  e9e20a161, all anchors match.
 
 ## Current design
 
