@@ -1600,28 +1600,6 @@ public class AsyncifyService
     }
 
     /// <summary>
-    /// Null when the apply succeeded. Otherwise the Failed-item reason: "Write refused: &lt;Summary&gt;" when the write was refused
-    /// by the chokepoint (RefusalCode set) or before validation ran (ValidationResult null), or "Validation: N error(s) - [id] msg" when validation rejected the change.
-    /// </summary>
-    private static string? DescribeRefusedApply(ApplyChangesResult applyResult, List<IEngineHint> facts)
-    {
-        if (!applyResult.IsError)
-        {
-            return null;
-        }
-
-        // The reason is message text; the refusal's next calls go up as facts on the batch result.
-        facts.AddRange(applyResult.Facts);
-        if (applyResult.RefusalCode != null || applyResult.ValidationResult == null)
-        {
-            return $"Write refused: {applyResult.Summary}";
-        }
-
-        var diagMsg = string.Join("; ", applyResult.ValidationResult.Diagnostics.Take(3).Select(d => $"[{d.Id}] {d.Message}"));
-        return $"Validation: {applyResult.ValidationResult.Diagnostics.Count} error(s) - {diagMsg}";
-    }
-
-    /// <summary>
     /// The Failed-item reason of a failed write: the partial-write text when files stay changed, "Validation: N error(s) - [id] msg"
     /// when the compile check rejected the change, otherwise "Write refused: &lt;Summary&gt;". Adds the failure's facts.
     /// </summary>
@@ -2725,19 +2703,9 @@ public class AsyncifyService
                     updatedSource = propagatedSource;
                 }
 
-                var applyResult3a = await _workspaceManager.ApplyProposedChangesAsync(
+                await _workspaceManager.WriteChangesAsync(
                     new DocumentChangeSet { { candidate.FilePath, updatedSource } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                if (applyResult3a.IsError)
-                {
-                    if (applyResult3a.RefusalCode != null || applyResult3a.ValidationResult == null)
-                    {
-                        state.Facts.AddRange(applyResult3a.Facts);
-                        throw new InvalidOperationException($"Write refused: {applyResult3a.Summary}");
-                    }
-                    var diagMsg = string.Join("; ", applyResult3a.ValidationResult.Diagnostics.Take(3).Select(d => $"[{d.Id}] {d.Message}"));
-                    throw new InvalidOperationException($"Validation: {applyResult3a.ValidationResult.Diagnostics.Count} error(s) - {diagMsg}");
-                }
                 state.HandlerBridgedFiles.Add(candidate.FilePath);
 
                 items.Add(new OperationItemRecord
@@ -2753,13 +2721,23 @@ public class AsyncifyService
             {
                 _logger.LogWarning(ex,
                     "AsyncifyCore Phase 3a: bridge conversion failed for '{Method}'", candidate.MethodName);
-                state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
+                string reason;
+                if (ex is IWriteFailure writeFailure)
+                {
+                    reason = DescribeRefusedApply(writeFailure, state.Facts);
+                }
+                else
+                {
+                    state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
+                    reason = ex.Message;
+                }
+
                 items.Add(new OperationItemRecord
                 {
                     FilePath = candidate.FilePath,
                     MethodName = candidate.MethodName,
                     Outcome = ItemRecordOutcome.Failed,
-                    Reason = ex.Message,
+                    Reason = reason,
                 });
                 if (failures.Count < 10)
                 {
@@ -2767,7 +2745,7 @@ public class AsyncifyService
                     {
                         FilePath = candidate.FilePath,
                         MethodName = candidate.MethodName,
-                        Reason = ex.Message,
+                        Reason = reason,
                         Outcome = ItemRecordOutcome.Failed,
                     });
                 }
@@ -2778,8 +2756,11 @@ public class AsyncifyService
         return false;
     }
 
-    // Returns a note when a cleanup ApplyProposedChangesAsync write was refused, else null.
-    private static string? CleanupFailureNote(ApplyChangesResult result) => result.IsError ? "cleanup write refused: " + result.Summary : null;
+    // The note a failed cleanup write leaves on its item.
+    private static string CleanupFailureNote(IWriteFailure writeFailure) =>
+        writeFailure is PartialWriteException
+            ? WriteFailureExceptions.DescribePartialWrite("cleanup write", writeFailure.Failure)
+            : "cleanup write refused: " + writeFailure.Failure.Summary;
 
     // ── Phase 3b: Convert AsyncHandlerCandidate event handlers in-place ────────
     // Event handlers flagged as AsyncHandlerCandidate call obsolete bridge wrappers but cannot be
@@ -2838,19 +2819,9 @@ public class AsyncifyService
                     .ConvertEventHandlerCallerToAsyncVoidAsync(
                         handler.FilePath, handler.MethodName, cancellationToken: state.InnerToken);
 
-                var applyResult3b = await _workspaceManager.ApplyProposedChangesAsync(
+                await _workspaceManager.WriteChangesAsync(
                     new DocumentChangeSet { { handler.FilePath, handlerResult.UpdatedText } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                if (applyResult3b.IsError)
-                {
-                    if (applyResult3b.RefusalCode != null || applyResult3b.ValidationResult == null)
-                    {
-                        state.Facts.AddRange(applyResult3b.Facts);
-                        throw new InvalidOperationException($"Write refused: {applyResult3b.Summary}");
-                    }
-                    var diagMsg = string.Join("; ", applyResult3b.ValidationResult.Diagnostics.Take(3).Select(d => $"[{d.Id}] {d.Message}"));
-                    throw new InvalidOperationException($"Validation: {applyResult3b.ValidationResult.Diagnostics.Count} error(s) - {diagMsg}");
-                }
                 state.HandlerConvertedFiles.Add(handler.FilePath);
 
                 items.Add(new OperationItemRecord
@@ -2875,8 +2846,14 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     if (removeResult.Changes.Count > 0)
                     {
-                        var cleanupApply1 = await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                        cleanupNote ??= CleanupFailureNote(cleanupApply1);
+                        try
+                        {
+                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            cleanupNote ??= CleanupFailureNote((IWriteFailure)writeEx);
+                        }
                     }
                 }
                 catch (Exception removeEx)
@@ -2908,8 +2885,14 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     if (removeResult.Changes.Count > 0)
                     {
-                        var cleanupApply2 = await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                        cleanupNote ??= CleanupFailureNote(cleanupApply2);
+                        try
+                        {
+                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            cleanupNote ??= CleanupFailureNote((IWriteFailure)writeEx);
+                        }
                     }
 
                     // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
@@ -2918,8 +2901,14 @@ public class AsyncifyService
                         score: 0,
                         reason: "Handler has blocking calls but no Asyncify-bridge wrappers - manual async conversion required",
                         cancellationToken: state.InnerToken);
-                    var cleanupApply3 = await _workspaceManager.ApplyProposedChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    cleanupNote ??= CleanupFailureNote(cleanupApply3);
+                    try
+                    {
+                        await _workspaceManager.WriteChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    {
+                        cleanupNote ??= CleanupFailureNote((IWriteFailure)writeEx);
+                    }
                 }
                 catch (Exception removeEx)
                 {
@@ -2931,6 +2920,7 @@ public class AsyncifyService
                     FilePath = handler.FilePath,
                     MethodName = handler.MethodName,
                     Outcome = ItemRecordOutcome.Skipped,
+                    // TODO: this says "flagged" even when the flag write failed (only the appended note says so); same for "stripped" above
                     Reason = "stale-flag: no bridge calls - flagged NeedsManualReview" + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
                 });
                 state.P3bSkipped++; state.Skipped++;
@@ -2939,7 +2929,16 @@ public class AsyncifyService
             {
                 _logger.LogWarning(ex,
                     "AsyncifyCore Phase 3b: handler conversion failed for '{Method}'", handler.MethodName);
-                state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
+                string failureReason;
+                if (ex is IWriteFailure writeFailure)
+                {
+                    failureReason = DescribeRefusedApply(writeFailure, state.Facts);
+                }
+                else
+                {
+                    state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
+                    failureReason = ex.Message;
+                }
 
                 try
                 {
@@ -2950,18 +2949,30 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     if (removeResult.Changes.Count > 0)
                     {
-                        var cleanupApply4 = await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                        cleanupNote ??= CleanupFailureNote(cleanupApply4);
+                        try
+                        {
+                            await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            cleanupNote ??= CleanupFailureNote((IWriteFailure)writeEx);
+                        }
                     }
 
                     // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
                     var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
                         handler.FilePath, handler.MethodName, "NeedsManualReview",
                         score: 0,
-                        reason: $"Handler in-place: {ex.Message}",
+                        reason: $"Handler in-place: {failureReason}",
                         cancellationToken: state.InnerToken);
-                    var cleanupApply5 = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    cleanupNote ??= CleanupFailureNote(cleanupApply5);
+                    try
+                    {
+                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    {
+                        cleanupNote ??= CleanupFailureNote((IWriteFailure)writeEx);
+                    }
                 }
                 catch (Exception flagEx)
                 {
@@ -2974,7 +2985,7 @@ public class AsyncifyService
                     FilePath = handler.FilePath,
                     MethodName = handler.MethodName,
                     Outcome = ItemRecordOutcome.Failed,
-                    Reason = ex.Message + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
+                    Reason = failureReason + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
                 });
                 if (failures.Count < 10)
                 {
@@ -2982,7 +2993,7 @@ public class AsyncifyService
                     {
                         FilePath = handler.FilePath.Absolute,
                         MethodName = handler.MethodName,
-                        Reason = ex.Message + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
+                        Reason = failureReason + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
                         Outcome = ItemRecordOutcome.Failed,
                     });
                 }
@@ -3249,11 +3260,15 @@ public class AsyncifyService
                     throw new InvalidOperationException($"Validation: {handlerToAsyncValidation.Diagnostics.Count} error(s) - {diagMsg}");
                 }
 
-                var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { filePath, updatedSource } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                var refusedReason = DescribeRefusedApply(applyResult, facts);
-                if (refusedReason != null)
+                ApplyChangesResult applyResult;
+                try
                 {
+                    applyResult = await _workspaceManager.WriteChangesAsync(
+                        new DocumentChangeSet { { filePath, updatedSource } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                }
+                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                {
+                    var refusedReason = DescribeRefusedApply((IWriteFailure)writeEx, facts);
                     items.Add(new OperationItemRecord { FilePath = filePath, MethodName = methodName, Outcome = ItemRecordOutcome.Failed, Reason = refusedReason });
                     if (failures.Count < 10)
                     {
@@ -3483,11 +3498,15 @@ public class AsyncifyService
             try
             {
                 var updatedContent = extractResult.UpdatedContent!;
-                var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { target.FilePath, updatedContent } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                var refusedReason = DescribeRefusedApply(applyResult, facts);
-                if (refusedReason != null)
+                ApplyChangesResult applyResult;
+                try
                 {
+                    applyResult = await _workspaceManager.WriteChangesAsync(
+                        new DocumentChangeSet { { target.FilePath, updatedContent } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                }
+                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                {
+                    var refusedReason = DescribeRefusedApply((IWriteFailure)writeEx, facts);
                     items.Add(new OperationItemRecord { FilePath = target.FilePath, MethodName = target.NewMethodName, Outcome = ItemRecordOutcome.Failed, Reason = refusedReason });
                     if (failures.Count < 10)
                     {
