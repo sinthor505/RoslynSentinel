@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
@@ -639,17 +640,22 @@ public class AsyncBatchEngine
                         {
                             string? beforeSource = File.Exists(candidate.FilePath)
                                 ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken) : null;
-                            var ctApply = await _workspaceManager.ApplyProposedChangesAsync(
-                                new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                            if (ctApply.IsError)
+                            ApplyChangesResult ctApply;
+                            try
                             {
+                                ctApply = await _workspaceManager.WriteChangesAsync(
+                                    new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            }
+                            catch (Exception writeEx) when (writeEx is IWriteFailure)
+                            {
+                                var failure = ((IWriteFailure)writeEx).Failure;
                                 _logger.LogWarning("CT-add write refused for '{AsyncMethod}' in {File}: {Summary}",
-                                    asyncMethodName, candidate.FilePath, ctApply.Summary);
-                                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", ctApply.Summary);
+                                    asyncMethodName, candidate.FilePath, failure.Summary);
+                                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
                                 skipped.Add(new BridgeSkippedInfo(
                                     candidate.FilePath, candidate.MethodName,
-                                    $"Write refused while adding CancellationToken to '{asyncMethodName}': {ctApply.Summary}",
-new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText) { Facts = ctApply.Facts });
+                                    $"Write refused while adding CancellationToken to '{asyncMethodName}': {failure.Summary}",
+                                    new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText) { Facts = failure.Facts });
                                 continue;
                             }
                             applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
@@ -696,17 +702,22 @@ new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText) { Facts = ctA
                             {
                                 string? beforeSource = File.Exists(candidate.FilePath)
                                     ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken) : null;
-                                var bodyApply = await _workspaceManager.ApplyProposedChangesAsync(
-                                    new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                                if (bodyApply.IsError)
+                                ApplyChangesResult bodyApply;
+                                try
                                 {
+                                    bodyApply = await _workspaceManager.WriteChangesAsync(
+                                        new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                }
+                                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                                {
+                                    var failure = ((IWriteFailure)writeEx).Failure;
                                     _logger.LogWarning("Body-rewrite write refused for '{AsyncMethod}' in {File}: {Summary}",
-                                        asyncMethodName, candidate.FilePath, bodyApply.Summary);
-                                    _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", bodyApply.Summary);
+                                        asyncMethodName, candidate.FilePath, failure.Summary);
+                                    _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
                                     skipped.Add(new BridgeSkippedInfo(
                                         candidate.FilePath, candidate.MethodName,
-                                        $"Write refused while rewriting bridge calls in '{asyncMethodName}': {bodyApply.Summary}",
-new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = bodyApply.Facts });
+                                        $"Write refused while rewriting bridge calls in '{asyncMethodName}': {failure.Summary}",
+                                        new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = failure.Facts });
                                     continue;
                                 }
                                 applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
@@ -752,11 +763,14 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                                     callerContainingType: candidateType);
                                 if (stripResult.Changes.Count > 0)
                                 {
-                                    var stripApply = await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                                    if (stripApply.IsError)
+                                    try
+                                    {
+                                        await _workspaceManager.WriteChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                    }
+                                    catch (Exception writeEx) when (writeEx is IWriteFailure)
                                     {
                                         _logger.LogWarning("Stale AsyncBridgeCandidate strip refused for '{Method}' in {File}: {Summary}",
-                                            candidate.MethodName, candidate.FilePath, stripApply.Summary);
+                                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
                                     }
                                 }
                             }
@@ -805,11 +819,14 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                         reason: $"Bridge pre-condition: {ex.Message}",
                         progress: progress,
                         cancellationToken: cancellationToken);
-                    var flagApply = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    if (flagApply.IsError)
+                    try
+                    {
+                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
                         _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, flagApply.Summary);
+                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
                     }
                 }
                 catch (Exception flagEx) when (flagEx is not OperationCanceledException)
@@ -840,11 +857,14 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                         reason: $"Unexpected bridge error: {ex.Message}",
                         progress: progress,
                         cancellationToken: cancellationToken);
-                    var flagApply = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    if (flagApply.IsError)
+                    try
+                    {
+                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
                         _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, flagApply.Summary);
+                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
                     }
                 }
                 catch (Exception flagEx) when (flagEx is not OperationCanceledException)
@@ -947,18 +967,19 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                         reason: $"Bridge produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}",
                         progress: progress,
                         cancellationToken: cancellationToken);
-                    var flagApply = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    if (flagApply.IsError)
+                    try
                     {
-                        _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, flagApply.Summary);
-                        flagOutcome = string.IsNullOrEmpty(flagApply.RefusalCode)
-                            ? "skipped; the manual-review flag could not be written"
-                            : $"skipped; the manual-review flag could not be written ({flagApply.RefusalCode})";
-                    }
-                    else
-                    {
+                        await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         flagOutcome = "flagged NeedsManualReview";
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    {
+                        var failure = ((IWriteFailure)writeEx).Failure;
+                        _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                            candidate.MethodName, candidate.FilePath, failure.Summary);
+                        flagOutcome = string.IsNullOrEmpty(failure.RefusalCode)
+                            ? "skipped; the manual-review flag could not be written"
+                            : $"skipped; the manual-review flag could not be written ({failure.RefusalCode})";
                     }
                 }
                 catch (Exception flagEx) when (flagEx is not OperationCanceledException)
@@ -983,23 +1004,27 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                 ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken)
                 : null;
 
-            var bridgeApply = await _workspaceManager.ApplyProposedChangesAsync(
-                new DocumentChangeSet { { candidate.FilePath, sourceToValidate } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-
-            // The chokepoint can refuse the write (EOL-style change, open ledger entry, I/O failure) without
-            // throwing; recording such a bridge as applied would send the uplift and CT phases after a method
+            // The chokepoint can refuse the write (EOL-style change, open ledger entry, I/O failure);
+            // recording such a bridge as applied would send the uplift and CT phases after a method
             // that does not exist in the workspace.
-            if (bridgeApply.IsError)
+            ApplyChangesResult bridgeApply;
+            try
             {
+                bridgeApply = await _workspaceManager.WriteChangesAsync(
+                    new DocumentChangeSet { { candidate.FilePath, sourceToValidate } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            }
+            catch (Exception writeEx) when (writeEx is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)writeEx).Failure;
                 _logger.LogWarning(
                     "Bridge write refused for {Method} in {File}: {Summary}",
-                    candidate.MethodName, candidate.FilePath, bridgeApply.Summary);
-                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", bridgeApply.Summary);
+                    candidate.MethodName, candidate.FilePath, failure.Summary);
+                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
                 skipped.Add(new BridgeSkippedInfo(
                     candidate.FilePath, candidate.MethodName,
-                    $"Write refused: {bridgeApply.Summary}",
+                    $"Write refused: {failure.Summary}",
                     new List<DiagnosticInfo>(),
-                    AttemptedSource: sourceToValidate) { Facts = bridgeApply.Facts });
+                    AttemptedSource: sourceToValidate) { Facts = failure.Facts });
                 continue;
             }
 
@@ -1354,19 +1379,23 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                 string? beforeSource = File.Exists(callerFilePath)
                     ? await File.ReadAllTextAsync(callerFilePath, cancellationToken) : null;
 
-                var upliftApply = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { callerFilePath, transformed! } },
-                    cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-
-                if (upliftApply.IsError)
+                ApplyChangesResult upliftApply;
+                try
                 {
+                    upliftApply = await _workspaceManager.WriteChangesAsync(
+                        new DocumentChangeSet { { callerFilePath, transformed! } },
+                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                }
+                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                {
+                    var failure = ((IWriteFailure)writeEx).Failure;
                     _logger.LogWarning("Uplift write refused for {Method} in {File}: {Summary}",
-                        callerMethodName, callerFilePath, upliftApply.Summary);
+                        callerMethodName, callerFilePath, failure.Summary);
                     skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
-                        string.IsNullOrEmpty(upliftApply.RefusalCode)
+                        string.IsNullOrEmpty(failure.RefusalCode)
                             ? "skipped; the uplifted caller could not be written"
-                            : $"skipped; the uplifted caller could not be written ({upliftApply.RefusalCode})",
-                        new List<DiagnosticInfo>(), CallerType: callerType) { Facts = upliftApply.Facts });
+                            : $"skipped; the uplifted caller could not be written ({failure.RefusalCode})",
+                        new List<DiagnosticInfo>(), CallerType: callerType) { Facts = failure.Facts });
                     continue;
                 }
 
@@ -2167,11 +2196,14 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                                 score: 90,
                                 reason: $"PropagateCtBatch produced {validation.Diagnostics.Count} compiler error(s)",
                                 cancellationToken: cancellationToken);
-                            var flagApply = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                            if (flagApply.IsError)
+                            try
+                            {
+                                await _workspaceManager.WriteChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            }
+                            catch (Exception writeEx) when (writeEx is IWriteFailure)
                             {
                                 _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                                    perMethod.MethodName, target.FilePath, flagApply.Summary);
+                                    perMethod.MethodName, target.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
                                 continue;
                             }
 
@@ -2195,21 +2227,24 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                 ? await File.ReadAllTextAsync(target.FilePath, cancellationToken)
                 : null;
 
-            var ctApply = await _workspaceManager.ApplyProposedChangesAsync(
-                new DocumentChangeSet { { target.FilePath, updatedSource } },
-                cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-
-            if (ctApply.IsError)
+            try
             {
+                await _workspaceManager.WriteChangesAsync(
+                    new DocumentChangeSet { { target.FilePath, updatedSource } },
+                    cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            }
+            catch (Exception writeEx) when (writeEx is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)writeEx).Failure;
                 _logger.LogWarning("PropagateCtBatch write refused for '{File}': {Summary}",
-                    target.FilePath, ctApply.Summary);
+                    target.FilePath, failure.Summary);
                 batchResult.Failed.Add(new PropagateCtFileFailure
                 {
                     FilePath = target.FilePath,
-                    Reason = string.IsNullOrEmpty(ctApply.RefusalCode)
+                    Reason = string.IsNullOrEmpty(failure.RefusalCode)
                         ? "The updated file could not be written"
-                        : $"The updated file could not be written ({ctApply.RefusalCode})",
-                    Facts = ctApply.Facts
+                        : $"The updated file could not be written ({failure.RefusalCode})",
+                    Facts = failure.Facts
                 });
                 filesProcessed++;
                 continue;
@@ -2345,18 +2380,19 @@ new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = 
                 callerContainingType: callerContainingType,
                 progress: progress,
                 cancellationToken: cancellationToken);
-            var flagApply = await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            if (flagApply.IsError)
+            try
             {
-                _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                    methodName, filePath, flagApply.Summary);
-                flagOutcome = string.IsNullOrEmpty(flagApply.RefusalCode)
-                    ? "skipped; the manual-review flag could not be written"
-                    : $"skipped; the manual-review flag could not be written ({flagApply.RefusalCode})";
-            }
-            else
-            {
+                await _workspaceManager.WriteChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 flagOutcome = "flagged NeedsManualReview";
+            }
+            catch (Exception writeEx) when (writeEx is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)writeEx).Failure;
+                _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                    methodName, filePath, failure.Summary);
+                flagOutcome = string.IsNullOrEmpty(failure.RefusalCode)
+                    ? "skipped; the manual-review flag could not be written"
+                    : $"skipped; the manual-review flag could not be written ({failure.RefusalCode})";
             }
         }
         catch (Exception flagEx) when (flagEx is not OperationCanceledException)
