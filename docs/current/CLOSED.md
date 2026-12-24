@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeNamespace overlapping mappings - resolved (2026-12-23)
+
+`ChangeNamespace` overlapping mappings (2026-12-23) - a file and its containing folder in one mapping set are refused with a cause but no verified one-call retry (`ChangeNamespaceEngine.cs` `PlanAsync`); add the retry or a test; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: refusal names the file and cause (ChangeNamespaceEngine.cs:82-86), covered by PlanAsync_Mappings_FileAndFolderHoldingIt_RefusesAsync
+
 ## Phase 6d: result delivery and tool-surface types out of Common - resolved (2026-12-23)
 
 Phase 6d: move result delivery and tool-surface types out of `Common` (2026-12-20) - approved 2026-12-23, ten steps, batched; runs before Phase 6c; effort L - [plan](plans/closed/plan_common_phase6d_delivery_move.md)
