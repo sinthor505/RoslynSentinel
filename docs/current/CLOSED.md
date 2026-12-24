@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## TODO-marker review: the owner-decision markers are settled - resolved (2026-12-24)
+
+TODO-marker review: settle the owner-decision markers from the overnight run (2026-12-24) - 7 steps (notes and deletions, three refusals, outline and retry fixes, batch cancellation, `Type.Member` for `Member`); not beside the apply-changes outcome plan; the typed-facts group stays with the `otherData` plan; effort M - [plan](plans/closed/plan_todo_marker_owner_decisions.md), [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)
+
+Evidence: 189dbea36, e43d6b250, 268ba20cb, d90a6582d, a4e502099, 25ce8f856, 0ff56354b; 17 and 14 test projects with 0 failures; closing marker check clean
+
 ## ApplyChangesResult outcome redesign: a failed or partial write throws - resolved (2026-12-24)
 
 `ApplyChangesResult` outcome redesign (2026-12-24) - a failed or partial write throws and a returned result means success, 27 steps; caller-declared batch intent is a follow-up (INBOX); effort L - [plan](plans/closed/plan_apply_changes_result_outcome.md)

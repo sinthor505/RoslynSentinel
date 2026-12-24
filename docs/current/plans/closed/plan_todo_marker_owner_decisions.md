@@ -1,11 +1,11 @@
 # Plan: settle the owner-decision TODO markers left by the 2026-12-23 marker run
 
-**Status:** APPROVED 2026-12-24. Seven steps; independent readiness review clean after two rounds.
+**Status:** IMPLEMENTED 2026-12-24. Seven steps: 1: 189dbea36, 2: e43d6b250, 3: 268ba20cb, 4: d90a6582d, 5: a4e502099, 6: 25ce8f856, 7: 0ff56354b. As built: Step 6 adds the unserialized `UpliftBatchResult.WroteFiles`, so an inner run that wrote only review flags counts as a write; Step 7 tracks each requested name with its declaration in the set removal, and `MemberNameTarget` implements `IOperationSuccess` (ratchet).
 
 ## Problem
 
 The overnight `todo-markers` run left markers that need an owner choice; see
-[the finding](../findings/finding_todo_markers_overnight_review_2026-12-23.md), "Needs your judgement".
+[the finding](../../findings/finding_todo_markers_overnight_review_2026-12-23.md), "Needs your judgement".
 
 Marker ids are the finding's, not always the bullet number of `docs/generated/todo_markers.md` at commit
 `548a77766`: T4-T35 and T96-T107 are the same number, T72-T88 are bullet +1, T89(Git)-T91 are +2,
