@@ -80,24 +80,27 @@ internal static class MoveFileCopyAndObsolete
         // final compile; the fall-back set is the base set, which was compiled first), against `solution`. The only difference is a BOM char put back in front of a
         // caller's text above, which the compiler reads as whitespace. The helper skips its duplicate compile only while the committed solution is still that instance;
         // the chokepoint's re-validation after a foreign write, drift and stale-read checks still run.
-        var apply = await validateAndApply.ValidateAndApplyAsync(
-            validationEngine, workspaceManager, logger, changes, OperationName,
-            cancellationToken: cancellationToken,
-            verbatim: true,
-            preValidatedAgainst: solution,
-            createsFiles: true,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
-            describeEditImpact: EditImpactGate.Describer(workspaceManager, changes));
-
-        if (apply.Error is { } error)
+        ApplyOutcome apply;
+        try
         {
-            var refusal = error.ErrorCode == FailureCode.ValidationFailed
-                ? error with
-                {
-                    Message = $"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. {error.Message}"
-                }
-                : error;
-            throw WriteRefusal.ToException(refusal);
+            apply = await validateAndApply.WriteValidatedAsync(
+                validationEngine, workspaceManager, logger, changes, OperationName,
+                cancellationToken: cancellationToken,
+                verbatim: true,
+                preValidatedAgainst: solution,
+                createsFiles: true,
+                describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+                describeEditImpact: EditImpactGate.Describer(workspaceManager, changes));
+        }
+        catch (Exception ex) when (ex is IWriteFailure)
+        {
+            var failed = (IWriteFailure)ex;
+            if (failed.ErrorCode != FailureCode.ValidationFailed)
+            {
+                throw;
+            }
+
+            throw failed.With($"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. ");
         }
 
         var affected = new List<FilePathWrapper> { destination, source };

@@ -117,9 +117,12 @@ public class QualifyCrefsService
         // An error only when every project failed; a project that needed no change counts as not failed (D30).
         if (failures.Count > 0 && failures.Count == outcomes.Count)
         {
+            var partialWrites = failures.Where(f => f.PartialWrite is not null).Select(f => f.PartialWrite).ToList();
             var message = (dryRun
                     ? "No project passed validation; nothing would be written. "
-                    : "No project's batch could be applied; every file is unchanged. ")
+                    : partialWrites.Count > 0
+                        ? $"No project's batch completed. {string.Join(" ", partialWrites)} "
+                        : "No project's batch could be applied; every file is unchanged. ")
                 + string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
             throw WriteRefusal.ToException(new ResultError(
                 failures[0].ErrorCode ?? FailureCode.Exception,
@@ -178,17 +181,31 @@ public class QualifyCrefsService
             }
 
             ApplyOutcome? apply = null;
+            ResultError? error = null;
+            string? partialWrite = null;
             if (changes.Count > 0)
             {
-                apply = await _validateAndApply.ValidateAndApplyAsync(
-                    _validationEngine,
-                    _workspaceManager,
-                    _logger,
-                    changes,
-                    ToolName,
-                    dryRun: dryRun,
-                    returnDiff: returnDiff,
-                    cancellationToken: cancellationToken);
+                try
+                {
+                    apply = await _validateAndApply.WriteValidatedAsync(
+                        _validationEngine,
+                        _workspaceManager,
+                        _logger,
+                        changes,
+                        ToolName,
+                        dryRun: dryRun,
+                        returnDiff: returnDiff,
+                        cancellationToken: cancellationToken);
+                }
+                catch (Exception ex) when (ex is IWriteFailure)
+                {
+                    error = ToolErrorDetail.ToResultError(ex, ToolName);
+                    files.Clear();
+                    if (ex is PartialWriteException partial)
+                    {
+                        partialWrite = DescribePartialWrite(group.Key, partial.Failure);
+                    }
+                }
             }
 
             return new QualifyCrefsProjectRun(
@@ -199,7 +216,9 @@ public class QualifyCrefsService
                 skippedTypeOrPredefined,
                 skippedUnresolved,
                 droppedByRebind,
-                apply);
+                apply,
+                error,
+                partialWrite);
         }
         catch (OperationCanceledException)
         {
@@ -218,8 +237,28 @@ public class QualifyCrefsService
                 0,
                 0,
                 0,
-                new ApplyOutcome(null, ToolErrorMapper.ToResultError(ex, _workspaceManager, ToolName), dryRun));
+                null,
+                ToolErrorMapper.ToResultError(ex, _workspaceManager, ToolName));
         }
+    }
+
+    private static string DescribePartialWrite(string project, WriteFailure failure)
+    {
+        var noOp = failure.NoOpFiles ?? [];
+        var written = (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p)).ToList();
+        var notRestored = failure.RollbackFailedFiles ?? [];
+        var parts = new List<string>();
+        if (written.Count > 0)
+        {
+            parts.Add($"written: {string.Join(", ", written)}");
+        }
+
+        if (notRestored.Count > 0)
+        {
+            parts.Add($"could not be restored: {string.Join(", ", notRestored)}");
+        }
+
+        return $"{project}: the write was partial ({string.Join("; ", parts)}).";
     }
 
     /// <summary>

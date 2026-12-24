@@ -7,7 +7,7 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>One project's QualifyCrefsTool outcome.</summary>
 /// <param name="Project">The project.</param>
-/// <param name="Status">"dry_run_ok" (edits would be written), "applied", "no_changes" or "failed" (a failed project wrote nothing).</param>
+/// <param name="Status">"dry_run_ok" (edits would be written), "applied", "no_changes" or "failed" (a failed project wrote nothing, unless PartialWrite is set).</param>
 /// <param name="Qualified">Bare member crefs qualified in this project.</param>
 /// <param name="SkippedAlreadyQualified">Crefs already qualified, left alone.</param>
 /// <param name="SkippedTypeOrPredefined">Crefs naming a type, type parameter, namespace or alias, left alone.</param>
@@ -36,6 +36,10 @@ public sealed record QualifyCrefsProjectOutcome(
     string? Error,
     string? ErrorDetail) : IOperationResult
 {
+    /// <summary>Set when a failed batch left files changed: which were written or could not be restored. Null otherwise.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? PartialWrite { get; init; }
+
     /// <summary>True when the project's batch was rejected (Status is "failed").</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Status == "failed";
@@ -121,6 +125,8 @@ public sealed record QualifyCrefsSummary(
 
     public string Note => DryRun
         ? "Dry run: nothing was written. An apply validates and writes each project as one batch."
+        : ChangeIds.Count == 0 && Projects.Any(p => p.PartialWrite is not null)
+            ? string.Join(" ", Projects.Where(p => p.PartialWrite is not null).Select(p => p.PartialWrite))
         : ChangeIds.Count == 0
             ? "Nothing was written: no bare member crefs needed qualifying, or every project was rejected."
             : $"Written to disk; one change per project batch: {string.Join(", ", ChangeIds)}.";
@@ -135,7 +141,9 @@ internal sealed record QualifyCrefsProjectRun(
     int SkippedTypeOrPredefined,
     int SkippedUnresolved,
     int DroppedByRebind,
-    ApplyOutcome? Apply);
+    ApplyOutcome? Apply,
+    ResultError? Error = null,
+    string? PartialWrite = null);
 
 internal static class QualifyCrefsReport
 {
@@ -144,7 +152,8 @@ internal static class QualifyCrefsReport
     public static QualifyCrefsProjectOutcome ToOutcome(QualifyCrefsProjectRun run, bool dryRun)
     {
         var apply = run.Apply;
-        var failed = apply?.Error is not null;
+        var error = run.Error;
+        var failed = error is not null;
         var status = failed ? "failed" : run.Files.Count == 0 ? "no_changes" : dryRun ? "dry_run_ok" : "applied";
 
         return new QualifyCrefsProjectOutcome(
@@ -159,9 +168,12 @@ internal static class QualifyCrefsReport
             failed ? new List<string>() : run.Files.ToList(),
             apply?.Diff,
             apply?.LineChanges,
-            apply?.Error?.ErrorCode,
-            apply?.Error?.Message,
-            Truncate(apply?.Error?.Detail));
+            error?.ErrorCode,
+            error?.Message,
+            Truncate(error?.Detail))
+        {
+            PartialWrite = run.PartialWrite,
+        };
     }
 
     public static QualifyCrefsSummary Build(IReadOnlyList<QualifyCrefsProjectOutcome> projects, bool dryRun, int? workspaceVersion)

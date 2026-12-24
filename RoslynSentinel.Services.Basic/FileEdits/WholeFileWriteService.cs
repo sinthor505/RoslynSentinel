@@ -355,38 +355,34 @@ public class WholeFileWriteService
                 updateSummary = composed.Summary;
             }
 
-            var apply = gateEdges.Count > 0
-                ? await ApplyWithEdgeGateAsync(plan, gateEdges, addProjectReferences, addInternalsVisibleTo, dryRun, gateFacts, cancellationToken)
-                : await ApplyMoveAsync(plan, plan.Changes, dryRun, null, cancellationToken);
-
-            if (apply.Error is { } error)
+            ApplyOutcome apply;
+            try
             {
+                apply = gateEdges.Count > 0
+                    ? await ApplyWithEdgeGateAsync(plan, gateEdges, addProjectReferences, addInternalsVisibleTo, dryRun, gateFacts, cancellationToken)
+                    : await ApplyMoveAsync(plan, plan.Changes, dryRun, null, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IWriteFailure)
+            {
+                var failed = (IWriteFailure)ex;
+
                 // The compile gate's own text says what broke; the projects are added so a cross-project move names both ends.
-                var refusal = error.ErrorCode == FailureCode.ValidationFailed
-                    ? error with
-                    {
-                        Message = $"MoveFile: moving {movesText} would break the build; nothing was moved. {error.Message}"
-                    }
-                    : error;
-                if (gateFacts.Where(f => f.Kind == MoveFactKind.WorkspaceChangedDuringGate).ToList() is { Count: > 0 } missed)
+                var prefix = failed.ErrorCode == FailureCode.ValidationFailed
+                    ? $"MoveFile: moving {movesText} would break the build; nothing was moved. "
+                    : null;
+
+                // The edge gate's second window miss: the failure came from a check that ran without the added references; OtherData carries the fact.
+                var added = LiftMoveFacts(gateFacts.Where(f => f.Kind == MoveFactKind.WorkspaceChangedDuringGate).ToList());
+
+                // A missing edge usually breaks the compile, so the failure carries the edge and the parameter that adds it.
+                added.AddRange(LiftMoveFacts(gateFacts.Where(f => f.Kind is MoveFactKind.MissingProjectReference or MoveFactKind.MissingInternalsVisibleTo or MoveFactKind.EdgeWouldCloseCycle or MoveFactKind.MissingPackageReference).ToList()));
+
+                if (prefix is null && added.Count == 0)
                 {
-                    // The edge gate's second window miss: the refusal above came from a check that ran without the added references; OtherData carries the fact.
-                    refusal = refusal with
-                    {
-                        OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(missed)).ToList()
-                    };
+                    throw;
                 }
 
-                if (gateFacts.Where(f => f.Kind is MoveFactKind.MissingProjectReference or MoveFactKind.MissingInternalsVisibleTo or MoveFactKind.EdgeWouldCloseCycle or MoveFactKind.MissingPackageReference).ToList() is { Count: > 0 } edgeFacts)
-                {
-                    // A missing edge usually breaks the compile, so the refusal carries the edge and the parameter that adds it.
-                    refusal = refusal with
-                    {
-                        OtherData = (refusal.OtherData ?? []).Concat(LiftMoveFacts(edgeFacts)).ToList()
-                    };
-                }
-
-                throw WriteRefusal.ToException(refusal);
+                throw failed.With(prefix, added);
             }
 
             if (!apply.DryRun)
@@ -828,7 +824,7 @@ public class WholeFileWriteService
     // preValidatedAgainst: the committed solution the edge gate compiled this exact set against (with its added edges); null compiles as usual.
     private Task<ApplyOutcome> ApplyMoveAsync(
         MoveSetPlanResult plan, IReadOnlyDictionary<FilePathWrapper, string> changes, bool dryRun, Solution? preValidatedAgainst, CancellationToken cancellationToken) =>
-        _validateAndApply.ValidateAndApplyAsync(
+        _validateAndApply.WriteValidatedAsync(
             _validationEngine, _workspaceManager, _logger, changes, MoveFileOperation.Name,
             dryRun: dryRun,
             cancellationToken: cancellationToken,
@@ -861,11 +857,12 @@ public class WholeFileWriteService
                 }
                 catch (TimeoutException ex)
                 {
-                    return new ApplyOutcome(null, new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment."), dryRun);
+                    var busy = new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment.");
+                    throw new WriteRejectedException(busy, new WriteFailure(busy.Message, new Dictionary<FilePathWrapper, string>()));
                 }
             }
 
-            var last = default(ApplyOutcome)!;
+            IWriteFailure? last = null;
             for (var attempt = 1; attempt <= 2; attempt++)
             {
                 var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -875,10 +872,11 @@ public class WholeFileWriteService
                 {
                     var rejection = await _validateAndApply.BuildValidationRejectionAsync(
                         MoveFileOperation.Name, compiled.Report, plan.Changes, _workspaceManager, MoveValidationFailureDescriber(plan.Changes), MoveEditImpactDescriber(plan, plan.Changes), cancellationToken);
-                    last = new ApplyOutcome(null, rejection, dryRun, Validation: compiled.Report);
+                    var rejected = new WriteRejectedException(rejection, new WriteFailure(rejection.Message, new Dictionary<FilePathWrapper, string>(), Diagnostics: compiled.Report) { Facts = rejection.Facts });
+                    last = rejected;
                     if (await CommittedIsAsync(committed, cancellationToken))
                     {
-                        return last;    // a genuine error: the workspace did not move during the compile, so a retry would compile the same thing
+                        throw rejected;    // a genuine error: the workspace did not move during the compile, so a retry would compile the same thing
                     }
 
                     continue;
@@ -890,32 +888,40 @@ public class WholeFileWriteService
                     await seam(cancellationToken);
                 }
 
-                last = await ApplyMoveAsync(plan, withEdges, dryRun, committed, cancellationToken);
-                if (last.Error is null)
+                ApplyOutcome applied;
+                try
                 {
-                    foreach (var edge in edges)
+                    applied = await ApplyMoveAsync(plan, withEdges, dryRun, committed, cancellationToken);
+                }
+                catch (Exception ex) when (ex is IWriteFailure)
+                {
+                    last = (IWriteFailure)ex;
+
+                    // A refusal because the workspace moved (the helper recompiled without the edges, or the chokepoint's foreign-write re-validation fired) is a window miss; anything else stands.
+                    if (last.ErrorCode != FailureCode.ConcurrentEditRefused && await CommittedIsAsync(committed, cancellationToken))
                     {
-                        var what = edge.Kind == ProjectEdgeKind.ProjectReference ? $"a ProjectReference to '{edge.ToProject}'" : $"InternalsVisibleTo '{edge.ToProject}'";
-                        facts.Add(new MoveFact(MoveFactKind.CsprojEdgeAdded, $"{edge.FromProject} -> {edge.ToProject}", $"{(dryRun ? "would add" : "added")} {what} to the project file of '{edge.FromProject}'."));
+                        throw;
                     }
 
-                    if (last.ReloadPending)
-                    {
-                        facts.Add(new MoveFact(MoveFactKind.ReloadPending, string.Join(", ", edges.Select(e => e.FromProject).Distinct()), "the project file was written; a background reload of the workspace follows, and the next call waits for it."));
-                    }
-
-                    return last;
+                    continue;
                 }
 
-                // A refusal because the workspace moved (the helper recompiled without the edges, or the chokepoint's foreign-write re-validation fired) is a window miss; anything else stands.
-                if (last.Error.ErrorCode != FailureCode.ConcurrentEditRefused && await CommittedIsAsync(committed, cancellationToken))
+                foreach (var edge in edges)
                 {
-                    return last;
+                    var what = edge.Kind == ProjectEdgeKind.ProjectReference ? $"a ProjectReference to '{edge.ToProject}'" : $"InternalsVisibleTo '{edge.ToProject}'";
+                    facts.Add(new MoveFact(MoveFactKind.CsprojEdgeAdded, $"{edge.FromProject} -> {edge.ToProject}", $"{(dryRun ? "would add" : "added")} {what} to the project file of '{edge.FromProject}'."));
                 }
+
+                if (applied.ReloadPending)
+                {
+                    facts.Add(new MoveFact(MoveFactKind.ReloadPending, string.Join(", ", edges.Select(e => e.FromProject).Distinct()), "the project file was written; a background reload of the workspace follows, and the next call waits for it."));
+                }
+
+                return applied;
             }
 
             facts.Add(new MoveFact(MoveFactKind.WorkspaceChangedDuringGate, "workspace", "the workspace changed during the call; the check ran without the added references; a retry recomputes them."));
-            return last;
+            throw (Exception)last!;
         }
         finally
         {
