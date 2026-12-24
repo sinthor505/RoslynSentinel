@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -216,6 +216,17 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     /// <summary>Drift role; the fake implements IWorkspaceDrift itself.</summary>
     public IWorkspaceDrift Drift => this;
+
+    /// <summary>Status role; the fake implements IWorkspaceStatusReporter itself.</summary>
+    public IWorkspaceStatusReporter Status => this;
+
+    /// <summary>Candidate-solution role; finds nothing. Never null: DI registers the accessor value eagerly.</summary>
+    public ISolutionCandidateSource Candidates { get; } = new EmptyCandidateSource();
+
+    private sealed class EmptyCandidateSource : ISolutionCandidateSource
+    {
+        public SolutionCandidates GetSolutionCandidates() => new(null, []);
+    }
 
     /// <summary>Edit attribution role; the real EditAttributionState.</summary>
     public IEditAttributionState EditAttribution => _editAttribution;

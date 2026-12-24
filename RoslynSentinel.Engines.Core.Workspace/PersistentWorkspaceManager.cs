@@ -89,6 +89,12 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <inheritdoc/>
     public IWorkspaceDrift Drift => _drift;
 
+    /// <inheritdoc/>
+    public IWorkspaceStatusReporter Status => _status;
+
+    /// <inheritdoc/>
+    public ISolutionCandidateSource Candidates => _candidates;
+
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
     // loaded for that file. Populated wholesale on LoadSolutionAsync, updated per-file on a
@@ -116,7 +122,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     /// <inheritdoc/>
     public SolutionCandidates GetSolutionCandidates()
-        => SolutionCandidateFinder.Find(_loader.LastRequestedSolutionPath, BaseRepoDirectory, Directory.GetCurrentDirectory());
+        => _candidates.GetSolutionCandidates();
 
     // Test seam: the load tracker that owns the reload failure and the fold sets.
     internal WorkspaceLoadTracker LoadTrackerForTest => _loadTracker;
@@ -190,6 +196,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly StructuralBaselineRecorder _structuralBaseline;
     private readonly WorkspaceOpenAndSwap _openAndSwap;
     private readonly SolutionLoader _loader;
+    // Status and candidate-solution roles (built in the constructor, after the loader).
+    private readonly WorkspaceStatusReporter _status;
+    private readonly SolutionCandidateSource _candidates;
     private readonly ReloadCoordinator _coordinator;
     private readonly WriteChokepoint _chokepoint;
 
@@ -215,6 +224,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _structuralBaseline = new StructuralBaselineRecorder(_kernel, _fileBaseline, logger);
         _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, logger);
         _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
+        _status = new WorkspaceStatusReporter(_kernel, _loadTracker, _loader);
+        _candidates = new SolutionCandidateSource(_loader, () => BaseRepoDirectory);
         _coordinator = new ReloadCoordinator(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, _pendingFolds, _folder, () => _fileWatcher!, () => _disposed, () => AfterPendingSnapshotForTest, _warmup, logger);
         _chokepoint = new WriteChokepoint(_kernel, _fileBaseline, _observedLedger, _loadTracker, _editAttribution, _eolPrePass, _ledger, _unrecoverableBreaker, _folder, _coordinator, () => AfterWriteLockAcquiredForTest, () => AfterWriteLeaseDisposeForTest, () => PostWriteFoldOverride, logger);
         _drift = new WorkspaceDriftTracker(_kernel, _driftList, _pendingFolds, _fileBaseline, logger);
@@ -381,7 +392,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         return _kernel.Workspace?.Diagnostics.Select(d => d.Message) ?? Enumerable.Empty<string>();
     }
 
-    public List<string> GetWorkspaceLoadErrors() => _loader.GetWorkspaceLoadErrors();
+    public List<string> GetWorkspaceLoadErrors() => _status.GetWorkspaceLoadErrors();
 
     /// <summary>Forwards to <see cref="DocumentFolder.RemoveDocumentByPathAsync"/>: drops a document's in-memory tracking after its file was deleted from disk; no-op if untracked.</summary>
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
@@ -432,50 +443,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         set => _kernel.WriteLockOptions = value;
     }
 
-    public HealthComponents GetHealthComponents()
-        => WorkspaceStatusBuilder.BuildHealthComponents();
+    public HealthComponents GetHealthComponents() => _status.GetHealthComponents();
 
-    public WorkspaceStatus GetWorkspaceStatus()
-    {
-        // Compute staleness: count workspace documents whose on-disk file is newer than
-        // the last successful load (not the kernel's loaded-at time, which in-memory folds bump). A file we folded after that load
-        // is judged against its own fold time.
-        var sampleStaleFiles = new List<string>();
-        int staleCount = 0;
-        if (CurrentSolution != null && _kernel.LastSuccessfulLoadUtc is { } loadedUtc)
-        {
-            foreach (var doc in CurrentSolution.Projects.SelectMany(p => p.Documents))
-            {
-                var path = doc.FilePath;
-                if (path == null || !File.Exists(path))
-                {
-                    continue;
-                }
-
-                var baseline = _loadTracker.TryGetFoldedAt(PathKeys.Of(path), out var foldedAt) && foldedAt > loadedUtc ? foldedAt : loadedUtc;
-                if (File.GetLastWriteTimeUtc(path) > baseline)
-                {
-                    staleCount++;
-                    if (sampleStaleFiles.Count < 5)
-                    {
-                        sampleStaleFiles.Add(path);
-                    }
-                }
-            }
-        }
-
-        return new WorkspaceStatus(
-            State: CurrentSolution != null ? 2 : 0,
-            SolutionLoaded: CurrentSolution != null,
-            SolutionPath: SolutionPath,
-            ProjectCount: ProjectCount,
-            DocumentCount: CurrentSolution?.Projects.SelectMany(p => p.Documents).Count() ?? 0,
-            LastLoadedAt: _kernel.LastLoadedAt == DateTime.MinValue ? null : _kernel.LastLoadedAt,
-            StaleDocumentCount: staleCount,
-            RequiresReload: staleCount > 0,
-            SampleStaleFiles: sampleStaleFiles.Count > 0 ? sampleStaleFiles : null
-        );
-    }
+    public WorkspaceStatus GetWorkspaceStatus() => _status.GetWorkspaceStatus();
 
     /// <summary>
     /// Writes proposed file changes to disk and updates the in-memory workspace.

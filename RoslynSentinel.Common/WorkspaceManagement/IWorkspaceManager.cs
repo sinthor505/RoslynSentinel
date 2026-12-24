@@ -79,6 +79,18 @@ public interface IWorkspaceManager :
         get;
     }
 
+    /// <summary>Status role of this manager: health components, load errors and the workspace status summary.</summary>
+    IWorkspaceStatusReporter Status
+    {
+        get;
+    }
+
+    /// <summary>Candidate-solution role of this manager: the solutions a caller could load.</summary>
+    ISolutionCandidateSource Candidates
+    {
+        get;
+    }
+
     /// <summary>Edit attribution role of this manager: the attribution ledger and the edit effect index.</summary>
     IEditAttributionState EditAttribution
     {
