@@ -17,6 +17,7 @@
 | P6 watcher: `DebouncedFileWatcher` ([plan](../plans/closed/plan_pwm_p6_debounced_file_watcher.md)) | done 2026-12-22, 7 steps, commits f726645b3, c8f978b7d, c42743649, d0a6484fb, eecd50110, d9cb6b874, 10173e6c4, plus 66d09e7a7 (AddRoot Debug log after Dispose) | M |
 | P6b loader, open-and-swap helper, `StructuralBaselineRecorder`, `ReloadCoordinator` ([plan](../plans/closed/plan_pwm_p6_loader_and_reload_coordinator.md)) | done 2026-12-22, 7 steps, commits dc858acb4, d6234f373, eaa0a3986, 2bef68bc9, c2fd932bc, 5a1137086, 202df1f28; PWM is 1,743 lines (the fourth helper is owner-accepted; the 300-500 line target waits for P7) | M |
 | P7 write chokepoint as a pipeline ([plan](../plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)) | done 2026-12-23, commits 1f96a2629..87eafab3b (Steps 1-5), cd51ba16b (Step 6), 520971cd91 (Step 7); `WriteChokepoint` holds the chokepoint, `EditAttributionState` the attribution rules; PWM is 746 lines. P7 is interim (Decision Q16): the 300-500 aim is re-checked when the `IWorkspaceHealthReporter`/`ISolutionCandidateSource` plan and the test-double plan are designed. Remaining bulk: those two interfaces, the test seams, and the watcher accept, drift and `LoadSolutionAsync` forwarders pinned by `PersistentWorkspaceManagerApiSnapshotTests` | L |
+| After P7: drift, status and candidate finding off PWM, views marked ([plan](../plans/plan_pwm_extract_drift_status_candidates.md)) | APPROVED 2026-12-23, not started (8 steps); estimate: PWM about 500-550 lines after it | M |
 
 ## Motivation
 
