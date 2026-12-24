@@ -9,6 +9,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.NotFound;
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;

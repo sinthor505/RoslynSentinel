@@ -7,6 +7,7 @@ using System.Text.Json;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;

@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.Refactoring;

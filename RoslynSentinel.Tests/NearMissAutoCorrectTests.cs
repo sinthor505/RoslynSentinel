@@ -3,6 +3,7 @@
 // no wrong name is declared elsewhere, and the corrected changeset validates clean. Otherwise the ordinary rejection (with its near-miss hint)
 // stands and nothing is written.
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tests.Support.Basic;

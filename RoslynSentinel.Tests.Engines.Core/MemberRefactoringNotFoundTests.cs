@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;

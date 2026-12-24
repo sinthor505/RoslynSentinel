@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;

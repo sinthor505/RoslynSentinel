@@ -5,11 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;

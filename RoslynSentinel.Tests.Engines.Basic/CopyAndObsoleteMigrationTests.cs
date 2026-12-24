@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Tools.Core;

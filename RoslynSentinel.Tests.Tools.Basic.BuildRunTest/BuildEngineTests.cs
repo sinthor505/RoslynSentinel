@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

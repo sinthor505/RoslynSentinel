@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BatchItems;

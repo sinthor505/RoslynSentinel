@@ -8,6 +8,7 @@ using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tools.Core;

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;

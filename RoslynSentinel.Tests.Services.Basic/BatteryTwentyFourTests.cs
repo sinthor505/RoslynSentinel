@@ -1,4 +1,5 @@
 // Battery #24 service test (split from the tool-level battery in Tests.Tools.Advanced).
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 

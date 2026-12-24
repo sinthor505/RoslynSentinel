@@ -21,6 +21,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.Workspace;

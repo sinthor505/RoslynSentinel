@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;

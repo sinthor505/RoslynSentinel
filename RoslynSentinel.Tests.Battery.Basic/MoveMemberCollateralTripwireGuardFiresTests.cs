@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;

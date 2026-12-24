@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

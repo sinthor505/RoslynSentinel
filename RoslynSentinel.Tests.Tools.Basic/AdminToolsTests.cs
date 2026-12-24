@@ -1,6 +1,7 @@
 // AdminTools -> tests for the "Admin"-mode-gated reconciliation tools.
 // See docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;

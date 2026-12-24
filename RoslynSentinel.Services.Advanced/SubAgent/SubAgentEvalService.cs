@@ -6,6 +6,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.ErrorVocabulary;
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

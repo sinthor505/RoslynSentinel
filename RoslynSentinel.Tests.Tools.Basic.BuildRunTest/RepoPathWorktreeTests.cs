@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.BuildTest;
 

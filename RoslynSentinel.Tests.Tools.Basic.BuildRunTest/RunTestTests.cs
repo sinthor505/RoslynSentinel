@@ -5,6 +5,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;

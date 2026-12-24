@@ -115,7 +115,7 @@ public class ChangeSignatureHierarchyTests
     private static async Task<TargetIneligibleException> AssertRefused(Func<Task<ChangeSignatureResult>> change)
     {
         var refusal = await Assert.ThrowsAsync<TargetIneligibleException>(() => change());
-        Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.TargetIneligible));
         return refusal;
     }
 

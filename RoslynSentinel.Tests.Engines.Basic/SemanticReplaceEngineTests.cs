@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Tests.Fakes;

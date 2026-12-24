@@ -2,6 +2,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common;

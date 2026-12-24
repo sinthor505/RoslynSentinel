@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;

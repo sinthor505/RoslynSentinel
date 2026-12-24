@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.ResultContract;
+
 namespace RoslynSentinel.Common.Llm;
 
 /// <summary>

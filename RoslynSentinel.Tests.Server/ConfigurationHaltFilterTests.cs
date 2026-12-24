@@ -15,6 +15,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Tools.Core;

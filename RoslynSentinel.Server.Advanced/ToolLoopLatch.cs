@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -136,6 +136,7 @@ public record ActiveToolSurface
     }
 
     /// <summary>Test-only: clears the assembly-count cache so the next <see cref="DeclaringClassByTool"/> call reflects the loaded assemblies again.</summary>
+    // TODO: no callers since 6d Step 8; delete
     internal static void ResetDeclaringClassCacheForTests()
     {
         lock (DeclaringClassesLock)

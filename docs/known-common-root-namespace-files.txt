@@ -22,7 +22,6 @@ RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
-RoslynSentinel.Common/ResultContract.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/ToolEnums.cs

@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tools.Core;
 

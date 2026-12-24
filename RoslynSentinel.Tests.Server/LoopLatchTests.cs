@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;

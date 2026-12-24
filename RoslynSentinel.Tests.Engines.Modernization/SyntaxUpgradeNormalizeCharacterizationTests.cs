@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

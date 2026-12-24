@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 namespace RoslynSentinel.Engines.Basic;

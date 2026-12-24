@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;

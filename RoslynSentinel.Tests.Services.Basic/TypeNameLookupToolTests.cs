@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Navigation;

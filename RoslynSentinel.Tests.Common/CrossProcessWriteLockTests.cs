@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Core;
 

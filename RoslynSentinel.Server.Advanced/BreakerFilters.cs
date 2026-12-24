@@ -5,9 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ServerControl;

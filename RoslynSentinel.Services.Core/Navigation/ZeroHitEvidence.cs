@@ -3,6 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 

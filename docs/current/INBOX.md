@@ -178,3 +178,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 - 2026-12-23 punchlist: ChangeNamespace mappings with a file and its containing folder overlapping is refused with a cause but no ready one-call retry (untested) - ChangeNamespaceEngine - no code spot
 - 2026-12-23 punchlist: SymbolNavigationEngine single-element foreach wrapper to flatten - SymbolNavigationEngine.cs (LocateSymbolAsync partial-type change) - no code spot
 - 2026-12-23 punchlist: BlockReason has no unit test for BlockReasonRenderer; ratchet for unmarked refusals (624 of 996 sites, 93 files) deferred pending baseline-shape call - RoslynSentinel.Rendering/BlockReasonRenderer.cs - TODO.md entry
+- 2026-12-23 17:31 ActiveToolSurface.ResetDeclaringClassCacheForTests has no callers since plan_common_phase6d_delivery_move Step 8; delete - RoslynSentinel.Server.Advanced/ToolSurface/ActiveToolSurface.cs - TODO on the method

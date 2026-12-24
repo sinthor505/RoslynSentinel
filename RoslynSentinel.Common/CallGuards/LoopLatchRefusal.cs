@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.CallGuards;
 

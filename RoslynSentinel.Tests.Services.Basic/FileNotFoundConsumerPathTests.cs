@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;

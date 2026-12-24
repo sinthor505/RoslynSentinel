@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;

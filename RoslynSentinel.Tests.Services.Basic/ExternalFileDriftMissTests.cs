@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

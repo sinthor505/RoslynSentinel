@@ -7,6 +7,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditValidation;
@@ -227,7 +228,7 @@ public class EditEffectMoveSignatureEmitterTests
             [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
 

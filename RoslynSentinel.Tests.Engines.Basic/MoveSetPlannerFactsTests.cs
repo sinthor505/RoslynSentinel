@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 
 using NUnit.Framework;
 
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tools.Core;

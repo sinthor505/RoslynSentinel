@@ -7,10 +7,10 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Engines.Core.Support;
 

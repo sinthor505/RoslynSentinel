@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Advanced;
 
 using static RoslynSentinel.Tests.Support.FormatKit;

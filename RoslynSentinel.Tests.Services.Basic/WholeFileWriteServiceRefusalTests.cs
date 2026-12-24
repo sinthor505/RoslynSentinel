@@ -4,6 +4,7 @@
 // without a solution on disk.
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;

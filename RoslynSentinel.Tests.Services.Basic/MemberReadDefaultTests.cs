@@ -3,6 +3,7 @@
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;

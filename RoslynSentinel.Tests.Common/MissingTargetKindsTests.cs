@@ -6,6 +6,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;

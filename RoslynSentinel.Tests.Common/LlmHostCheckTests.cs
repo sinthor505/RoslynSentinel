@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Common;
 

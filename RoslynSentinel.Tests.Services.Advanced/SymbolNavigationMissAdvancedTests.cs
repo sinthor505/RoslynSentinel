@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;

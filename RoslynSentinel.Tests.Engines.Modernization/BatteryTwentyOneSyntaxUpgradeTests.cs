@@ -2,6 +2,7 @@
 // Tests the engine in-memory via TestSolutionBuilder.
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;

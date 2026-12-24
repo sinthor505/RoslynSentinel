@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Core;
 

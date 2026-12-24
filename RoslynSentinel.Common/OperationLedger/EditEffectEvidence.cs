@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.OperationLedger;
 

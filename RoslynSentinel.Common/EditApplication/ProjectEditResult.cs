@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.EditApplication;
 

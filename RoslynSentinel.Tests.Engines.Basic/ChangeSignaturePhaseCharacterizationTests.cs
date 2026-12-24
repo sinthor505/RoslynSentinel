@@ -134,7 +134,7 @@ public class ChangeSignaturePhaseCharacterizationTests
         var refusal = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(() =>
             _changeSignatureEngine.ChangeSignatureAsync("C.cs", "Missing", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
-        Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
         Assert.That(refusal.MissingTargetName, Is.EqualTo("Missing"));
         Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>(), Is.Not.Empty);
     }

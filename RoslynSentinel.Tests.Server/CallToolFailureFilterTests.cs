@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;

@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Basic.TypeFiles;

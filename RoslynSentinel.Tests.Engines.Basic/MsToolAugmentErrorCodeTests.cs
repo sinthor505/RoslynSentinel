@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

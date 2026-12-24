@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;

@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.EditApplication;
 

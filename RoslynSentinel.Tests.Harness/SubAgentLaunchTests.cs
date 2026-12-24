@@ -4,6 +4,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Server.Advanced;

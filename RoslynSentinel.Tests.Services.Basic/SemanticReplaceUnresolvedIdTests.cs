@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
@@ -42,7 +43,7 @@ public class SemanticReplaceUnresolvedIdTests
 
     private const string ValidFactory = "M:WidgetFactory.Create(System.Int32)";
 
-    private static async Task<(string Message, string FileText, RoslynSentinel.Common.ResultError Error)> RunAsync(SemanticReplaceOperation operation, string symbol, string? newName = null, string? factory = null)
+    private static async Task<(string Message, string FileText, RoslynSentinel.Common.ResultContract.ResultError Error)> RunAsync(SemanticReplaceOperation operation, string symbol, string? newName = null, string? factory = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = new SemanticFindReplaceService(

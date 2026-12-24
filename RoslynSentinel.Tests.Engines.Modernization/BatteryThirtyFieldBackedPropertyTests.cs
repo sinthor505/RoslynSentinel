@@ -1,6 +1,7 @@
 // Battery 30 regression tests for Bug 4: use_field_backed_properties -> semantically inverted
 // (expanded instead of collapsed) + handler threw on empty result instead of returning gracefully.
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

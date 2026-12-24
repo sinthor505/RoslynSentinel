@@ -2,6 +2,7 @@
 // turn (action replace, then apply) must not fail "oldContent was not found" after the first call already landed. Runs on
 // InMemoryWorkspace (real compile gate, no disk writes). Each test uses its own file path, because AppliedEditMemory is
 // process-wide and keyed by full path.
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Support.Basic;

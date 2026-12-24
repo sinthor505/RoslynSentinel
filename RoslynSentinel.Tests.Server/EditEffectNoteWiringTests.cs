@@ -11,6 +11,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Tools.Core;

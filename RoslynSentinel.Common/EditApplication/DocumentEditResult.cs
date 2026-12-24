@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.EditApplication
 {

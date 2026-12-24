@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Harness;

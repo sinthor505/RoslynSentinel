@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Core.Support;
 

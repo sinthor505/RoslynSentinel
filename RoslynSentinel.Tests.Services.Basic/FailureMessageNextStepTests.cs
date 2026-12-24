@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.WorkspaceManagement;

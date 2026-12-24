@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tools.Basic;

@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.CallGuards;
 

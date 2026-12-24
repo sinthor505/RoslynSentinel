@@ -3,6 +3,7 @@ using System;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Common;

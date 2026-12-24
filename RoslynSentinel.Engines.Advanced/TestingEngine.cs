@@ -36,7 +36,7 @@ public record TestScaffoldResult(
     public string? Code => IsError ? FailureCode : null;
 
     // The one fallback shared by Status and Code (see docs/known-exception-code-uses.txt).
-    private string FailureCode => this.ErrorCode ?? Common.FailureCode.Exception;
+    private string FailureCode => this.ErrorCode ?? RoslynSentinel.Common.ResultContract.FailureCode.Exception;
 
     // Cause of Error when it is not an internal fault; null means Exception.
     [System.Text.Json.Serialization.JsonIgnore]

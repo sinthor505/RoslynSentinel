@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.EditApplication;
 

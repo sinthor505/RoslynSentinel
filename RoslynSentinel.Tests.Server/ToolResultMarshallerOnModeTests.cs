@@ -10,6 +10,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;

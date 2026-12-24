@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.Telemetry;
 

@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Core;

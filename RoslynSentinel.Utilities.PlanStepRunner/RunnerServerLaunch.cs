@@ -3,9 +3,9 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Telemetry;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;

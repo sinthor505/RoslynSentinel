@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;

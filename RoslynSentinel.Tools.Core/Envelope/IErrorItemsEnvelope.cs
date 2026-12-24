@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tools.Core.Envelope;
 

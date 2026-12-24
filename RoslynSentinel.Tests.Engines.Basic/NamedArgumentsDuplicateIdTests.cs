@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Tests.Fakes;

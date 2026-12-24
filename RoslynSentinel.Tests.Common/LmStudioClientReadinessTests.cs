@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Common;
 

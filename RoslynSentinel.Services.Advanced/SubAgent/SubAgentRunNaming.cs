@@ -1,6 +1,6 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git.Worktrees;
 
 namespace RoslynSentinel.Services.Advanced.SubAgent;

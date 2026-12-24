@@ -5,10 +5,9 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 // ── ErrorData codes ───────────────────────────────────────────────────────────────
-// TODO: FailureCode moves to a Common sub-namespace in the 6d sweep
 public static class FailureCode
 {
     public const string SolutionNotLoaded = "SolutionNotLoaded";

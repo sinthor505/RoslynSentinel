@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.RepoQuery;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.NotFound;
 

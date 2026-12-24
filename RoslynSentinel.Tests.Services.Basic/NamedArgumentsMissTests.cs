@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
@@ -42,7 +43,7 @@ public class NamedArgumentsMissTests
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error.
-    private static async Task<RoslynSentinel.Common.ResultError> RunErrorAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null)
+    private static async Task<RoslynSentinel.Common.ResultContract.ResultError> RunErrorAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
         var tools = new NamedArgumentsService(
