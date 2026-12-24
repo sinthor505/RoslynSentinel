@@ -93,6 +93,51 @@ public class LoopAssistTrackerTests
     }
 
     [Test]
+    public void Observe_BuildFailuresWithTheSameCountButDifferentErrors_IsNotARepeat()
+    {
+        var tracker = On();
+
+        tracker.Observe(Call("c1", tool: "Build"), BuildFailure("c1", ("CS0103", "a.cs", "The name 'x' does not exist.")), isError: true);
+        var second = tracker.Observe(Call("c2", tool: "Build"), BuildFailure("c2", ("CS0246", "b.cs", "The type 'Y' could not be found.")), isError: true);
+
+        Assert.That(second, Is.Null);
+    }
+
+    [Test]
+    public void Observe_BuildFailuresWithTheSameErrorsInAnotherRowOrder_IsARepeat()
+    {
+        var tracker = On();
+
+        var first = tracker.Observe(Call("c1", tool: "Build"), BuildFailure("c1", ("CS0103", "a.cs", "The name 'x' does not exist."), ("CS0246", "b.cs", "The type 'Y' could not be found.")), isError: true);
+        var second = tracker.Observe(Call("c2", tool: "Build"), BuildFailure("c2", ("CS0246", "b.cs", "The type 'Y' could not be found."), ("CS0103", "a.cs", "The name 'x' does not exist.")), isError: true);
+
+        Assert.That(first, Is.Null);
+        Assert.That(second, Is.Not.Null);
+    }
+
+    [Test]
+    public void Observe_RunTestFailuresWithDifferentFailedTestNames_IsNotARepeat()
+    {
+        var tracker = On();
+
+        tracker.Observe(Call("c1", tool: "RunTest"), RunTestFailure("c1", "ParsesA"), isError: true);
+        var second = tracker.Observe(Call("c2", tool: "RunTest"), RunTestFailure("c2", "ParsesB"), isError: true);
+
+        Assert.That(second, Is.Null);
+    }
+
+    [Test]
+    public void Observe_RunTestFailuresWithTheSameFailedTestNamesInAnotherOrder_IsARepeat()
+    {
+        var tracker = On();
+
+        tracker.Observe(Call("c1", tool: "RunTest"), RunTestFailure("c1", "ParsesA", "ParsesB"), isError: true);
+        var second = tracker.Observe(Call("c2", tool: "RunTest"), RunTestFailure("c2", "ParsesB", "ParsesA"), isError: true);
+
+        Assert.That(second, Is.Not.Null);
+    }
+
+    [Test]
     public void Observe_SameNoSolutionRejectionAtAnotherProcessAge_StillRepeats()
     {
         // The fresh-start text names the process age ("(7s ago)"), which moves between calls; it must not split the repeat.
@@ -724,4 +769,44 @@ public class LoopAssistTrackerTests
         item.TryGetProperty("type", out var t) ? t.GetString()! : "message";
 
     private static string Role(JsonElement item) => item.GetProperty("role").GetString()!;
+
+    /// <summary>A red Build result: the count-only message the server writes, and the carried error rows under successData.</summary>
+    private static string BuildFailure(string callId, params (string Id, string File, string Message)[] errors) =>
+        JsonSerializer.Serialize(new
+        {
+            toolCall = new
+            {
+                toolCallId = callId
+            },
+            isError = true,
+            errorData = new
+            {
+                errorCode = "ValidationFailed",
+                message = $"Build failed with {errors.Length} error(s)."
+            },
+            successData = new
+            {
+                errors = errors.Select((e, i) => new { id = e.Id, severity = "Error", message = e.Message, filePath = e.File, startLine = i + 1 }),
+            },
+        });
+
+    /// <summary>A red RunTest result: the count-only message the server writes, and the result rows under successData.</summary>
+    private static string RunTestFailure(string callId, params string[] failedTests) =>
+        JsonSerializer.Serialize(new
+        {
+            toolCall = new
+            {
+                toolCallId = callId
+            },
+            isError = true,
+            errorData = new
+            {
+                errorCode = "ValidationFailed",
+                message = $"{failedTests.Length} of 25 tests failed."
+            },
+            successData = new
+            {
+                results = failedTests.Select(name => new { testName = name, className = "Suite", outcome = "Failed", durationMs = 12 }),
+            },
+        });
 }

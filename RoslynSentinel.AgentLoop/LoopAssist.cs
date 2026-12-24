@@ -131,7 +131,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
         }
 
         var errorText = ExtractErrorText(call.Name, resultJson);
-        var key = string.Join('\u0001', call.Name, CanonicalArguments(call.ArgumentsJson), NormalizeError(errorText));
+        var key = string.Join('\u0001', call.Name, CanonicalArguments(call.ArgumentsJson), NormalizeError(errorText) + ErrorIdentityKey(resultJson));
         if (!_groups.TryGetValue(key, out var group))
         {
             _groups[key] = group = new RepeatGroup(call.Name);
@@ -294,7 +294,6 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
                 var root = doc.RootElement;
                 if (root.ValueKind == JsonValueKind.Object)
                 {
-                    // TODO: a red Build or RunTest message names only counts, so different error sets with the same count compare as the same failure
                     if (root.TryGetProperty(WireKeys.ErrorData, out var errorData)
                         && errorData.ValueKind == JsonValueKind.Object
                         && errorData.TryGetProperty("message", out var dataMessage)
@@ -324,6 +323,102 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
         }
 
         return resultJson ?? "";
+    }
+
+    /// <summary>
+    /// The failing rows a carried Build or RunTest result names, sorted so row order does not matter: compile errors
+    /// (id, file, message), failed test names and the build errors of a test run that did not build. Line numbers,
+    /// durations, stack traces and run directories are left out because they change between runs of one failure.
+    /// Empty when the result carries no such rows, so the key of any other failure is unchanged.
+    /// </summary>
+    private static string ErrorIdentityKey(string resultJson)
+    {
+        if (string.IsNullOrWhiteSpace(resultJson))
+        {
+            return "";
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(resultJson));
+            if (!TryGetPropertyIgnoreCase(doc.RootElement, "successData", out var successData)
+                || successData.ValueKind != JsonValueKind.Object)
+            {
+                return "";
+            }
+
+            var identities = new List<string>();
+            if (TryGetPropertyIgnoreCase(successData, "errors", out var errors))
+            {
+                AddDiagnosticIdentities(errors, "error", identities);
+            }
+
+            if (TryGetPropertyIgnoreCase(successData, "buildErrors", out var buildErrors))
+            {
+                AddDiagnosticIdentities(buildErrors, "buildError", identities);
+            }
+
+            if (TryGetPropertyIgnoreCase(successData, "results", out var results) && results.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var row in results.EnumerateArray())
+                {
+                    if (row.ValueKind == JsonValueKind.Object
+                        && TryGetPropertyIgnoreCase(row, "outcome", out var outcome)
+                        && outcome.ValueKind == JsonValueKind.String
+                        && string.Equals(outcome.GetString(), "Failed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        identities.Add("test\u0002" + RowText(row, "className") + "\u0002" + RowText(row, "testName"));
+                    }
+                }
+            }
+
+            identities.Sort(StringComparer.Ordinal);
+            return string.Join('\u0003', identities);
+        }
+        catch (JsonException)
+        {
+            // Not JSON: the error text alone is the key.
+            return "";
+        }
+    }
+
+    private static void AddDiagnosticIdentities(JsonElement rows, string kind, List<string> identities)
+    {
+        if (rows.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind == JsonValueKind.Object)
+            {
+                identities.Add(kind + "\u0002" + RowText(row, "id") + "\u0002" + RowText(row, "filePath") + "\u0002" + RowText(row, "message"));
+            }
+        }
+    }
+
+    private static string RowText(JsonElement row, string name) =>
+        TryGetPropertyIgnoreCase(row, name, out var value)
+            ? value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.GetRawText()
+            : "";
+
+    private static bool TryGetPropertyIgnoreCase(JsonElement obj, string name, out JsonElement value)
+    {
+        if (obj.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in obj.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
+        }
+
+        value = default;
+        return false;
     }
 
     private static string WithHintStep(string message, string toolName, string body)
