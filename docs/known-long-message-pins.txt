@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2801
+# Total: 2763
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -94,7 +94,7 @@ CopyAndObsoleteEditsTests.cs | 13
 CopyAndObsoleteMigrationTests.cs | 4
 CreateFileDeleteFileTests.cs | 6
 CreateProjectOwnWritesTests.cs | 4
-CrossProcessWriteLockChokepointTests.cs | 2
+CrossProcessWriteLockChokepointTests.cs | 1
 DeclarationToolTests.cs | 16
 DeleteFileMissTests.cs | 3
 DelimitedListParserTests.cs | 1
@@ -102,15 +102,14 @@ DiagnosticMissTests.cs | 13
 DiffEngineTests.cs | 6
 DiscoveryEngineTests.cs | 1
 DiscoveryMissTests.cs | 18
-DocCloseTests.cs | 2
 DocPathGuardTests.cs | 11
-DocTrailerEngineTests.cs | 10
+DocTrailerEngineTests.cs | 5
 DocumentLookupTests.cs | 5
 DocumentationPinTests.cs | 4
 DocumentationToolsTests.cs | 12
 DotnetProcessTests.cs | 3
 EditArmToolSurfaceTests.cs | 3
-EditAttributionConflictRefusalTests.cs | 4
+EditAttributionConflictRefusalTests.cs | 3
 EditAttributionFindingsSurfaceTests.cs | 1
 EditAttributionFindingsTests.cs | 8
 EditAttributionLedgerTests.cs | 3
@@ -146,7 +145,7 @@ FinalRegressionTests.cs | 1
 FindReferencesAmbiguityToolTests.cs | 1
 FiveStarToolTests.cs | 3
 FlagMigrationCandidateTests.cs | 1
-FoldPendingGuardTests.cs | 8
+FoldPendingGuardTests.cs | 7
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
 GenericContainerNameTests.cs | 9
@@ -231,7 +230,6 @@ MoveFileCopyAndObsoleteTests.cs | 4
 MoveFileSetTests.cs | 4
 MoveFileTests.cs | 5
 MoveMemberCallBindingTests.cs | 39
-MoveMemberCollateralTripwireGuardFiresTests.cs | 2
 MoveMemberCompanionRefusalTests.cs | 5
 MoveMemberFileMissTests.cs | 12
 MoveMemberNotFoundTests.cs | 11
@@ -269,7 +267,7 @@ PathCaseCallerSuppliedTests.cs | 1
 PathCaseLookupRegressionTests.cs | 2
 PlanStepFileTests.cs | 2
 PlanStepRunnerSurfaceTests.cs | 3
-PreviewInstanceMoveCallSitesTests.cs | 10
+PreviewInstanceMoveCallSitesTests.cs | 9
 PreviewInstanceMoveOverloadRefusalTests.cs | 2
 ProjectLookupTests.cs | 4
 ProjectNameMissTests.cs | 10
@@ -307,7 +305,7 @@ RepoPathWorktreeTests.cs | 12
 ResidualMentionDetailHintTests.cs | 1
 ResultOverrideTests.cs | 12
 ResultStatusSubAgentEvalTests.cs | 4
-ResultStatusTests.cs | 10
+ResultStatusTests.cs | 6
 RewrittenLineMemoryTests.cs | 1
 RunTestMissTests.cs | 8
 RunTestRejectedFilterEndToEndTests.cs | 4
@@ -318,7 +316,6 @@ ScenarioSampleCsvTests.cs | 1
 ScenarioTaskRenderTests.cs | 1
 SchemaLeanProfileTests.cs | 4
 ScopedLedgerOperatingModeTests.cs | 8
-ScopedOperationLedgerBlockingTests.cs | 1
 ScratchRootTests.cs | 5
 SearchModeTests.cs | 23
 SemanticFindReplaceConstructionTests.cs | 9
@@ -348,7 +345,7 @@ SolutionWideFunctionalTests.cs | 1
 StaleReadAsyncifyTests.cs | 1
 StaleReadBatchEngineTests.cs | 2
 StaleReadEngineToolsTests.cs | 3
-StaleReadGuardTests.cs | 10
+StaleReadGuardTests.cs | 9
 StaleReadWriteToolsTests.cs | 4
 StartupSettingRegistryTests.cs | 3
 StructuralRefinementEngineTests.cs | 1
@@ -360,7 +357,6 @@ SymbolNavigationMissTests.cs | 27
 SyncTypeAndFilenameTests.cs | 5
 TestCategoryApplyProjectsTests.cs | 5
 TestCategoryApplyTests.cs | 2
-TestCategoryTaggingEngineTests.cs | 3
 TestCategoryTaggingMissTests.cs | 9
 TestCategoryTaggingToolTests.cs | 5
 TestCategoryTextEditorTests.cs | 4
@@ -379,7 +375,6 @@ ToolResultFormatOptionsTests.cs | 3
 ToolResultMarshallerDetachedTests.cs | 8
 ToolResultMarshallerOnModeTests.cs | 8
 ToolResultMarshallerPassthroughTests.cs | 2
-ToolReturnShapeRatchetTests.cs | 13
 ToolSchemaComparerTests.cs | 11
 ToolSurfaceGoldenUpdateModeTests.cs | 1
 ToolsAdvancedFileMissTests.cs | 14
@@ -400,12 +395,11 @@ VariantSampleRowTests.cs | 2
 WideningReportCheckTests.cs | 3
 WirePathRewriterTests.cs | 2
 WorkflowContractTests.cs | 4
-WorkspaceDebounceReloadTests.cs | 3
+WorkspaceDebounceReloadTests.cs | 1
 WorkspaceLookupMissTests.cs | 17
 WorkspaceUnrestoredProjectHintTests.cs | 4
 WrapInUsingMissTests.cs | 2
 WrapRangeAndGenerationTests.cs | 13
 WrapRangeTryCatchMissAdvancedTests.cs | 13
-WriteChokepointGuardrailTests.cs | 1
 WriteRefusalTests.cs | 13
 ZeroHitSearchHintToolTests.cs | 9
