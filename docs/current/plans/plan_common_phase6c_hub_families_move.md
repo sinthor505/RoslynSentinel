@@ -60,6 +60,8 @@
 - **2026-12-23, 6c.19 (owner):** move all 52 to `Engines.Core` as planned, the 22 pure data files (10 result types) among them, although Target
   state would let DTOs stay in `Common`.
 - **2026-12-23, Readiness (plan-design):** independent review clean at 99425741e.
+- **2026-12-24, re-ground before the run (b63786f16):** the drift and status extraction replaced `IWorkspaceHealthReporter` with
+  `IWorkspaceDrift` and `IWorkspaceStatusReporter`; both join the excluded workspace interfaces. 123 hub files, 11 excluded.
 
 ## Anchors
 
@@ -97,7 +99,7 @@
 | snippet | `RoslynSentinel.Tests.Ratchets/BareFileWriteRatchetTests.cs`: `RoslynSentinel.Common/OperationLedger/` | 3 matches |
 | snippet | `RoslynSentinel.Tests.Ratchets/NewlineLiteralRatchetTests.cs`: `Common/EditApplication/ContextHelper.cs` | 1 match |
 | snippet | `RoslynSentinel.Tests.Ratchets/NewlineLiteralRatchetTests.cs`: `Common/LineEndings/EolUtilities.cs` | 1 match |
-| number | `(Get-ChildItem RoslynSentinel.Common/EditApplication,RoslynSentinel.Common/NotFound,RoslynSentinel.Common/OperationLedger,RoslynSentinel.Common/WorkspaceManagement,RoslynSentinel.Common/Snippets,RoslynSentinel.Common/Lookup,RoslynSentinel.Common/LineEndings -Filter *.cs).Count` | 121 |
+| number | `(Get-ChildItem RoslynSentinel.Common/EditApplication,RoslynSentinel.Common/NotFound,RoslynSentinel.Common/OperationLedger,RoslynSentinel.Common/WorkspaceManagement,RoslynSentinel.Common/Snippets,RoslynSentinel.Common/Lookup,RoslynSentinel.Common/LineEndings -Filter *.cs).Count` | 123 |
 | tool | `MoveFile.movableSubsetOnly` | parameter exists |
 | tool | `MoveFile.namespaceHandling` | parameter exists |
 | slice | Step 1: 3 files, 4 edits | within D1 |
@@ -147,7 +149,7 @@ New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
 $families = 'EditApplication', 'NotFound', 'OperationLedger', 'WorkspaceManagement', 'Snippets', 'Lookup', 'LineEndings'
 $interfaces = 'ISolutionProvider', 'IWorkspaceReader', 'IWorkspaceManager', 'IWorkspaceMutator', 'IWorkspaceWarmup',
-    'IWorkspaceLoadTracking', 'IWorkspaceHealthReporter', 'ISolutionCandidateSource', 'IBackgroundReloadSource', 'IEolResolver'
+    'IWorkspaceLoadTracking', 'IWorkspaceDrift', 'IWorkspaceStatusReporter', 'ISolutionCandidateSource', 'IBackgroundReloadSource', 'IEolResolver'
 $overrides = [ordered]@{
     'RoslynSentinel.Services.Basic' = 'WorkspaceManagement/DriftHint', 'WorkspaceManagement/DriftMessages', 'Snippets/BatchFailureMessage',
         'Snippets/BatchSnippetMiss', 'Snippets/ReplaceSnippetResult', 'EditApplication/UndoLastOnlyGuard'
@@ -247,7 +249,7 @@ finally { Stop-PlaybookServer $server }
 - Effect: text-neutral.
 - Change: write the script, run `-Set Overrides`, check both dry runs say 6 and 1 files, then `-Set Overrides -Apply`. Commit per "Execution
   rules".
-- Done when: `Build` 0 errors; the hub-folder count (Anchors `number` command) returns 114, plus one for each file dropped under "Defaults".
+- Done when: `Build` 0 errors; the hub-folder count (Anchors `number` command) returns 116, plus one for each file dropped under "Defaults".
 - Defaults: a destination the gate refuses is dropped from `$overrides`, so the file goes to `Engines.Core` in Step 5; say so in the report.
 - Effort: S
 
@@ -257,14 +259,14 @@ finally { Stop-PlaybookServer $server }
   `PersistentWorkspaceManagerApiSnapshotTests.cs`, `OperationResultCodeSweepTests.cs`.
 - Depends on: Step 4 committed.
 - Effect: text-neutral.
-- Change: (1) `move.ps1 -Set EnginesCore` (dry run; expect about 51 movable of 104), then `-Apply` (subset call, then the plain `MoveFile` of
+- Change: (1) `move.ps1 -Set EnginesCore` (dry run; expect about 51 movable of 105), then `-Apply` (subset call, then the plain `MoveFile` of
   `LineBlockAligner`). (2) Change each of these pins from `Common` to `Engines.Core`, with `ReplaceSnippet` for `.cs`:
   `BareFileWriteRatchetTests` the three `RoslynSentinel.Common/OperationLedger/` entries; `NewlineLiteralRatchetTests` the `ContextHelper` entry
   and the exempt `Common/LineEndings/EolUtilities.cs` entry; `AppliedChangeSummaryConstructionRatchetTests` `FactoryFile` and the comment that
   names it; `docs/known-services-namespace-users.txt` the `AppliedChangeSummary.cs` line (hand edit);
   `PersistentWorkspaceManagerApiSnapshotTests` `Common.LineEndings.EolMode`; `OperationResultCodeSweepTests`
   `Common.EditApplication.ApplyOutcome.Error`. (3) One commit for move and re-keys.
-- Done when: `Build` 0 errors; the hub-folder count returns 62 (or 10 plus the number of files left behind, see "Defaults"); dispatcher: `RunTest` `Tests.Ratchets`, then `suite: "fast"` for `Tests`,
+- Done when: `Build` 0 errors; the hub-folder count returns about 64 (11 plus the number of files left behind, see "Defaults"); dispatcher: `RunTest` `Tests.Ratchets`, then `suite: "fast"` for `Tests`,
   `Tests.Server`, `Tests.Common`, `Tests.Engines.Core`, `Tests.Services.Basic`, `Tests.Harness`, one at a time (the other rewritten test
   projects only changed `using`s, which the build checks; the nightly runs them).
 - Defaults: a moved or left-behind count different from 52 and 52 is accepted when the build and tests are green; report the difference and use
@@ -279,7 +281,7 @@ finally { Stop-PlaybookServer $server }
 - Change: a test `HubFolderFiles_AreExactlyTheBaseline` that measures the repo-relative paths (`/` separators) of the `.cs` files under the
   seven `RoslynSentinel.Common` hub folders and calls `SetBaseline.Verify` with `docs/known-common-hub-stayers.txt` (usage and attributes as in
   `ProjectDirectionRatchetTests`). Baseline: a `#` header saying what the file is, then one `<path> | <holder>` line per file, sorted: the
-  10 excluded files (`$interfaces` in "Move script") with reason `workspace interface (Target state)`, every other file with its holder from
+  11 excluded files (`$interfaces` in "Move script") with reason `workspace interface (Target state)`, every other file with its holder from
   "Stayer holders".
 - Done when: dispatcher: `RunTest` `Tests.Ratchets` filter `FullyQualifiedName~CommonHubStayerRatchet`.
 - Defaults: a left-behind file that is not in the table gets the holder named by a dry run of `MoveFile(movableSubsetOnly: true)` on that file
@@ -321,7 +323,7 @@ Measured in the rehearsal. `MoveFile` lists at most 5 blockers per file, so each
 | Snippets/SnippetFailureDetail | SentinelException |
 | WorkspaceManagement/CompilationWarmupModels | IWorkspaceWarmup |
 | WorkspaceManagement/EdgeGateLease | IBackgroundReloadSource, IWorkspaceLoadTracking |
-| WorkspaceManagement/HealthReport | IWorkspaceHealthReporter |
+| WorkspaceManagement/HealthReport | IWorkspaceStatusReporter |
 | WorkspaceManagement/SolutionLoadState | ISolutionProvider |
 | WorkspaceManagement/WorkspaceReloadFailure | ToolErrorDetail, IWorkspaceLoadTracking |
 | EditApplication/ApplyChangesResult | WriteRefusal |
