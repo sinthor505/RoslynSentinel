@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result taxonomy stage 3, plan 2 of 2: named result DTOs implement IOperationSuccess - resolved (2026-12-24)
+
+Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` (2026-12-24) - 10 steps, 47 methods; can start now; effort L - [plan](plans/closed/plan_result_root_on_named_dtos.md)
+
+Evidence: 1623bf1c8..3eda420ec; both return-shape baselines hold no named-no-root line of Engines.Basic, Services.Core or Services.Basic, and one accepted line of Engines.Core (cleared by plan_apply_changes_result_outcome Step 23)
+
 ## Phase 6c: movable part of the Common hub families - resolved (2026-12-24)
 
 Phase 6c: move the movable part of the `Common` hub families (2026-12-20) - 59 of 121 files move (52 to `Engines.Core`, 7 to the service projects), 52 stay and get a ratchet baseline naming what holds each; effort M - [plan](plans/closed/plan_common_phase6c_hub_families_move.md)

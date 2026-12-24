@@ -3,7 +3,7 @@
 **Status:** APPROVED 2026-12-24. The success contract, the ratchets, red Build and RunTest throwing, and the first 18 types; ready for `/implement-plan`. Steps 1 and 4 are done (e3fe0f663, 2026-12-24, ahead of the run because other plans need the interface); the run starts at Step 2, then Step 3, then Step 5.
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, first of two plans. The second is
-[plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md).
+[plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md).
 
 ## Problem
 

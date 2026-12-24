@@ -1,9 +1,9 @@
 # Plan: named result DTOs of the Core and Basic projects implement `IOperationSuccess`
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). Steps 1-6 done (1623bf1c8, ae5829e11, 79fd46fb1, 35057e47e, a6cd543eb, 44da46f44). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
+**Status:** IMPLEMENTED 2026-12-24. 1623bf1c8, ae5829e11, 79fd46fb1, 35057e47e, a6cd543eb, 44da46f44, 040d890e4, 2db7aa8a5, 3eda420ec. Cleared the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
 
-**Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
-[plan_operation_success_contract](plan_operation_success_contract.md); this plan needs only its
+**Part of:** [design_result_taxonomy](../../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
+[plan_operation_success_contract](../plan_operation_success_contract.md); this plan needs only its
 Steps 1 and 4 (the interface, and the ratchets that accept it).
 
 ## Problem
@@ -75,7 +75,7 @@ Confirmed by the owner 2026-12-24.
   ratchet now scans, which added five `named-no-root` lines. `DiffApplyResult` and `ValidationCandidateResult` (an answer about
   a proposed change, like `WorkspaceHealthReport`) join Step 1 and clear four. The fifth,
   `ValidateAndApplyService.ValidateAndApplyAsync`, returns `ApplyOutcome`, which carries a failure as data until Step 23 of
-  [plan_apply_changes_result_outcome](plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
+  [plan_apply_changes_result_outcome](../plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
   accepts this one line.
 - 2026-12-24, as built (Step 2): `ExtractClassWithForwarders` renders no new hints yet. `AppliedChangeSummary` declares no
   `Facts` of its own, so the forwarder returns the interface's empty default until that type carries facts.
@@ -181,7 +181,7 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 Run mode: Batched - 10 steps over six production and five test projects, five of them for the senior lane.
 
 - Precondition: Step 1 (the interface) and Step 4 (the ratchets accept it) of
-  [plan_operation_success_contract](plan_operation_success_contract.md) are committed (e3fe0f663). Its other steps are not needed.
+  [plan_operation_success_contract](../plan_operation_success_contract.md) are committed (e3fe0f663). Its other steps are not needed.
 - All C# through the MCP tools. Several edits to one file go in one `batchEdits` call. `.csproj` files with Edit.
 - `Build` 0 errors before every commit. One `Build` or `RunTest` at a time. One commit per step.
 - Tests: `RunTest(scope: project, scopeName: <project>, filter: ...)` with the filter each step names. Never unfiltered.
@@ -467,7 +467,7 @@ File counts are without the two baseline files.
   - Check that the two baselines hold no `named-no-root` line under the headers `Engines.Core`, `Engines.Basic`,
     `Services.Core` and `Services.Basic`, except `ValidateAndApplyService.ValidateAndApplyAsync` (Decision, re-ground after phase 6c).
   - Design doc: `ProposedChange` exists and where; the stage 3 progress row says this plan is done, and the stage is done only when
-    [plan_operation_success_contract](plan_operation_success_contract.md) is too. Stage 6 may start when the Core, Basic, Git and
+    [plan_operation_success_contract](../plan_operation_success_contract.md) is too. Stage 6 may start when the Core, Basic, Git and
     BuildTest projects have left both baselines (stages 4 and 5). `dto-conventions`: name `ProposedChange` as the record for a multi-file proposal.
   - `TODO.md`: this plan's line goes.
 - **Done when:** the check finds only that one line and the docs say so.

@@ -560,7 +560,7 @@ Overlap: see "Risks and open decisions".
   `WriteValidatedAsync` and the `[Obsolete]`. Remove `Error` and `Validation` from `ApplyOutcome`, the success-side
   `Error` assertions, and the `ApplyOutcome.Error` allowlist line. `ApplyOutcome` then implements `IOperationSuccess`
   (in place of `IHasFacts` if it has it), and the return-shape baselines are rewritten: this clears the last
-  `named-no-root` line of `Engines.Core` ([plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md), Decision).
+  `named-no-root` line of `Engines.Core` ([plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md), Decision).
 - Done when: `Build` 0 errors; no `WriteValidatedAsync` left (`Search` text, tests included);
   `OperationResultCodeSweepTests`, `ValidateAndApplyServiceTests` and `AppliedChangeSummaryFromTests` pass.
 - Effort: M
@@ -705,7 +705,7 @@ Overlap (re-ground the named steps if the other lands first):
   `ApplyChangesResult` moving to the new interface is not part of this plan.
 - [plan_tests_assert_dtos_testcall_retires](plan_tests_assert_dtos_testcall_retires.md) (DRAFT): rewrites `IsError`
   and `ErrorData` asserts by script (steps 19-22, 26).
-- [plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md) (APPROVED): its steps 8 and 9 make the
+- [plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md) (done 2026-12-24): its steps 8 and 9 made the
   namespace planner and caller rewrite throw, touching `CoreRefactoringService.cs`, `WholeFileWriteService.cs` and
   `OperationResultCodeSweepTests.cs` (steps 8, 23). Those are not write failures; `IWriteFailure` catches skip them.
 - PWM drift/status extraction run: touches `PersistentWorkspaceManager.cs`, `FakeWorkspaceManager.cs` and the API

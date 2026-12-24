@@ -1,6 +1,6 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24), no method is migrated; stage 3 is planned in two APPROVED plans (2026-12-24), which replace the root contract below with `IOperationSuccess` (failures throw, no status on the root); open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 has two plans, the second done 2026-12-24 and the first in progress (the stage is done when both are), which replace the root contract below with `IOperationSuccess` (failures throw, no status on the root); open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
 
 ## Progress
 
@@ -9,7 +9,7 @@
 | Result taxonomy stage 1: this design doc | done 2026-12-23 | - |
 | Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
 | Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | in progress, Steps 1 and 4 done (e3fe0f663); approved 2026-12-24: [plan](../plans/plan_operation_success_contract.md) | L |
-| Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | open, no longer waits for stage 3 plan 1; approved 2026-12-24: [plan](../plans/plan_result_root_on_named_dtos.md) | L |
+| Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | done 2026-12-24 (1623bf1c8..3eda420ec); one line left on purpose, `ValidateAndApplyService.ValidateAndApplyAsync`, cleared by `plan_apply_changes_result_outcome` Step 23: [plan](../plans/closed/plan_result_root_on_named_dtos.md) | L |
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
@@ -146,7 +146,9 @@ Run
 
 ### Change kind, engine stage (new)
 
-`ProposedChange` replaces `DocumentEditResult`. It is a change that was computed and not written.
+`ProposedChange` replaces `DocumentEditResult`. It is a change that was computed and not written. The base record exists since
+2026-12-24 (`Engines.Core/EditApplication`, implementing `IOperationSuccess` and without `Status`); only the three
+`MoveAllTypesToFiles*Async` methods return it until stage 6.
 
 ```csharp
 public record ProposedChange : IOperationResult
@@ -169,7 +171,7 @@ public sealed record ExtractVariableChange : ProposedChange
 - `RenameSymbolResult`, `MoveMemberResult`, `ChangeSignatureResult`, `AttributeRemovalResult` and
   `AddConstructorParameterCascadeResult` become derived records.
 - Single-file and multi-file edits both use `Changes`; `UpdatedText` goes.
-- Home: with `DocumentChangeSet`, where `plan_common_phase6c_hub_families_move` puts it (`Engines.Core`).
+- Home: with `DocumentChangeSet` in `Engines.Core`, namespace `RoslynSentinel.Engines.Core.EditApplication`.
 
 ### Change kind, service stage (exists)
 

@@ -80,6 +80,8 @@ returns, where extra information goes). In short:
   `Code` (default null) and `Facts`. `Message` is not a member.
 - A public operation returns a named record, never `object`, a tuple, a bare primitive or a bare
   collection. An engine returns the payload type itself.
+- An engine that proposes a change to one or more files and has not written it returns `ProposedChange`
+  (`RoslynSentinel.Engines.Core.EditApplication`) or a record derived from it, not a new multi-file result type.
 - `LayerReturnShapeRatchetTests` enforces this on `*Engine` and `*Service` classes; baselines
   `docs/known-engine-return-shapes.txt` and `docs/known-service-return-shapes.txt` (they may only shrink).
 - An operation that could not run throws a typed `SentinelException` (for example `BuildNotRunException`,
