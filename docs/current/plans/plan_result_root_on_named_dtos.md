@@ -1,6 +1,6 @@
 # Plan: named result DTOs of the Core and Basic projects implement `IOperationSuccess`
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). Steps 1-3 done (1623bf1c8, ae5829e11, 79fd46fb1). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
+**Status:** IN PROGRESS 2026-12-24 (approved the same day). Steps 1-6 done (1623bf1c8, ae5829e11, 79fd46fb1, 35057e47e, a6cd543eb, 44da46f44). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
 [plan_operation_success_contract](plan_operation_success_contract.md); this plan needs only its
