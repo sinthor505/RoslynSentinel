@@ -1,6 +1,6 @@
 # Plan: move drift tracking, status reporting and solution-candidate finding off PersistentWorkspaceManager
 
-**Status:** IN PROGRESS 2026-12-24. Steps 1-2 done (d05bc0c63, e698112d3).
+**Status:** IN PROGRESS 2026-12-24. Steps 1-5 done (d05bc0c63, e698112d3, e682e9f84, c62c42417, c34719103).
 
 **Part of:** [proposal_pwm_composition_facade](../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
 
@@ -241,6 +241,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
   `PersistentWorkspaceManagerApiSnapshotTests` (surface and map rows for `Drift` added) pass.
 - Defaults: no behaviour or log-text change.
 - Effort: M
+- Done: e682e9f84
 
 ### Step 4 - Status and candidate objects
 - Files: `IWorkspaceStatusReporter.cs` (new), `WorkspaceStatusReporter.cs` (new), `SolutionCandidateSource.cs` (new),
@@ -265,6 +266,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
   `WorkspaceWatcherFoldTests`, `PersistentWorkspaceManagerApiSnapshotTests` pass.
 - Defaults: no behaviour change.
 - Effort: M
+- Done: c62c42417
 
 ### Step 5 - DI and role fixtures
 - Files: `Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`, `RoleHolder`, `RoleInjectionTests.cs`,
@@ -278,6 +280,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Done when: `Build` 0 errors; the four fixtures pass.
 - Defaults: none beyond the general ones.
 - Effort: S
+- Done: c34719103
 
 ### Step 6 - Production consumers
 - Files: `ExternalFileDriftService.cs`, `ExternalFileDriftServiceTests.cs`, `WorkspaceHealthMiscService.cs`,
