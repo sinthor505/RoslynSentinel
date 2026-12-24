@@ -104,7 +104,7 @@ public sealed class NamedArgumentsEngine
     /// <paramref name="semanticModel"/> was created for. <paramref name="targetDocCommentId"/>, when set, limits the
     /// rewrite to calls of the method with that declaration id.
     /// </summary>
-    public static NamedArgumentsRewriteResult Rewrite(SemanticModel semanticModel, SyntaxNode root, NamedArgumentsOptions options, string? targetDocCommentId = null, CancellationToken cancellationToken = default)
+    internal static NamedArgumentsRewriteResult Rewrite(SemanticModel semanticModel, SyntaxNode root, NamedArgumentsOptions options, string? targetDocCommentId = null, CancellationToken cancellationToken = default)
     {
         var rewriter = new NamedArgumentsRewriter(semanticModel, options, targetDocCommentId, cancellationToken);
         var newRoot = rewriter.Visit(root)!;

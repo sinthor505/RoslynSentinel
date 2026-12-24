@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 88; collection 2, named-no-root 5, object 75, primitive 5, tuple 1
+# Counts: total 87; collection 2, named-no-root 4, object 75, primitive 5, tuple 1
 # -- Services.Advanced (37: named-no-root 4, object 28, primitive 4, tuple 1)
 AdvancedRefactoringService.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringService.InlineClassTool | object
@@ -42,7 +42,7 @@ ScanService.RunScanDetectorTool | object
 ScanService.ScanBreakingChangesTool | object
 ScanService.ScanDuplicateBlocksInClassTool | object
 SubAgentService.ApplyResponseFormat | primitive
-# -- Services.Basic (39: named-no-root 1, object 37, primitive 1)
+# -- Services.Basic (38: object 37, primitive 1)
 CoreRefactoringService.DeleteUnusedSymbol | object
 CoreRefactoringService.IsRefusalThatMustNotBeMasked | primitive
 CoreRefactoringService.MoveAllTypesToFilesTool | object
@@ -75,7 +75,6 @@ WholeFileWriteService.ApplyUnifiedDiffTool | object
 WholeFileWriteService.DeleteFileTool | object
 WholeFileWriteService.WriteFileTool | object
 WorkspaceBuildTestService.Build | object
-WorkspaceBuildTestService.FirstFailureRerunHint | named-no-root
 WorkspaceBuildTestService.GetDiagnostics | object
 WorkspaceBuildTestService.RunTest | object
 WorkspaceFileEditService.CreateFile | object

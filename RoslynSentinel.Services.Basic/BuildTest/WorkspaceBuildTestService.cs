@@ -136,7 +136,7 @@ public class WorkspaceBuildTestService
 
     // A run with failed tests (completed or not) names one concrete re-run of its first failing test, so the caller does
     // not have to open the run files to pick one. Only the filter is passed.
-    public static TestRunHint? FirstFailureRerunHint(TestRunResult run)
+    internal static TestRunHint? FirstFailureRerunHint(TestRunResult run)
     {
         var firstFailed = run.Results.FirstInOrderOrDefault(r => r.Outcome == TestOutcome.Failed);
         if (run.FailedCount == 0 || firstFailed is null)

@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 218; collection 131, named-no-root 55, primitive 24, tuple 8
+# Counts: total 212; collection 131, named-no-root 49, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,7 +161,7 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (25: collection 5, named-no-root 14, primitive 5, tuple 1)
+# -- Engines.Basic (21: collection 5, named-no-root 10, primitive 5, tuple 1)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
 BasicRefactoringEngine.MoveAllTypesToFilesAsync | named-no-root
 BasicRefactoringEngine.MoveAllTypesToFilesInProjectAsync | named-no-root
@@ -179,14 +179,10 @@ MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive
 MemberMoveEngine.AddInstanceMoveStructuralEditsAsync | tuple
 MemberMoveEngine.PreviewInstanceMoveCallSitesAsync | collection
-NamedArgumentsEngine.Rewrite | named-no-root
-SemanticReplaceEngine.CollectSitesAsync | named-no-root
-SemanticReplaceEngine.DescribeDeclaration | named-no-root
 SignatureEditEngine.GetConstructorParametersAsync | collection
 SignatureEditEngine.GetMethodParametersAsync | collection
 TestCategoryTaggingEngine.FormatAttribute | primitive
 TestCategoryTaggingEngine.PlanAsync | named-no-root
-TestCategoryTaggingEngine.PlanForSolutionAsync | named-no-root
 # -- Engines.BuildTest (12: collection 5, primitive 6, tuple 1)
 BuildEngine.ParseDiagnostics | tuple
 TestRunEngine.AggregateOutcome | primitive
@@ -200,7 +196,7 @@ TestRunEngine.ParseFixtureTearDownFailures | collection
 TestRunEngine.ParseHungTestName | primitive
 TestRunEngine.ParseTrx | collection
 TestRunEngine.PrependTearDownFailures | collection
-# -- Engines.Core (24: collection 11, named-no-root 3, primitive 10)
+# -- Engines.Core (22: collection 11, named-no-root 1, primitive 10)
 DiffEngine.CreateDiff | primitive
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
 ScopedOperationLedgerEngine.ForceRelease | primitive
@@ -208,7 +204,6 @@ ScopedOperationLedgerEngine.GetOpenEntries | collection
 ScopedOperationLedgerEngine.IsBlocked | primitive
 ScopedOperationLedgerEngine.TryOpen | primitive
 ScopedOperationLedgerEngine.TryRelease | primitive
-SymbolNavigationEngine.BuildFindReferencesNextCall | named-no-root
 SymbolNavigationEngine.DescribeCandidateLocations | primitive
 SymbolNavigationEngine.DescribeNameOnlyCandidates | primitive
 SymbolNavigationEngine.EligibleForImplementations | collection
@@ -217,7 +212,6 @@ SymbolNavigationEngine.FindImplementationsOfDeclarationAsync | collection
 SymbolNavigationEngine.FindReadonlyFieldCandidatesAsync | collection
 SymbolNavigationEngine.GetContainerMembersAsync | collection
 SymbolNavigationEngine.GetEnclosingTypeNameAsync | primitive
-SymbolNavigationEngine.GetFileUsingContextAsync | named-no-root
 SymbolNavigationEngine.GetNamesInScopeAsync | collection
 SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection

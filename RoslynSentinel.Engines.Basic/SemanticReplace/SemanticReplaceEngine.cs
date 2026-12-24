@@ -323,7 +323,7 @@ public class SemanticReplaceEngine
 
     /// <summary>Describes a symbol's declaration, including identifier and initializer spans.</summary>
     /// <returns>DeclarationInfo if symbol has a single source declaration, null otherwise.</returns>
-    public static DeclarationInfo? DescribeDeclaration(ISymbol symbol, CancellationToken cancellationToken = default)
+    internal static DeclarationInfo? DescribeDeclaration(ISymbol symbol, CancellationToken cancellationToken = default)
     {
         if (symbol == null)
         {
@@ -625,7 +625,7 @@ public class SemanticReplaceEngine
     /// A refusal found after the sites were collected carries every site record as its StructuredDetail.
     /// </remarks>
     /// <returns>Sites ordered by file then line, and the edits.</returns>
-    public async Task<SemanticReplaceSites> CollectSitesAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
+    internal async Task<SemanticReplaceSites> CollectSitesAsync(ISymbol symbol, string newName, CancellationToken cancellationToken = default)
     {
         ValidateNewName(symbol, newName);
 

@@ -67,7 +67,7 @@ public sealed class TestCategoryTaggingEngine
     /// Computes the plan over an explicit <paramref name="solution"/>. Failures are returned as
     /// <see cref="TestCategoryPlan.Error"/>; only cancellation is thrown.
     /// </summary>
-    public static async Task<TestCategoryPlan> PlanForSolutionAsync(Solution solution, TestCategoryPlanOptions options, CancellationToken cancellationToken = default)
+    internal static async Task<TestCategoryPlan> PlanForSolutionAsync(Solution solution, TestCategoryPlanOptions options, CancellationToken cancellationToken = default)
     {
         try
         {

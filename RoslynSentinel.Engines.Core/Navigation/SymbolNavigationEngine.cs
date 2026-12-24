@@ -1031,7 +1031,7 @@ public class SymbolNavigationEngine
     /// qualifier, accessibility, or a genuinely different symbol. A file declaring several different
     /// namespaces has no single own namespace, so DeclaredNamespace is null for it.
     /// </summary>
-    public async Task<FileUsingContext?> GetFileUsingContextAsync(
+    internal async Task<FileUsingContext?> GetFileUsingContextAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -2269,7 +2269,7 @@ public class SymbolNavigationEngine
     /// filePath only (types resolve by name); a member also gets its verbatim declaration-line contextSnippet (plus lineBefore when
     /// that line is not unique in its file). Rendering repeats the caller's own call with that target.
     /// </summary>
-    public static RetryTargetHint? BuildFindReferencesNextCall(string symbolName, IReadOnlyList<SemanticSymbolCandidate> candidates)
+    internal static RetryTargetHint? BuildFindReferencesNextCall(string symbolName, IReadOnlyList<SemanticSymbolCandidate> candidates)
     {
         var best = candidates.FirstInOrderByOrDefault(c => RankCandidate(c.Symbol));
         if (best == null)
@@ -2843,7 +2843,7 @@ public class SymbolNavigationEngine
     /// interfaces. Ordered by name, at most <paramref name="maxResults"/>. Empty when the interface is generic or has no instance
     /// member; a name that is not one source interface throws. The scan examines at most <c>MaxStructuralScanClasses</c> classes.
     /// </summary>
-    public async Task<TypeLookupItems<string>> FindStructuralInterfaceMatchesAsync(
+    internal async Task<TypeLookupItems<string>> FindStructuralInterfaceMatchesAsync(
         string interfaceName,
         int maxResults,
         CancellationToken cancellationToken = default)
