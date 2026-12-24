@@ -104,7 +104,8 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
     }
 
     // The envelope's own facts, then the fact of each OtherData entry on its success payload.
-    private static IReadOnlyList<IEngineHint> FactsOf(IErrorItemsEnvelope envelope)
+    // Shared with CallToolFailureHandler, so a thrown error that skips this marshaller renders the same facts.
+    internal static IReadOnlyList<IEngineHint> FactsOf(IErrorItemsEnvelope envelope)
     {
         var own = (envelope as IHasFacts)?.Facts ?? [];
         if ((envelope.UntypedSuccessData as IOtherDataResult)?.OtherData is not { Count: > 0 } items)

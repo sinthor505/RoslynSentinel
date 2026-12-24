@@ -466,6 +466,52 @@ public class CallToolFailureFilterTests
 
         await host.StopAsync();
     }
+
+    [Test]
+    public async Task ExceptionWithResult_ReachingTheLastFilter_KeepsTheResultOnTheWire()
+    {
+        var clientToServer = new Pipe();
+        var serverToClient = new Pipe();
+
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
+
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        // WithTools<T>() has no innermost catch, so the exception reaches the last filter.
+        mcpBuilder.WithTools<BuildFailureProbeTool>();
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
+        var hostBuilder = Host.CreateApplicationBuilder();
+        foreach (var descriptor in services)
+        {
+            hostBuilder.Services.Add(descriptor);
+        }
+
+        using var host = hostBuilder.Build();
+        _ = host.RunAsync();
+
+        var clientTransport = new StreamClientTransport(
+            serverInput: clientToServer.Writer.AsStream(),
+            serverOutput: serverToClient.Reader.AsStream(),
+            loggerFactory: NullLoggerFactory.Instance);
+        await using var client = await McpClient.CreateAsync(clientTransport, cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var result = await client.CallToolAsync(
+            nameof(BuildFailureProbeTool.BuildFailureProbe),
+            new Dictionary<string, object?>(),
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        Assert.That(result.IsError, Is.True);
+        var body = BodyOf(result);
+        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(body["successData"]!["errors"]!.AsArray(), Has.Count.EqualTo(3));
+        Assert.That(body["hints"]!.AsArray(), Is.Not.Empty);
+
+        await host.StopAsync();
+    }
 }
 /// <summary>
 /// Test-only tool that throws instead of returning a result, so the central exception filter is
@@ -485,6 +531,7 @@ public class FailureProbeTool
 [McpServerToolType]
 public class BuildFailureProbeTool
 {
+    [McpServerTool(Name = "BuildFailureProbe")]
     [System.ComponentModel.Description("Test-only probe that always throws a BuildFailedException.")]
     public string BuildFailureProbe()
     {

@@ -79,14 +79,16 @@ public static class CallToolFailureHandler
             ? UnknownToolError(toolName, message, services)
             : ToolFailureMapping.Map(ex, name, CreateLogger(services));
         error = RenderCandidateRows(error, toolName);
-        var hints = RenderFacts(error, name, services);
+        // Carries the exception's result (a red build or test run) as successData, so its rows and counts are not lost.
+        // TODO: a result carried on this path is sent inline and not paged or path-relativized (the outer filter is past those stages)
+        var envelope = SentinelCallToolResult<object>.Fail(error, ex);
+        var hints = RenderFacts(envelope, name, services);
         FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
         // Only an exception that reaches this last filter skips the result marshaller, so its not-found notes are added here.
         error = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), NotFoundEvidence.ForCurrentCall(error.ErrorCode)) };
-        var envelope = new SentinelCallToolResult<object>
+        envelope = envelope with
         {
-            IsError = true,
             ErrorData = error,
             Hints = hints.Count == 0 ? null : hints,
         };
@@ -149,18 +151,15 @@ public static class CallToolFailureHandler
         }
     }
 
-    // Renders the error's facts as envelope hints; the error message stays the error text. Off mode shows none
-    // (read per call). A render failure yields no hints: it must never replace the error with a second exception.
-    private static IReadOnlyList<ResponseHint> RenderFacts(ResultError error, string toolName, IServiceProvider? services)
+    // Renders the envelope's facts (those RenderingResultMarshaller renders) as envelope hints; the error message stays
+    // the error text. Off mode shows none (read per call). A render failure yields no hints: it must never replace the
+    // error with a second exception.
+    private static IReadOnlyList<ResponseHint> RenderFacts(IErrorItemsEnvelope envelope, string toolName, IServiceProvider? services)
     {
-        if (error.Facts.Count == 0)
-        {
-            return [];
-        }
-
         try
         {
-            if (ResultMarshallerOptions.Mode == ResultMarshallerMode.Off || services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
+            var facts = RenderingResultMarshaller.FactsOf(envelope);
+            if (facts.Count == 0 || ResultMarshallerOptions.Mode == ResultMarshallerMode.Off || services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
             {
                 return [];
             }
@@ -169,7 +168,7 @@ public static class CallToolFailureHandler
             var candidateSource = services.GetService<RoslynSentinel.Common.WorkspaceManagement.ISolutionCandidateSource>();
             var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable, null, RoslynSentinel.Server.Advanced.Delivery.ToolCallContext.Current?.Arguments,
                 candidateSource is null ? null : candidateSource.GetSolutionCandidates);
-            return dispatcher.Render(error.Facts, context);
+            return dispatcher.Render(facts, context);
         }
         catch (Exception renderFailure)
         {
