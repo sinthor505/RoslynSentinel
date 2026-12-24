@@ -1,6 +1,6 @@
 # Finding: TODO marker review 2026-12-23: 54 of 234 markers closed, 180 left, nearly all owner decisions or planned
 
-**Status:** OPEN 2026-12-23. The fixable markers are done; the rest need owner choices (below). Nothing here is decided.
+**Status:** APPROVED 2026-12-24. Plan: plans/plan_todo_marker_owner_decisions.md. It covers "Other decisions" and "Unclear"; the typed-facts family is owned by the `otherData` design.
 
 ## Context
 Overnight run of the `todo-markers` skill (Haiku staleness checks, Haiku `implementer`, `implementer-senior` for MEDIUM items, Haiku diff review per batch).
