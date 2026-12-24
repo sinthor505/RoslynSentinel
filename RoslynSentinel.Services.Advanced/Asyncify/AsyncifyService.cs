@@ -2838,6 +2838,7 @@ public class AsyncifyService
                 // Already converted in a prior run -> flag is genuinely stale. Strip only.
                 _logger.LogInformation(
                     "AsyncifyCore Phase 3b: '{Method}' already async - stripping stale flag", handler.MethodName);
+                bool stripped = false;
                 try
                 {
                     var removeResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
@@ -2849,6 +2850,7 @@ public class AsyncifyService
                         try
                         {
                             await _workspaceManager.WriteChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            stripped = true;
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2866,7 +2868,7 @@ public class AsyncifyService
                     FilePath = handler.FilePath,
                     MethodName = handler.MethodName,
                     Outcome = ItemRecordOutcome.Skipped,
-                    Reason = "stale-flag: already async - stripped" + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
+                    Reason = (stripped ? "stale-flag: already async - stripped" : "stale-flag: already async - the stale flag was not removed") + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
                 });
                 state.P3bSkipped++; state.Skipped++;
             }
@@ -2877,6 +2879,7 @@ public class AsyncifyService
                 // re-flag on subsequent runs -> this method requires manual async conversion.
                 _logger.LogInformation(
                     "AsyncifyCore Phase 3b: '{Method}' has no bridge calls - flagging NeedsManualReview", handler.MethodName);
+                bool flagged = false;
                 try
                 {
                     var removeResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
@@ -2904,6 +2907,7 @@ public class AsyncifyService
                     try
                     {
                         await _workspaceManager.WriteChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        flagged = true;
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
@@ -2920,8 +2924,7 @@ public class AsyncifyService
                     FilePath = handler.FilePath,
                     MethodName = handler.MethodName,
                     Outcome = ItemRecordOutcome.Skipped,
-                    // TODO: this says "flagged" even when the flag write failed (only the appended note says so); same for "stripped" above
-                    Reason = "stale-flag: no bridge calls - flagged NeedsManualReview" + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
+                    Reason = (flagged ? "stale-flag: no bridge calls - flagged NeedsManualReview" : "stale-flag: no bridge calls - the NeedsManualReview flag was not written") + (cleanupNote is null ? "" : " (" + cleanupNote + ")"),
                 });
                 state.P3bSkipped++; state.Skipped++;
             }

@@ -776,8 +776,10 @@ public static class DataHelper
             Assert.That(blobPath, Is.Not.Null.And.Not.Empty, "The operation blob for the run must be written under the temp solution root.");
 
             var blobText = File.ReadAllText(blobPath!);
-            Assert.That(blobText, Does.Contain("stale-flag: already async - stripped (cleanup write refused: "),
+            Assert.That(blobText, Does.Contain("stale-flag: already async - the stale flag was not removed (cleanup write refused: "),
                 "The skipped OnClick item must carry the cleanup-refusal note.");
+            Assert.That(blobText, Does.Not.Contain("already async - stripped"),
+                "A refused cleanup write must not report the stale flag as stripped.");
         }
         finally
         {
