@@ -1,6 +1,6 @@
 # Plan: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws
 
-**Status:** IN PROGRESS 2026-12-24 (approved the same day). The success contract, the ratchets, red Build and RunTest throwing, and the first 18 types. Steps 1-6 done (1 and 4: e3fe0f663; 2: 0d142cca3, e6f549cd7; 3: 0d15644a1; 5: 05e1387d5, CS0618 count 125; 6: 9891a636d).
+**Status:** IN PROGRESS 2026-12-24 (approved the same day). The success contract, the ratchets, red Build and RunTest throwing, and the first 18 types. Steps 1-9 done (1 and 4: e3fe0f663; 2: 0d142cca3, e6f549cd7; 3: 0d15644a1; 5: 05e1387d5, CS0618 count 125; 6: 9891a636d; 7: aa3c7f40c; 8: 241334459; 9: 996f2609d, 714057f19).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, first of two plans. The second is
 [plan_result_root_on_named_dtos](closed/plan_result_root_on_named_dtos.md).
