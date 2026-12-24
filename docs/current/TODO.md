@@ -7,6 +7,7 @@ Rules: (1) one entry = one line (`- [OPEN|READY|IN-PROGRESS|BLOCKED|PARKED] Titl
 In-flight slices.
 
 - [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Phases 0.1-4.3, envelope phase 4.1e and the `Services.Advanced` extraction are done; the end state is its "Target state" section (owner, 2026-12-15); the Phase 5 tail, Phase 5.4 plan 4 (as cut) and Phase 5.5 are done too; open: Phase 5.2b service tests, Phase 5.4 tool boundary plan 5 (last) and Phase 6 slices 6c to 6f (drafts and sketches below); effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
+- [READY] Roadmap Phase 5.2b: service tests move into the `*Service` test projects (2026-12-23) - 15 test-only steps, adds `Tests.Tools.Experimental` and a placement ratchet; effort M - [plan](plans/plan_service_tests_into_service_projects.md)
 
 ## P2 Next
 
