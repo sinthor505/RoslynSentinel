@@ -103,7 +103,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
         AssertOnlyFiles(result, FooRelative, "Consumers/User.cs");
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -117,7 +116,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Not.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -130,7 +128,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("Demo.Other.Foo").And.Not.Contain("Demo.Models.Foo"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -143,7 +140,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("Other.Foo").And.Not.Contain("Models.Foo"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -156,7 +152,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("global::Demo.Other.Foo"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -169,7 +164,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using F = Demo.Other.Foo;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -188,7 +182,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("cref=\"Demo.Other.Foo\""));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -210,7 +203,6 @@ public class ChangeNamespaceEngineTests
             Move(FooRelative, "Demo.Models", "Demo.Other"),
             Move("Models/Sub/Bar.cs", "Demo.Models.Sub", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, FooRelative), Does.Contain("namespace Demo.Other;").And.Contain("cref=\"Demo.Other.Bar\"").And.Not.Contain("Sub.Bar"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
         Assert.That(await UnboundCrefsAfterAsync(solution, result, FooRelative), Is.Empty);
@@ -229,7 +221,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Contain("typeof(Foo)").And.Contain("nameof(Foo)"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -254,7 +245,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
         AssertOnlyFiles(result, FooRelative, "Consumers/User.cs");
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -270,7 +260,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.DanglingUsings ?? Enumerable.Empty<DanglingUsing>(), Is.Empty, "Demo.Models still holds Helper, so the global using still resolves.");
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Using), "The old types are gone, so a using of the new namespace is safe beside the global using.");
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -287,7 +276,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Using));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("Demo.Other.Foo"));
         AssertOnlyFiles(result, FooRelative, "Consumers/User.cs");
@@ -304,7 +292,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Using));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Models;").And.Contain("using Demo.Other;").And.Not.Contain("Demo.Other.Foo"));
         AssertOnlyFiles(result, FooRelative, "Consumers/User.cs");
@@ -323,7 +310,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Qualify));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("public Demo.Other.Foo F = new Demo.Other.Foo();").And.Not.Contain("using Demo.Other;"));
         Assert.That(result.Notes, Has.Some.Contain("'Helper'").And.Contain("ambiguous"));
@@ -340,7 +326,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Qualify));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("public Demo.Other.Foo F = new Demo.Other.Foo();").And.Not.Contain("using Demo.Other;"));
         Assert.That(result.Notes, Has.Some.Contain("more than one scope"));
@@ -360,7 +345,6 @@ public class ChangeNamespaceEngineTests
             Move("Models/Big2.cs", "Demo.Models", "Demo.Other"),
             Move("Models/Big3.cs", "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
 
@@ -385,7 +369,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Models/Uses.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("Demo.Other.Foo"));
         AssertOnlyFiles(result, FooRelative, "Models/Uses.cs");
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -402,7 +385,6 @@ public class ChangeNamespaceEngineTests
             Move("Models/Foo.cs", "Demo.Models", "Demo.Other"),
             Move("Models/Bar.cs", "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Models/Foo.cs"), Does.Not.Contain("using Demo.Other;"));
         Assert.That(NewTextOf(result, "Models/Bar.cs"), Does.Not.Contain("using Demo.Other;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -418,7 +400,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.DanglingUsings, Has.Some.Property(nameof(DanglingUsing.Resolution)).EqualTo(DanglingUsingResolution.Removed));
         Assert.That(NewTextOf(result, "Consumers/Unused.cs"), Does.Not.Contain("using Demo.Models;"));
         AssertOnlyFiles(result, FooRelative, "Consumers/Unused.cs");
@@ -433,7 +414,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.DanglingUsings ?? Enumerable.Empty<DanglingUsing>(), Is.Empty, "The caller pass already replaced 'using Demo.Models;', so nothing is left to dangle.");
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -448,7 +428,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.Notes, Has.Some.StartWith("Name shadowing:"));
     }
 
@@ -464,7 +443,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.Notes, Has.Some.StartWith("Name shadowing: 'Demo.Other'"));
         Assert.That(result.Notes, Has.Some.StartWith("Name shadowing: 'Demo.Another'"));
     }
@@ -489,7 +467,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.Notes, Has.None.StartWith("Name shadowing:"));
     }
 
@@ -503,7 +480,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Area")), newNamespace: null, matchFolder: true, solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Area/Foo.cs"), Does.Contain("namespace Demo.Area;"));
         Assert.That(NewTextOf(result, "Area/Sub/Bar.cs"), Does.Contain("namespace Demo.Area.Sub;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -521,7 +497,6 @@ public class ChangeNamespaceEngineTests
             [(new FilePathWrapper(Abs("Models/One.cs")), "Demo.A"), (new FilePathWrapper(Abs("Models/Two.cs")), "Demo.B"), (new FilePathWrapper(Abs("Models/Three.cs")), "Demo.C")],
             solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Models/One.cs"), Does.Contain("namespace Demo.A;"));
         Assert.That(NewTextOf(result, "Models/Two.cs"), Does.Contain("namespace Demo.B;"));
         Assert.That(NewTextOf(result, "Models/Three.cs"), Does.Contain("namespace Demo.C;"));
@@ -562,14 +537,11 @@ public class ChangeNamespaceEngineTests
         var baseType = ("Base.cs", Lf("namespace Demo;", "", "public class Base { }"));
         var solution = CreateSolution(foo, bar, baseType);
 
-        var result = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution,
+        var refusal = await AssertRefused(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution,
             [Move("Models/Foo.cs", "Demo.Models", "Alpha"), Move("Models/Bar.cs", "Demo.Models", "Beta")],
-            cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None), FailureCode.PreconditionNotMet);
 
-        Assert.That(result.IsRefusal, Is.True, "The pass was expected to be refused.");
-        Assert.That(result.Files, Is.Empty);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
-        Assert.That(result.Refusal!.StructuredDetail, Has.Some.InstanceOf<EditOverlap>());
+        Assert.That(refusal.StructuredDetail, Has.Some.InstanceOf<EditOverlap>());
     }
 
     [Test]
@@ -598,7 +570,6 @@ public class ChangeNamespaceEngineTests
             Move("Models/Foo.cs", "Demo.Models", "Demo.Other"),
             Move("Models/Bar.cs", "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(NewTextOf(result, "Models/Foo.cs"), Does.Contain("namespace Demo.Other;").And.Contain("Demo.Other.Bar").And.Not.Contain("Demo.Models"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
@@ -613,7 +584,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move("Models/IntExtensions.cs", "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         AssertOnlyFiles(result, "Models/IntExtensions.cs", "Consumers/User.cs");
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("using Demo.Other;").And.Not.Contain("using Demo.Models;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -629,7 +599,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move("Models/IntExtensions.cs", "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         AssertOnlyFiles(result, "Models/IntExtensions.cs", "Models/Sibling.cs");
         Assert.That(NewTextOf(result, "Models/Sibling.cs"), Does.Contain("using Demo.Other;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
@@ -682,7 +651,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(await AllProjectErrorsAfterAsync(solution, result), Is.Empty);
         Assert.That(NewTextOf(result, "LinkedConsumers/User.cs"), Does.Contain("using static Demo.Other.Foo;"));
     }
@@ -696,7 +664,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(await AllProjectErrorsAfterAsync(solution, result), Is.Empty);
         Assert.That(NewTextOf(result, "LinkedConsumers/User.cs"), Does.Contain("using Demo.Other;"));
     }
@@ -711,7 +678,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Setup")), newNamespace: null, matchFolder: true, solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         AssertOnlyFiles(result, "Setup/Helper.cs");
         Assert.That(NewTextOf(result, "Setup/Helper.cs"), Does.Contain("namespace Demo.Setup;"));
     }
@@ -725,7 +691,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Setup")), newNamespace: "Demo.Other", matchFolder: false, solution, CancellationToken.None);
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         AssertOnlyFiles(result, "Setup/Helper.cs");
         Assert.That(NewTextOf(result, "Setup/Helper.cs"), Does.Contain("namespace Demo.Other;"));
     }
@@ -738,7 +703,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move("Util/Parser.cs", "Acme.Core.Util", "Acme.Text"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.StaleNames, Is.EquivalentTo(new[]
         {
             new QualifiedNameChange("Acme.Core.Util", "Acme.Text"),
@@ -757,7 +721,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move("Util/Parser.cs", "Acme.Lib.Util", "Zeta.Lib.Util"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.StaleNames.Select(change => change.OldName), Is.EqualTo(new[] { "Acme.Lib.Util.Parser" }));
     }
 
@@ -768,7 +731,6 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Models"));
 
-        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(result.StaleNames, Is.Empty);
     }
 }

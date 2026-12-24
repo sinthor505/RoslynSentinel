@@ -123,6 +123,22 @@ public class CopyAndObsoleteMigrationTests
     }
 
     [Test]
+    public async Task RunAsync_CallerRewriteRefuses_KeepsTheCode()
+    {
+        var solution = CreateSolution(GoodCaller);
+        var check = await CopyAndObsoleteChecks.CheckAsync(solution, Abs(SourceRelative), Abs(DestinationRelative));
+        Assert.That(check.IsRefusal, Is.False, check.Refusal?.Message);
+
+        // The edit stage does not read the type names, so only the caller rewrite refuses: the source declares no 'Nope'.
+        var undeclared = check with { Types = [new TopLevelType("class", "Nope", false)] };
+
+        var result = await CopyAndObsoleteMigration.RunAsync(solution, Abs(SourceRelative), Abs(DestinationRelative), FooSource, undeclared);
+
+        Assert.That(result.IsRefusal, Is.True);
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
+    }
+
+    [Test]
     public async Task CallerPassingTheNewTypeToAnApiThatStillTakesTheOldOne_StaysAndIsListedWithItsError()
     {
         var stuck = Caller("Stuck", "public class Stuck { public void Run() { Demo.Gen.Api.Take(new Foo()); } }");

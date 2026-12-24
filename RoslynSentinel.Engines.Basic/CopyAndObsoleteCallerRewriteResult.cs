@@ -24,26 +24,17 @@ public sealed record CallerFileRewrite(FilePathWrapper FilePath, string NewText,
 
 /// <summary>
 /// Outcome of one <see cref="CopyAndObsoleteCallerRewrite"/> pass: the caller files that changed, plus the facts a report carries
-/// (why a file was qualified instead of getting a using, generated files left alone, a global using of the old namespace), or a refusal.
+/// (why a file was qualified instead of getting a using, generated files left alone, a global using of the old namespace). A pass that cannot run throws
+/// <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/>, so a returned result is a success.
 /// </summary>
 /// <param name="Files">The changed caller files, ordered by path; files with no reference, or whose text would not change, are absent.</param>
 /// <param name="Notes">Observations about the pass, one sentence each; empty when there is nothing to note.</param>
-/// <param name="Refusal">The refusal, with its error code and a facts-and-options message; null when the pass ran.</param>
 /// <param name="DanglingUsings">Set of namespace moves only (<see cref="CopyAndObsoleteCallerRewrite"/> set overload): the <c>using Old;</c> / <c>global using Old;</c> directives the move left unresolved and how each was handled; null on every other path.</param>
-public sealed record CallerRewriteResult(IReadOnlyList<CallerFileRewrite> Files, IReadOnlyList<string> Notes, ResultError? Refusal, IReadOnlyList<DanglingUsing>? DanglingUsings = null)
+public sealed record CallerRewriteResult(IReadOnlyList<CallerFileRewrite> Files, IReadOnlyList<string> Notes, IReadOnlyList<DanglingUsing>? DanglingUsings = null) : IOperationSuccess
 {
-    /// <summary>True when the pass did not run.</summary>
-    public bool IsRefusal => Refusal is not null;
-
     /// <summary>
     /// <see cref="ChangeNamespaceEngine"/> only: the spellings that are no longer valid after the change (dotted suffixes of a moved type's old qualified
     /// name that keep a namespace segment, and each vacated old namespace), ordered by old name. Empty on every other path.
     /// </summary>
     public IReadOnlyList<QualifiedNameChange> StaleNames { get; init; } = [];
-
-    /// <summary>A refusal with a freshly built error.</summary>
-    public static CallerRewriteResult Refused(string errorCode, string message) => Refused(new ResultError(errorCode, message));
-
-    /// <summary>A refusal that carries an existing error (for example one a check or lookup already produced).</summary>
-    public static CallerRewriteResult Refused(ResultError error) => new([], [], error);
 }

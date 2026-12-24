@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -39,13 +41,19 @@ public static class CopyAndObsoleteMigration
     /// <item>After round <see cref="MaxCompileRounds"/> the files that still error are reverted without a repair, and the surviving set is compiled once more
     /// (not a round); if that still errors, every caller is reverted (<see cref="CopyAndObsoleteMigrationResult.FellBackToBaseSet"/>).</item>
     /// </list>
-    /// A cancelled token throws <see cref="OperationCanceledException"/>; any other unexpected failure is returned as a refusal without internals.
+    /// A cancelled token throws <see cref="OperationCanceledException"/>; a typed refusal (<see cref="SentinelException"/>, for example from the caller
+    /// rewrite) is returned as a refusal that keeps its code; any other unexpected failure is returned as a refusal without internals.
     /// </summary>
     public static async Task<CopyAndObsoleteMigrationResult> RunAsync(Solution baseline, FilePathWrapper source, FilePathWrapper destination, string sourceText, CopyAndObsoleteCheckResult check, CancellationToken cancellationToken = default)
     {
         try
         {
             return await RunCoreAsync(baseline, source, destination, sourceText, check, cancellationToken);
+        }
+        catch (SentinelException ex)
+        {
+            // TODO: the CopyAndObsolete*Result records still carry Refusal, so a thrown refusal is turned back into one here.
+            return CopyAndObsoleteMigrationResult.Refused(ToolErrorDetail.ToResultError(ex, "copyAndObsolete"));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -75,11 +83,6 @@ public static class CopyAndObsoleteMigration
         var facts = new List<string>();
 
         var pass = await CopyAndObsoleteCallerRewrite.RewriteAsync(baseline, source, check, forced, excluded, cancellationToken);
-        if (pass.Refusal is not null)
-        {
-            return CopyAndObsoleteMigrationResult.Refused(pass.Refusal);
-        }
-
         var current = ToMap(pass.Files);
         facts.AddRange(pass.Notes);
         var rounds = 0;
@@ -136,11 +139,6 @@ public static class CopyAndObsoleteMigration
                 }
 
                 pass = await CopyAndObsoleteCallerRewrite.RewriteAsync(baseline, source, check, forced, excluded, cancellationToken);
-                if (pass.Refusal is not null)
-                {
-                    return CopyAndObsoleteMigrationResult.Refused(pass.Refusal);
-                }
-
                 current = ToMap(pass.Files);
             }
         }

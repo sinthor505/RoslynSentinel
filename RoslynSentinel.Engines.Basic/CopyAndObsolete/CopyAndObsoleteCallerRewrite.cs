@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -33,23 +34,23 @@ public static class CopyAndObsoleteCallerRewrite
     private static readonly Regex GlobalUsingHint = new(@"\bglobal\s+using\b", RegexOptions.Compiled);
 
     /// <summary>
-    /// Runs the pass for an accepted <paramref name="check"/> of <paramref name="source"/>; a refused check is returned as this call's refusal.
+    /// Runs the pass for an accepted <paramref name="check"/> of <paramref name="source"/>; a refused check is thrown as this call's refusal.
     /// See the explicit-argument overload for what is produced.
     /// </summary>
-    public static Task<CallerRewriteResult> RewriteAsync(Solution solution, FilePathWrapper source, CopyAndObsoleteCheckResult check, IReadOnlyDictionary<FilePathWrapper, CallerRewriteMode>? forcedModes = null, IReadOnlyCollection<FilePathWrapper>? excludedPaths = null, CancellationToken cancellationToken = default)
+    public static async Task<CallerRewriteResult> RewriteAsync(Solution solution, FilePathWrapper source, CopyAndObsoleteCheckResult check, IReadOnlyDictionary<FilePathWrapper, CallerRewriteMode>? forcedModes = null, IReadOnlyCollection<FilePathWrapper>? excludedPaths = null, CancellationToken cancellationToken = default)
     {
         if (check.Refusal is not null)
         {
-            return Task.FromResult(CallerRewriteResult.Refused(check.Refusal));
+            throw WriteRefusal.ToException(check.Refusal);
         }
 
         if (check.OldNamespace is null || check.NewNamespace is null)
         {
-            return Task.FromResult(CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
+            throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
                 $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is."));
         }
 
-        return RewriteAsync(solution, source, check.OldNamespace, check.NewNamespace, check.Types.Select(type => type.Name).ToList(), forcedModes, excludedPaths, cancellationToken);
+        return await RewriteAsync(solution, source, check.OldNamespace, check.NewNamespace, check.Types.Select(type => type.Name).ToList(), forcedModes, excludedPaths, cancellationToken);
     }
 
     /// <summary>
@@ -67,35 +68,35 @@ public static class CopyAndObsoleteCallerRewrite
     /// the new namespace (the added using would make it ambiguous). Qualify writes <c>&lt;NewNs&gt;.</c> before each simple-name reference and leaves
     /// the usings alone. <paramref name="forcedModes"/> overrides the default per file (keyed by the file's path). Paths in
     /// <paramref name="excludedPaths"/>, the source file, generated files and documents without a path are never changed.
-    /// Refusals (facts and options): empty new namespace; source not a document of the solution; none of the type names declared by the source.
+    /// Refusals (thrown as <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/>, facts and options): empty new namespace; source not a document of the solution; none of the type names declared by the source.
     /// </summary>
     public static async Task<CallerRewriteResult> RewriteAsync(Solution solution, FilePathWrapper source, string oldNamespace, string newNamespace, IReadOnlyCollection<string> typeNames, IReadOnlyDictionary<FilePathWrapper, CallerRewriteMode>? forcedModes = null, IReadOnlyCollection<FilePathWrapper>? excludedPaths = null, CancellationToken cancellationToken = default)
     {
         if (newNamespace.Length == 0)
         {
-            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is."));
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, source);
         if (!lookup.TryGetDocument(out var sourceDocument))
         {
-            return CallerRewriteResult.Refused(lookup.ToResultError());
+            throw WriteRefusal.ToException(lookup.ToResultError());
         }
 
         var facts = new List<string>();
         var symbols = await FindMovedTypesAsync(sourceDocument, typeNames, facts, cancellationToken);
         if (symbols.Count == 0)
         {
-            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
+                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is."));
         }
 
         var sitesByPath = await FindReferenceSitesAsync(solution, symbols, cancellationToken);
         var results = new List<CallerFileRewrite>();
         if (sitesByPath.Count == 0)
         {
-            return new CallerRewriteResult(results, facts, null);
+            return new CallerRewriteResult(results, facts);
         }
 
         var globalUsings = oldNamespace.Length == 0 ? null : await FindGlobalUsingAsync(solution, oldNamespace, cancellationToken);
@@ -120,7 +121,7 @@ public static class CopyAndObsoleteCallerRewrite
             }
         }
 
-        return new CallerRewriteResult(results, facts, null);
+        return new CallerRewriteResult(results, facts);
     }
 
     /// <summary>
@@ -133,10 +134,10 @@ public static class CopyAndObsoleteCallerRewrite
     /// distinct (old, new) pair. Paths in <paramref name="excludedPaths"/> are left out of the caller role only (a listed set member still gets its own edits);
     /// <paramref name="forcedModes"/> works as in the explicit-argument overload; generated callers are never changed.
     /// All edits of a file are applied together. Identical edits are merged; two that overlap are not skipped, the pass refuses with one
-    /// <see cref="EditOverlap"/> item per pair in <c>Refusal.StructuredDetail</c>. Afterwards a plain <c>using Old;</c> or <c>global using Old;</c> that bound before the
+    /// <see cref="EditOverlap"/> item per pair in the thrown exception's <c>StructuredDetail</c>. Afterwards a plain <c>using Old;</c> or <c>global using Old;</c> that bound before the
     /// move and binds to nothing now (the old namespace is gone) is reported in <see cref="CallerRewriteResult.DanglingUsings"/>: removed in the returned text, or left as it
     /// is as <see cref="DanglingUsingResolution.RefusedGlobal"/> when a global using cannot be removed safely (generated file, or shared with a project where it still binds).
-    /// Refusals (facts and options): empty new namespace; a file listed twice; a file that is not a document of the solution or declares no top-level type in its old
+    /// Refusals (thrown as <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/>, facts and options): empty new namespace; a file listed twice; a file that is not a document of the solution or declares no top-level type in its old
     /// namespace; a file shape the namespace swap cannot edit; overlapping edits. A move whose old and new namespace are equal is skipped with a fact.
     /// </summary>
     public static async Task<CallerRewriteResult> RewriteAsync(Solution solution, IReadOnlyList<NamespaceMove> moves, IReadOnlyDictionary<FilePathWrapper, CallerRewriteMode>? forcedModes = null, IReadOnlyCollection<FilePathWrapper>? excludedPaths = null, CancellationToken cancellationToken = default)
@@ -147,8 +148,8 @@ public static class CopyAndObsoleteCallerRewrite
         {
             if (move.NewNamespace.Length == 0)
             {
-                return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                    $"The new namespace of '{move.FilePath.Absolute}' is the global namespace, so its callers have no namespace to switch to. Options: name a namespace, or leave the file out of the namespace change.");
+                throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                    $"The new namespace of '{move.FilePath.Absolute}' is the global namespace, so its callers have no namespace to switch to. Options: name a namespace, or leave the file out of the namespace change."));
             }
 
             if (string.Equals(move.OldNamespace, move.NewNamespace, StringComparison.Ordinal))
@@ -159,14 +160,14 @@ public static class CopyAndObsoleteCallerRewrite
 
             if (!members.TryAdd(move.FilePath, move))
             {
-                return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                    $"'{move.FilePath.Absolute}' is listed in more than one namespace move. Options: list each file once.");
+                throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                    $"'{move.FilePath.Absolute}' is listed in more than one namespace move. Options: list each file once."));
             }
         }
 
         if (members.Count == 0)
         {
-            return new CallerRewriteResult([], facts, null, []);
+            return new CallerRewriteResult([], facts, []);
         }
 
         // The moved types, grouped by (old, new) namespace pair: the callers of one pair share one using decision.
@@ -177,7 +178,7 @@ public static class CopyAndObsoleteCallerRewrite
             var lookup = DocumentLookup.TryGetDocument(solution, memberPath);
             if (!lookup.TryGetDocument(out var memberDocument))
             {
-                return CallerRewriteResult.Refused(lookup.ToResultError());
+                throw WriteRefusal.ToException(lookup.ToResultError());
             }
 
             sourceDocuments[memberPath] = memberDocument;
@@ -186,8 +187,8 @@ public static class CopyAndObsoleteCallerRewrite
             if (symbols.Count == 0)
             {
                 var described = memberMove.OldNamespace.Length == 0 ? "the global namespace" : $"'{memberMove.OldNamespace}'";
-                return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
-                    $"'{memberPath.Absolute}' declares no top-level type in {described}, so there is nothing to move and no callers could be found. Options: run the change again on the current file, or leave the file out of the namespace change.");
+                throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
+                    $"'{memberPath.Absolute}' declares no top-level type in {described}, so there is nothing to move and no callers could be found. Options: run the change again on the current file, or leave the file out of the namespace change."));
             }
 
             var pair = (memberMove.OldNamespace, memberMove.NewNamespace);
@@ -292,7 +293,7 @@ public static class CopyAndObsoleteCallerRewrite
                 var refusal = await AddMovedFileEditsAsync(document, move!, members.Keys, edits, cancellationToken);
                 if (refusal is not null)
                 {
-                    return CallerRewriteResult.Refused(refusal);
+                    throw WriteRefusal.ToException(refusal);
                 }
             }
 
@@ -307,11 +308,11 @@ public static class CopyAndObsoleteCallerRewrite
 
         if (overlaps.Count > 0)
         {
-            return CallerRewriteResult.Refused(OverlapRefusal(overlaps));
+            throw WriteRefusal.ToException(OverlapRefusal(overlaps));
         }
 
         var dangling = await SweepDanglingUsingsAsync(solution, symbolsByPair.Keys.Select(pair => pair.Old), results, facts, cancellationToken);
-        return new CallerRewriteResult(results.Values.OrderBy(file => file.FilePath).ToList(), facts, null, dangling);
+        return new CallerRewriteResult(results.Values.OrderBy(file => file.FilePath).ToList(), facts, dangling);
     }
 
     // The names of the top-level types (and delegates) the document declares directly in the namespace.

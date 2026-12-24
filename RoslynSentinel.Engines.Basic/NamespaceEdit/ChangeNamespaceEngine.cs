@@ -30,7 +30,7 @@ public static class ChangeNamespaceEngine
     /// facts and options): every new namespace is a valid namespace name; the moves share one new namespace (<c>InvalidArgument</c>, the distinct targets listed);
     /// each file is a document of <paramref name="committed"/> and declares its top-level types in one namespace (<c>TargetIneligible</c>); every part of a partial
     /// type that moves is in the set (<c>TargetIneligible</c>, the missing parts listed). Then the shared core rewrites the set and its callers; its refusals
-    /// (overlapping edits, a file shape the namespace swap cannot edit) are returned as they are. On success the result also carries the name-shadowing facts:
+    /// (overlapping edits, a file shape the namespace swap cannot edit) are thrown by it and pass through as they are. On success the result also carries the name-shadowing facts:
     /// a type that has the name of a segment of the new namespace and either sits in the namespace the segment is declared in, or is used by its simple name in a
     /// moved file (where the namespace segment would now be found first). The shadowing facts never refuse; the compile check of the caller is the backstop.
     /// </summary>
@@ -206,11 +206,6 @@ public static class ChangeNamespaceEngine
         }
 
         var result = await CopyAndObsoleteCallerRewrite.RewriteAsync(committed, moves, cancellationToken: cancellationToken);
-        if (result.Refusal is { } rewriteRefusal)
-        {
-            throw WriteRefusal.ToException(rewriteRefusal);
-        }
-
         var shadowing = await ShadowingFactsAsync(active, cancellationToken);
         var staleNames = await StaleNamesAsync(active, WithRewrites(committed, result.Files), cancellationToken);
         return result with { Notes = [.. leadFacts, .. result.Notes, .. shadowing], StaleNames = staleNames };

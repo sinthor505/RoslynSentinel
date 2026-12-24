@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
@@ -59,7 +60,6 @@ public class CopyAndObsoleteCallerRewriteTests
         var edits = await CopyAndObsoleteEdits.BuildAsync(solution, Abs(SourceRelative), sourceText, check);
         Assert.That(edits.IsRefusal, Is.False, edits.Refusal?.Message);
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), check, forced);
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
 
         var project = solution.Projects.Single();
         var applied = solution
@@ -402,7 +402,6 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Foo"]);
 
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
         var file = rewrite.Files.Single();
         Assert.That(file.FilePath, Is.EqualTo((FilePathWrapper)AppAbs("User.cs")));
         Assert.That(file.Mode, Is.EqualTo(CallerRewriteMode.Using));
@@ -454,7 +453,6 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Foo"]);
 
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
         var inGlobalUsingProject = rewrite.Files.Single(file => file.FilePath == Abs("Consumers/A.cs"));
         Assert.That(inGlobalUsingProject.Mode, Is.EqualTo(CallerRewriteMode.Qualify));
         Assert.That(inGlobalUsingProject.NewText, Is.EqualTo(Lf("namespace Demo.Consumers;", "", "public class A { public Demo.Other.Foo F; }")));
@@ -489,7 +487,6 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Foo"], excludedPaths: [Abs("Consumers/User.cs")]);
 
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
         Assert.That(rewrite.Files, Is.Empty);
     }
 
@@ -504,7 +501,6 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Foo"]);
 
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
         Assert.That(FileOf(rewrite, "Consumers/Crlf.cs").NewText, Is.EqualTo(bom + Join("\r\n", "using Demo.Other;", "", "namespace Demo.Consumers;", "", "public class Crlf { public Foo F; }")), "BOM kept in front, CRLF used for the new line.");
         Assert.That(FileOf(rewrite, "Consumers/Lf.cs").NewText, Is.EqualTo(Lf("using Demo.Other;", "", "namespace Demo.Consumers;", "", "public class Lf { public Foo F; }")), "LF file stays LF.");
         Assert.That(FileOf(rewrite, "Consumers/Qualified.cs").NewText, Is.EqualTo(bom + Join("\r\n", "using Demo.Models;", "", "namespace Demo.Consumers;", "", "public class Qualified { public Demo.Other.Foo F; public Helper H; }")), "Qualify mode splices in place and keeps the BOM and CRLF.");
@@ -518,18 +514,23 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Foo", "Nope"]);
 
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
         Assert.That(rewrite.Files, Has.Count.EqualTo(1));
         AssertFact(rewrite, "'Nope'");
     }
 
-    private static void AssertFactsAndOptions(CallerRewriteResult result, string errorCode)
+    private static async Task<EditRefusedException> AssertRefused(Func<Task<CallerRewriteResult>> rewrite, string errorCode)
     {
-        Assert.That(result.IsRefusal, Is.True);
-        Assert.That(result.Files, Is.Empty);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(errorCode));
-        Assert.That(result.Refusal.Message, Does.Contain("Options:"));
-        Assert.That(result.Refusal.Message, Does.Not.Contain("must").IgnoreCase.And.Not.Contain("stop").IgnoreCase.And.Not.Contain("do not").IgnoreCase);
+        var refusal = await Assert.ThrowsAsync<EditRefusedException>(async () => await rewrite());
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(errorCode));
+        return refusal;
+    }
+
+    private static async Task<EditRefusedException> AssertFactsAndOptions(Func<Task<CallerRewriteResult>> rewrite, string errorCode)
+    {
+        var refusal = await AssertRefused(rewrite, errorCode);
+        Assert.That(refusal.Message, Does.Contain("Options:"));
+        Assert.That(refusal.Message, Does.Not.Contain("must").IgnoreCase.And.Not.Contain("stop").IgnoreCase.And.Not.Contain("do not").IgnoreCase);
+        return refusal;
     }
 
     [Test]
@@ -537,10 +538,9 @@ public class CopyAndObsoleteCallerRewriteTests
     {
         var solution = CreateSolution(FooSource);
 
-        var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]);
+        var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]), FailureCode.InvalidArgument);
 
-        AssertFactsAndOptions(rewrite, FailureCode.InvalidArgument);
-        Assert.That(rewrite.Refusal!.Message, Does.Contain("global namespace"));
+        Assert.That(refusal.Message, Does.Contain("global namespace"));
     }
 
     [Test]
@@ -548,10 +548,9 @@ public class CopyAndObsoleteCallerRewriteTests
     {
         var solution = CreateSolution(FooSource);
 
-        var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]);
+        var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]), FailureCode.PreconditionNotMet);
 
-        AssertFactsAndOptions(rewrite, FailureCode.PreconditionNotMet);
-        Assert.That(rewrite.Refusal!.Message, Does.Contain("'Nope'"));
+        Assert.That(refusal.Message, Does.Contain("'Nope'"));
     }
 
     [Test]
@@ -559,10 +558,7 @@ public class CopyAndObsoleteCallerRewriteTests
     {
         var solution = CreateSolution(FooSource);
 
-        var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs("Models/Missing.cs"), "Demo.Models", "Demo.Other", ["Foo"]);
-
-        Assert.That(rewrite.IsRefusal, Is.True);
-        Assert.That(rewrite.Refusal!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        await AssertRefused(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs("Models/Missing.cs"), "Demo.Models", "Demo.Other", ["Foo"]), FailureCode.NotFound);
     }
 
     [Test]
@@ -571,10 +567,9 @@ public class CopyAndObsoleteCallerRewriteTests
         var solution = CreateSolution(FooSource);
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, Abs(SourceRelative), Abs("Models/Foo2.cs"));
 
-        var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), check);
+        var refusal = await AssertRefused(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), check), check.Refusal!.ErrorCode);
 
-        Assert.That(rewrite.IsRefusal, Is.True);
-        Assert.That(rewrite.Refusal, Is.SameAs(check.Refusal));
+        Assert.That(refusal.Message, Is.EqualTo(check.Refusal.Message));
     }
 
     [Test]
@@ -593,7 +588,6 @@ public class CopyAndObsoleteCallerRewriteTests
         var edits = await CopyAndObsoleteEdits.BuildAsync(solution, Abs(SourceRelative), FooSource, check);
         Assert.That(edits.IsRefusal, Is.False, edits.Refusal?.Message);
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), check);
-        Assert.That(rewrite.IsRefusal, Is.False, rewrite.Refusal?.Message);
 
         Assert.That(rewrite.Files.Select(file => file.FilePath.Absolute), Is.EquivalentTo(new[] { Abs("Consumers/Happy.cs"), Abs("Models/Sibling.cs"), Abs("Consumers/Bad.cs") }).IgnoreCase);
         var changes = new Dictionary<FilePathWrapper, string>
