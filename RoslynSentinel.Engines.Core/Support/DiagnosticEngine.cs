@@ -9,6 +9,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Core.Support;
 
@@ -20,11 +21,9 @@ public record DiagnosticSummary(
     // Absolute paths of every file with an error, uncapped, for last-writer findings. Not sent: Details is the wire list.
     [property: JsonIgnore] IReadOnlyList<string>? ErrorFilePaths = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOperationResult, IOtherDataResult
+) : IOperationSuccess, IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-
-    ResultStatus IOperationResult.Status => ResultStatus.Success;
 
     /// <summary>The build verification's facts, so they are not dropped by this wrapper; never serialized.</summary>
     [JsonIgnore]

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Advanced;
 
@@ -26,15 +27,8 @@ public record DuplicateBlockGroup(
 );
 
 /// <summary>Duplicate blocks found across one type's hierarchy.</summary>
-public sealed record DuplicateHierarchyResult(List<DuplicateBlockGroup> Groups) : IOperationResult, IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+public sealed record DuplicateHierarchyResult(List<DuplicateBlockGroup> Groups) : IOperationSuccess, IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
 {
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    /// <summary>No error code: failures are thrown, never returned.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
 

@@ -45,21 +45,8 @@ public record SymbolHoverInfo(
     string? DefinedInFile,
     int? DefinedAtLine,
     List<string> Modifiers
-) : IOperationResult
+) : IOperationSuccess
 {
-    // A miss throws, so an instance is always a success.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => false;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => null;
-
     /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -10,7 +11,7 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 /// The outcome of one external file drift or scoped-operation ledger operation. Lists an operation does not fill are
 /// empty, counts are zero and <see cref="LedgerOperation"/> is null when no ledger was open.
 /// </summary>
-public sealed record ExternalFileDriftResult : IOperationResult, IHasFacts
+public sealed record ExternalFileDriftResult : IOperationSuccess, IHasFacts
 {
     /// <summary>The operation that ran.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -55,12 +56,4 @@ public sealed record ExternalFileDriftResult : IOperationResult, IHasFacts
     /// <summary>Typed next steps a layer above renders.</summary>
     [JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>Always success: a refusal throws.</summary>
-    [JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    /// <summary>Always null: a refusal throws, so this success-only result carries no error code.</summary>
-    [JsonIgnore]
-    public string? Code => null;
 }

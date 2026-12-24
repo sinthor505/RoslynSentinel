@@ -9,6 +9,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Basic.NamedArguments;
 
@@ -24,15 +25,7 @@ public sealed record NamedArgumentsRewriteResult(SyntaxNode Root, int CallSitesC
 public sealed record NamedArgumentsFileSummary(string FilePath, int CallSites, int Arguments);
 
 /// <summary>New text for every changed file (keyed by path) and per-file counts. A failure throws.</summary>
-public sealed record NamedArgumentsOutcome(DocumentChangeSet Changes, IReadOnlyList<NamedArgumentsFileSummary> Files) : IOperationResult
-{
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    /// <summary>No error code: failures are thrown, never returned.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-}
+public sealed record NamedArgumentsOutcome(DocumentChangeSet Changes, IReadOnlyList<NamedArgumentsFileSummary> Files) : IOperationSuccess;
 
 /// <summary>
 /// Converts positional arguments to named arguments at call sites, resolved semantically.

@@ -370,14 +370,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ImpactReport_IsSuccess_AndSerializationHasNoStatusFields()
+    public void ImpactReport_SerializationHasNoStatusFields()
     {
-        IOperationResult ok = new ImpactReport("s", "k", new List<ReferenceInfo>(), 0, 0);
+        var ok = new ImpactReport("s", "k", new List<ReferenceInfo>(), 0, 0);
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ImpactReport)ok));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
@@ -433,17 +430,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ToolSurfaceChange_ChangedMapsToSuccessOrAlreadyInState_AndSerializationHasNoStatusFields()
+    public void ToolSurfaceChange_SerializationHasNoStatusFields()
     {
-        IOperationResult surfaceChanged = new ToolSurfaceChange(["ReadFile"], true, true, [], [], [], []);
-        IOperationResult surfaceNoop = new ToolSurfaceChange(["ReadFile"], true, false, [], [], [], []);
+        var surfaceNoop = new ToolSurfaceChange(["ReadFile"], true, false, [], [], [], []);
 
-        Assert.That(surfaceChanged.IsError, Is.False);
-        Assert.That(surfaceChanged.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(surfaceNoop.IsError, Is.False);
-        Assert.That(surfaceNoop.Status, Is.EqualTo(ResultStatus.AlreadyInState));
-
-        using JsonDocument surfaceDoc = JsonDocument.Parse(JsonSerializer.Serialize((ToolSurfaceChange)surfaceNoop));
+        using JsonDocument surfaceDoc = JsonDocument.Parse(JsonSerializer.Serialize(surfaceNoop));
         string[] surfaceProperties = surfaceDoc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(surfaceProperties, Does.Not.Contain("IsError"));
         Assert.That(surfaceProperties, Does.Not.Contain("Status"));
@@ -452,15 +443,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ChangeSignatureResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void ChangeSignatureResult_SerializationHasNoStatusFields()
     {
-        // A refusal is thrown, so the only result there is reports success.
-        IOperationResult ok = new ChangeSignatureResult(new DocumentChangeSet(), []);
+        var ok = new ChangeSignatureResult(new DocumentChangeSet(), []);
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ChangeSignatureResult)ok));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
@@ -489,14 +476,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void SymbolHoverInfo_IsSuccess_AndSerializationHasNoStatusFields()
+    public void SymbolHoverInfo_SerializationHasNoStatusFields()
     {
-        IOperationResult ok = new SymbolHoverInfo("n", "k", "sig", null, null, null, "public", null, null, []);
+        var ok = new SymbolHoverInfo("n", "k", "sig", null, null, null, "public", null, null, []);
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SymbolHoverInfo)ok));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
@@ -506,14 +490,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void NamedArgumentsOutcome_IsSuccess_AndSerializationHasNoStatusFields()
+    public void NamedArgumentsOutcome_SerializationHasNoStatusFields()
     {
-        IOperationResult ok = new NamedArgumentsOutcome(new DocumentChangeSet(), []);
+        var ok = new NamedArgumentsOutcome(new DocumentChangeSet(), []);
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((NamedArgumentsOutcome)ok));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
@@ -522,14 +503,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void SemanticReplaceOutcome_IsSuccess_AndSerializationHasNoStatusFields()
+    public void SemanticReplaceOutcome_SerializationHasNoStatusFields()
     {
-        IOperationResult ok = new SemanticReplaceOutcome([], new DocumentChangeSet());
+        var ok = new SemanticReplaceOutcome([], new DocumentChangeSet());
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((SemanticReplaceOutcome)ok));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
@@ -913,22 +891,6 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void AddConstructorParameterCascadeResult_FullChangeSet_IsSuccess()
-    {
-        var classEdit = new DocumentEditResult { Outcome = EditOutcome.Modified, UpdatedText = string.Empty };
-        var result = new AddConstructorParameterCascadeResult(classEdit, new DocumentChangeSet(), 2, 0);
-
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(((IOperationResult)result).IsError, Is.False);
-    }
-
-    [Test]
-    public void AddConstructorParameterCascadeResult_ComputedStatusMembers_AreJsonIgnored()
-    {
-        Assert.That(typeof(AddConstructorParameterCascadeResult).GetProperty("Status")!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, "Status");
-    }
-
-    [Test]
     public void SubAgentResult_Converged_IsSuccess()
     {
         var result = new SubAgentResult { Output = "done", Converged = true, StopReason = "end_turn", TurnCount = 2, TranscriptPath = "t.json" };
@@ -958,60 +920,36 @@ public class ResultStatusTests
             dryRun,
             ChangedContent: proposeOnly ? new DocumentChangeSet() : null);
 
-    private static void AssertAppliedSummaryNotError(AppliedChangeSummary summary, ResultStatus expected)
-    {
-        var result = (IOperationResult)summary;
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.Status, Is.EqualTo(expected));
-    }
-
     [Test]
-    public void AppliedChangeSummary_DryRunOk_IsSuccess()
+    public void AppliedChangeSummary_DryRun_ReportsDryRunOk()
     {
         var summary = AppliedSummary(null, hasFile: true, dryRun: true);
 
         Assert.That(summary.Status, Is.EqualTo("dry_run_ok"));
-        AssertAppliedSummaryNotError(summary, ResultStatus.Success);
     }
 
     [Test]
-    public void AppliedChangeSummary_NotWritten_IsSuccess()
+    public void AppliedChangeSummary_ProposeOnly_ReportsNotWritten()
     {
         var summary = AppliedSummary(null, hasFile: true, proposeOnly: true);
 
         Assert.That(summary.Status, Is.EqualTo("not_written"));
-        AssertAppliedSummaryNotError(summary, ResultStatus.Success);
     }
 
     [Test]
-    public void AppliedChangeSummary_NoChanges_IsAlreadyInState()
+    public void AppliedChangeSummary_NoAffectedFiles_ReportsNoChanges()
     {
         var summary = AppliedSummary(null, hasFile: false);
 
         Assert.That(summary.Status, Is.EqualTo("no_changes"));
-        AssertAppliedSummaryNotError(summary, ResultStatus.AlreadyInState);
     }
 
     [Test]
-    public void AppliedChangeSummary_Applied_IsSuccess()
+    public void AppliedChangeSummary_WrittenWithChangeId_ReportsApplied()
     {
         var summary = AppliedSummary("c1", hasFile: true);
 
         Assert.That(summary.Status, Is.EqualTo("applied"));
-        AssertAppliedSummaryNotError(summary, ResultStatus.Success);
-    }
-
-    [Test]
-    public void AppliedChangeSummary_ComputedStatusMembers_AreJsonIgnored()
-    {
-        foreach (string name in new[] { "IsError", "Code", "Message" })
-        {
-            Assert.That(typeof(AppliedChangeSummary).GetProperty(name)!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, name);
-        }
-
-        var explicitStatus = typeof(AppliedChangeSummary).GetProperty("RoslynSentinel.Common.IOperationResult.Status", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.That(explicitStatus, Is.Not.Null);
-        Assert.That(explicitStatus!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, "IOperationResult.Status");
     }
 
     [Test]
@@ -1059,12 +997,9 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void DiagnosticSummary_StatusIsSuccess_AndSerializationHasNoStatusOrIsErrorFields()
+    public void DiagnosticSummary_SerializationHasNoStatusOrIsErrorFields()
     {
         var summary = new DiagnosticSummary(0, 0, []);
-        IOperationResult result = summary;
-
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(summary));
         Assert.That(doc.RootElement.TryGetProperty("Status", out _), Is.False);

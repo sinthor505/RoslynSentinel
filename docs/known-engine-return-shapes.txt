@@ -1,5 +1,5 @@
 # Known return-shape violations of the engine layer (Git and Engines.*): baseline for LayerReturnShapeRatchetTests.EngineLayer_MatchesBaseline.
-# Rule: docs/current/design/design_result_taxonomy.md, rule 2. A public method of a class named *Engine or *Service returns a named record that implements IOperationResult, or nothing, or throws. Roslyn types and collections of them are exempt.
+# Rule: docs/current/design/design_result_taxonomy.md, rule 2. A public method of a class named *Engine or *Service returns a named record that implements IOperationSuccess, or nothing, or throws. Roslyn types and collections of them are exempt.
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.

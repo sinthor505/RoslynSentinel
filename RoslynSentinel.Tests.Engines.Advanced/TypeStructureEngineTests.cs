@@ -100,16 +100,13 @@ public class TypeStructureEngineTests
         Assert.That(CSharpSyntaxTree.ParseText(result.UpdatedText!).GetDiagnostics(), Is.Empty);
     }
 
-    [TestCase(true, ResultStatus.Success)]
-    [TestCase(false, ResultStatus.AlreadyInState)]
-    public void FormatPreviewResult_ChangedMapsToSuccessOrAlreadyInState_AndSerializationHasNoStatusFields(bool changed, ResultStatus expected)
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FormatPreviewResult_SerializationHasNoStatusFields(bool changed)
     {
-        IOperationResult result = new FormatPreviewResult(changed, 0, []);
+        var result = new FormatPreviewResult(changed, 0, []);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.Status, Is.EqualTo(expected));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((FormatPreviewResult)result));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(result));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

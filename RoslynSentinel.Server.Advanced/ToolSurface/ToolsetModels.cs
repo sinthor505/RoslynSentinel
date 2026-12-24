@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
@@ -44,25 +45,9 @@ public sealed record ToolsetResolveResult(string ToolsetName, ToolSurfaceSource 
 public sealed record ToolSurfaceChange(IReadOnlyList<string> Names, bool Enabled, bool Changed,
     IReadOnlyList<string> AddedTools, IReadOnlyList<string> RemovedTools, IReadOnlyList<string> Refused,
     IReadOnlyList<string> ActiveTools,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationSuccess, IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-
-    /// <summary>Always false: a surface change is not an error.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => false;
-
-    /// <summary>Success when the surface changed, AlreadyInState otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => Changed ? ResultStatus.Success : ResultStatus.AlreadyInState;
-
-    /// <summary>No error code.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-
-    /// <summary>No message.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => null;
 }
 
 /// <summary>Supplies the tools declared by the server, used to expand wildcards and validate names.</summary>

@@ -1,5 +1,6 @@
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -13,9 +14,4 @@ namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 /// constructor's type and pass its arguments for runtime resolution: they are neither rewritten nor skipped call sites (they compile and fail at runtime), so they are
 /// reported for a manual check. LineNumber is 1-based in the ORIGINAL text; Reason names the API.
 /// </summary>
-public record ChangeSignatureResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<RewrittenCallSite>? MigratedCallSites = null, string? WrapperSignature = null, string? ReplacementSignature = null, ChangeSignatureOldSignature? OldSignatureOutcome = null, List<SkippedCallSite>? ReflectiveConstructionSites = null) : IOperationResult
-{
-    /// <summary>A refusal is thrown, so a returned result always succeeded.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-}
+public record ChangeSignatureResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<RewrittenCallSite>? MigratedCallSites = null, string? WrapperSignature = null, string? ReplacementSignature = null, ChangeSignatureOldSignature? OldSignatureOutcome = null, List<SkippedCallSite>? ReflectiveConstructionSites = null) : IOperationSuccess;

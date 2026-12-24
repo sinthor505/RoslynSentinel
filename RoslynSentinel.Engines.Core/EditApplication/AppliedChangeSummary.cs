@@ -5,6 +5,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Core.EditApplication;
 
@@ -31,7 +32,7 @@ public record AppliedChangeSummary(
     List<FileLineChange>? LineChanges = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<AppliedEditSpan>? EditSpans = null,
     List<OtherDataItem>? OtherData = null
-) : IOperationResult, IOtherDataResult
+) : IOperationSuccess, IOtherDataResult
 {
     /// <summary>Write-chokepoint items copied from <c>ApplyOutcome.OtherData</c>. Null, and so omitted, when there are none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -185,25 +186,6 @@ public record AppliedChangeSummary(
                 : "Written to disk, but NOT reversible: the server could not record an undo entry for this change, so UndoChange cannot revert it. Revert manually (e.g. via version control) if needed." + NotEchoedHint();
         }
     }
-
-    // Failures never reach this summary: they arrive as a ResultError on the wrapper. Only the four
-    // success-shaped Status strings are produced here, so IsError is always false.
-
-    /// <summary><see cref="IOperationResult.Status"/>: AlreadyInState for "no_changes", else Success. Explicit because the public <see cref="Status"/> is a string. Not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    ResultStatus IOperationResult.Status => Status == "no_changes" ? ResultStatus.AlreadyInState : ResultStatus.Success;
-
-    /// <summary><see cref="IOperationResult.IsError"/>: always false (see the comment above). Not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => false;
-
-    /// <summary><see cref="Code"/>: always null. Not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-
-    /// <summary><see cref="Message"/>: the <see cref="Note"/> text. Not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Note;
 
     private string NotEchoedHint()
     {

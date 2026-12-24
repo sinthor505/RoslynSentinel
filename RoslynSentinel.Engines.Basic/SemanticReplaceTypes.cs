@@ -1,4 +1,5 @@
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -103,12 +104,4 @@ public sealed record ReferenceEdit(string FilePath, Microsoft.CodeAnalysis.Text.
 public sealed record SemanticReplaceSites(List<SemanticReplaceSite> Sites, List<ReferenceEdit> Edits);
 
 /// <summary>Result of a semantic find-replace operation: sites found and file changes. A refusal throws.</summary>
-public sealed record SemanticReplaceOutcome(List<SemanticReplaceSite> Sites, DocumentChangeSet Changes) : IOperationResult
-{
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    /// <summary>No error code: failures are thrown, never returned.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-}
+public sealed record SemanticReplaceOutcome(List<SemanticReplaceSite> Sites, DocumentChangeSet Changes) : IOperationSuccess;

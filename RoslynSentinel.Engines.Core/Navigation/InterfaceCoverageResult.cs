@@ -3,17 +3,14 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>Success data of an interface coverage check (SyncInterface verify).</summary>
 public sealed record InterfaceCoverageResult(
-    [property: ResultRecords] List<InterfaceImplementorCoverage> Implementors) : IOperationResult, IOtherDataResult, ISelectionResult
+    [property: ResultRecords] List<InterfaceImplementorCoverage> Implementors) : IOperationSuccess, IOtherDataResult, ISelectionResult
 {
-    /// <summary><see cref="IOperationResult.Status"/>: always Success for this result. Not serialized.</summary>
-    [JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
 

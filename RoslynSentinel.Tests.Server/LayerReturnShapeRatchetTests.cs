@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Tests.Server;
 
 // Ratchet for the return shape of public methods on Engine and Service classes (design_result_taxonomy.md, rule 2).
-// A violating method returns a named type that does not implement IOperationResult, a collection, a primitive, a
+// A violating method returns a named type that does not implement IOperationSuccess, a collection, a primitive, a
 // tuple, object or an other shape. Each layer has its own baseline that may only shrink.
 // Refresh (removes stale lines only): set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the filter
 // FullyQualifiedName~LayerReturnShapeRatchetTests.
@@ -111,7 +111,7 @@ public class LayerReturnShapeRatchetTests
         var lines = new List<string>
         {
             $"# Known return-shape violations of the {layerText}: baseline for LayerReturnShapeRatchetTests.{test}.",
-            $"# Rule: {RuleReference}. A public method of a class named *Engine or *Service returns a named record that implements IOperationResult, or nothing, or throws. Roslyn types and collections of them are exempt.",
+            $"# Rule: {RuleReference}. A public method of a class named *Engine or *Service returns a named record that implements IOperationSuccess, or nothing, or throws. Roslyn types and collections of them are exempt.",
             $"# This file may only shrink. To remove lines that no longer violate, set {UpdateEnvVar}=1 and run the test.",
             "# A new line is added by editing this file.",
             "# Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.",
@@ -157,7 +157,7 @@ public class LayerReturnShapeRatchetTests
         return new BaselineWording(
             "new violation (not in baseline): ",
             "baseline entry no longer violates (remove it): ",
-            $"Options: return a named record that implements IOperationResult ({RuleReference}); make the method non-public if no higher layer calls it; if the method was renamed, change its line in {path}; or add the line to {path} as an accepted exception.",
+            $"Options: return a named record that implements IOperationSuccess ({RuleReference}); make the method non-public if no higher layer calls it; if the method was renamed, change its line in {path}; or add the line to {path} as an accepted exception.",
             $"Those methods comply now, so their lines leave {path}.",
             $"To remove stale lines: set {UpdateEnvVar}=1 and run LayerReturnShapeRatchetTests.{test}. The rewrite refuses to add a line.");
     }

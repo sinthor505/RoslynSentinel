@@ -24,24 +24,12 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Advanced;
 
 public record FormatHunk(int StartLine, int EndLine, List<string> ContextBefore, List<string> RemovedLines, List<string> AddedLines, List<string> ContextAfter);
-public record FormatPreviewResult(bool Changed, int TotalHunks, List<FormatHunk> Hunks) : IOperationResult
-{
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => false;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => Changed ? ResultStatus.Success : ResultStatus.AlreadyInState;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => null;
-}
+public record FormatPreviewResult(bool Changed, int TotalHunks, List<FormatHunk> Hunks) : IOperationSuccess;
 
 /// <summary>Type-level and whole-document refactorings used by the Advanced flavor.</summary>
 public class TypeStructureEngine

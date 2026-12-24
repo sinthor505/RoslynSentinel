@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Core;
 namespace RoslynSentinel.Tests.Server;
 
 // Step 7 of plan_result_envelope_status_rules.md (D37, D45): reflection over every production RoslynSentinel assembly that
-// Tests.Server can load. Both allowlists only shrink: an entry that no longer matches a violation fails its test as stale,
+// Tests.Server can load. The allowlist only shrinks: an entry that no longer matches a violation fails its test as stale,
 // so a fixed type must leave its entry behind. Assemblies are loaded by name, as in OperationResultFactsTests.
 [TestFixture]
 [Category("Ratchet")]
@@ -16,7 +16,7 @@ public class OperationResultCodeSweepTests
     private const int MinimumImplementers = 40;
 
     // Types still to move from IOperationResult to IOperationSuccess. Exact, so a new implementer fails; a step that moves types lowers it.
-    private const int RemainingOperationResultTypes = 73;
+    private const int RemainingOperationResultTypes = 58;
 
     private static readonly string[] RootAssemblyNames =
     {
@@ -39,15 +39,6 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Rendering",
         "RoslynSentinel.Server.Advanced",
         "RoslynSentinel.AgentLoop",
-    };
-
-    // Success-only IOperationResult types: they cannot fail, so they need no Code of their own (D45).
-    private static readonly string[] SuccessOnlyTypes =
-    {
-        "RoslynSentinel.Engines.Basic.AddConstructorParameterCascadeResult",
-        "RoslynSentinel.Engines.Core.Support.DiagnosticSummary",
-"RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureResult",
-        "RoslynSentinel.Engines.Core.Navigation.InterfaceCoverageResult",
     };
 
     // Public types with a serialized ResultError member (D37). Entries are "Type.Member". Engine-internal records and
@@ -100,11 +91,7 @@ public class OperationResultCodeSweepTests
             .Select(type => type.FullName!)
             .ToList();
 
-        var violations = offenders.Except(SuccessOnlyTypes, StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToList();
-        var stale = SuccessOnlyTypes.Except(offenders, StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToList();
-
-        Assert.That(violations, Is.Empty, "IOperationResult types that do not declare Code:\n" + string.Join("\n", violations));
-        Assert.That(stale, Is.Empty, "SuccessOnlyTypes entries that no longer lack Code (remove them):\n" + string.Join("\n", stale));
+        Assert.That(offenders, Is.Empty, "IOperationResult types that do not declare Code:\n" + string.Join("\n", offenders));
     }
 
     [Test]
