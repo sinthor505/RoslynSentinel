@@ -162,13 +162,12 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var refused = await manager.ApplyProposedChangesAsync(
-                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
-            Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
-            Assert.That(refused.Summary, Does.StartWith("FoldPending:"));
-            Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "A fold refusal must not write anything.");
                         Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)),
@@ -199,13 +198,13 @@ public class FoldPendingGuardTests
             using var manager = NewManager((diverged, Original), (clean, Original));
             AsAgent("agentA");
 
-            var refused = await manager.ApplyProposedChangesAsync(
-                new() { [diverged] = Variant(2), [clean] = Variant(2) }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [diverged] = Variant(2), [clean] = Variant(2) }, retryCount: 0, validateChanges: false));
 
-            Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
-            Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(diverged)), Is.True);
-            Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(clean)), Is.False,
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(diverged)), Is.True);
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(clean)), Is.False,
                 "Only the diverging file is named; the clean file is refused by the batch, not by its own check.");
             Assert.That(await File.ReadAllTextAsync(diverged), Is.EqualTo(Variant(3)));
             Assert.That(await File.ReadAllTextAsync(clean), Is.EqualTo(Original),
@@ -309,12 +308,13 @@ public class FoldPendingGuardTests
                 changes[file] = Variant(2);
             }
 
-            var result = await manager.ApplyProposedChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new DocumentChangeSet(changes), retryCount: 0, validateChanges: false,
-                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead), result.Summary);
-            var targets = result.Facts.Cast<ReadTargetHint>().Select(f => f.FilePath).ToList();
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
+            var targets = ex.Failure.Facts.Cast<ReadTargetHint>().Select(f => f.FilePath).ToList();
             Assert.That(targets, Has.Count.EqualTo(3));
             Assert.That(targets, Is.Unique);
             Assert.That(targets, Is.SubsetOf(files));
@@ -372,14 +372,14 @@ public class FoldPendingGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
-            var result = await manager.ApplyProposedChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
-                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead),
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.StaleRead),
                 "StaleRead wins over FoldPending for the same target.");
-            Assert.That(result.Facts, Is.EqualTo(new IEngineHint[] { new ReadTargetHint(file) }));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.Failure.Facts, Is.EqualTo(new IEngineHint[] { new ReadTargetHint(file) }));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally
@@ -455,12 +455,12 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var result = await manager.ApplyProposedChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
-                staleReadPolicy: policy);
+                staleReadPolicy: policy));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally

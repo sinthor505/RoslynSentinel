@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -96,11 +97,13 @@ public class EditAttributionRevalidationTests
         Assert.That(first.IsError, Is.False);
 
         OperationContext.Set(caller);
-        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(result.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
-        Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(_bPath) }));
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM }));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        // TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.
+        Assert.That(ex.Failure.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
+        Assert.That(ex.Failure.FailedFiles.ContainsKey(_bPath), Is.True);
+        Assert.That(ex.Failure.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(_bPath) }));
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
     }
 
@@ -199,11 +202,11 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
-        var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).WriteValidatedAsync(
             Support.Basic.TestTools.Create<ValidationEngine>(fake), fake, NullLogger.Instance,
-            new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
-
-        Assert.That(outcome.Error, Is.Not.Null);
+            new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(ex.Failure.Diagnostics, Is.Not.Null);
         Assert.That(OperationContext.Current?.GatePassed, Is.False);
     }
 

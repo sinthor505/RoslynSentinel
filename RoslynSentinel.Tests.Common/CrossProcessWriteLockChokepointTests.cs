@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -181,13 +182,14 @@ public class CrossProcessWriteLockChokepointTests
         Assert.That(held.Acquired, Is.True, "Test setup: the lock must be free before the other holder takes it.");
         try
         {
-            var refused = await manager.ApplyProposedChangesAsync(
-                new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false));
 
-            Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
-            Assert.That(refused.Summary, Does.Contain("other-agent"));
-            Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
+            // TODO: SIGNAL-GAP: a typed holder field on WriteFailure (WriteLockBusy refusal); the holder name is only in the message.
+            Assert.That(ex.Message, Does.Contain("other-agent"));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original),
                 "A busy-lock refusal must not write anything.");
                     }
@@ -210,11 +212,11 @@ public class CrossProcessWriteLockChokepointTests
         manager.WriteLockOptions = new() { ChokepointWait = TimeSpan.FromMilliseconds(200) };
         AsAgent("agentA");
 
-        var refused = await manager.ApplyProposedChangesAsync(
-            new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+            new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false));
 
-        Assert.That(refused.IsError, Is.True, refused.Summary);
-        Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
 
         var probe = await CrossProcessWriteLock.AcquireAsync(root, ProbeHolder(), TimeSpan.FromMilliseconds(200), CancellationToken.None);
         Assert.That(probe.Acquired, Is.True, "A refusal after the lock is taken must still release it.");
@@ -269,12 +271,12 @@ public class CrossProcessWriteLockChokepointTests
         try
         {
             var broken = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => ;\r\n}\r\n";
-            var result = await manager.ApplyProposedChangesAsync(
-                new() { [file] = broken }, retryCount: 0, validateChanges: true);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = broken }, retryCount: 0, validateChanges: true));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.Summary, Does.StartWith("Validation failed"));
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.WriteLockBusy),
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+            Assert.That(ex.Failure.Diagnostics, Is.Not.Null);
+            Assert.That(ex.Failure.RefusalCode, Is.Not.EqualTo(FailureCode.WriteLockBusy),
                 "Validation runs before the lock, so a held lock must not turn a validation failure into WriteLockBusy.");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original));
         }

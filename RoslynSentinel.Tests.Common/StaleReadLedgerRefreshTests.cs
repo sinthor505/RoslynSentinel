@@ -120,11 +120,13 @@ public class StaleReadLedgerRefreshTests
             // StartSeq at long.MaxValue: this call started after every recorded write, so the concurrent-edit check
             // cannot fire and only the stale-read guard decides the outcome.
             AsAgent("agentA", startSeq: long.MaxValue);
-            var writeA = await WriteAsync(manager, file, Variant(2));
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
-            Assert.That(writeA.IsError, Is.True, writeA.Summary);
-            Assert.That(writeA.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
-            Assert.That(writeA.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
         }
         finally
         {
@@ -152,10 +154,12 @@ public class StaleReadLedgerRefreshTests
 
             // Agent C now observed the file through its own write, so an external change is stale for it.
             File.WriteAllText(file, Variant(7));
-            var second = await WriteAsync(manager, file, Variant(3));
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false,
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
-            Assert.That(second.IsError, Is.True, second.Summary);
-            Assert.That(second.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(7)));
         }
         finally
@@ -247,11 +251,11 @@ public class StaleReadLedgerRefreshTests
 
             // Dictionary order writes A first; B is read-only so its write is refused and A is rolled back.
             File.SetAttributes(fileB, FileAttributes.ReadOnly);
-            var batch = await manager.ApplyProposedChangesAsync(
+            var batch = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new() { [fileA] = Variant(2), [fileB] = Variant(2) }, retryCount: 0, validateChanges: false,
-                rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            Assert.That(batch.IsError, Is.True, batch.Summary);
-            Assert.That(batch.RolledBackFiles, Does.Contain(fileA));
+                rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
+            Assert.That(batch.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(batch.Failure.RolledBackFiles, Does.Contain(fileA));
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(Original));
 
             // The writer's entry must now be the pre-image hash: a follow-up write on the restored text is allowed.
@@ -260,9 +264,11 @@ public class StaleReadLedgerRefreshTests
 
             // And the entry is live again: an external change after that write is refused.
             File.WriteAllText(fileA, Variant(5));
-            var stale = await WriteAsync(manager, fileA, Variant(4));
-            Assert.That(stale.IsError, Is.True, stale.Summary);
-            Assert.That(stale.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
+            var stale = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [fileA] = Variant(4) }, retryCount: 0, validateChanges: false,
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
+            Assert.That(stale.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(stale.Failure.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
         }
         finally
         {
@@ -290,15 +296,15 @@ public class StaleReadLedgerRefreshTests
 
             // Agent A has no entry for either file. B is read-only, so A's write lands and is then rolled back.
             File.SetAttributes(fileB, FileAttributes.ReadOnly);
-            var batch = await manager.ApplyProposedChangesAsync(
+            var batch = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new()
                 {
                     [fileA] = Variant(2),
                     [fileB] = Variant(2)
                 }, retryCount: 0, validateChanges: false,
-                rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            Assert.That(batch.IsError, Is.True, batch.Summary);
-            Assert.That(batch.RolledBackFiles, Does.Contain(fileA));
+                rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
+            Assert.That(batch.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(batch.Failure.RolledBackFiles, Does.Contain(fileA));
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(Original));
 
             // The rolled-back write created nothing: neither file has an entry for agent A.

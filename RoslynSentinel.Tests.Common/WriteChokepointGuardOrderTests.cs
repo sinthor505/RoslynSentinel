@@ -146,7 +146,7 @@ public class WriteChokepointGuardOrderTests
         Manager.Breakers.Unrecoverable.Trip("WriteFile", "change-1", "diagnostic");
         AsAgent("agent-b");
 
-        await Assert.ThrowsAsync<SessionHaltedException>(async () => await Manager.ApplyProposedChangesAsync(
+        await Assert.ThrowsAsync<SessionHaltedException>(async () => await Manager.WriteChangesAsync(
             new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false));
 
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
@@ -160,10 +160,10 @@ public class WriteChokepointGuardOrderTests
         MarkWorkspaceStale();
         AsAgent("agent-b");
 
-        var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false);
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false));
 
-        Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
     }
 
@@ -174,11 +174,11 @@ public class WriteChokepointGuardOrderTests
         OpenLedgerTracking(_aPath);
         AsAgent("agent-b");
 
-        var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false,
-            deletePaths: new List<FilePathWrapper> { _bPath });
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false,
+            deletePaths: new List<FilePathWrapper> { _bPath }));
 
-        Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
     }
 
@@ -195,10 +195,10 @@ public class WriteChokepointGuardOrderTests
             OpenLedgerTracking(_aPath);
             AsAgent("agent-b");
 
-            var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsN }, retryCount: 0, validateChanges: false));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
         }
         finally
@@ -213,11 +213,11 @@ public class WriteChokepointGuardOrderTests
         Build(withLockRoot: false);
         AsAgent("agent-b");
 
-        var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BMissing }, retryCount: 0, validateChanges: true,
-            deletePaths: new List<FilePathWrapper> { _bPath });
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BMissing }, retryCount: 0, validateChanges: true,
+            deletePaths: new List<FilePathWrapper> { _bPath }));
 
-        Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BOriginal));
     }
 
@@ -230,10 +230,11 @@ public class WriteChokepointGuardOrderTests
         await ForeignWriteAsync(new() { [_bPath] = BCallsN });
         OperationContext.Set(caller);
 
-        var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BMissing }, retryCount: 0, validateChanges: true);
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BMissing }, retryCount: 0, validateChanges: true));
 
-        Assert.That(result.IsCompileRejection, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.Null);
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(ex.Failure.Diagnostics, Is.Not.Null);
+        Assert.That(ex.Failure.RefusalCode, Is.Null);
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BCallsN));
     }
 
@@ -246,10 +247,11 @@ public class WriteChokepointGuardOrderTests
         await ForeignWriteAsync(new() { [_aPath] = ANoM, [_bPath] = BCallsN });
         OperationContext.Set(caller);
 
-        var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false);
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false));
 
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(result.ValidationResult, Is.Null);
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(ex.Failure.RefusalReport, Is.Null);
         Assert.That(await File.ReadAllTextAsync(_bPath), Is.EqualTo(BCallsN));
     }
 
@@ -267,10 +269,11 @@ public class WriteChokepointGuardOrderTests
 
         try
         {
-            var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false));
 
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-            Assert.That(result.ValidationResult, Is.Not.Null);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalReport, Is.Not.Null);
         }
         finally
         {
@@ -293,9 +296,10 @@ public class WriteChokepointGuardOrderTests
 
         try
         {
-            var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false));
 
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         }
         finally
         {
@@ -319,10 +323,11 @@ public class WriteChokepointGuardOrderTests
 
         try
         {
-            var result = await Manager.ApplyProposedChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false,
-                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(new() { [_bPath] = BCallsM }, retryCount: 0, validateChanges: false,
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale));
 
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
         }
         finally
         {

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.LineEndings;
@@ -69,16 +70,17 @@ public class EditAttributionConflictRefusalTests
             Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
-            var result = await manager.ApplyProposedChangesAsync(
-                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-            Assert.That(result.Summary, Does.Contain("MULTI-AGENT:"));
-            Assert.That(result.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file) }));
-            Assert.That(result.Summary, Does.Contain("agent 'B'"));
-            Assert.That(result.Summary, Does.Contain("via Member"));
-            Assert.That(result.FailedFiles.ContainsKey(file), Is.True);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            // TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.
+            Assert.That(ex.Failure.Summary, Does.Contain("MULTI-AGENT:"));
+            Assert.That(ex.Failure.Summary, Does.Contain("agent 'B'"));
+            Assert.That(ex.Failure.Summary, Does.Contain("via Member"));
+            Assert.That(ex.Failure.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file) }));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(file), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(bContent));
         }
         finally
@@ -156,10 +158,11 @@ public class EditAttributionConflictRefusalTests
 
             var context = new OperationContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
             OperationContext.Set(context);
-            var result = await manager.ApplyProposedChangesAsync(
-                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
+                new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false));
 
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(context.LastWriteUtc, Is.Null);
         }
         finally
@@ -300,17 +303,16 @@ public class EditAttributionConflictRefusalTests
             var file2Before = await File.ReadAllTextAsync(file2);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "batch", 0));
-            var result = await manager.ApplyProposedChangesAsync(
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
                 new() { [file1] = Variant(2), [file2] = Variant(2), [file3] = CrlfSource },
-                retryCount: 0, validateChanges: false);
+                retryCount: 0, validateChanges: false));
 
-            Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-            Assert.That(result.Summary, Does.Contain("2 target file(s)"));
-            Assert.That(result.FailedFiles.Count, Is.EqualTo(2));
-            Assert.That(result.FailedFiles.ContainsKey(file1), Is.True);
-            Assert.That(result.FailedFiles.ContainsKey(file2), Is.True);
-            Assert.That(result.FailedFiles.ContainsKey(file3), Is.False);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+            Assert.That(ex.Failure.FailedFiles.Count, Is.EqualTo(2));
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(file1), Is.True);
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(file2), Is.True);
+            Assert.That(ex.Failure.FailedFiles.ContainsKey(file3), Is.False);
             Assert.That(File.Exists(file3), Is.False);
             Assert.That(await File.ReadAllTextAsync(file1), Is.EqualTo(file1Before));
             Assert.That(await File.ReadAllTextAsync(file2), Is.EqualTo(file2Before));
