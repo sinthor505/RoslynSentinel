@@ -176,6 +176,7 @@ public class TestRunEngine
     /// artifacts directory (always; the projects' own bin/obj are not written) while holding the server-wide
     /// <see cref="BuildGate"/> for the whole run. A failed build reports BuildFailed, runs no test and saves no run files. <paramref name="useScratchDir"/> is obsolete and ignored; it stays
     /// so existing callers compile. (No [Obsolete] attribute: it would raise CS0618 at every caller for a no-op.)</summary>
+    /// <exception cref="TestRunFailedException">The run did not pass (tests failed, the build failed, it timed out or errored); it carries the result. Run files are already saved.</exception>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, each test project runs from the worktree's copy of its project file (same repository-relative path) and the artifacts directory is the worktree's own .roslynsentinel/build/&lt;instance&gt;/, so the loaded tree's bin/obj and output are untouched. scopeName still names a loaded-solution project.</param>
     public async Task<TestRunResult> RunAsync(
         ScopeLevel scope,
@@ -287,7 +288,7 @@ public class TestRunEngine
             var buildFailure = await BuildTargetsAsync(scope, solutionPath, targets, artifactsSolutionDirectory, environment, timeoutSeconds, start, cancellationToken);
             if (buildFailure is not null)
             {
-                return buildFailure;
+                throw new TestRunFailedException(buildFailure);
             }
 
             store = await TestRunFileStore.CreateAsync(solutionRoot, start, cancellationToken);
@@ -406,7 +407,7 @@ public class TestRunEngine
             .ToList();
 
         // Tails come from the failed and incomplete projects; from all of them when there is none.
-        var troubledResults = projectResults.Where(p => p.Result.IsError).ToList();
+        var troubledResults = projectResults.Where(p => TestRunFailedException.CodeFor(p.Result.Outcome) is not null).ToList();
         var tailResults = troubledResults.Count > 0 ? troubledResults : projectResults;
 
         var combinedStdoutTail = string.Join(
@@ -430,7 +431,7 @@ public class TestRunEngine
                 : "No test projects found under the resolved scope.";
         }
 
-        return new TestRunResult(
+        var runResult = new TestRunResult(
             Outcome: overallOutcome,
             ExitCode: allExitZero ? 0 : 1,
             TotalCount: totalCount,
@@ -453,6 +454,14 @@ public class TestRunEngine
             RerunState = rerunState,
             RerunNote = rerunNote,
         };
+
+        // Thrown after the run files are saved; the exception carries the whole result.
+        if (TestRunFailedException.CodeFor(runResult.Outcome) is not null)
+        {
+            throw new TestRunFailedException(runResult);
+        }
+
+        return runResult;
     }
 
     // The result of a project whose run threw: RunError, no tests, the exception's type and sanitized message.

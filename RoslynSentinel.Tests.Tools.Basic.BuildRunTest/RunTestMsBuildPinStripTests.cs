@@ -73,7 +73,8 @@ public class RunTestMsBuildPinStripTests
     public async Task RunAsync_WithTheSameBreakingPinsInTheCallerEnvironment_FailsTheBuild()
     {
         // The caller environment is applied after the strip, so these values reach the child. The process environment is left as it is.
-        var result = await RunContosoOrdersTestsAsync(environment: BreakingPins);
+        var result = (await Assert.ThrowsAsync<TestRunFailedException>(async () =>
+            await RunContosoOrdersTestsAsync(environment: BreakingPins)))!.Result;
 
         Assert.That(result.RanToCompletion, Is.False, "the breaking values must break a run, or the green case proves nothing");
         Assert.That(result.Outcome, Is.EqualTo(TestRunOutcome.BuildFailed), result.Detail);

@@ -108,24 +108,32 @@ public class RunTestRerunEndToEndTests
     }
 
     // Each call gets its own marker directory, so a flaky test fails on its first attempt in every test of this fixture.
-    private Task<TestRunResult> RunAsync(string filter, int caseCount = 1)
+    private async Task<TestRunResult> RunAsync(string filter, int caseCount = 1)
     {
         var markers = Path.Combine(_project.DirectoryPath, "markers_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(markers);
 
-        return new TestRunEngine(_workspaceManager).RunAsync(
-            ScopeLevel.project,
-            ProjectName,
-            filter,
-            TestResultsFilter.failed,
-            maxDetails: 50,
-            timeoutSeconds: 240,
-            environment: new Dictionary<string, string>
-            {
-                [MarkerVariable] = markers,
-                [CountVariable] = caseCount.ToString(CultureInfo.InvariantCulture),
-            },
-            cancellationToken: TestContext.CurrentContext.CancellationToken);
+        // A red run throws; the tests read its result, so both outcomes come back the same way.
+        try
+        {
+            return await new TestRunEngine(_workspaceManager).RunAsync(
+                ScopeLevel.project,
+                ProjectName,
+                filter,
+                TestResultsFilter.failed,
+                maxDetails: 50,
+                timeoutSeconds: 240,
+                environment: new Dictionary<string, string>
+                {
+                    [MarkerVariable] = markers,
+                    [CountVariable] = caseCount.ToString(CultureInfo.InvariantCulture),
+                },
+                cancellationToken: TestContext.CurrentContext.CancellationToken);
+        }
+        catch (TestRunFailedException ex)
+        {
+            return ex.Result;
+        }
     }
 
     private const string TestSource = """

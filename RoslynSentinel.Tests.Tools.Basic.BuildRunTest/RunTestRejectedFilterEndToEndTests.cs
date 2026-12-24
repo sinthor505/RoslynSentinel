@@ -55,7 +55,8 @@ public class RunTestRejectedFilterEndToEndTests
     [Test]
     public async Task RunAsync_MalformedFilterRejectedByTheNUnitAdapter_ReportsTheRejectedFilterWithoutAStackTrace()
     {
-        var result = await RunProbeTestsAsync(MalformedFilter);
+        var result = (await Assert.ThrowsAsync<TestRunFailedException>(async () =>
+            await RunProbeTestsAsync(MalformedFilter)))!.Result;
 
         Assert.That(result.Outcome, Is.EqualTo(TestRunOutcome.RunError), result.Detail);
         Assert.That(result.RanToCompletion, Is.False);
