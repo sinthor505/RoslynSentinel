@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Engines.Basic.NamespaceEdit;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -57,11 +58,11 @@ public class ChangeNamespaceEngineTests
     private static void AssertOnlyFiles(CallerRewriteResult result, params string[] relatives)
         => Assert.That(result.Files.Select(file => file.FilePath.Absolute), Is.EquivalentTo(relatives.Select(Abs)).IgnoreCase);
 
-    private static void AssertRefused(CallerRewriteResult result, string errorCode)
+    private static async Task<EditRefusedException> AssertRefused(Func<Task<CallerRewriteResult>> plan, string errorCode)
     {
-        Assert.That(result.IsRefusal, Is.True, "The plan was expected to be refused.");
-        Assert.That(result.Files, Is.Empty);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(errorCode));
+        var refusal = await Assert.ThrowsAsync<EditRefusedException>(async () => await plan());
+        Assert.That(refusal!.ErrorCode, Is.EqualTo(errorCode));
+        return refusal;
     }
 
     // Writes every changed file into the committed solution and returns the error diagnostics of the project.
@@ -371,11 +372,9 @@ public class ChangeNamespaceEngineTests
         var part3 = ("Models/Big3.cs", Lf("namespace Demo.Models;", "", "public partial class Big { public int C; }"));
         var solution = CreateSolution(part1, part2, part3);
 
-        var result = await PlanAsync(solution,
+        await AssertRefused(() => PlanAsync(solution,
             Move("Models/Big1.cs", "Demo.Models", "Demo.Other"),
-            Move("Models/Big2.cs", "Demo.Models", "Demo.Other"));
-
-        AssertRefused(result, FailureCode.TargetIneligible);
+            Move("Models/Big2.cs", "Demo.Models", "Demo.Other")), FailureCode.TargetIneligible);
     }
 
     [Test]
@@ -476,9 +475,7 @@ public class ChangeNamespaceEngineTests
         var bar = ("Models/Bar.cs", Lf("namespace Demo.Models;", "", "public class Bar { }"));
         var solution = CreateSolution((FooRelative, FooSource), bar);
 
-        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.One"), Move("Models/Bar.cs", "Demo.Models", "Demo.Two"));
-
-        AssertRefused(result, FailureCode.InvalidArgument);
+        await AssertRefused(() => PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.One"), Move("Models/Bar.cs", "Demo.Models", "Demo.Two")), FailureCode.InvalidArgument);
     }
 
     [Test]
@@ -537,11 +534,9 @@ public class ChangeNamespaceEngineTests
         var one = ("Models/One.cs", Lf("namespace Demo.Models;", "", "public class One { }"));
         var solution = CreateSolution(one);
 
-        var result = await ChangeNamespaceEngine.PlanAsync(
+        await AssertRefused(() => ChangeNamespaceEngine.PlanAsync(
             [(new FilePathWrapper(Abs("Models")), "Demo.A"), (new FilePathWrapper(Abs("Models/One.cs")), "Demo.B")],
-            solution, CancellationToken.None);
-
-        AssertRefused(result, FailureCode.InvalidArgument);
+            solution, CancellationToken.None), FailureCode.InvalidArgument);
     }
 
     [Test]
@@ -550,9 +545,7 @@ public class ChangeNamespaceEngineTests
         var two = ("Models/Two.cs", Lf("namespace Demo.A", "{", "    public class X { }", "}", "namespace Demo.B", "{", "    public class Y { }", "}"));
         var solution = CreateSolution(two);
 
-        var result = await PlanAsync(solution, Move("Models/Two.cs", "Demo.A", "Demo.Other"));
-
-        AssertRefused(result, FailureCode.TargetIneligible);
+        await AssertRefused(() => PlanAsync(solution, Move("Models/Two.cs", "Demo.A", "Demo.Other")), FailureCode.TargetIneligible);
     }
 
     [Test]
@@ -573,7 +566,9 @@ public class ChangeNamespaceEngineTests
             [Move("Models/Foo.cs", "Demo.Models", "Alpha"), Move("Models/Bar.cs", "Demo.Models", "Beta")],
             cancellationToken: CancellationToken.None);
 
-        AssertRefused(result, FailureCode.PreconditionNotMet);
+        Assert.That(result.IsRefusal, Is.True, "The pass was expected to be refused.");
+        Assert.That(result.Files, Is.Empty);
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(result.Refusal!.StructuredDetail, Has.Some.InstanceOf<EditOverlap>());
     }
 

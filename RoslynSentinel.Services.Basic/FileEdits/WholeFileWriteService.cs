@@ -632,9 +632,14 @@ public class WholeFileWriteService
 
         var targetNames = moves.Select(m => m.NewNamespace).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var targetText = targetNames is [var single] ? $"'{single}'" : $"one of {targetNames.Count} namespaces ({string.Join(", ", targetNames.Take(5).Select(n => $"'{n}'"))}{(targetNames.Count > 5 ? ", ..." : string.Empty)})";
-        var rewrite = await ChangeNamespaceEngine.PlanAsync(new ChangeNamespaceRequest(moves) { AllowSeveralTargets = true }, candidate, cancellationToken);
-        if (rewrite.Refusal is { } refusal)
+        CallerRewriteResult rewrite;
+        try
         {
+            rewrite = await ChangeNamespaceEngine.PlanAsync(new ChangeNamespaceRequest(moves) { AllowSeveralTargets = true }, candidate, cancellationToken);
+        }
+        catch (SentinelException ex)
+        {
+            var refusal = ToolErrorDetail.ToResultError(ex, "MoveFile");
             return (null, outsideFiles, findings, null, refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." });
         }
 

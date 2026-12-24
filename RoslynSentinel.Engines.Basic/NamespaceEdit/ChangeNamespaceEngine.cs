@@ -13,6 +13,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Engines.Basic.NamespaceEdit;
 
@@ -20,7 +21,7 @@ namespace RoslynSentinel.Engines.Basic.NamespaceEdit;
 /// Plans a namespace change across a committed solution: composes the set overload of <see cref="CopyAndObsoleteCallerRewrite"/> (moved, not copied) into one
 /// <see cref="CallerRewriteResult"/> after the checks that belong to the change itself (one target namespace per call, one namespace per file, every part of a
 /// partial type in the set, valid namespace names) and adds the name-shadowing facts. Nothing is written and nothing is compiled here; the caller compiles the
-/// candidate and applies it. Refusals carry facts and options in <see cref="CallerRewriteResult.Refusal"/>.
+/// candidate and applies it. A refusal is thrown as <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/> with facts and options.
 /// </summary>
 public static class ChangeNamespaceEngine
 {
@@ -52,10 +53,7 @@ public static class ChangeNamespaceEngine
     {
         var facts = new List<string>();
         var moves = new List<NamespaceMove>();
-        if (await ExpandMovesAsync(path, newNamespace, matchFolder, committed, moves, facts, cancellationToken) is { } refusal)
-        {
-            return refusal;
-        }
+        await ExpandMovesAsync(path, newNamespace, matchFolder, committed, moves, facts, cancellationToken);
 
         // Several targets are legitimate here: matchFolder gives each file its own folder namespace, and newNamespace gives one target.
         return await PlanMovesAsync(moves, committed, facts, true, cancellationToken);
@@ -72,37 +70,34 @@ public static class ChangeNamespaceEngine
         var moves = new List<NamespaceMove>();
         foreach (var (path, newNamespace) in mappings)
         {
-            if (await ExpandMovesAsync(path, newNamespace, false, committed, moves, facts, cancellationToken) is { } refusal)
-            {
-                return refusal;
-            }
+            await ExpandMovesAsync(path, newNamespace, false, committed, moves, facts, cancellationToken);
         }
 
         var twice = moves.GroupBy(move => move.FilePath.Absolute, PathComparison.Comparer).FirstInOrderOrDefault(group => group.Count() > 1);
         if (twice is not null)
         {
-            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                $"'{twice.Key}' is named by {twice.Count()} mappings (a path given twice, or a file and a folder that holds it), and one file gets one namespace. Options: name each file once; to give the files of one folder different namespaces, name those files instead of the folder.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                $"'{twice.Key}' is named by {twice.Count()} mappings (a path given twice, or a file and a folder that holds it), and one file gets one namespace. Options: name each file once; to give the files of one folder different namespaces, name those files instead of the folder."));
         }
 
         return await PlanMovesAsync(moves, committed, facts, true, cancellationToken);
     }
 
-    // Expands one path into its moves, appended to allMoves with the facts of the expansion; a refusal is returned, null means the path expanded.
-    private static async Task<CallerRewriteResult?> ExpandMovesAsync(FilePathWrapper path, string? newNamespace, bool matchFolder, Solution committed, List<NamespaceMove> allMoves, List<string> allFacts, CancellationToken cancellationToken)
+    // Expands one path into its moves, appended to allMoves with the facts of the expansion; a refusal is thrown.
+    private static async Task ExpandMovesAsync(FilePathWrapper path, string? newNamespace, bool matchFolder, Solution committed, List<NamespaceMove> allMoves, List<string> allFacts, CancellationToken cancellationToken)
     {
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
         {
-            return CallerRewriteResult.Refused(FailureCode.InvalidArgument, hasNamespace
+            throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument, hasNamespace
                 ? "Both newNamespace and matchFolder were given, and they name two different targets. Options: pass newNamespace for one fixed namespace, or matchFolder for the namespace each file's folder gives."
-                : "Neither newNamespace nor matchFolder was given, so the target namespace is unknown. Options: pass newNamespace for one fixed namespace, or matchFolder for the namespace each file's folder gives.");
+                : "Neither newNamespace nor matchFolder was given, so the target namespace is unknown. Options: pass newNamespace for one fixed namespace, or matchFolder for the namespace each file's folder gives."));
         }
 
         var documents = ExpandDocuments(committed, path, out var isFolder, out var expandRefusal);
         if (documents is null)
         {
-            return CallerRewriteResult.Refused(expandRefusal!);
+            throw WriteRefusal.ToException(expandRefusal!);
         }
 
         var facts = new List<string>();
@@ -121,13 +116,13 @@ public static class ChangeNamespaceEngine
                     continue;
                 }
 
-                return CallerRewriteResult.Refused(FailureCode.TargetIneligible,
-                    $"'{filePath.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate), so there is no namespace to change. Options: name a file that declares one, or a folder.");
+                throw WriteRefusal.ToException(new ResultError(FailureCode.TargetIneligible,
+                    $"'{filePath.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate), so there is no namespace to change. Options: name a file that declares one, or a folder."));
             }
 
             if (found.Count > 1)
             {
-                return CallerRewriteResult.Refused(MultiNamespaceRefusal(filePath, found));
+                throw WriteRefusal.ToException(MultiNamespaceRefusal(filePath, found));
             }
 
             // The global namespace is usually deliberate (an assembly-wide setup class), so a folder run does not move such a file.
@@ -140,8 +135,8 @@ public static class ChangeNamespaceEngine
             var target = matchFolder ? FolderNamespace.Expected(document.Project, filePath) : newNamespace!.Trim();
             if (target is null)
             {
-                return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
-                    $"Project '{document.Project.Name}' has no project file path, so the namespace its folders give '{filePath.Absolute}' cannot be derived. Options: pass newNamespace instead of matchFolder.");
+                throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
+                    $"Project '{document.Project.Name}' has no project file path, so the namespace its folders give '{filePath.Absolute}' cannot be derived. Options: pass newNamespace instead of matchFolder."));
             }
 
             moves.Add(new NamespaceMove(filePath, found[0], target));
@@ -149,8 +144,8 @@ public static class ChangeNamespaceEngine
 
         if (moves.Count == 0 && globalFiles.Count > 0)
         {
-            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
-                $"No file under '{path.Absolute}' was changed: {globalFiles.Count} file(s) declare their types in the global namespace, which a folder run leaves there ({Listed(globalFiles)}), and no other file declares a top-level type. Options: name one of those files itself to move it into a namespace.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
+                $"No file under '{path.Absolute}' was changed: {globalFiles.Count} file(s) declare their types in the global namespace, which a folder run leaves there ({Listed(globalFiles)}), and no other file declares a top-level type. Options: name one of those files itself to move it into a namespace."));
         }
 
         if (globalFiles.Count > 0)
@@ -160,13 +155,12 @@ public static class ChangeNamespaceEngine
 
         if (moves.Count == 0)
         {
-            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
-                $"None of the {documents.Count} file(s) under '{path.Absolute}' declares a top-level type, so there is no namespace to change. Options: name a folder that holds types.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
+                $"None of the {documents.Count} file(s) under '{path.Absolute}' declares a top-level type, so there is no namespace to change. Options: name a folder that holds types."));
         }
 
         allMoves.AddRange(moves);
         allFacts.AddRange(facts);
-        return null;
     }
 
     // The checks of the change itself, then the shared core, then the shadowing facts; leadFacts (from the expansion) come first in the result.
@@ -175,16 +169,16 @@ public static class ChangeNamespaceEngine
         var invalid = moves.Select(move => move.NewNamespace).Where(ns => ns.Length > 0 && !IsValidNamespaceName(ns)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (invalid.Count > 0)
         {
-            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                $"The new namespace {Listed(invalid)} is not a valid namespace name: every dot-separated segment must be a C# identifier (a folder name with a space, a dash or a leading digit does not give one). Options: pass newNamespace with a valid name, or rename the folder.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                $"The new namespace {Listed(invalid)} is not a valid namespace name: every dot-separated segment must be a C# identifier (a folder name with a space, a dash or a leading digit does not give one). Options: pass newNamespace with a valid name, or rename the folder."));
         }
 
         var targets = moves.GroupBy(move => move.NewNamespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).ToList();
         if (targets.Count > 1 && !allowSeveralTargets)
         {
             var described = targets.Select(group => $"'{group.Key}' ({group.Count()} file(s), for example '{group.OrderBy(move => move.FilePath).FirstInOrder().FilePath.Absolute}')");
-            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
-                $"The files expect {targets.Count} different namespaces: {string.Join(", ", described.Take(MaxNamed))}{(targets.Count > MaxNamed ? $" and {targets.Count - MaxNamed} more" : string.Empty)}. One call changes the files to one namespace. Options: call once per target namespace (one folder at a time), or pass newNamespace to give every file the same one.");
+            throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                $"The files expect {targets.Count} different namespaces: {string.Join(", ", described.Take(MaxNamed))}{(targets.Count > MaxNamed ? $" and {targets.Count - MaxNamed} more" : string.Empty)}. One call changes the files to one namespace. Options: call once per target namespace (one folder at a time), or pass newNamespace to give every file the same one."));
         }
 
         var active = new List<(NamespaceMove Move, Document Document)>();
@@ -193,13 +187,13 @@ public static class ChangeNamespaceEngine
             var lookup = DocumentLookup.TryGetDocument(committed, move.FilePath);
             if (!lookup.TryGetDocument(out var document))
             {
-                return CallerRewriteResult.Refused(lookup.ToResultError());
+                throw WriteRefusal.ToException(lookup.ToResultError());
             }
 
             var found = await DeclaredNamespacesAsync(document, cancellationToken);
             if (found.Count > 1)
             {
-                return CallerRewriteResult.Refused(MultiNamespaceRefusal(move.FilePath, found));
+                throw WriteRefusal.ToException(MultiNamespaceRefusal(move.FilePath, found));
             }
 
             active.Add((move, document));
@@ -208,13 +202,13 @@ public static class ChangeNamespaceEngine
         var partialRefusal = await CheckPartialTypesAsync(active, cancellationToken);
         if (partialRefusal is not null)
         {
-            return CallerRewriteResult.Refused(partialRefusal);
+            throw WriteRefusal.ToException(partialRefusal);
         }
 
         var result = await CopyAndObsoleteCallerRewrite.RewriteAsync(committed, moves, cancellationToken: cancellationToken);
-        if (result.IsRefusal)
+        if (result.Refusal is { } rewriteRefusal)
         {
-            return result;
+            throw WriteRefusal.ToException(rewriteRefusal);
         }
 
         var shadowing = await ShadowingFactsAsync(active, cancellationToken);

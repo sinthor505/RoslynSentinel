@@ -624,11 +624,6 @@ public class CoreRefactoringService
         var plan = plannedMappings is not null
             ? await ChangeNamespaceEngine.PlanAsync(plannedMappings, committed, cancellationToken)
             : await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath!), newNamespace, matchFolder, committed, cancellationToken);
-        if (plan.Refusal is { } refusal)
-        {
-            throw WriteRefusal.ToException(refusal);
-        }
-
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         var facts = plan.Notes.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
         if (plan.Files.Count == 0)
