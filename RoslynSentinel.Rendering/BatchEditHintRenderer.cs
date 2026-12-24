@@ -22,7 +22,6 @@ public sealed class BatchEditHintRenderer : FactRenderer<BatchEditHint>
     /// <param name="context">Per-call render inputs.</param>
     protected override IReadOnlyList<ResponseHint> Render(BatchEditHint fact, RenderContext context)
     {
-        // TODO: a surface with EditSnippets but no ReplaceSnippet gets no batch hint; today's service text covers both.
         return context.IsCallable(ReplaceSnippetCallArgs.ToolName)
             ? [new ResponseHint(ResponseHintKind.Caveat, Caveat)]
             : [];

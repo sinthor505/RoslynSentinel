@@ -66,7 +66,7 @@ public static class EditImpactGate
             carried.UnionWith(verdict.BrokenUses);
         IReadOnlyList<DiagnosticInfo> uncarried = diagnostics.Where(d => !carried.Contains(d)).ToList();
         var nearMissList = nearMisses is { Count: > 0 } ? nearMisses : null;
-        // TODO: the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name
+        // NOTE: Under Hide, diagnostics in verdicts[].BrokenUses and EditImpactAnalyzer.SourceLineOf text are not redacted; they describe errors in unedited files.
         if (NearMissOptions.NameDisplay == NearMissNameDisplay.Hide)
             uncarried = RedactWrongNames(uncarried, nearMissList);
         if (string.IsNullOrEmpty(solutionRoot))

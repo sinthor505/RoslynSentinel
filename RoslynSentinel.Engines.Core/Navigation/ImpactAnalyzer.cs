@@ -64,7 +64,7 @@ public class ImpactAnalyzer
         // Metadata (BCL/referenced) symbols have no source location; reporting their references would be a silent mis-resolution
         if (!symbol.Locations.Any(l => l.IsInSource))
         {
-            // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
+            // NOTE: The refusal offers no ranked candidates; SymbolNotFoundDetail.FindCandidatesAsync exists and could supply them.
             throw new NotFoundException(
                 $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.",
                 MissingTargetKinds.Symbol);

@@ -493,8 +493,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- InvalidDisambiguator ----
 
-        // TODO: C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;
-        // it is returned as NotFoundException, so the caller sees the NotFound code. Reclassify when the codes are revisited.
+        // NOTE: A malformed matchLine/lineBefore/lineAfter is returned as NotFoundException, so the caller sees the NotFound code.
         private static NotFoundException BuildInvalidDisambiguator(SnippetMatchResult result, bool selectorsSupported, bool adjacentLinesSupported)
         {
             var name = result.InvalidParameterName ?? "selector";

@@ -658,7 +658,7 @@ public class CodeTransformTools
                         }
                         catch (AmbiguousTargetException ex)
                         {
-                            // TODO: no selector picks an overload for this transform
+                            // NOTE: No selector picks an overload for these transforms; an overloaded methodName is refused.
                             var candidates = ex.Candidates?.Select(candidate => candidate with { Selections = null }).ToList();
                             throw new AmbiguousTargetException(
                                 ex.Message.Replace(" " + RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.CandidateCallSentence, string.Empty)

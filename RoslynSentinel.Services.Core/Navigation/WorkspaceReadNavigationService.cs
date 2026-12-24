@@ -153,7 +153,7 @@ public class WorkspaceReadNavigationService
             }
             else if (localFunctions.Count > 0)
             {
-                // TODO: case-only local function suggestions are text only, not rows
+                // NOTE: A local function differing only in case is named in the text and facts but gets no candidate row.
                 var listing = BuildLocalFunctionListing(localFunctions, name, requestedFilePath);
                 parts.Add(listing.Text);
                 facts.AddRange(listing.Facts);

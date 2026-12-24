@@ -118,7 +118,7 @@ public class ServerStatusTools
 
         // Only the status view carries the full block; the other views keep the identity fields and drop the optional blocks
         // (GitBackend.Report can wait about 2 s, so it is skipped rather than nulled afterwards).
-        // TODO: non-status views still carry the non-nullable status fields (breakers, toolSurface, counts); omitting them needs nullable McpServerStatusResult members.
+        // NOTE: Non-status views still carry the non-nullable status fields (breakers, toolSurface, counts).
         var full = view == McpServerStatusView.status;
         var listing = view switch
         {

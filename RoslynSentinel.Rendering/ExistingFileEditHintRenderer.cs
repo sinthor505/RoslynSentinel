@@ -50,7 +50,6 @@ public sealed class ExistingFileEditHintRenderer : FactRenderer<ExistingFileEdit
             hints.Add(member);
         }
 
-        // TODO: whether the snippet tools edit a non-.cs file is unverified; a whole-file write may be the only route there.
         var snippet = CallBuilder.Call(
             context,
             ReplaceSnippetPurpose,

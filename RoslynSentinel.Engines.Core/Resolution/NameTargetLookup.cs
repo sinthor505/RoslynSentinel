@@ -9,7 +9,7 @@ public static class NameTargetLookup
     /// </summary>
     public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
-        // TODO: other Basic callers keep "first part" (plan_resolver_write_residue design review item 5)
+        // NOTE: RequireSingle returns only the first part of a partial type; RequireSingleWithParts returns every part.
         return RequireSingleCore(matches, kind, name, false)?.Node;
     }
 

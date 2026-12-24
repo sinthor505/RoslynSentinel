@@ -1492,9 +1492,7 @@ public class GitEngine : IGitOperations
         string gitRoot, string[] args, CancellationToken cancellationToken)
     {
         var run = await RunGitCoreAsync(gitRoot, args, GitTextRunOptions, cancellationToken);
-        // TODO: the line re-join below reproduces the old BeginOutputReadLine/AppendLine output (every line ends in
-        // Environment.NewLine, a missing final newline is added); drop it and return run.StdOut/StdErr verbatim once
-        // the ~69 callers and their tests are audited for CRLF-vs-LF and trailing-newline assumptions.
+        // NOTE: StdOut/StdErr are re-joined, not verbatim: every line ends in Environment.NewLine and a missing final newline is added.
         return new GitRawResult
         {
             ExitCode = run.ExitCode,
