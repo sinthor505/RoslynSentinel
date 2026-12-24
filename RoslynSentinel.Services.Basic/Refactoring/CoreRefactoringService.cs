@@ -900,10 +900,16 @@ public class CoreRefactoringService
             retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, offerDeriveRetry: false, cancellationToken: cancellationToken);
         }
         // A partial retarget left files changed, so it must not be reported as a refused phase with the forwarders intact.
-        // TODO: the rethrown partial retarget does not say the phase 1 move stays applied, nor give its changeId.
-        catch (PartialWriteException)
+        catch (PartialWriteException partial)
         {
-            throw;
+            if (moveSummary.ChangeId is not { } partialMoveChangeId)
+            {
+                throw;
+            }
+
+            // No undo is offered: a partial write records no blob, and the files left changed depend on the moved member.
+            var partialMoveNote = new OtherDataItem("MoveMember", $"The move itself is change {partialMoveChangeId}.", FindingSeverity.Warning);
+            throw partial.With(messagePrefix: $"The phase 1 move (change {partialMoveChangeId}) stays applied. Undoing it is not offered, because the files the retarget left changed depend on the moved member; finish or revert those files by hand. ", addOtherData: [partialMoveNote]);
         }
         catch (SentinelException refusal)
         {

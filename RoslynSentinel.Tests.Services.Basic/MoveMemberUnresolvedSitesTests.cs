@@ -131,6 +131,45 @@ public sealed class MoveMemberUnresolvedSitesTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
+    public async Task PartialRetargetWrite_ThrowsWithMoveStandingAndNoUndoOffer()
+    {
+        const string caller = """
+            namespace Shapes;
+
+            public class Caller
+            {
+                private readonly Old _old = new Old(new Ws());
+
+                public int Run() => _old.M(1);
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+
+        var partial = WriteFailureExceptions.From(
+            new ResultError(FailureCode.WriteFailed, "partial"),
+            new WriteFailure("partial", new Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, string>(), RollbackFailedFiles: ["Caller.cs"]));
+        // The first apply is the phase 1 move; the second is the retarget.
+        var applies = 0;
+        workspace.Manager.BeforeApply = () =>
+        {
+            if (++applies == 2) { workspace.Manager.ApplyException = partial; }
+            return Task.CompletedTask;
+        };
+
+        var thrown = await Assert.ThrowsAsync<PartialWriteException>(async () => await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+
+        Assert.That(applies, Is.EqualTo(2));
+        Assert.That(thrown!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+        var note = thrown.OtherData!.Single(item => item.Source == "MoveMember");
+        Assert.That(thrown.Message, Does.Contain("stays applied"));
+        Assert.That(note.Message, Does.Contain("change "));
+        Assert.That(thrown.OtherData!.Select(item => item.Fact).OfType<UndoChangeHint>(), Is.Empty, "An undo that would be refused is not offered.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
     public async Task IntroduceThenForward_LocalHolder_KeepsForwarderAndListsGroup()
     {
         const string caller = """

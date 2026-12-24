@@ -1055,6 +1055,7 @@ internal sealed class WriteChokepoint(
             {
                 _failedChangesCache.TryRemove(key, out _);
             }
+            // TODO: Succeeded is cleared before the in-memory sync, so files whose restore failed may be left stale in the workspace (unverified).
             write.Succeeded.Clear();
             write.PostImages.Clear();
             write.CreatedFiles.Clear();
