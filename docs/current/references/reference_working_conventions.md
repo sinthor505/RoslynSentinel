@@ -68,6 +68,13 @@ Pinned eval checkouts stay outside the scratch root (under `C:\rs-eval`; overrid
   (registered in `.claude\settings.json`), silent when clean. It is a warning only and is not part of
   `build.ps1`. Untracked files may belong to a peer session sharing the tree.
 
+## Ratchet baselines
+
+- The layer return-shape baselines (`docs/known-engine-return-shapes.txt`,
+  `docs/known-service-return-shapes.txt`) are rewritten with `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1`
+  (`RunTest` `environment`) and a filter on `LayerReturnShapeRatchetTests`. A rewrite only removes lines; a new
+  line is added by editing the file.
+
 ## Gotchas
 - Builds and tests share `bin/`/`obj/` and block on file locks, so run one at a time. For several
   projects use one solution-scope run or sequential project runs.

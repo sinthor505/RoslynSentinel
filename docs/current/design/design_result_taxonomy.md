@@ -1,14 +1,14 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); nothing is built; open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24), no method is migrated; open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
 
 ## Progress
 
 | Item | State | Effort |
 | --- | --- | --- |
 | Result taxonomy stage 1: this design doc | done 2026-12-23 | - |
-| Result taxonomy stage 2: return-shape ratchets for the engine and service layers | **next**, plan approved 2026-12-24: [plan](../plans/plan_result_return_shape_ratchets.md) | M |
-| Result taxonomy stage 3: engine named DTOs gain the root | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
+| Result taxonomy stage 3: engine named DTOs gain the root | **next**, not designed | DS |
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
@@ -74,7 +74,7 @@ section stays the parent: where it and this doc disagree, it wins.
 | `plans/plan_tests_assert_dtos_testcall_retires.md` (draft) | Consistent: tests read typed properties of these results |
 | `plans/plan_single_data_wire_layout.md` (draft) | Independent: the JSON layout is a server choice |
 | `plans/plan_per_operation_engine_result_types.md` (draft) | Stage 6 of this design; parked until stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects |
-| `plans/plan_result_return_shape_ratchets.md` (approved 2026-12-24) | Stage 2 of this design |
+| `plans/closed/plan_result_return_shape_ratchets.md` (approved 2026-12-24) | Stage 2 of this design |
 
 ## Shape
 
@@ -220,7 +220,7 @@ Each stage's plan lists its files. Known now:
 | Stage | What | Size known today |
 | --- | --- | --- |
 | 1 | This doc | - |
-| 2 | Return-shape ratchets for engines and services | Text-neutral; `plans/plan_result_return_shape_ratchets.md` |
+| 2 | Return-shape ratchets for engines and services | Text-neutral; `plans/closed/plan_result_return_shape_ratchets.md` |
 | 3 | Engine named DTOs gain the root | 77 methods' return types, less the exempt Roslyn types |
 | 4 | Query kind: engine bare collections, primitives and tuples, area by area | 153 methods, 129 of them outside Basic and Core |
 | 5 | Declared types in place of `object` on services and tools | 75 service and 74 tool methods |
@@ -247,7 +247,7 @@ Violations of rule 2 per project (public methods of `*Engine` and `*Service` cla
 
 - The class columns are the probe's. The ratchet's classifier counts a RoslynSentinel type that derives
   from a collection as "named, no root" and has no "other" here, so its engine totals are named 77,
-  collection 128, primitive 19, tuple 8 (`plans/plan_result_return_shape_ratchets.md`, Grounding).
+  collection 128, primitive 19, tuple 8 (`plans/closed/plan_result_return_shape_ratchets.md`, Grounding).
 - The last column is an upper bound: callers in the same layer and in tests are not counted, and all 12
   `Engines.BuildTest` rows suggest that a call through an interface is not counted either.
 - No engine or service project is Experimental. `Tools.Experimental` calls into `Engines.Advanced`; its
@@ -289,7 +289,7 @@ Migration. The other numbers are kept.
 3. **Results that cannot fail.** Each implementer declares `Status` and `Code` today. For stage 3,
    either a default `Status` on the root or two lines per type. Settled in the stage 3 plan.
 4. **What the ratchets count.** Settled (owner, 2026-12-24): public methods of `*Engine` and `*Service`
-   classes, with Roslyn return types exempt. Detail: `plans/plan_result_return_shape_ratchets.md`.
+   classes, with Roslyn return types exempt. Detail: `plans/closed/plan_result_return_shape_ratchets.md`.
 6. **When stage 6 may start.** Settled (owner, 2026-12-24): when the engine and service baselines hold
    no method of the Core, Basic, Git or BuildTest projects. Advanced and Analysis methods may remain,
    under the tier rule. Counts: Migration.

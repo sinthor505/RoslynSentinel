@@ -80,6 +80,8 @@ returns, where extra information goes). In short:
   `Code` (default null) and `Facts`. `Message` is not a member.
 - A public operation returns a named record, never `object`, a tuple, a bare primitive or a bare
   collection. An engine returns the payload type itself.
+- `LayerReturnShapeRatchetTests` enforces this on `*Engine` and `*Service` classes; baselines
+  `docs/known-engine-return-shapes.txt` and `docs/known-service-return-shapes.txt` (they may only shrink).
 - An operation that could not run throws a typed `SentinelException` (for example `BuildNotRunException`,
   `NotFoundException`), never a failure result.
 - New information on a result is a typed property (code reads it), a fact (advice for the caller) or an

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result taxonomy stage 2: return-shape ratchets - resolved (2026-12-24)
+
+Result taxonomy stage 2: return-shape ratchets for the engine and service layers (2026-12-24) - two reflection ratchets in `Tests.Server` with generated baselines that may only shrink (about 232 engine and 99 service methods do not return an `IOperationResult` type today); test code and docs only; result taxonomy stages 3 to 5 (not designed) follow it; effort M - [plan](plans/closed/plan_result_return_shape_ratchets.md), [design](design/design_result_taxonomy.md)
+
+Evidence: 76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543; Tests.Server 2269 passed, 0 failed
+
 ## PersistentWorkspaceManager split follow-ups F1-F4, F6, F7 - resolved (2026-12-23)
 
 PersistentWorkspaceManager split follow-ups F1-F4, F6, F7 (2026-11-30) - NOT DESIGNED as runs; PWM is 745 lines on 2026-12-23 (`Engines.Core.Workspace`); F1 is DONE and the state-helpers part of F6 is DONE (PWM P4, 2026-12-21: `FileBaseline`, `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`, `PathKeys`); F2 is done (`DebouncedFileWatcher`), F6 is partly done (`WorkspaceKernel`, `ReloadCoordinator` and `SolutionLoader` own the load errors and debounce state; `_failedChangesCache` is a P7 holder); F5 is done (cf7142aed, `_compilationCache` removed); F3 folded into the P7 plan (closed 2026-12-23), F4's `AllowExactRestoreWhenWorkspaceStale` const was removed in 87eafab3b (P7 Step 5), F7 (partial files, goal about 1,450 lines) stays here; F4's dead `_sessionHalted` latch no longer exists in PWM source (see the parked "Remove the dead external-drift session halt" entry); the designs are in the closed split plan and overlap the composition-facade proposal; each needs its own plan-design; effort DS - [plan](plans/closed/plan_split_persistent_workspace_manager.md), [proposal](proposals/proposal_pwm_composition_facade.md)

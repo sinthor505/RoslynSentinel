@@ -1,8 +1,8 @@
 # Plan: return-shape ratchets for the engine and service layers
 
-**Status:** APPROVED 2026-12-24. Two reflection ratchets with generated, remove-only baselines for the engine and service layers; 7 steps, test code and docs only.
+**Status:** IMPLEMENTED 2026-12-24. 76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543; Step 7 in the closing commit.
 
-**Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 2 (ratchets before any migration).
+**Part of:** [design_result_taxonomy](../../design/design_result_taxonomy.md), stage 2 (ratchets before any migration).
 
 ## Problem
 
@@ -204,6 +204,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 ## Steps
 
 ### Step 1 - Contract skeleton
+- Done: 76a90b9cc
 - Files: `RoslynSentinel.Tests.Server/RatchetBaselineFile.cs` (new), `ReturnShapeClassifier.cs` (new),
   `LayerOperationScan.cs` (new), all in namespace `RoslynSentinel.Tests.Server`.
 - Depends on: none.
@@ -256,6 +257,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 2 - Baseline file helper
+- Done: ad72d294a
 - Files: `RoslynSentinel.Tests.Server/RatchetBaselineFile.cs`, `RatchetBaselineFileTests.cs` (new).
 - Depends on: Step 1. Pairs with: Step 3.
 - Effect: text-neutral.
@@ -292,6 +294,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 3 - Return-shape classifier
+- Done: 4373e62f4
 - Files: `RoslynSentinel.Tests.Server/ReturnShapeClassifier.cs`, `ReturnShapeClassifierTests.cs` (new).
 - Depends on: Step 1. Pairs with: Step 2.
 - Effect: text-neutral.
@@ -335,6 +338,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 4 - Layer operation scan
+- Done: 2ef5cb951
 - Files: `RoslynSentinel.Tests.Server/LayerOperationScan.cs`, `LayerOperationScanTests.cs` (new).
 - Depends on: Step 1. Pairs with: Step 2 or Step 3.
 - Effect: text-neutral.
@@ -361,6 +365,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 5 - The two layer ratchets and their baselines
+- Done: 92de8328d
 - Files: `RoslynSentinel.Tests.Server/LayerReturnShapeRatchetTests.cs` (new); generated:
   `docs/known-engine-return-shapes.txt`, `docs/known-service-return-shapes.txt`.
 - Depends on: Steps 2, 3, 4.
@@ -428,6 +433,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 6 - The tool ratchets use the shared helper
+- Done: 6a51e9543
 - Files: `RoslynSentinel.Tests.Server/ToolReturnShapeRatchetTests.cs`, `ToolEnvelopeReturnRatchetTests.cs`,
   `ToolHintRatchetTests.cs` (a comment only).
 - Depends on: Step 2 and Step 5 (Step 5 proves that `RunTest` passes an environment variable).
@@ -462,6 +468,7 @@ Run mode: Direct - seven small slices in one test project, no production code.
 - Effort: S
 
 ### Step 7 - Docs and stub check
+- Done: closing commit
 - Files: `docs/current/design/design_result_taxonomy.md`, `.claude/skills/dto-conventions/SKILL.md`,
   `docs/current/TODO.md`, `docs/current/references/reference_working_conventions.md`.
 - Depends on: Steps 5, 6.
