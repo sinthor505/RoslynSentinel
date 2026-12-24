@@ -653,7 +653,7 @@ public class WholeFileWriteService
 
         // A workspace document's text carries no BOM and the write is verbatim: a caller outside the set gets the BOM of its file on disk put back (the moved files already carry theirs).
         merged = await MoveFileCopyAndObsolete.WithDiskBomsAsync(merged, outsideFiles, cancellationToken);
-        findings.AddRange(rewrite.Facts.Select(fact => new OtherDataItem("MoveFile", fact, FindingSeverity.Info)));
+        findings.AddRange(rewrite.Notes.Select(fact => new OtherDataItem("MoveFile", fact, FindingSeverity.Info)));
 
         var changedFiles = moves.Count(m => !string.Equals(m.OldNamespace, m.NewNamespace, StringComparison.Ordinal));
         var summary = changedFiles == 0

@@ -81,7 +81,7 @@ public static class CopyAndObsoleteMigration
         }
 
         var current = ToMap(pass.Files);
-        facts.AddRange(pass.Facts);
+        facts.AddRange(pass.Notes);
         var rounds = 0;
         var fellBack = false;
 

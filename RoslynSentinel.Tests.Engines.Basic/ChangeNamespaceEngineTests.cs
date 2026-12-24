@@ -325,7 +325,7 @@ public class ChangeNamespaceEngineTests
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Qualify));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("public Demo.Other.Foo F = new Demo.Other.Foo();").And.Not.Contain("using Demo.Other;"));
-        Assert.That(result.Facts, Has.Some.Contain("'Helper'").And.Contain("ambiguous"));
+        Assert.That(result.Notes, Has.Some.Contain("'Helper'").And.Contain("ambiguous"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
 
@@ -342,7 +342,7 @@ public class ChangeNamespaceEngineTests
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
         Assert.That(ModeOf(result, "Consumers/User.cs"), Is.EqualTo(CallerRewriteMode.Qualify));
         Assert.That(NewTextOf(result, "Consumers/User.cs"), Does.Contain("public Demo.Other.Foo F = new Demo.Other.Foo();").And.Not.Contain("using Demo.Other;"));
-        Assert.That(result.Facts, Has.Some.Contain("more than one scope"));
+        Assert.That(result.Notes, Has.Some.Contain("more than one scope"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
 
@@ -450,7 +450,7 @@ public class ChangeNamespaceEngineTests
         var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
 
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
-        Assert.That(result.Facts, Has.Some.StartWith("Name shadowing:"));
+        Assert.That(result.Notes, Has.Some.StartWith("Name shadowing:"));
     }
 
     [Test]
@@ -466,8 +466,8 @@ public class ChangeNamespaceEngineTests
         var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
 
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
-        Assert.That(result.Facts, Has.Some.StartWith("Name shadowing: 'Demo.Other'"));
-        Assert.That(result.Facts, Has.Some.StartWith("Name shadowing: 'Demo.Another'"));
+        Assert.That(result.Notes, Has.Some.StartWith("Name shadowing: 'Demo.Other'"));
+        Assert.That(result.Notes, Has.Some.StartWith("Name shadowing: 'Demo.Another'"));
     }
 
     [Test]
@@ -493,7 +493,7 @@ public class ChangeNamespaceEngineTests
         var result = await ChangeNamespaceEngine.PlanAsync(request, solution, CancellationToken.None);
 
         Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
-        Assert.That(result.Facts, Has.None.StartWith("Name shadowing:"));
+        Assert.That(result.Notes, Has.None.StartWith("Name shadowing:"));
     }
 
     [Test]

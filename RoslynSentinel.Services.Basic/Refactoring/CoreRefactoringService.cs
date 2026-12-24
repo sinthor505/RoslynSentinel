@@ -630,7 +630,7 @@ public class CoreRefactoringService
         }
 
         var solutionRoot = _workspaceManager.GetSolutionRoot();
-        var facts = plan.Facts.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
+        var facts = plan.Notes.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
         if (plan.Files.Count == 0)
         {
             return new NamespaceChangeView(AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false));

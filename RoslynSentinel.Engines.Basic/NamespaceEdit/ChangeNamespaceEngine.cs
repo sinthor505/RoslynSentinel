@@ -219,7 +219,7 @@ public static class ChangeNamespaceEngine
 
         var shadowing = await ShadowingFactsAsync(active, cancellationToken);
         var staleNames = await StaleNamesAsync(active, WithRewrites(committed, result.Files), cancellationToken);
-        return result with { Facts = [.. leadFacts, .. result.Facts, .. shadowing], StaleNames = staleNames };
+        return result with { Notes = [.. leadFacts, .. result.Notes, .. shadowing], StaleNames = staleNames };
     }
 
     /// <summary><paramref name="solution"/> with the new text of every rewritten file, in memory only: what the sources look like once the plan is applied.</summary>

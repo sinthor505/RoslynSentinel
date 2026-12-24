@@ -79,7 +79,7 @@ public class CopyAndObsoleteCallerRewriteTests
 
     // One fact of the pass holds every fragment.
     private static void AssertFact(CallerRewriteResult rewrite, params string[] fragments)
-        => Assert.That(rewrite.Facts.Any(fact => fragments.All(fragment => fact.Contains(fragment, StringComparison.Ordinal))), Is.True, $"No fact holds {string.Join(" and ", fragments)}. Facts: {string.Join(" | ", rewrite.Facts)}");
+        => Assert.That(rewrite.Notes.Any(fact => fragments.All(fragment => fact.Contains(fragment, StringComparison.Ordinal))), Is.True, $"No fact holds {string.Join(" and ", fragments)}. Facts: {string.Join(" | ", rewrite.Notes)}");
 
     [Test]
     public async Task UsingMode_ReplacesTheOldUsing_WhenItWasOnlyNeededForTheMovedType()
@@ -462,7 +462,7 @@ public class CopyAndObsoleteCallerRewriteTests
         Assert.That(inOtherProject.Mode, Is.EqualTo(CallerRewriteMode.Using));
         Assert.That(inOtherProject.NewText, Is.EqualTo(Lf("using Demo.Other;", "", "namespace App;", "", "public class User { public Foo F = new Foo(); }")));
         AssertFact(rewrite, "global using", Abs("GlobalUsings.cs"), "in its project");
-        Assert.That(rewrite.Facts.Any(fact => fact.Contains(AppAbs("User.cs"), StringComparison.Ordinal) && fact.Contains("global using", StringComparison.Ordinal)), Is.False, "The downstream caller is not qualified for the global-using reason.");
+        Assert.That(rewrite.Notes.Any(fact => fact.Contains(AppAbs("User.cs"), StringComparison.Ordinal) && fact.Contains("global using", StringComparison.Ordinal)), Is.False, "The downstream caller is not qualified for the global-using reason.");
     }
 
     [Test]
