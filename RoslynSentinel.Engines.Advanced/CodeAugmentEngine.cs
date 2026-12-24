@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
@@ -227,12 +228,16 @@ public class CodeAugmentEngine
 
         if (writeToFile)
         {
-            var apply = await _workspaceManager.ApplyProposedChangesAsync(
-                new DocumentChangeSet { [filePath] = updatedContent },
-                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
-            if (apply.IsError)
+            try
             {
-                return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!) { Facts = apply.Facts });
+                await _workspaceManager.WriteChangesAsync(
+                    new DocumentChangeSet { [filePath] = updatedContent },
+                    staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
+            }
+            catch (Exception ex) when (ex is IWriteFailure)
+            {
+                var failure = ((IWriteFailure)ex).Failure;
+                return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: failure.Summary, ErrorCode: ((IWriteFailure)ex).ErrorCode) { Facts = failure.Facts });
             }
         }
 
@@ -345,12 +350,16 @@ public class CodeAugmentEngine
             {
                 // Solution is loaded -> route through the shared chokepoint so this write gets
                 // drift detection, pre-image capture, and workspace resync like every other tool.
-                var result = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { [filePath] = formatted },
-                    staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
-                if (result.IsError)
+                try
                 {
-                    return MsAugmentResult.Fail($"Could not write file '{filePath}': {result.Summary}", result.Code!) with { Facts = result.Facts };
+                    await _workspaceManager.WriteChangesAsync(
+                        new DocumentChangeSet { [filePath] = formatted },
+                        staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
+                }
+                catch (Exception ex) when (ex is IWriteFailure)
+                {
+                    var failure = ((IWriteFailure)ex).Failure;
+                    return MsAugmentResult.Fail($"Could not write file '{filePath}': {failure.Summary}", ((IWriteFailure)ex).ErrorCode) with { Facts = failure.Facts };
                 }
             }
             else

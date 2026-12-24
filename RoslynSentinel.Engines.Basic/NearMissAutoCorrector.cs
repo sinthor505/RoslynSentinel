@@ -37,7 +37,7 @@ public static class NearMissAutoCorrector
     /// CS0117, CS1061 or CS0103 error, detects the near-miss names, builds the strict-rule correction
     /// (<see cref="NearMissDetector.BuildCorrection"/>), checks that the correction spans explain every difference from the proposed text
     /// (<see cref="NearMissCorrection.SpansExplainCorrectedText"/>, the check <c>ValidateAndApplyHelper</c> uses) and writes the corrected change set through
-    /// <c>ApplyProposedChangesAsync(validateChanges: true)</c>, which compile-validates it first and writes nothing when it fails.
+    /// <c>WriteChangesAsync(validateChanges: true)</c>, which compile-validates it first and writes nothing when it fails.
     /// Returns the applied correction, or null (not applicable) when the option is off (no solution access, no detector call), the report has no such error,
     /// no rule holds, or the corrected apply is refused or fails. On a null return after near-miss items were detected, each item is recorded once through
     /// <see cref="NearMissDetector.RecordAmbiguous"/>; the caller then builds the normal rejection from its ORIGINAL apply result.
@@ -75,9 +75,18 @@ public static class NearMissAutoCorrector
             var correction = NearMissDetector.BuildCorrection(proposedChanges, rejectedReport.Diagnostics, nearMisses, toolName);
             if (correction is not null && correction.SpansExplainCorrectedText(proposedChanges))
             {
-                var applied = await workspaceManager.ApplyProposedChangesAsync(
-                    correction.CorrectedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: staleReadPolicy);
-                if (!applied.IsError)
+                ApplyChangesResult? applied = null;
+                try
+                {
+                    applied = await workspaceManager.WriteChangesAsync(
+                        correction.CorrectedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: staleReadPolicy);
+                }
+                catch (Exception ex) when (ex is IWriteFailure)
+                {
+                    // TODO: a refused corrected apply is dropped without a note
+                }
+
+                if (applied is not null)
                 {
                     foreach (var substitution in correction.Substitutions)
                     {
