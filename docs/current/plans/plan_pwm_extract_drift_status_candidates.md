@@ -1,6 +1,6 @@
 # Plan: move drift tracking, status reporting and solution-candidate finding off PersistentWorkspaceManager
 
-**Status:** IN PROGRESS 2026-12-24. Steps 1-5 done (d05bc0c63, e698112d3, e682e9f84, c62c42417, c34719103).
+**Status:** IN PROGRESS 2026-12-24. Steps 1-7 done (d05bc0c63, e698112d3, e682e9f84, c62c42417, c34719103, 552e5e259, fa81e2289).
 
 **Part of:** [proposal_pwm_composition_facade](../proposals/proposal_pwm_composition_facade.md), the first plan after P7.
 
@@ -295,6 +295,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
   outside PWM; `ExternalFileDriftServiceTests`, `ExternalFileDriftMissTests` pass.
 - Defaults: a consumer not listed here that the search finds is included in this step.
 - Effort: M
+- Done: 552e5e259
 
 ### Step 7 - Test call sites
 - Files: the test files the dry run lists, `PersistentWorkspaceManager.cs` (the tool marks kept forwarders
@@ -312,6 +313,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Defaults: a site the tool cannot rewrite is edited with `ReplaceSnippet`. Expected: the two sites in
   `UndoChangeConcurrentEditTests` whose receiver is a cast, `((PersistentWorkspaceManager)_workspaceManager)`.
 - Effort: M
+- Done: fa81e2289. Done-when deviation: the final dry run still lists already-rewritten sites as unresolved (tool defect, blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md); a text search of the test projects found no direct call left
 
 ### Step 8 - Remove the old surface
 - Files: `IWorkspaceHealthReporter.cs` (delete), `IWorkspaceManager.cs`, `PersistentWorkspaceManager.cs`,
