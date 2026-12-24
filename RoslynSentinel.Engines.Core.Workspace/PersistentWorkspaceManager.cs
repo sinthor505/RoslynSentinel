@@ -42,6 +42,9 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// real load/write/watch behavior against actual files -> in that case use
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
+/// Views (narrower interfaces over this class): <c>IWorkspaceManager</c>, <c>ISolutionProvider</c>,
+/// <c>IWorkspaceReader</c>, <c>IWorkspaceMutator</c>, <c>IEolResolver</c>. This class only holds, loads,
+/// reads and writes the solution; other work lives in role objects reached through accessors.
 /// </summary>
 public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, ISolutionCandidateSource
 {

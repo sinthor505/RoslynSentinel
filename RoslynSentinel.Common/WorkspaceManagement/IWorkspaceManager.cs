@@ -17,6 +17,8 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which loads via
 /// <c>PersistentWorkspaceManager</c>.
 /// </summary>
+/// <remarks>View: narrows what a caller sees of the workspace; adds no work to the manager.</remarks>
+[WorkspaceView]
 public interface IWorkspaceManager :
     ISolutionProvider,
     IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader

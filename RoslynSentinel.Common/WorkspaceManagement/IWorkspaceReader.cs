@@ -33,6 +33,8 @@ public enum ReadSource
 /// loaded", this answers "what does the content say, as of which state". <see cref="ReadSource"/>
 /// is mandatory on every method here so callers say explicitly which state they want.
 /// </summary>
+/// <remarks>View: narrows what a caller sees of the workspace; adds no work to the manager.</remarks>
+[WorkspaceView]
 public interface IWorkspaceReader : IEolResolver
 {
     /// <summary>

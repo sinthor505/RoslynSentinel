@@ -21,6 +21,8 @@ public enum StaleReadPolicy
 }
 
 /// <summary>The sanctioned path for loading a solution and writing changes back to disk.</summary>
+/// <remarks>View: narrows what a caller sees of the workspace; adds no work to the manager.</remarks>
+[WorkspaceView]
 public interface IWorkspaceMutator : IEolResolver
 {
     /// <summary>

@@ -5,6 +5,8 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>Read-only access to the currently loaded solution and its on-disk location.</summary>
+/// <remarks>View: narrows what a caller sees of the workspace; adds no work to the manager.</remarks>
+[WorkspaceView]
 public interface ISolutionProvider
 {
     /// <summary>Root directory used to resolve relative solution/project paths.</summary>
