@@ -1,16 +1,16 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-9 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0, 6eba4ebbe, 2769ab0d3, ee6b8df29, fffc551e0).
+**Status:** IMPLEMENTED 2026-12-23. 8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0, 6eba4ebbe, 2769ab0d3, ee6b8df29, fffc551e0, 7b00c0a25, 67c363da4.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
 ## Problem
 
 `Common` still holds the tool layer's result delivery (envelope family, `WireKeys`, `ToolResultMarshaller`, `WirePaths`, `EnvelopeWire`), the
 tool-surface types (17 files under `Common/ToolSurface`) and `Common/CallContext/ToolCallContext.cs`, so `Common`
 holds tool concepts. (`Common` lost its MCP SDK package 2026-12-23; `ToolResultMarshaller` and `ActiveToolSurface` reach the SDK through static hooks.) The `ToolCallContext` ratchet baseline `docs/known-tool-call-context-references.txt` lists the four files that remain.
-Prerequisites done: Phase 6b ([plan](closed/plan_common_phase6b_operation_context_split.md)) and tool boundary plan 4 Steps 1-6
-([plan](closed/plan_tool_tests_to_services.md)).
+Prerequisites done: Phase 6b ([plan](plan_common_phase6b_operation_context_split.md)) and tool boundary plan 4 Steps 1-6
+([plan](plan_tool_tests_to_services.md)).
 
 ## Original intent
 
@@ -87,7 +87,7 @@ Prerequisites done: Phase 6b ([plan](closed/plan_common_phase6b_operation_contex
 - **2026-12-23, 6d.14 (decided under 6d.5; interim departure from the roadmap):** the roadmap says `WireKeys` moves up with result delivery. It
   stays in `Common` for now with the other files listed under "Stay in `Common`" in "Current design", because lower layers use them; 6e re-checks.
 - **2026-12-23, 6d.15 (decided):** the aim "fewer MCP SDK references in `Common`" was met before this plan by
-  [plan_sdk_free_below_tools](closed/plan_sdk_free_below_tools.md); 6d only removes two of the three hooks it left.
+  [plan_sdk_free_below_tools](plan_sdk_free_below_tools.md); 6d only removes two of the three hooks it left.
 - **2026-12-23, 6d.16 (probe detail and one exception):** the 6d.10 worktree also held the real move of `RenderingResultMarshaller.cs` and the
   move of the test files to `Tests.Server` (`OperationContextTests` whole there, not split); only the two `CreateFile` splits, the `Common/Paging`
   move and the hook deletion are unprobed, all ordinary edits or a small `MoveFile`. `RejectedSnippetEditTests` moves whole although it is not
@@ -145,7 +145,7 @@ flag or new abstraction; it deletes one override and two static hooks.
 
 Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` for every step except 10.
 
-- **Order:** 6d runs before [6c](plan_common_phase6c_hub_families_move.md), which re-measures after it. Baseline: HEAD at the run's start. If
+- **Order:** 6d runs before [6c](../plan_common_phase6c_hub_families_move.md), which re-measures after it. Baseline: HEAD at the run's start. If
   `proposal_sequence_pager.md` has a running plan at that time, stop before Step 6 and coordinate.
 - **Before Step 1** the dispatcher saves the tool names from `McpToolSearch(mode: showList)` in the tracker; Step 10 compares against them.
 - **Deleted code** (`WireShapeSettings` in Step 2, the two hooks in Step 8) gets its `reference_removed_code.md` entry in the same commit.
@@ -340,6 +340,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
   After a server restart, `McpToolSearch(mode: showList)` lists the tool names saved before Step 1.
 - Defaults: closed plans are not edited.
 - Effort: S
+- Done: 7b00c0a25, 67c363da4 (128 tool names listed after restart)
 
 ## Test table
 

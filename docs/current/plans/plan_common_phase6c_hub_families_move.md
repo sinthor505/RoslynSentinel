@@ -106,7 +106,7 @@ call context any more. The parked `BuildModel` move (TODO.md) waits on this slic
 
 Run mode: Batched (default; several slices across projects).
 
-- **Run order:** after [6d](plan_common_phase6d_delivery_move.md) and [plan_movefile_set_moves](closed/plan_movefile_set_moves.md) (this plan's
+- **Run order:** after [6d](closed/plan_common_phase6d_delivery_move.md) and [plan_movefile_set_moves](closed/plan_movefile_set_moves.md) (this plan's
   Step 3 uses `movableSubsetOnly`); the running server must be rebuilt and restarted after the MoveFile plan lands (verify with
   `McpToolSearch(mode: showSchemas, toolNames: "MoveFile")`: the parameter is listed). Before the 5.5 workspace plan.
 - **Compile gate:** `MoveFile` with `dryRun: true` first, then the same call for real, `namespaceHandling: "update"`, `addProjectReferences:
