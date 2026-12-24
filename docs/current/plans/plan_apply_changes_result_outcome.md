@@ -139,8 +139,8 @@ Design review 2026-12-24 (checklist items 1-7, 14, 15): all pass. Per-item catch
 | Kind | Target | Expect |
 | --- | --- | --- |
 | type | `RoslynSentinel.Common.EditApplication.ApplyChangesResult` | exists; public record |
-| type | `RoslynSentinel.Common.EditApplication.ApplyOutcome` | exists; public record |
-| type | `RoslynSentinel.Common.EditApplication.ValidateAndApplyService` | exists; public class |
+| type | `RoslynSentinel.Engines.Core.EditApplication.ApplyOutcome` | exists; public record |
+| type | `RoslynSentinel.Engines.Core.EditApplication.ValidateAndApplyService` | exists; public class |
 | type | `RoslynSentinel.Common.EditApplication.WriteRefusal` | exists; public static |
 | type | `RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator` | exists; public interface |
 | type | `RoslynSentinel.Common.ErrorVocabulary.EditRefusedException` | exists; public |
@@ -159,7 +159,7 @@ Design review 2026-12-24 (checklist items 1-7, 14, 15): all pass. Per-item catch
 | snippet | `RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs`: `return leaseWait is { } waitResult ? waitResult.AppendFindingTo(applied) : applied;` | 1 match |
 | snippet | `RoslynSentinel.Common/IResultStatus.cs`: `status is not (ResultStatus.Success or ResultStatus.AlreadyInState or ResultStatus.PartialSuccess);` | 1 match |
 | snippet | `RoslynSentinel.Common/EditApplication/WriteRefusal.cs`: `public static EditRefusedException ToException(ResultError error) =>` | 1 match |
-| snippet | `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs`: `"RoslynSentinel.Common.EditApplication.ApplyOutcome.Error"` | 1 match |
+| snippet | `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs`: `"RoslynSentinel.Engines.Core.EditApplication.ApplyOutcome.Error"` | 1 match |
 | slice | Step 3: 1 files, 3 edits | within tier D0 |
 | slice | Step 5: 1 files, 23 call sites, 1 projects, 2 operations | within tier S1 |
 | slice | Step 6: 1 files, 18 call sites, 1 projects, 2 operations | within tier S1 |
@@ -289,7 +289,7 @@ Overlap: see "Risks and open decisions".
 - Effort: S
 
 ### Step 3 - throwing member on the validate-and-apply service
-- Files: `RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs`
+- Files: `RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs`
 - Depends on: 1
 - Effect: text-neutral.
 - Change: move the body into a private method with a `throwOnFailure` flag; `ValidateAndApplyAsync` calls it with
@@ -547,7 +547,7 @@ Overlap: see "Risks and open decisions".
 - Effort: S
 
 ### Step 23 - the service throws; `ApplyOutcome` is success-only
-- Files: `RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs`, `ApplyOutcome.cs`,
+- Files: `RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs`, `ApplyOutcome.cs`,
   `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs`,
   `RoslynSentinel.Tests.Common/AppliedChangeSummaryFromTests.cs` (positional `new ApplyOutcome(` calls), every caller of
   `WriteValidatedAsync`, and every test the build reports for a removed member
@@ -717,5 +717,7 @@ Overlap (re-ground the named steps if the other lands first):
 - [plan_result_return_shape_ratchets](closed/plan_result_return_shape_ratchets.md) (landed, 92de8328d): a step that
   adds, renames or retypes a public `*Engine`/`*Service` method updates `docs/known-engine-return-shapes.txt` or
   `docs/known-service-return-shapes.txt`.
-- Roadmap 6c keeps `ApplyChangesResult` in `Common`.
+- Roadmap 6c (done 2026-12-24) keeps `ApplyChangesResult`, `WriteRefusal` and `IWorkspaceMutator` in `Common` and moved
+  `ApplyOutcome` and `ValidateAndApplyService` to `Engines.Core`. Its ratchet lists every file left in the hub folders of
+  `Common`: step 1 adds a line for `WriteFailureExceptions.cs` to `docs/known-common-hub-stayers.txt` (held by `WriteRefusal`).
 - [design_result_taxonomy](../design/design_result_taxonomy.md): rule 1 (a failure throws) agrees with Q1 and Q3.

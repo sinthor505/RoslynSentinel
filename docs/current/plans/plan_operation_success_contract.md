@@ -162,7 +162,7 @@ No new test starts a process. The throw from `TestRunEngine` itself is proven by
 | path | `RoslynSentinel.Engines.Advanced/CloneDetectionEngine.cs` | exists |
 | path | `RoslynSentinel.Engines.Advanced/TypeStructureEngine.cs` | exists |
 | path | `RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftResult.cs` | exists |
-| path | `RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs` | exists |
+| path | `RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs` | exists |
 | path | `RoslynSentinel.Server.Advanced/ToolSurface/ToolsetModels.cs` | exists |
 | snippet | `RoslynSentinel.Tests.Server/ExceptionFamilyShapeTests.cs`: `"BuildNotRunException",` | 1 match |
 | snippet | `RoslynSentinel.Tests.Server/ReturnShapeClassifier.cs`: `if (typeof(RoslynSentinel.Common.ResultContract.IOperationSuccess).IsAssignableFrom(type)` | 1 match |
@@ -210,7 +210,7 @@ Run mode: Batched - 13 steps over production and test projects, five of them for
 - NEW-DTO: none. `IOperationSuccess` is a marker interface; the two exceptions carry existing DTOs.
 - ASCII only in comments, docs and messages.
 - Overlap: `plan_service_tests_into_service_projects` (APPROVED) moves tests out of `Tests.Server`, and
-  `plan_common_phase6c_hub_families_move` (APPROVED) moves `EditApplication` out of `Common`. Either order works: find a
+  `plan_common_phase6c_hub_families_move` (done 2026-12-24) moved `EditApplication` out of `Common`. Either order works: find a
   moved file by type name with `Search(mode: symbol)`. `plan_apply_changes_result_outcome` and
   `plan_otherdata_payload_pruning` are drafts of other sessions; if one runs first, re-read `AppliedChangeSummary` and
   `BuildResult` before editing them. No baseline is pinned.
@@ -348,7 +348,7 @@ interface through `CarriedResult`.
   | `DuplicateHierarchyResult` | `RoslynSentinel.Engines.Advanced/CloneDetectionEngine.cs` |
   | `FormatPreviewResult` | `RoslynSentinel.Engines.Advanced/TypeStructureEngine.cs` |
   | `ExternalFileDriftResult` | `RoslynSentinel.Services.Basic/FileEdits/ExternalFileDriftResult.cs` |
-  | `AppliedChangeSummary` (and by inheritance `NamespaceChangeView`, `ChangeSignatureView`) | `RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs` |
+  | `AppliedChangeSummary` (and by inheritance `NamespaceChangeView`, `ChangeSignatureView`) | `RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs` |
   | `ToolSurfaceChange` | `RoslynSentinel.Server.Advanced/ToolSurface/ToolsetModels.cs` |
 
   - `AppliedChangeSummary`: keep the public string `Status` and `Note` (both are sent); remove only the explicit
