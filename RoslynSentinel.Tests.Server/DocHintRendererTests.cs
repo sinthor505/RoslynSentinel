@@ -10,10 +10,10 @@ public class DocHintRendererTests
 {
     private static readonly RenderContext CallableContext = new RenderContext(ProjectDocCallArgs.ToolName, _ => true);
 
-    [TestCase(DocHintKey.IdNotFound, DocHintRenderer.TrailersPurpose)]
-    [TestCase(DocHintKey.InvalidDocId, DocHintRenderer.TrailersPurpose)]
-    [TestCase(DocHintKey.CloseIdNotFound, DocHintRenderer.DocsPurpose)]
-    public void Render_Callable(DocHintKey key, string purpose)
+    [TestCase(DocHintKey.IdNotFound, DocHintRenderer.TrailersPurpose, "trailers")]
+    [TestCase(DocHintKey.InvalidDocId, DocHintRenderer.TrailersPurpose, "trailers")]
+    [TestCase(DocHintKey.CloseIdNotFound, DocHintRenderer.DocsPurpose, "list")]
+    public void Render_Callable(DocHintKey key, string purpose, string action)
     {
         IFactRenderer renderer = new DocHintRenderer();
 
@@ -23,7 +23,7 @@ public class DocHintRendererTests
         var hint = hints[0];
         Assert.That(hint.Kind, Is.EqualTo(ResponseHintKind.NextCall));
         Assert.That(hint.Tool, Is.EqualTo(ProjectDocCallArgs.ToolName));
-        Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["action"] = "trailers", ["docType"] = "plan" }));
+        Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string> { ["action"] = action, ["docType"] = "plan" }));
         Assert.That(hint.Text, Is.EqualTo(purpose));
     }
 
