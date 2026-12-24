@@ -136,7 +136,7 @@ manual build, which will not generally be available.
 
 - Read `Build`'s implementation (`RoslynSentinel.Basic/BuildEngine.cs` or equivalent, per the
   `fullBuild`/`quickBuild` split documented in
-  `docs/current/findings/finding_build_quickbuild_spurious_error_cascade.md`) to find the exact code path
+  `docs/current/findings/closed/finding_build_quickbuild_spurious_error_cascade.md`) to find the exact code path
   `fullBuild: true` uses at `scope: "solution"` and `scope: "project"`, and determine whether it
   invokes `dotnet build` with flags that suppress or filter `CS0618`/obsolete-sourced warnings, or
   whether it reads from a stale/cached compilation instead of a fresh one.
@@ -156,7 +156,7 @@ manual build, which will not generally be available.
 
 ## Related
 
-- `docs/current/findings/finding_build_quickbuild_spurious_error_cascade.md` - a different confirmed defect
+- `docs/current/findings/closed/finding_build_quickbuild_spurious_error_cascade.md` - a different confirmed defect
   in the same `Build` tool family, on the `quickBuild` path rather than `fullBuild`; not the same
   root cause (that finding is a false-positive error cascade from a workspace-load timing race,
   this is a false-negative warning suppression), but worth cross-referencing since both concern

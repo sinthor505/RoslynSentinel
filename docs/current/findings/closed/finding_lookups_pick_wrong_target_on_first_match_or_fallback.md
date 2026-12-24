@@ -1,12 +1,14 @@
 # Finding: symbol lookups can act on the wrong target through first-match picks and silent fallbacks
 
-**Status:** IN PROGRESS 2026-12-11. Resolver plans 1-4 are implemented (the four worst cases, the wrong-target write paths, narrowing parameters, the read side and a wider ratchet); the open Basic write-side picks wait for plan 5 (`plan_resolver_write_residue`, not written).
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). Resolver plans 1-5 are implemented; plan 5 is [plan_resolver_write_residue](../../plans/closed/plan_resolver_write_residue.md). The Advanced and Experimental picks are an approved exception (finding_write_capable_symbol_picks_remaining).
 
-Parent plan: [plan_shared_symbol_resolver_refuses_wrong_targets](../plans/plan_shared_symbol_resolver_refuses_wrong_targets.md)
-(its "D6 check" says what is left). Closed plans: [1](../plans/closed/plan_resolver_foundation.md),
-[2](../plans/closed/plan_resolver_writing_tools.md), [3](../plans/closed/plan_resolver_selector_parameters.md),
-[4](../plans/closed/plan_resolver_reads_and_ratchet.md). Current baselined picks:
-[finding_write_capable_symbol_picks_remaining](./finding_write_capable_symbol_picks_remaining.md). The site list below is the
+Earlier status: IN PROGRESS 2026-12-11. Resolver plans 1-4 are implemented (the four worst cases, the wrong-target write paths, narrowing parameters, the read side and a wider ratchet); the open Basic write-side picks wait for plan 5 (`plan_resolver_write_residue`, not written).
+
+Parent plan: [plan_shared_symbol_resolver_refuses_wrong_targets](../../plans/plan_shared_symbol_resolver_refuses_wrong_targets.md)
+(its "D6 check" says what is left). Closed plans: [1](../../plans/closed/plan_resolver_foundation.md),
+[2](../../plans/closed/plan_resolver_writing_tools.md), [3](../../plans/closed/plan_resolver_selector_parameters.md),
+[4](../../plans/closed/plan_resolver_reads_and_ratchet.md). Current baselined picks:
+[finding_write_capable_symbol_picks_remaining](finding_write_capable_symbol_picks_remaining.md). The site list below is the
 2026-12-08 audit as written; it was not re-checked site by site, so do not read a line there as still open.
 
 ## Context
@@ -163,7 +165,7 @@ changed. Compiler validation does not catch a wrong choice that still compiles.
 In order of leverage; none of these is planned yet.
 
 1. **Strict container.** Finish Steps 5c-5g of
-   [plan_unknown_parameter_rejection_reduction](../plans/plan_unknown_parameter_rejection_reduction.md)
+   [plan_unknown_parameter_rejection_reduction](../../plans/plan_unknown_parameter_rejection_reduction.md)
    (paused; they cite the old `MemberRefactoringEngine.cs`, and `MemberRefactoringTests.cs:297` pins the
    view fallback), or make `FilterByContainingType` strict. Pass the container into the Member remove precheck.
 2. **Shared declaration chokepoint.** `RequireSingle`, `PreferNonInterfaceMember` and the overload key
@@ -186,9 +188,9 @@ wherever the tool writes.
 - IntroduceParameterObject, variable trace, SyncTypeAndFilename and ExtractLocalVariable defaults.
 
 **Prior work to read before planning**
-- [plan_first_match_ambiguity_audit](../plans/closed/plan_first_match_ambiguity_audit.md): shipped
+- [plan_first_match_ambiguity_audit](../../plans/closed/plan_first_match_ambiguity_audit.md): shipped
   2026-10-25; left container widening, untriaged ratchet rows and 5 async re-finds.
-- [proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md): a candidate
+- [proposal_universal_symbol_resolver](../../proposals/proposal_universal_symbol_resolver.md): a candidate
   query must not throw on zero matches; an earlier attempt broke the member-then-type fallback and was reverted.
 - `plans/plan_ambiguity_selected_hash.md` (draft, nothing built), `plans/plan_central_engine_throw_and_lookup_helpers.md`
   (parked), `plans/closed/plan_error_codes_follow_cause.md` (closed).

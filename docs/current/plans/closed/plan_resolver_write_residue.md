@@ -7,7 +7,7 @@
 ## Problem
 
 Parent success criterion D6 (2), "every write-capable site is on the shared resolver or an approved exception", does not hold:
-[finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md) lists 123 baselined
+[finding_write_capable_symbol_picks_remaining](../../findings/closed/finding_write_capable_symbol_picks_remaining.md) lists 123 baselined
 picks in 89 members reachable from a Basic writing tool. The write defects known before this design are listed in
 "Plan 5 inputs" of [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
 
@@ -713,7 +713,7 @@ Done: Step 17 85ce6635, Step 18 9b9b8825, Step 19 f72f6869, Step 20 1a17d256, St
 Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35 + 36 exceptions + 18 A, B and E = 89.
 
 ### Step 24 - Classification and closure (docs)
-- Files: `docs/current/findings/finding_write_capable_symbol_picks_remaining.md`, `docs/current/plans/plan_shared_symbol_resolver_refuses_wrong_targets.md`
+- Files: `docs/current/findings/closed/finding_write_capable_symbol_picks_remaining.md`, `docs/current/plans/plan_shared_symbol_resolver_refuses_wrong_targets.md`
   (Progress row 5, D6 table), `docs/current/plans/closed/plan_resolver_reads_and_ratchet.md` ("Plan 5 inputs" stale claims: one line each),
   `docs/current/TODO.md`.
 - Depends on: Steps 4-23.

@@ -219,7 +219,7 @@ Its mechanics tests are about 250 s. The lever is the 82 fixtures (2,633 s; 1,73
 
 ## Related
 
-- [plan_full_suite_nightly_and_tail_shard.md](../plans/plan_full_suite_nightly_and_tail_shard.md) (marker, nightly run, debt
+- [plan_full_suite_nightly_and_tail_shard.md](../plans/closed/plan_full_suite_nightly_and_tail_shard.md) (marker, nightly run, debt
   check; its Step 5 creates the shared `scripts/expensive-test-watch-list.json`)
 - [plan_shorten_verification_loop.md](../plans/closed/plan_shorten_verification_loop.md) (D1 task-end rule; Appendix A serial tail)
 - [plan_in_memory_test_tier_for_battery.md](../plans/closed/plan_in_memory_test_tier_for_battery.md) (Area 3 direction)

@@ -6,7 +6,7 @@
 
 Steps 0 and 1 of section 5 (D60) of
 [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md);
-background in [finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
+background in [finding_result_pipeline_accreted_wire_concerns.md](../../findings/closed/finding_result_pipeline_accreted_wire_concerns.md).
 
 - Step 0: the later steps change what reaches the wire one key or one path at a time. Nothing pins today's complete
   responses through the real call filters and the real marshaller, so an unintended wire change would go unseen.

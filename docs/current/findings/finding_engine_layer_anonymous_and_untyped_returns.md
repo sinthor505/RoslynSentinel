@@ -4,7 +4,7 @@
 
 ## Context
 Engine-scoped audit requested by the user on 2026-10-27, narrowing
-[finding_anonymous_and_untyped_return_shapes.md](./finding_anonymous_and_untyped_return_shapes.md)
+[finding_anonymous_and_untyped_return_shapes.md](closed/finding_anonymous_and_untyped_return_shapes.md)
 (2026-10-02, whole solution) to `RoslynSentinel.Engines.Basic` and `RoslynSentinel.Engines.Advanced`.
 Method: `Search` text scans for anonymous creation (`new {`, multi-line `new`, `=> new {`), loosely
 typed return signatures (`object`, `dynamic`, `*<object>`, `Dictionary<string, object>`), tuple return

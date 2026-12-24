@@ -1,5 +1,5 @@
 {
-  "_comment": "Slice limits for the Haiku implementer lanes. 'tier' is the highest tier a dispatch may use; edit it by hand after reviewing .claude/journal/implementer-ledger.md. Thresholds: docs/current/plans/plan_implementer_lanes_tiers_and_tool_gap_reporting.md",
+  "_comment": "Slice limits for the Haiku implementer lanes. 'tier' is the highest tier a dispatch may use; edit it by hand after reviewing .claude/journal/implementer-ledger.md. Thresholds: docs/current/plans/closed/plan_implementer_lanes_tiers_and_tool_gap_reporting.md",
   "depth": {
     "agent": "implementer",
     "tier": 2,

@@ -13,7 +13,7 @@ Steps 0-7 are implemented. Step 8 decides three parked pieces (D60):
 2. The typed response pipeline ([proposal](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md), D47).
 3. The single `data` slot (D44).
 
-Background: [finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
+Background: [finding_result_pipeline_accreted_wire_concerns.md](../../findings/closed/finding_result_pipeline_accreted_wire_concerns.md).
 
 "It worked" means an APPROVED plan for the pieces worth building, or a recorded decision to drop them with both
 proposals and the TODO line closed.

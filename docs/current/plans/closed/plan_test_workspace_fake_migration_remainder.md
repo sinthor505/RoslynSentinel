@@ -12,7 +12,7 @@ reported, no threshold. A vacuous pass is a failure; keeping a test on the real 
 
 ## Decision
 Measurements and the stall investigation:
-[finding_test_suite_degradation_under_load](../../findings/finding_test_suite_degradation_under_load.md).
+[finding_test_suite_degradation_under_load](../../findings/closed/finding_test_suite_degradation_under_load.md).
 - 2026-12-04 Owner: design the whole remainder (implement-plan gate override refused; design first).
 - D1: judge speed work on full-suite runs against isolated runs (superseded for this plan by D15).
 - D2: separate cleanup and speed plans (D10 leaves only this one).

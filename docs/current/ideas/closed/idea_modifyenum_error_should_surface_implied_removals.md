@@ -1,7 +1,8 @@
 # Idea: `ModifyEnum` validation errors should surface which members the call implicitly removed
 
-**Status:** not designed. Raised 2026-09-18 after burning 2 failed attempts + a wrongly-filed
-blocker doc on a self-inflicted mistake.
+**Status:** SUPERSEDED (closed in the 2026-12-24 doc cleanup). The tool description now says the values list is not a delta (omitted names are removed), and `Member(add)` on an enum adds one member. Not checked: whether a compile-gate rejection names the removed members.
+
+Earlier status: not designed. Raised 2026-09-18 after burning 2 failed attempts + a wrongly-filed blocker doc on a self-inflicted mistake.
 
 ## What happened
 

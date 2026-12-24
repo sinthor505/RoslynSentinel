@@ -19,7 +19,7 @@ gets a writeup under this repo's CS####/environment-defect conventions.
 ## What was being attempted
 
 Implementing the de-genericization pass described in
-`docs/current/proposals/proposal_unify_autostage_return_shape.md`: changing the declared return type of 17 MCP
+`docs/current/proposals/closed/proposal_unify_autostage_return_shape.md`: changing the declared return type of 17 MCP
 tools (`Member`, `ModifyEnum`, `ModifyAttribute`, `ModifyModifier`, `ModifyBaseType`,
 `MethodSignature`, `ChangeAccessibility`, `ConstructorParameter`, `SummaryComment`,
 `ExtractMethodSafe`, `UsingDirective`, `ChangeSignature`, `MoveMember`, `MoveAllTypesToFiles`,
@@ -132,7 +132,7 @@ to compile.
 
 ## Root cause
 
-Traced to source, not a hypothesis: `docs/current/proposals/proposal_unify_autostage_return_shape.md`'s
+Traced to source, not a hypothesis: `docs/current/proposals/closed/proposal_unify_autostage_return_shape.md`'s
 motivating research (the survey that produced the "17 tools, one shape" claim) evidently checked only
 the `autoStage=false` vs. `autoStage=true` branching -- the dimension the proposal doc itself is
 about -- and did not check a second, orthogonal dimension: whether the `autoStage=true` write-success
@@ -214,7 +214,7 @@ apply to a read-only listing).
 
 ## Related
 
-- `docs/current/proposals/proposal_unify_autostage_return_shape.md` -- the proposal whose "17 tools, one shape"
+- `docs/current/proposals/closed/proposal_unify_autostage_return_shape.md` -- the proposal whose "17 tools, one shape"
   framing this doc narrows; its own `ChangedContent` field addition to `AppliedChangeSummary` (lines
   79, 111, 124) is the most likely basis for resolution option 1 above, but the doc does not currently
   say so.

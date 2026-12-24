@@ -1,5 +1,7 @@
 # ApplyDiff bug report: literal-escape-sequence anchoring and unified-diff line-count headers
 
+**Status:** FIXED (closed in the 2026-12-24 doc cleanup; fix commit not traced). ApplyDiff ignores the hunk-header line counts, and an escape-sequence hint exists.
+
 Observed during the `WorkspaceReadNavigationTools`/`Impl` trial-slice migration (see
 `plan_split_workspace_refactoring_tools_for_di.md`), while editing
 `RoslynSentinel.Server.Basic/SentinelWorkspaceTools.cs` via `ApplyDiff`. Both incidents are

@@ -144,7 +144,7 @@ Three connected problems, found while designing the Build/RunTest project split
    (632 `ToolException` constructions) overstate the engine side: at most about a third carry tool text. Tool-layer helpers also sit in
    Engines.Basic (`RefactoringToolHelpers`, `RejectedContentClassifier`, `ViewResults`) because the tool projects cannot see each other.
 3. **Slow tests run whether or not their area changed.** The Git split moved the slow Git fixtures into `Tests.Git`, but the selection rule that would
-   skip them is not built: the speed plan ([plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)) is PARKED. Phase 1
+   skip them is not built: the speed plan ([plan_full_suite_nightly_and_tail_shard.md](closed/plan_full_suite_nightly_and_tail_shard.md)) is PARKED. Phase 1
    covers the slow tests with an unattended nightly full run instead ([plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md)).
 
 About 25 open plans, proposals and findings touch these themes (Appendix C); several would entrench the inversion if run as written. The counts above are
@@ -303,7 +303,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ### Phase 1 - Nightly full test run
 - Doc: [plan_nightly_full_test_run.md](closed/plan_nightly_full_test_run.md) (IMPLEMENTED 2026-11-27, commits f788e25f, 6adc2df2, b8c73e76; live run passed in 1,909 s; replaces the superseded
-  `plans/closed/plan_full_suite_nightly_and_debt_check.md`). Related, not part of it: [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)
+  `plans/closed/plan_full_suite_nightly_and_debt_check.md`). Related, not part of it: [plan_full_suite_nightly_and_tail_shard.md](closed/plan_full_suite_nightly_and_tail_shard.md)
   (run speed, PARKED pending a CPU/disk measurement), [plan_shorten_verification_loop.md](closed/plan_shorten_verification_loop.md) (CLOSED 2026-12-07,
   no affected-test selection), [plan_in_memory_test_tier_for_battery.md](closed/plan_in_memory_test_tier_for_battery.md) (dormant).
 - Depends on: none. It sets no gate: the plan changes no marker or `FullTestMarkerStore` text, so Phase 4.2 does not wait for it.
@@ -428,7 +428,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 4.1e - Result envelope: services return domain results, one owner per field (owner, 2026-12-04, reordered 2026-12-06)
 - Doc: [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
   (APPROVED 2026-12-06; D1-D62, order in its section 5). Why this order:
-  [finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
+  [finding_result_pipeline_accreted_wire_concerns.md](../findings/closed/finding_result_pipeline_accreted_wire_concerns.md).
   Parked until step 8: [proposal_typed_response_pipeline_wire_writer.md](../proposals/closed/proposal_typed_response_pipeline_wire_writer.md).
   They take over the envelope parts of `proposal_result_status_and_code_on_the_wire.md` and `proposal_envelope_field_promotion.md`
   (both closed), `proposal_csharp15_union_types_for_tool_payloads.md` (multi-shape payloads only), the result side of

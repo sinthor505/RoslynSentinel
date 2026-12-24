@@ -262,4 +262,4 @@ The open items are settled in the plan's Decision log: hint shapes (Q5), PlanSte
 - `docs/current/references/reference_model_eval_procedure.md`: run operations and comparability
   boundaries.
 - `.claude/skills/failure-analysis/SKILL.md`: doctrine, token-path slips, backend usage cautions.
-- `docs/current/findings/finding_overnight_token_path_slips.md`.
+- `docs/current/findings/closed/finding_overnight_token_path_slips.md`.

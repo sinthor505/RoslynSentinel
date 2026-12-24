@@ -1,7 +1,8 @@
 # Finding: the Tools.Basic test process stalls under load, and most heavy tool tests need no disk load
 
-**Status:** OPEN 2026-12-04. Stall cause identified (see "RESULT"); fix not chosen. Design state:
-[plan_test_workspace_fake_migration_remainder](../plans/closed/plan_test_workspace_fake_migration_remainder.md).
+**Status:** FIXED 2026-12-05 (closed in the 2026-12-24 doc cleanup). The cause (concurrent MSBuild loads exhausting the thread pool) was fixed by a higher test-process thread-pool minimum, b46a9c7b (plan_test_workspace_fake_migration_remainder D9, IMPLEMENTED 2026-12-05; `ThreadPoolMinimumTests`).
+
+Earlier status: OPEN 2026-12-04. Stall cause identified (see "RESULT"); fix not chosen. Design state: [plan_test_workspace_fake_migration_remainder](../../plans/closed/plan_test_workspace_fake_migration_remainder.md).
 
 ## Context
 Gathered while designing the remainder of the test-workspace migration (session `roslynsentinel-fa`, id `f67c0b8f`).

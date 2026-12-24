@@ -1,10 +1,12 @@
 # Finding: 156 baselined symbol picks (209 picks) are reachable from a writing tool
 
-**Status:** Basic part DONE 2026-12-11: resolver plan 5 (`plan_resolver_write_residue`, Steps 1-23 committed) fixed the real wrong-target writes and migrated 35 picks, and the 89 Basic members are classified in "Classification of the 89 Basic members" below (36 approved exceptions recorded). The Advanced and Experimental part stays OPEN as the approved D6 exception (resolver plan 4, Q9); no fix steps here.
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). The Basic part is done (resolver plan 5, 2026-12-11); the Advanced and Experimental part is an approved exception (resolver plan 4, Q9) with no fix steps.
+
+Earlier status: Basic part DONE 2026-12-11: resolver plan 5 (`plan_resolver_write_residue`, Steps 1-23 committed) fixed the real wrong-target writes and migrated 35 picks, and the 89 Basic members are classified in "Classification of the 89 Basic members" below (36 approved exceptions recorded). The Advanced and Experimental part stays OPEN as the approved D6 exception (resolver plan 4, Q9); no fix steps here.
 
 ## Context
 
-Step 20 of [plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md) added `SymbolPicks_AreOnlyInTheBaseline`; its baseline `docs/known-symbol-picks.txt` holds 262 picks in 201 members. This lists which of them a writing tool can reach.
+Step 20 of [plan_resolver_reads_and_ratchet](../../plans/closed/plan_resolver_reads_and_ratchet.md) added `SymbolPicks_AreOnlyInTheBaseline`; its baseline `docs/known-symbol-picks.txt` holds 262 picks in 201 members. This lists which of them a writing tool can reach.
 
 Method: a temporary probe (not committed) loaded the solution and walked `SymbolFinder.FindReferencesAsync` from each member holding a pick up to methods marked `[McpServerTool]`, skipping test projects, `nameof` and doc comments. A writing tool is one without `ReadOnly = true`. Limits:
 
@@ -286,7 +288,7 @@ The walk ended at a member with no production reference: dead engine methods, to
 
 Source: the plan's Grounding (read from source at `00c09160`, nothing run) and its Done lines for Steps 1-23. Every member of the "Basic writing tools" table above is in exactly one class below: 35 migrated + 10 A fixed + 6 B + 2 E + 36 approved exceptions = 89. Reconciled by walking the table row by row; no member is missing or counted twice, and every migrated member name in Steps 16-23 matches a table row (file and member name).
 
-This section does not re-verify behaviour. The evidence for each fix is the new test class named in its step of [plan_resolver_write_residue](../plans/closed/plan_resolver_write_residue.md) (each written to fail first, Q17) and the step's commit; the baseline numbers below are the ratchet's, which counts picks and says nothing about whether a remaining pick is correct. A baseline line that is still present for a fixed member (listed per row) means the guarded or deliberately kept form of the pick remains, not that the defect remains.
+This section does not re-verify behaviour. The evidence for each fix is the new test class named in its step of [plan_resolver_write_residue](../../plans/closed/plan_resolver_write_residue.md) (each written to fail first, Q17) and the step's commit; the baseline numbers below are the ratchet's, which counts picks and says nothing about whether a remaining pick is correct. A baseline line that is still present for a fixed member (listed per row) means the guarded or deliberately kept form of the pick remains, not that the defect remains.
 
 ### Migrated onto shared helpers or list patterns (35)
 

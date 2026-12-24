@@ -14,7 +14,7 @@ Every git operation the `Git` tool lacks is a permanent, sanctioned hole in the 
 6. **New code must not copy the exception-leak pattern.** About 16 existing `catch (Exception ex)` blocks put `ex.Message` into `Error` (TODO L227-236, e.g. `GitImpl.cs` StageAsync/CheckoutAsync catch blocks). Every new method here routes unexpected exceptions through one helper that logs and returns a fixed message.
 7. **A conflicted `git stash apply|pop` leaves no state the tool can abort.** `DetectInProgressAsync` (`GitImpl.cs:615-636`) checks only rebase, am, cherry-pick, revert and merge state files (`MERGE_HEAD` etc.), none of which a stash apply creates (read 2026-10-09), so `Git(operation: abort)` would report nothing in progress while unmerged paths remain. D-18 specifies the recovery (Step 4).
 
-Linked context: `docs/current/proposals/proposal_journal_digest_followup_decisions.md` (round 3, D-15 .. D-20); `plan_session_halt_recovery_and_git_gaps.md` Risks 3 and 5 (both marked needs-design there; this plan is that design).
+Linked context: `docs/current/proposals/closed/proposal_journal_digest_followup_decisions.md` (round 3, D-15 .. D-20); `plan_session_halt_recovery_and_git_gaps.md` Risks 3 and 5 (both marked needs-design there; this plan is that design).
 
 ## Decision
 

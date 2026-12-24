@@ -1,9 +1,10 @@
 # Finding: recorded Ambiguous results from name-keyed tools are mostly same-type overloads, and a container selector cannot resolve them
 
-**Status:** OPEN 2026-12-09. Plan 3 ([plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md)) fixed
-`GetMethodSource`; the `Search` half goes to plan 4.
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). Plan 3 fixed `GetMethodSource` and plan 4 ([plan_resolver_reads_and_ratchet](../../plans/closed/plan_resolver_reads_and_ratchet.md)) fixed the `Search` half.
 
-**Measured 2026-12-14:** transcript-wide follow-up (Claude sessions and evals, 493 refusals, including ReplaceSnippet/ReplaceRange which this finding excludes): [finding_ambiguous_refusals_in_practice_and_widening_coverage](./finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+Earlier status: OPEN 2026-12-09. Plan 3 ([plan_resolver_selector_parameters](../../plans/closed/plan_resolver_selector_parameters.md)) fixed `GetMethodSource`; the `Search` half goes to plan 4.
+
+**Measured 2026-12-14:** transcript-wide follow-up (Claude sessions and evals, 493 refusals, including ReplaceSnippet/ReplaceRange which this finding excludes): [finding_ambiguous_refusals_in_practice_and_widening_coverage](finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 
 ## Context
 
@@ -58,7 +59,7 @@ The caller needs one extra `ReadFile` call per overload ambiguity, and about 1 i
 Decided in plan 3: `GetMethodSource` and `ChangeSignature` accept a signature inside `methodName` (`ChangeSignature` also a
 `containerName`), and `FindReferences` exposes `containingType`. Open for plan 4: a signature inside `query` and `symbolKind`
 honoured for `Search(references/callers)`. Not decided: `GetCallGraph` and the other tools (no real-session case; add per tool
-when one bites, per [reference_selector_gap_options](../references/reference_selector_gap_options.md)).
+when one bites, per [reference_selector_gap_options](../../references/reference_selector_gap_options.md)).
 
 ## Out of scope
 

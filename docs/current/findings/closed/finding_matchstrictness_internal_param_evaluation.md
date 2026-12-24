@@ -1,9 +1,8 @@
 # Finding: an internal (non-MCP-exposed) MatchStrictness parameter has a real second caller, not just one
 
-**Status (2026-09-28):** Not implemented. This documents an evaluation done alongside the
-`FindCallersAsync`/`FindImplementationsForMemberAsync` ambiguous-fallback fix (see "Related" below),
-which landed as a hard throw (no configurability). This doc captures the case for *also* adding an
-internal strictness parameter later, and why it's justified here in a way it might not be elsewhere.
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). The production methods it evaluated are gone; only a test extension remains.
+
+Earlier status: (2026-09-28):** Not implemented. This documents an evaluation done alongside the `FindCallersAsync`/`FindImplementationsForMemberAsync` ambiguous-fallback fix (see "Related" below), which landed as a hard throw (no configurability). This doc captures the case for *also* adding an internal strictness parameter later, and why it's justified here in a way it might not be elsewhere.
 
 ## What was asked
 

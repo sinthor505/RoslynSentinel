@@ -1,12 +1,14 @@
 # Finding: ambiguous-target refusals are rare, small and mostly symbol overloads; widening or member scope resolves 99.85% of snippet ambiguity
 
-**Status:** OPEN 2026-12-14. Measurement only; retry tokens not built (see Recommendation), follow-ups in TODO.md.
+**Status:** CLOSED 2026-12-14 (moved in the 2026-12-24 doc cleanup). Measurement only; it is complete, and each follow-up has its own TODO.md line (retry tokens and lineBefore/lineAfter, both PARKED).
+
+Earlier status: OPEN 2026-12-14. Measurement only; retry tokens not built (see Recommendation), follow-ups in TODO.md.
 
 ## Context
 
 A plan-design session on 2026-12-14 considered refusal retry tokens: a short token in a retry call standing for
 a pinned candidate or for a large argument the model already sent
-([idea_refusal_retry_tokens.md](../ideas/idea_refusal_retry_tokens.md)). The motivating problems were (1) the
+([idea_refusal_retry_tokens.md](../../ideas/idea_refusal_retry_tokens.md)). The motivating problems were (1) the
 model retyping large bodies on a retry, (2) per-candidate retry rows echoing a large body and pushing a refusal
 over the offload threshold, and (3) awkward optional selectors (`lineBefore`/`lineAfter`, line numbers) that
 models misuse. Before deciding, the owner asked for two probes. Both are re-runnable from the scratch root; the
@@ -95,14 +97,14 @@ partial-class name, and why `GetMethodSource` refuses overloads instead of retur
   is real but rarely large.
 - Problem 1 (retyping) is small: the refused call's largest argument has a median of 69 chars.
 - Problem 3 (selectors) is real for eval models and absent for Claude. It matches
-  [issue_contextsnippet_anchor_parameters.md](../issues/issue_contextsnippet_anchor_parameters.md). Q16 shows a
+  [issue_contextsnippet_anchor_parameters.md](../../issues/issue_contextsnippet_anchor_parameters.md). Q16 shows a
   server-chosen, server-verified widened anchor (usually one side, usually 1-2 lines) or member scope can replace
   `lineBefore`/`lineAfter` for 99.85% of snippet ambiguity in this corpus.
 
 ## Recommendation
 
 Decided 2026-12-14 (owner): do not build retry tokens or value handles now; the idea is parked in
-[idea_refusal_retry_tokens.md](../ideas/idea_refusal_retry_tokens.md) with the conditions to revisit it.
+[idea_refusal_retry_tokens.md](../../ideas/idea_refusal_retry_tokens.md) with the conditions to revisit it.
 
 Follow-ups, each a TODO.md line:
 1. Cap large echoed values in `CandidateCallRenderer.SelectingCall` with a placeholder instead of the value

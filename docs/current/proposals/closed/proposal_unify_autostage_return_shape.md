@@ -1,5 +1,7 @@
 # Unify autoStage=false / autoStage=true return shape via AppliedChangeSummary.ChangedContent
 
+**Status:** IMPLEMENTED (closed in the 2026-12-24 doc cleanup; build commits not traced). Every `autoStage=false` branch returns an `AppliedChangeSummary` with `changedContent` and `validated: false` (for example `Services.Basic/Refactoring/CoreRefactoringService.cs` ChangeSignature, MoveAllTypesToFiles and MoveMember; `AppliedChangeSummary.NotWritten`).
+
 ## Motivation
 
 `docs/current/proposals/proposal_envelope_field_promotion.md`'s Pilot 2 abandoned converting `MoveMember`/

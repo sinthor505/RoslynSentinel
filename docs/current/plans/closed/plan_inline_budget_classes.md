@@ -700,7 +700,7 @@ their builds.
 ### Step 20 - Docs
 - Files: `docs/current/references/reference_tool_response_pipeline.md`,
   `docs/current/proposals/closed/proposal_marshaller_owns_echo_and_stamps.md`,
-  `docs/current/findings/finding_anonymous_and_untyped_return_shapes.md`
+  `docs/current/findings/closed/finding_anonymous_and_untyped_return_shapes.md`
 - Depends on: Step 19
 - Effect: docs only.
 - Change: pipeline reference: the budget section (body-only budget, classes, error-only rule, tolerance, setting,

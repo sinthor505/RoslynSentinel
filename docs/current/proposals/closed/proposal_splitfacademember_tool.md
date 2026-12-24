@@ -1,5 +1,7 @@
 # Proposed tool: SplitFacadeMember
 
+**Status:** NOT PURSUED (closed in the 2026-12-24 doc cleanup). The facade splits this tool was meant for are done by other means, and no caller has asked for the tool since.
+
 A special-purpose refactoring tool for the *Tools*/*Service* god-class-facade split pattern (Decision
 1-Amendment in `plan_split_workspace_refactoring_tools_for_di.md`), designed after hand-performing
 this exact operation 6 times via `ApplyDiff` in the `WorkspaceReadNavigationTools`/`Service` trial

@@ -283,7 +283,7 @@ The adapter maps a `DocumentEditResult` onto the existing contract:
 3. Return the helper's `AppliedChangeSummary`. The full file text is never returned.
 
 This lines up with [proposal_tool_error_code_taxonomy.md](closed/proposal_tool_error_code_taxonomy.md)
-and [proposal_unify_autostage_return_shape.md](proposal_unify_autostage_return_shape.md). If
+and [proposal_unify_autostage_return_shape.md](closed/proposal_unify_autostage_return_shape.md). If
 either lands first, the adapter follows it.
 
 ### Signature-changing conversions

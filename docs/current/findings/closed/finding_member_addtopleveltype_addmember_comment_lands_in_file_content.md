@@ -134,7 +134,7 @@ wording complaint at the same time, since both point at the same call sites.
 
 - `docs/current/findings/closed/finding_member_add_traceability_comment_wording.md` -- same helper, narrower
   complaint (wording only, not the missing opt-out documented here).
-- `docs/current/ideas/idea_tool_attribution.md` -- the original design intent this behavior
+- `docs/current/ideas/closed/idea_tool_attribution.md` -- the original design intent this behavior
   implements.
 - `RoslynSentinel.Common/ContextHelper.cs:738-751` -- `WithAddedByComment<T>` definition and its
   documented intent.

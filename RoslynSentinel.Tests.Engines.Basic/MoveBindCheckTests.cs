@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Slice D2.2 of docs/current/proposals/proposal_instance_move_preview_position_map_classification.md: ValidationEngine
+// Slice D2.2 of docs/current/proposals/closed/proposal_instance_move_preview_position_map_classification.md: ValidationEngine
 // exposes the candidate Solution it validated, and MoveBindCheck binds a reference in that trial text. The scenarios use a
 // detached in-memory solution: class A declares the member in the baseline, the trial removes it from A and adds it to B,
 // and the caller file is identical in both (so a trial offset in it equals the baseline offset).

@@ -1,6 +1,8 @@
 # Decisions on the deferred items from the 2026-10-08 journal-digest work
 
-**Status:** DECISION 2026-10-09. Owner decisions recorded for the items deferred at the end of the journal-digest implementation; none of the changes below is built yet unless marked.
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). A decision record whose items are built or moot (the drift halt it covered was removed). The one live item is the TODO.md line "ChangeSignature all-or-nothing refusal on virtual/override/abstract/interface members" (PARKED), which links here.
+
+Earlier status: DECISION 2026-10-09. Owner decisions recorded for the items deferred at the end of the journal-digest implementation; none of the changes below is built yet unless marked.
 
 ## Motivation
 

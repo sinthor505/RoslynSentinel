@@ -7,7 +7,7 @@
 A plan-design session on 2026-12-14 worked out a way to keep ambiguous-target retries cheap. Two probes then
 showed the costs it targets are rare: no refusal came near the offload threshold, and the median largest argument
 of a refused call is 69 chars. The data is in
-[finding_ambiguous_refusals_in_practice_and_widening_coverage.md](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+[finding_ambiguous_refusals_in_practice_and_widening_coverage.md](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
 
 ## The actual gap
 
@@ -43,7 +43,7 @@ scope resolves (0.13-0.16% of snippet ambiguity in the 2026-12-14 corpus).
 
 ## Related
 
-- [finding_ambiguous_refusals_in_practice_and_widening_coverage.md](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md) - the measurement.
+- [finding_ambiguous_refusals_in_practice_and_widening_coverage.md](../findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md) - the measurement.
 - [idea_short_symbol_ids.md](idea_short_symbol_ids.md) - stateless candidate ids, declined 2026-12-09.
 - [issue_contextsnippet_anchor_parameters.md](../issues/issue_contextsnippet_anchor_parameters.md) - `lineBefore`/`lineAfter` removal (parked).
 - [reference_selector_gap_options.md](../references/reference_selector_gap_options.md) - selector gap rules.

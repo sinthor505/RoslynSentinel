@@ -1,6 +1,8 @@
 # Read-tool metadata envelope (isComplete / truncation flag) - remaining tools
 
-**Status:** NOT DESIGNED 2026-10-17. GetMethodSource and GetFileOutline were done 2026-08-27; the remaining read tools are open. The original spec is plans/closed/plan_read_tool_metadata_envelope.md.
+**Status:** CLOSED 2026-11-05 (moved in the 2026-12-24 doc cleanup). Owner ruling D4: no further tools get `ReadEnvelope` (Search and ListAll already report `hasMoreData`/`totalRecords`); see [archive/closed_2026-11.md](../../archive/closed_2026-11.md).
+
+Earlier status: NOT DESIGNED 2026-10-17. GetMethodSource and GetFileOutline were done 2026-08-27; the remaining read tools are open. The original spec is plans/closed/plan_read_tool_metadata_envelope.md.
 
 ## What happened
 Moved verbatim from the restructured TODO.md.

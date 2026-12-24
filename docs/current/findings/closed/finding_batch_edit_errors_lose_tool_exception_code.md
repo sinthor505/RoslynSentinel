@@ -1,6 +1,8 @@
 # Finding: batch edit tools and engine catch sites discard ToolException.ErrorCode
 
-**Status:** PARTIALLY FIXED 2026-10-01. The ReplaceSnippet batch error code, the oldContent wording, the FindCallers/FindImplementations codes and the `TargetIneligible` vocabulary are fixed and tested; the engine-result, Modify* batch and audit-sweep items below are open.
+**Status:** SUPERSEDED (closed in the 2026-12-24 doc cleanup). The remaining items were overtaken by the typed-exception work ([plan_error_codes_follow_cause](../../plans/closed/plan_error_codes_follow_cause.md), CLOSED 2026-12-13, and proposal_throw_typed_exceptions_not_failure_results).
+
+Earlier status: PARTIALLY FIXED 2026-10-01. The ReplaceSnippet batch error code, the oldContent wording, the FindCallers/FindImplementations codes and the `TargetIneligible` vocabulary are fixed and tested; the engine-result, Modify* batch and audit-sweep items below are open.
 
 ## Context
 A `ReplaceSnippet` batch call failed with message `contextSnippet is ambiguous (6 matches): ...` but

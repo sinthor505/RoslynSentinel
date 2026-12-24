@@ -8,7 +8,7 @@
 ## Problem
 
 Plans 1 and 2 made lookups refuse ambiguity (D9, D10). A refusal only helps if the caller has a parameter to narrow with.
-[finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)
+[finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/closed/finding_recorded_ambiguous_results_are_mostly_overloads.md)
 (probe P2, 150 distinct real Ambiguous cases): 57% were overloads in one type, 25% the same name in different types, 15% a type
 name against a same-named member. `GetMethodSource` is the largest single source: 49 of its 53 distinct cases were same-type
 overloads, 48 of its 105 events already carried a `containerName` that could not help, and it has no way to name an overload.
@@ -19,7 +19,7 @@ Callers recover through a `ReadFile` line range from the error (63 of 105 events
 `containerName`), exposes `containingType` on `FindReferences`, fixes the `Member(remove)` precheck that ignores `containerName`
 (D35; it can refuse a correct removal), and records selector gaps as a documented known issue instead of sweeping the tool surface.
 Evidence for the wider audit:
-[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 ## Decision
 
@@ -115,7 +115,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effect: text-neutral (documentation only)
 - Change:
   - Create the reference doc: Purpose (why a refusal without a narrowing parameter is intended; links
-    [finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)),
+    [finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/closed/finding_recorded_ambiguous_results_are_mostly_overloads.md)),
     How it works (one table of the narrowing options, each with the tools that have it today and when to add it: container
     `containerName`/`containingType`; a signature inside `methodName` (`GetMethodSource` and `ChangeSignature` after Steps 3 and 6;
     the matcher is `MemberSelection.MatchesSignature`, next to the entry parser `MoveMember` and `ExtractMembers` use); `contextSnippet`

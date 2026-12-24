@@ -1,6 +1,8 @@
 # Instance-move preview: classify call sites through a position map, not by line number (item D2)
 
-**Status:** PROPOSED 2026-10-15. Direction leans to option c (bind-based classification over a position map); not decided. Facts come from an exploration agent's read of source and tests on 2026-10-15; nothing was run. Re-anchor line numbers with `Search` before acting.
+**Status:** IMPLEMENTED (closed in the 2026-12-24 doc cleanup; build commits not traced). Option c is built as `MovePositionMap` and `MoveBindCheck` (`Engines.Basic/MemberMove/MovePositionMap.cs`, `Engines.Basic/MoveBindCheck.cs`), tested by `MovePositionMapTests` and `MoveBindCheckTests`.
+
+Earlier status: PROPOSED 2026-10-15. Direction leans to option c (bind-based classification over a position map); not decided. Facts come from an exploration agent's read of source and tests on 2026-10-15; nothing was run. Re-anchor line numbers with `Search` before acting.
 
 ## Motivation
 

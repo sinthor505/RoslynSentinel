@@ -12,7 +12,7 @@ Plan 1 ([plan_resolver_foundation](./plan_resolver_foundation.md), implemented 2
 `Engines.Core`, added exact container matching and fixed SafeDelete, InlineMethod, InlineClass and Member
 replace/remove. Write paths remain that take a first match, a preferred candidate or a fallback, and one that keys the
 edit by the wrong path. Evidence and site list:
-[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 Reproduced 2026-12-09 at `640c0d68` (probe Q5): `Member(operation: replace, filePath: "DocumentLookup.cs",
 dryRun: true, returnDiff: true)` reports `affectedFiles: ["DocumentLookup.cs"]` and a diff of `@@ -0,0 +1,562 @@`

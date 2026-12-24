@@ -1,6 +1,8 @@
 # Plan: Split implementer into depth/sweep lanes with evaluated tiers, and add tool-gap reporting and migration-first guidance
 
-**Status:** IN PROGRESS 2026-10-14. Steps 1-5 built and reviewed; commit pending. `.claude/agents/` is gitignored (local-only), so agent-file changes are not in the commit.
+**Status:** IMPLEMENTED (closed in the 2026-12-24 doc cleanup). Steps 1-5 are committed: `.claude/implementer-tiers.json`, the `implementer-sweep` hook block and the `TOOL-GAP:` convention are in the tree, and `.claude/agents` has been tracked since 397f75fe (2026-11-26). The tier table below is out of date: the depth tier is now D2 (577325fe, 2026-12-23) and sweep has an S3 row (a217f58a). The review follow-ups (hook checks for `maxAcceptance` and the other non-file limits) were not built.
+
+Earlier status: IN PROGRESS 2026-10-14. Steps 1-5 built and reviewed; commit pending. `.claude/agents/` is gitignored (local-only), so agent-file changes are not in the commit.
 
 ## Problem
 Haiku 5.5 is a more capable model than the Haiku 4.5 the slice contract was tuned for, but the
@@ -14,7 +16,7 @@ tools, so limits must rise on our own eval evidence, with a fallback to the exis
 Separately, nothing tells an agent what to do when a task is blocked or oversized because no tool
 can do it in one semantic operation. The default failure mode is brute force (many manual edits,
 shell loops), which is exactly the gap CLAUDE.md's mission says must be fixed in the tool surface.
-Related: [proposal_parallel_change_deprecated_wrappers.md](../proposals/proposal_parallel_change_deprecated_wrappers.md)
+Related: [proposal_parallel_change_deprecated_wrappers.md](../../proposals/proposal_parallel_change_deprecated_wrappers.md)
 (expand / migrate / contract), which this plan adopts as standing guidance but does not build tooling for.
 
 ## Decision

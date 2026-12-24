@@ -86,7 +86,7 @@ Dated entries; later entries do not override earlier ones unless they say so.
 - **2026-11-24, scope (owner):** Area 1 (Git) only, proposal items 0-5. Areas 2 (Build/RunTest) and 3
   (PersistentWorkspaceManager) are out of scope; a later plan covers them.
 - **2026-11-24, selection rule (owner):** `scripts/test-areas.json` and the selection rule are owned by
-  [plan_full_suite_nightly_and_tail_shard.md](../plan_full_suite_nightly_and_tail_shard.md) (its Step 5 area list), not this plan.
+  [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md) (its Step 5 area list), not this plan.
   This plan's Step 21 only records, as a handoff note, that the Git area's watch list becomes the `RoslynSentinel.Git`
   project directory and `RoslynSentinel.Tests.Git`. That plan belongs to another session and is not edited here.
 - **2026-11-24, open question 1 (owner):** `GitWorktree/` moves to the Git project; `Utilities.PlanStepRunner` and
@@ -781,7 +781,7 @@ Decided items are in Decision (D-a to D-f, seam, `TryGetGitRoot`); what remains 
 
 - Design: [proposal_isolate_heavy_test_areas_by_project.md](../../proposals/proposal_isolate_heavy_test_areas_by_project.md)
 - Nightly plan (owns the selection rule, `test-areas.json`, Step 9 parity-fixture edits, run `48fb08e2` comparison):
-  [plan_full_suite_nightly_and_tail_shard.md](../plan_full_suite_nightly_and_tail_shard.md)
+  [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)
 - Context: [plan_shorten_verification_loop.md](plan_shorten_verification_loop.md), `docs/current/references/reference_architecture_map.md`,
   blocker `blocking_error_movemember_no_retype_tool_for_di_chain_call_sites.md`,
   `blockers/closed/blocking_error_movetype_cannot_relocate_namespace_type_across_projects.md`

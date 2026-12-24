@@ -270,7 +270,7 @@ factories. Before any shape change to that type, move construction behind factor
 - `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`, `RoslynSentinel.Common/ToolsetCatalog.cs`,
   `docs/current/references/reference_architecture_map.md`
 - Memory: engine reorg leftovers (open bug 2, cross-project MoveType); server flavours and build configs
-- Ideas: `docs/current/ideas/idea_tool_attribution.md`, `docs/current/ideas/closed/idea_server_telemetry.md`.
+- Ideas: `docs/current/ideas/closed/idea_tool_attribution.md`, `docs/current/ideas/closed/idea_server_telemetry.md`.
   Both overlap with the slice 1 usage report.
 - Finding: `docs/current/findings/finding_tool_surface_usage_review.md` (2026-11-15). Per-tool usage recount
   (80,195 calls, 231 journal files, plus model-eval and PlanStepRunner tallies), keep/delete/tier-2 verdicts

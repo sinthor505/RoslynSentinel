@@ -240,4 +240,4 @@ doc comment to describe all three tiers (table above).
 - [plan_test_construction_factories_pilot.md](../../plans/closed/plan_test_construction_factories_pilot.md) - `TestTools`/`TestEngines` factories and `SemanticFindReplace(replaceConstruction)`.
 - `.claude/handoff/2026-10-17_337a42c9.md` (local-only) - factories pilot handoff.
 - Session transcript efbf4503-0571-42d5-afdd-575bebddc976 (2026-10-15, local) - the shared-sources discussion and duplication survey.
-- `docs/current/findings/finding_battery_basic_slow_test_classification.md` - the earlier Battery.Basic classification, the model for this one.
+- `docs/current/findings/closed/finding_battery_basic_slow_test_classification.md` - the earlier Battery.Basic classification, the model for this one.

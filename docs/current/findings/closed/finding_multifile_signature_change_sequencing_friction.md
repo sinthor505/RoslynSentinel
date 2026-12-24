@@ -1,9 +1,8 @@
 # Finding: multi-file signature changes require a `validateOnApply: false` + terminal `Build` pattern that isn't discoverable from any tool's description
 
-**Status:** confirmed friction pattern, not a single tool defect - a gap in how the mutating-tool
-surface as a whole handles a routine multi-file refactor. Found 2026-09-19 across two plan
-executions in the same session: `plan_extract_symbol_resolver.md` and
-`plan_remove_dead_symbol_session_check.md`.
+**Status:** SUPERSEDED (closed in the 2026-12-24 doc cleanup). Tracked by the TODO.md line "Compile-gate report mode" (READY).
+
+Earlier status: confirmed friction pattern, not a single tool defect - a gap in how the mutating-tool surface as a whole handles a routine multi-file refactor. Found 2026-09-19 across two plan executions in the same session: `plan_extract_symbol_resolver.md` and `plan_remove_dead_symbol_session_check.md`.
 
 ## The problem
 

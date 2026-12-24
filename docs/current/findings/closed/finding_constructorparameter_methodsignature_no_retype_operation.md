@@ -1,10 +1,9 @@
 # Finding: No MCP tool can retype an existing constructor/method parameter (or its backing field)
 # in place -- only add, remove, and view exist
 
-**Status:** confirmed by source inspection (the enum itself proves the operation set), not yet
-fixed. This is a "document but continue" finding -- a session-scoped policy permitted routing
-around it via `ReplaceSnippet` directly on the constructor/field text rather than halting the
-session.
+**Status:** SUPERSEDED (closed in the 2026-12-24 doc cleanup). Tracked by the TODO.md line "Change an existing parameter's type" (PARKED).
+
+Earlier status: confirmed by source inspection (the enum itself proves the operation set), not yet fixed. This is a "document but continue" finding -- a session-scoped policy permitted routing around it via `ReplaceSnippet` directly on the constructor/field text rather than halting the session.
 
 **Re-confirmed 2026-09-26:** `AddRemoveViewAction` (`ToolEnums.cs:187-191`) still has exactly
 `add`/`remove`/`view`; both tools' impl bodies still branch only on `view`/`add` with remove as the

@@ -9,7 +9,7 @@ Repetitive mechanical work is driven today by a model or subagent looping on too
 script for 10 tools and has carried out real refactors. It is hard to discover, limited to a hand-kept tool
 table, and a script author cannot easily get the schema of a gated-off tool.
 
-Source: [proposal_playbook_runner.md](../../proposals/proposal_playbook_runner.md).
+Source: [proposal_playbook_runner.md](../../proposals/closed/proposal_playbook_runner.md).
 
 ## Original intent
 

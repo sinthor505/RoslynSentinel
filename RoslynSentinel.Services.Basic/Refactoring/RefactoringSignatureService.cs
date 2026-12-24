@@ -188,7 +188,7 @@ public class RefactoringSignatureService
         // is no explicit collision check here or in BasicRefactoringEngine.RenameSymbolAsync; the gate produces the
         // refusal and CompilerErrorLookupHelper adds the CS0101/CS0111 hint. RenameSymbolTool is a rename, not a merge, so no
         // body-reconciliation policy exists to apply. Decision 13 in
-        // docs/current/proposals/proposal_journal_digest_followup_decisions.md: do not re-investigate or "fix" this.
+        // docs/current/proposals/closed/proposal_journal_digest_followup_decisions.md: do not re-investigate or "fix" this.
         // A renamed top-level type whose file is named after it takes the file along (IDE behaviour; eval run 113 T15: the model
         // read the old-stem file's new name and found nothing). The file move rides in the SAME apply as the symbol rename, so
         // it is atomic: a failure anywhere refuses the whole rename and writes nothing, never a renamed symbol in an old-named

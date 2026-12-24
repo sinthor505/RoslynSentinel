@@ -193,7 +193,7 @@ phase finishes with a rename. Asyncify gets this for free from its `Async` suffi
 
 ## Related
 
-- `docs/current/findings/finding_multifile_signature_change_sequencing_friction.md` - the friction this removes for
+- `docs/current/findings/closed/finding_multifile_signature_change_sequencing_friction.md` - the friction this removes for
   non-interface members.
 - `docs/current/plans/closed/plan_scoped_operation_ledger.md` - section "Relationship to the existing Asyncify
   bridge/ledger machinery" already notes that Asyncify avoids the ledger because its rewrite is

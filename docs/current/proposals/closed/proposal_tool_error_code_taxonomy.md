@@ -77,11 +77,11 @@ Substantively: codes are the axis to *aggregate across* tools ("how many `NotFou
 run, across all tools"), which per-tool code types fragment. Tool identity is already free at the
 filter chokepoint, so `(toolName, errorCode)` gives per-tool grouping without duplicating the code
 space. Recommended instead: keep codes shared and flat, and split the **guidance registry** per tool
-— see [`proposal_first_person_turn_injection.md`](../proposal_first_person_turn_injection.md).
+— see [`proposal_first_person_turn_injection.md`](proposal_first_person_turn_injection.md).
 
 ## Consumer of this work
 
-[`proposal_first_person_turn_injection.md`](../proposal_first_person_turn_injection.md) depends on this
+[`proposal_first_person_turn_injection.md`](proposal_first_person_turn_injection.md) depends on this
 audit: it injects per-code remediation guidance into the agentic loop phrased as the model's own
 first-person statement, which is only honest if a code means exactly one real failure mode. The
 generic-`Exception` collapse at `ToolException.cs:167-180` is precisely the bucket that would force

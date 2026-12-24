@@ -8,6 +8,17 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Doc cleanup, second pass: 31 close-only docs moved to closed/ - resolved (2026-12-24)
+
+The owner asked (2026-12-23) to close the docs the open-doc table marked "close only": nothing was left in them but a Status fix and a move. Each moved doc's Status line names its evidence (earlier status kept below it); inbound links and ten path mentions in code comments, hooks and config were repointed.
+
+- Plans: plan_implementer_lanes_tiers_and_tool_gap_reporting (committed; tier table out of date), plan_full_suite_nightly_and_tail_shard (SUPERSEDED by plan_cut_test_git_spawns_with_template_repos; leftovers stay in "Full-run speed").
+- Proposals: edit_snippets_batch_only_ab_test (owner kept EditSnippets 2026-11-23), first_person_turn_injection (SUPERSEDED), instance_move_preview_position_map_classification, unify_autostage_return_shape (built), journal_digest_followup_decisions (decision record), playbook_runner (phase 1 done; phase 2 parked with no TODO line), splitfacademember_tool (not pursued).
+- Ideas: thin_tool_tests_move_down, modifyenum_error_should_surface_implied_removals (SUPERSEDED), read_tool_metadata_envelope_followups (owner ruling D4), tool_attribution (premise gone).
+- Findings: ambiguous_refusals_in_practice_and_widening_coverage, overnight_token_path_slips (measurements done, follow-ups tracked), anonymous_and_untyped_return_shapes, applydiff_escape_sequence_and_linecount_header, batch_edit_errors_lose_tool_exception_code, battery_basic_slow_test_classification, build_quickbuild_spurious_error_cascade, constructorparameter_methodsignature_no_retype_operation, lookups_pick_wrong_target_on_first_match_or_fallback, matchstrictness_internal_param_evaluation, member_view_signature_truncated_at_attribute_line, modeleval_first_slice_rework_cold_read, multifile_signature_change_sequencing_friction, recorded_ambiguous_results_are_mostly_overloads, result_pipeline_accreted_wire_concerns, snippet_notfound_wording_confusion_audit, test_suite_degradation_under_load (fixed by b46a9c7b2), write_capable_symbol_picks_remaining.
+
+Evidence: each moved doc's Status line. Untracked leftovers named there: playbook runner phase 2, the implementer-lanes hook checks for non-file limits, the snippet not-found wording leftovers.
+
 ## Doc cleanup: 35 finished docs moved to closed/ - resolved (2026-12-23)
 
 A read-only review of every top-level plan, proposal, idea, finding and blocker (2026-12-23) found docs that were finished, superseded or dropped but still sat at the top level. None had an open TODO.md line of its own; inbound links were repointed.
@@ -58,7 +69,7 @@ Evidence: 833b4e5e (AdvancedRefactoringService IntroduceSymbol constant branch n
 
 ## `Search` lists a partial type once - resolved (2026-12-23)
 
-`Search` lists a partial type once (2026-12-14) - `SymbolNavigationEngine.cs:297-345` emits one candidate row per `symbol.Locations` entry, so a type partial over 7 files lists 7 rows (the largest refusals, 11.6k-14.0k chars, 55% with no retry); fold the locations of one symbol into one candidate, same-name different symbols still list; acceptance: a lookup of a 3-file partial returns one candidate; the `GetMethodSource` overload refusal stays as is (owner 2026-12-18); effort S - [finding](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+`Search` lists a partial type once (2026-12-14) - `SymbolNavigationEngine.cs:297-345` emits one candidate row per `symbol.Locations` entry, so a type partial over 7 files lists 7 rows (the largest refusals, 11.6k-14.0k chars, 55% with no retry); fold the locations of one symbol into one candidate, same-name different symbols still list; acceptance: a lookup of a 3-file partial returns one candidate; the `GetMethodSource` overload refusal stays as is (owner 2026-12-18); effort S - [finding](findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
 
 Evidence: 74135dd1; SymbolNavigationEngineTests LocateSymbol_PartialTypeOverThreeFiles_ReturnsOneCandidate, TwoDistinctSameNameTypes_ReturnsTwoCandidates, scoped-file test
 
@@ -613,7 +624,7 @@ Evidence: 4ab6162b4; fast suites of the covering test projects 0 failures at b8a
 
 ## Candidate rows, retry calls and usage search - resolved (2026-12-14)
 
-Candidate rows, retry calls and usage search (2026-12-12) - retry calls echo large arguments per row, some valid targets are refused, facts only in message text; measured 2026-12-14: echoed row values median 26 chars (max 712), no refusal near the offload threshold, so a placeholder cap on large echoed values is cheap insurance, not urgent; effort M - [finding W12](findings/finding_inbox_triage_2026-12-12.md), [measurement](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+Candidate rows, retry calls and usage search (2026-12-12) - retry calls echo large arguments per row, some valid targets are refused, facts only in message text; measured 2026-12-14: echoed row values median 26 chars (max 712), no refusal near the offload threshold, so a placeholder cap on large echoed values is cheap insurance, not urgent; effort M - [finding W12](findings/finding_inbox_triage_2026-12-12.md), [measurement](findings/closed/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
 
 Evidence: 16262c901: filePath/line off candidate rows on the wire, signature/symbolKind narrow an ambiguous snippet, typed ResolvedTargetDocCommentId, usable project in declaration retries; retry-call argument echo kept (decision). Left as code TODOs: primary-constructor signal gap, GetMethodSource local-function suggestions.
 
@@ -804,7 +815,7 @@ Evidence: 00aa43b8, 74deaba4, 1da7e4b1, 813e91e9, 351d1e1a, 8ef0137f, 32858838; 
 
 ## Generic Exception error-code sweep in the Basic projects - resolved (2026-12-13)
 
-Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)
+Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/closed/proposal_first_person_turn_injection.md)
 
 Evidence: 4c0053aa, 33574e47, d9da69c9. Re-measured 45 uses (Engines.Basic 20, Services.Basic 23, Tools.Basic 2): the causes that could be told apart now carry their code (rename refusal, hover on a non-symbol node, impact-analysis lookup miss, InspectSymbol pass-through, ProjectDoc write failures; 2 literals removed, baseline 70 to 68). The rest are unclassified catches, internal-state failures or unreachable defensive branches and stay under ExceptionCodeUseRatchetTests. Tests: Engines.Basic 3535, Services.Basic 400, Tools.Basic 1765, 0 failures.
 
@@ -1012,7 +1023,7 @@ Evidence: 8abf193d (IntentSelection + IntentSelectionHelperTests); 8dad331e (rep
 
 ## Resolver plan 5, Basic write residue (plan_resolver_write_residue) - resolved (2026-12-11)
 
-Resolver plan 5, Basic write residue (2026-12-11) - fixes 10 wrong-target writes among the Basic first-match picks (SafeDelete and Member(remove) on partial types, primary-constructor ChangeSignature, RemoveConstructorParameter, MoveMember partial target, duplicate and multi-list attributes, local-function and nested-type snippets, NamedArguments, ExtractConstant/ExtractMethod re-finds, explicit preferredTarget), migrates 35 ad-hoc picks onto shared helpers and classifies the rest of the Basic table; 25 steps, 14 waves; effort L - [plan](plans/closed/plan_resolver_write_residue.md), [finding](findings/finding_write_capable_symbol_picks_remaining.md)
+Resolver plan 5, Basic write residue (2026-12-11) - fixes 10 wrong-target writes among the Basic first-match picks (SafeDelete and Member(remove) on partial types, primary-constructor ChangeSignature, RemoveConstructorParameter, MoveMember partial target, duplicate and multi-list attributes, local-function and nested-type snippets, NamedArguments, ExtractConstant/ExtractMethod re-finds, explicit preferredTarget), migrates 35 ad-hoc picks onto shared helpers and classifies the rest of the Basic table; 25 steps, 14 waves; effort L - [plan](plans/closed/plan_resolver_write_residue.md), [finding](findings/closed/finding_write_capable_symbol_picks_remaining.md)
 
 Evidence: Steps 1-25 committed 04555a45..23abe969, closing commit carries Closes: plan_resolver_write_residue; full test pass 0 failures at 532646ed; finding classification of the 89 Basic members
 
@@ -1076,7 +1087,7 @@ Evidence: plan_build_runtest_facts_extraction: 4466a99f..2729ccdf; full run at 2
 
 ## Resolver foundation, plan 1 of 3 - resolved (2026-12-09)
 
-Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/closed/plan_resolver_foundation.md) - [finding](findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)
+Resolver foundation, plan 1 of 3 (2026-12-08) - lookups act on the named target or fail: shared resolver in `Engines.Core`, exact `containerName`, no silent picks, `SafeDelete`, `InlineMethod` and `InlineClass` fixes; starts after the result envelope plan is IMPLEMENTED; effort L - [plan](plans/closed/plan_resolver_foundation.md) - [finding](findings/closed/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md)
 
 Evidence: plan_resolver_foundation IMPLEMENTED 2026-12-09; code HEAD e6e0b312, full suite 0 failed (1141 s); commits listed in plans/closed/plan_resolver_foundation.md
 

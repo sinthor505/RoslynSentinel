@@ -10,7 +10,7 @@
     A step may name any tool the server serves (checked against tools/list before anything runs) except
     McpServerControl and McpToolsetControl. A hand-written script dot-sources this file, starts a server with
     Start-PlaybookServer, reads the tools with Get-PlaybookTools and calls them only through Invoke-PlaybookTool.
-    A stopgap for the in-process playbook runner (docs/current/proposals/proposal_playbook_runner.md); the input
+    A stopgap for the in-process playbook runner (docs/current/proposals/closed/proposal_playbook_runner.md); the input
     uses that proposal's {name, steps:[{id, tool, args}]} shape.
 #>
 

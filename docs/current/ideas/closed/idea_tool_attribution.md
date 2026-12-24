@@ -1,5 +1,7 @@
 # Idea: mark tool-inserted code distinctly from agent-authored code
 
+**Status:** DROPPED (closed in the 2026-12-24 doc cleanup). The premise is gone: no `// Added by ...` attribution comment exists in any `.cs` file.
+
 Status: **raised, not implemented**. Filed 2026-08-27, during 9B-model dog-fooding.
 
 ## Context

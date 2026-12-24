@@ -1,18 +1,18 @@
 # Finding: the result pipeline accreted wire concerns in services, the marshaller and filters
 
-**Status:** DECISION 2026-12-06. Layering fix in small steps (result envelope proposal D60-D62, steps in its section 5): services
-return domain results and the tool method builds the envelope. The typed pipeline and the single slot are parked until
-step 8. Steps 0-5 implemented 2026-12-07 ([step 5 plan](../plans/closed/plan_result_envelope_status_rules.md)).
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). The layering fix it decided was built: roadmap Phase 4.1e is done (2026-12-14).
+
+Earlier status: DECISION 2026-12-06. Layering fix in small steps (result envelope proposal D60-D62, steps in its section 5): services return domain results and the tool method builds the envelope. The typed pipeline and the single slot are parked until step 8. Steps 0-5 implemented 2026-12-07 ([step 5 plan](../../plans/closed/plan_result_envelope_status_rules.md)).
 
 ## Context
 
 Step-back review of roadmap Phase 4.1e after both proposals were approved (commit 24a11a2c):
-[proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
-(D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../proposals/closed/proposal_typed_response_pipeline_wire_writer.md)
+[proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
+(D1-D59) and [proposal_typed_response_pipeline_wire_writer.md](../../proposals/closed/proposal_typed_response_pipeline_wire_writer.md)
 (D47). The owner asked whether the design had become overcomplicated, whether the move from two slots to one drives the
 size, and what the current engine-to-wire pipeline actually does. Sources: the proposals' grounding (2026-12-05), the
 filter investigation recorded under Q63, readiness rounds 4-7, and the step-1 plan draft
-[plan_result_envelope_step1_contract_and_pipeline_core.md](../plans/closed/plan_result_envelope_step1_contract_and_pipeline_core.md)
+[plan_result_envelope_step1_contract_and_pipeline_core.md](../../plans/closed/plan_result_envelope_step1_contract_and_pipeline_core.md)
 (superseded draft, commit 64891173; its probes are listed under "Recommendation").
 
 ## What is broken
@@ -114,13 +114,13 @@ Amended by D60-D62 of the result envelope proposal; the list below is the origin
 
 1. **Services return domain results, not envelopes.** A service returns its DTO (an `IOperationResult` with `Status`
    and `Code`); a failure with no domain object throws a typed exception mapped centrally by `CallToolFailureHandler` (the
-   direction of [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md)).
+   direction of [proposal_throw_typed_exceptions_not_failure_results.md](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md)).
    The envelope is built in one place above the services, so transport fields have one owner by construction. This
    replaces the 955-site `Ok`/`Fail` sweep (D50 step 7).
 2. **Output-only post-processing moves into the marshaller**, which holds the typed envelope before it serializes
    (`ToolResultMarshaller.cs:102`): halt and stale stamps, `workspaceVersion`, launch warning, protocol `isError`, echo,
    relativizing. Filters remain only for concerns that wrap the call: identity, breakers, latch, exception mapper,
-   transcript. (The idea of [proposal_marshaller_owns_echo_and_stamps.md](../proposals/closed/proposal_marshaller_owns_echo_and_stamps.md),
+   transcript. (The idea of [proposal_marshaller_owns_echo_and_stamps.md](../../proposals/closed/proposal_marshaller_owns_echo_and_stamps.md),
    closed 2026-12-06 as superseded by D47.)
 3. **The wire shape is the marshaller's serialization step**, one place; remaining filters read the code from typed facts
    on `ToolCallContext`, not from JSON keys.

@@ -1,8 +1,8 @@
 # Finding: qwen-family models misspell ShippingKinds.Overnight through a token-path slip, not a reasoning error
 
-**Status:** OPEN 2026-11-17, updated 2026-11-18 (overnight batch: temperature, qualified-name and presence arms). Mechanism
-established and sampler settings decided; server-side recovery built and measured 2026-11-19; the harness-side
-recovery and a fine-stepped eval variant are open (TODO.md).
+**Status:** CLOSED 2026-11-18 (moved in the 2026-12-24 doc cleanup). The measurement is complete; the follow-ups (slip-rate batch, slip recovery) have their own TODO.md lines.
+
+Earlier status: OPEN 2026-11-17, updated 2026-11-18 (overnight batch: temperature, qualified-name and presence arms). Mechanism established and sampler settings decided; server-side recovery built and measured 2026-11-19; the harness-side recovery and a fine-stepped eval variant are open (TODO.md).
 
 ## Context
 

@@ -169,7 +169,7 @@ call has no partial effects and one place to extend when generics are added.
    read for this proposal.
 3. In keep modes nothing is rewritten (section 1), so the gap does not arise.
 
-**Relation to `docs/current/proposals/proposal_splitfacademember_tool.md`.** That legacy root doc proposes a dedicated
+**Relation to `docs/current/proposals/closed/proposal_splitfacademember_tool.md`.** That legacy root doc proposes a dedicated
 tool whose Steps 4-5 redirect internal same-class callers and report them as file, line, old call, new call. The
 report format here deliberately matches it. The two are complementary: `SplitFacadeMember` is the facade-specific
 workflow (extract a member, keep the facade shape); this proposal makes the general `MoveMember` honest about the
@@ -302,7 +302,7 @@ Both parts are schema-driven, no per-tool table, matching the file's stated desi
 - `docs/current/TODO.md` (lines 61-77): the source TOOL-GAPs. The dispatcher updates it; this doc does not.
 - `docs/current/proposals/proposal_parallel_change_deprecated_wrappers.md`: defines the wrapper attribute literal and
   `InlineDeprecatedCalls`; this proposal is its `MoveMember` half.
-- `docs/current/proposals/proposal_splitfacademember_tool.md` (legacy root doc): facade-specific variant; report format shared.
+- `docs/current/proposals/closed/proposal_splitfacademember_tool.md` (legacy root doc): facade-specific variant; report format shared.
 - `docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md`: the work that hit these gaps.
 - Commit 43f20fe1: `fieldMap`, ctor-assigned-field guard, `Search` move.
 - Memory: `project_filepath_schema_true_bug_and_detection_method`, `project_tool_error_code_taxonomy_proposal`,

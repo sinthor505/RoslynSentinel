@@ -1,10 +1,8 @@
 # Finding: `Build(quickBuild)` intermittently reports a massive phantom error cascade on a clean worktree
 
-**Status:** DECISION (2026-09-14, Phase 4 of manual-selfrun-20260914-remediation-v1, investigate
-only — no `.cs` fix applied this phase, per plan). Root cause now traced to source with strong
-circumstantial evidence (not re-reproduced on a 3rd worktree this run — see "What wasn't done"
-below); the plan's original ordering hypothesis is refined, not confirmed as stated. See
-"Decision" section below before reading the rest of this doc as the live analysis.
+**Status:** FIXED (closed in the 2026-12-24 doc cleanup; fix commit not traced). `SolutionRestoreAdvisor` now flags unrestored projects, which was the cause of the cascade.
+
+Earlier status: DECISION (2026-09-14, Phase 4 of manual-selfrun-20260914-remediation-v1, investigate only — no `.cs` fix applied this phase, per plan). Root cause now traced to source with strong circumstantial evidence (not re-reproduced on a 3rd worktree this run — see "What wasn't done" below); the plan's original ordering hypothesis is refined, not confirmed as stated. See "Decision" section below before reading the rest of this doc as the live analysis.
 
 ## Decision (2026-09-14, Phase 4)
 

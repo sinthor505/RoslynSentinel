@@ -14,7 +14,7 @@ was sound.
 
 ## Background
 
-`docs/current/findings/finding_snippet_notfound_wording_confusion_audit.md` is the full audit this plan
+`docs/current/findings/closed/finding_snippet_notfound_wording_confusion_audit.md` is the full audit this plan
 implements. Read it first - it lists every affected call site with file:line and message text; this
 plan does not repeat that inventory, only the design and the fix order.
 

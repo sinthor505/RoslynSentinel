@@ -1,6 +1,8 @@
 # A/B-test a batch-only EditSnippets tool against ReplaceSnippet
 
-**Status:** PROPOSED 2026-11-08. Built in `1ad60262` and first A/B run 2026-11-09 (`evals/eval_edit_snippets_ab_2026_11_09.md`): both arms 21/22 pass, arm B less friction; outcome undecided pending a harder rung or weaker model.
+**Status:** DECIDED 2026-11-23 (closed in the 2026-12-24 doc cleanup). The owner kept `EditSnippets` after the three-arm run ([eval_edit_tool_three_arm_2026_11_23](../../evals/eval_edit_tool_three_arm_2026_11_23.md), c039d399). Fixes 2-3 of finding_batch_edit_item_schema_hides_required_fields, which waited on this test, stay open in that finding.
+
+Earlier status: PROPOSED 2026-11-08. Built in `1ad60262` and first A/B run 2026-11-09 (`evals/eval_edit_snippets_ab_2026_11_09.md`): both arms 21/22 pass, arm B less friction; outcome undecided pending a harder rung or weaker model.
 
 ## Motivation
 

@@ -85,7 +85,7 @@ Open questions for plan-design:
 ## Related
 
 - `docs/current/plans/closed/plan_plain_text_tool_results_for_eval_model.md` (the A/B and follow-up batches that prompted this)
-- `docs/current/findings/finding_overnight_token_path_slips.md`
+- `docs/current/findings/closed/finding_overnight_token_path_slips.md`
 - `.claude/skills/failure-analysis/SKILL.md` (token-path slip rules, sample size)
 - INBOX lines 2026-11-26 20:05 and 20:30 (tool defects found in these runs; fixes in progress)
 - Memories: `feedback_eval_focus_slip_axis_not_logic`, `project_token_path_slips_eval_rules`
