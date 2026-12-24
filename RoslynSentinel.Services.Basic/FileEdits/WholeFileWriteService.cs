@@ -101,14 +101,16 @@ public class WholeFileWriteService
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
             var report = ex.Failure.Diagnostics;
-            if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, report, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+            var nearMissFix = await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, report, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken);
+            if (nearMissFix?.ApplyResult is not { } correctedResult)
             {
-                throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, report, "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
+                var rejection = await EditImpactGate.RejectionAsync(_workspaceManager, changes, report, "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
                     renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                    cancellationToken));
+                    cancellationToken);
+                throw WriteRefusal.ToException(rejection with { OtherData = nearMissFix?.RefusalNotes });
             }
 
-            result = nearMissFix.ApplyResult;
+            result = correctedResult;
             changes = new DocumentChangeSet(nearMissFix.CorrectedChanges);
             nearMissFindings = nearMissFix.Findings;
         }
@@ -1214,14 +1216,16 @@ public class WholeFileWriteService
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
                     var report = ex.Failure.Diagnostics;
-                    if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                    var nearMissFix = await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken);
+                    if (nearMissFix?.ApplyResult is not { } correctedResult)
                     {
-                        throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                        var rejection = await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
                             renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                            cancellationToken));
+                            cancellationToken);
+                        throw WriteRefusal.ToException(rejection with { OtherData = nearMissFix?.RefusalNotes });
                     }
 
-                    result = nearMissFix.ApplyResult;
+                    result = correctedResult;
                     normalizedChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                     nearMissFindings = nearMissFix.Findings;
                 }
@@ -1317,14 +1321,16 @@ public class WholeFileWriteService
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
                     var report = ex.Failure.Diagnostics;
-                    if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                    var nearMissFix = await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken);
+                    if (nearMissFix?.ApplyResult is not { } correctedResult)
                     {
-                        throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                        var rejection = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
                             renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                            cancellationToken));
+                            cancellationToken);
+                        throw WriteRefusal.ToException(rejection with { OtherData = nearMissFix?.RefusalNotes });
                     }
 
-                    result = nearMissFix.ApplyResult;
+                    result = correctedResult;
                     diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                     nearMissFindings = nearMissFix.Findings;
                 }
@@ -1414,14 +1420,16 @@ public class WholeFileWriteService
             catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
             {
                 var report = ex.Failure.Diagnostics;
-                if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                var nearMissFix = await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken);
+                if (nearMissFix?.ApplyResult is not { } correctedResult)
                 {
-                    throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                    var rejection = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
                         renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                        cancellationToken));
+                        cancellationToken);
+                    throw WriteRefusal.ToException(rejection with { OtherData = nearMissFix?.RefusalNotes });
                 }
 
-                result = nearMissFix.ApplyResult;
+                result = correctedResult;
                 diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                 nearMissFindings = nearMissFix.Findings;
             }

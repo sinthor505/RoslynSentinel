@@ -10,19 +10,27 @@ using RoslynSentinel.Engines.Core.Snippets;
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
-/// EVALUATION data (see <see cref="NearMissOptions"/>): a near-miss correction that was applied to the workspace by
-/// <see cref="NearMissAutoCorrector.TryAutoCorrectAsync"/>. The caller uses <see cref="ApplyResult"/> where it used its own apply result, and
-/// <see cref="NearMissCorrection.CorrectedChanges"/> where it used its proposed change set (for <c>ForgetFileMemories</c>, diffs, blob writes).
+/// EVALUATION data (see <see cref="NearMissOptions"/>): the outcome of a near-miss correction that
+/// <see cref="NearMissAutoCorrector.TryAutoCorrectAsync"/> tried to write. It was either applied (<see cref="ApplyResult"/> set) or the write of
+/// the corrected change set was refused (<see cref="Refusal"/> set, nothing written). When applied, the caller uses <see cref="ApplyResult"/> where it
+/// used its own apply result, and <see cref="NearMissCorrection.CorrectedChanges"/> where it used its proposed change set (for
+/// <c>ForgetFileMemories</c>, diffs, blob writes). When refused, the caller builds its normal rejection and puts <see cref="RefusalNotes"/> on it.
 /// </summary>
-/// <param name="ApplyResult">The workspace manager's result for the corrected change set; never an error.</param>
-/// <param name="Correction">The correction that was written: corrected text per file, spans, substitutions and findings.</param>
-public sealed record NearMissAutoCorrectResult(ApplyChangesResult ApplyResult, NearMissCorrection Correction)
+/// <param name="ApplyResult">The workspace manager's result for the corrected change set, never an error; null when the write was refused.</param>
+/// <param name="Correction">The correction: corrected text per file, spans, substitutions and findings.</param>
+/// <param name="Refusal">Why the write of the corrected change set was refused; null when it was applied.</param>
+public sealed record NearMissAutoCorrectResult(ApplyChangesResult? ApplyResult, NearMissCorrection Correction, IWriteFailure? Refusal = null)
 {
-    /// <summary>The corrected change set that was written (the same files as the proposed change set).</summary>
+    /// <summary>The corrected change set (the same files as the proposed change set).</summary>
     public Dictionary<FilePathWrapper, string> CorrectedChanges => Correction.CorrectedChanges;
 
     /// <summary>One finding per replaced name, for the success result (worded by <see cref="NearMissOptions.NameDisplay"/>).</summary>
     public IReadOnlyList<OtherDataItem> Findings => Correction.Findings;
+
+    /// <summary>The note for the caller's rejection that a correction was tried and refused, with the refusal's code and summary; null when it was applied.</summary>
+    public IReadOnlyList<OtherDataItem>? RefusalNotes => Refusal is null
+        ? null
+        : [new OtherDataItem(OtherDataItem.Sources.NearMissAutoCorrect, $"A near-miss auto-correction of this change was tried, and writing the corrected text was refused ({Refusal.ErrorCode}): {Refusal.Failure.Summary} Nothing from the correction was written; this rejection is for the text as you sent it.")];
 }
 
 /// <summary>
@@ -38,11 +46,13 @@ public static class NearMissAutoCorrector
     /// (<see cref="NearMissDetector.BuildCorrection"/>), checks that the correction spans explain every difference from the proposed text
     /// (<see cref="NearMissCorrection.SpansExplainCorrectedText"/>, the check <c>ValidateAndApplyHelper</c> uses) and writes the corrected change set through
     /// <c>ApplyProposedChangesAsync(validateChanges: true)</c>, which compile-validates it first and writes nothing when it fails.
-    /// Returns the applied correction, or null (not applicable) when the option is off (no solution access, no detector call), the report has no such error,
-    /// no rule holds, or the corrected apply is refused or fails. On a null return after near-miss items were detected, each item is recorded once through
+    /// Returns the applied correction; a refused one (<see cref="NearMissAutoCorrectResult.Refusal"/>) when the corrected apply changed nothing and threw
+    /// <see cref="WriteRejectedException"/>; or null (not applicable) when the option is off (no solution access, no detector call), the report has no such
+    /// error or no rule holds. Whenever near-miss items were detected and nothing was applied, each item is recorded once through
     /// <see cref="NearMissDetector.RecordAmbiguous"/>; the caller then builds the normal rejection from its ORIGINAL apply result.
     /// Substitutions are recorded through <see cref="NearMissRecorder"/> only after the write succeeded. A detector, builder or recorder failure
-    /// (anything but cancellation) yields null, because it must never break the rejection it decorates.
+    /// (anything but cancellation) never breaks the rejection or the success it decorates. A <see cref="PartialWriteException"/> of the corrected apply
+    /// propagates: files were changed, so the caller's rejection would be wrong.
     /// </summary>
     /// <param name="workspaceManager">Supplies the committed solution for detection and applies the corrected change set.</param>
     /// <param name="proposedChanges">The change set the compile gate rejected (the caller's own text per file). Not modified.</param>
@@ -64,6 +74,7 @@ public static class NearMissAutoCorrector
         }
 
         IReadOnlyList<NearMissName>? nearMisses = null;
+        NearMissAutoCorrectResult? refused = null;
         try
         {
             nearMisses = await EditImpactGate.DetectNearMissesAsync(workspaceManager, proposedChanges, rejectedReport.Diagnostics, cancellationToken);
@@ -81,16 +92,24 @@ public static class NearMissAutoCorrector
                     applied = await workspaceManager.ApplyProposedChangesAsync(
                         correction.CorrectedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: staleReadPolicy);
                 }
-                catch (Exception ex) when (ex is IWriteFailure)
+                // Only a write that changed nothing; a PartialWriteException leaves this method.
+                catch (WriteRejectedException ex)
                 {
-                    // TODO: a refused corrected apply is dropped without a note
+                    refused = new NearMissAutoCorrectResult(null, correction, ex);
                 }
 
                 if (applied is not null)
                 {
-                    foreach (var substitution in correction.Substitutions)
+                    try
                     {
-                        NearMissRecorder.Record(substitution);
+                        foreach (var substitution in correction.Substitutions)
+                        {
+                            NearMissRecorder.Record(substitution);
+                        }
+                    }
+                    // The write stands: a recorder failure must not turn it into a rejection.
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
                     }
 
                     return new NearMissAutoCorrectResult(applied, correction);
@@ -98,7 +117,8 @@ public static class NearMissAutoCorrector
             }
         }
         // The correction is an optional extra on a rejection that is about to be reported: a failure of it must not replace that rejection.
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // A partial write is not such a failure: files were changed, and its exception must reach the caller.
+        catch (Exception ex) when (ex is not OperationCanceledException and not PartialWriteException)
         {
         }
 
@@ -113,6 +133,6 @@ public static class NearMissAutoCorrector
             }
         }
 
-        return null;
+        return refused;
     }
 }

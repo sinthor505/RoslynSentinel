@@ -68,7 +68,9 @@ public class NearMissAutoCorrectEngineTests
         Assert.That(outcome, Is.Not.Null, "a unique near miss must be corrected");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(outcome!.ApplyResult.IsError, Is.False);
+            Assert.That(outcome!.ApplyResult!.IsError, Is.False);
+            Assert.That(outcome.Refusal, Is.Null);
+            Assert.That(outcome.RefusalNotes, Is.Null);
             Assert.That(workspace.Manager.LastRollbackOnPartialFailure, Is.True, "the corrector's write must roll back a partial failure");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
             Assert.That(outcome.Findings, Is.Not.Empty);
@@ -77,6 +79,50 @@ public class NearMissAutoCorrectEngineTests
             Assert.That(scope.Records[0].Applied, Is.True, "the substitution is recorded as applied");
             Assert.That(scope.Records[0].Tool, Is.EqualTo("ReplaceSnippet"));
         }
+    }
+
+    [Test]
+    public async Task AutoCorrectOn_CorrectedApplyRefused_ReturnsTheRefusalWithANoteAsync()
+    {
+        using var workspace = CreateWorkspace();
+        using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
+        using var scope = NearMissRecorder.Begin();
+        var (proposed, report) = await RejectedAsync(workspace, SlippedCheckoutSource);
+        workspace.Manager.ApplyException = WriteFailureExceptions.From(
+            new ResultError(FailureCode.StaleRead, "refused"),
+            new WriteFailure("refused", new Dictionary<FilePathWrapper, string>(), RefusalCode: FailureCode.StaleRead));
+
+        var outcome = await NearMissAutoCorrector.TryAutoCorrectAsync(workspace.Manager, proposed, report, "ReplaceSnippet", StaleReadPolicy.None, CancellationToken.None);
+
+        Assert.That(outcome, Is.Not.Null, "a refused correction must be reported to the caller");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome!.ApplyResult, Is.Null);
+            Assert.That(outcome.Refusal?.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(outcome.RefusalNotes?.Select(n => n.Source), Is.EqualTo(new[] { OtherDataItem.Sources.NearMissAutoCorrect }));
+            Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource));
+            Assert.That(scope.Records, Has.Count.EqualTo(1), "the slip is recorded once, as a hint");
+            Assert.That(scope.Records[0].Applied, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task AutoCorrectOn_CorrectedApplyLeavesAPartialWrite_PropagatesAsync()
+    {
+        using var workspace = CreateWorkspace();
+        using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
+        using var scope = NearMissRecorder.Begin();
+        var (proposed, report) = await RejectedAsync(workspace, SlippedCheckoutSource);
+        var partial = WriteFailureExceptions.From(
+            new ResultError(FailureCode.StaleRead, "partial"),
+            new WriteFailure("partial", new Dictionary<FilePathWrapper, string>(), SucceededFiles: [CheckoutRelativePath]));
+        Assert.That(partial, Is.InstanceOf<PartialWriteException>(), "precondition");
+        workspace.Manager.ApplyException = partial;
+
+        var thrown = await Assert.ThrowsAsync<PartialWriteException>(async () =>
+            await NearMissAutoCorrector.TryAutoCorrectAsync(workspace.Manager, proposed, report, "ReplaceSnippet", StaleReadPolicy.None, CancellationToken.None));
+
+        Assert.That(thrown, Is.SameAs(partial));
     }
 
     [Test]

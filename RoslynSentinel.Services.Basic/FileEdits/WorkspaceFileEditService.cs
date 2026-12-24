@@ -1331,7 +1331,7 @@ public class WorkspaceFileEditService
     private async Task<EditRefusedException> ComposeCompileRejectionAsync(
         string headline, bool isRepeat, string? liftText, Dictionary<FilePathWrapper, string> changes, DiagnosticReport validation,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, IEnumerable<ImpactVerdict>? liftVerdicts, CancellationToken cancellationToken,
-        IReadOnlyList<BatchItemSpan>? batchItemSpans = null)
+        IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<OtherDataItem>? otherData = null)
     {
         var changedPaths = changes.Keys.Select(k => (string)k).ToList();
         var impact = await EditImpactGate.AnalyzeAsync(_workspaceManager, changes, validation, cancellationToken: cancellationToken, editedSpans: editedSpans,
@@ -1363,6 +1363,7 @@ public class WorkspaceFileEditService
         {
             StructuredDetail = RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses),
             Facts = [.. impact?.Facts ?? [], .. batchRoute, .. lookup.Facts],
+            OtherData = otherData,
         };
     }
 
@@ -1418,10 +1419,12 @@ public class WorkspaceFileEditService
         // Batch H5 R5: the model's own text, kept because a lift replaces snippetChanges with the merged set (see RenameLifter.MergedEditedSpansAsync).
         var candidateChanges = snippetChanges;
         IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-        if (enableNearMissCorrection && rejection?.Failure.Diagnostics is { } rejectedReport
-            && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, snippetChanges, rejectedReport, toolName, StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+        var nearMissFix = enableNearMissCorrection && rejection?.Failure.Diagnostics is { } rejectedReport
+            ? await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, snippetChanges, rejectedReport, toolName, StaleReadPolicy.RefuseIfObservedStale, cancellationToken)
+            : null;
+        if (nearMissFix?.ApplyResult is { } correctedResult)
         {
-            result = nearMissFix.ApplyResult;
+            result = correctedResult;
             rejection = null;
             snippetChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
             nearMissFindings = nearMissFix.Findings;
@@ -1460,7 +1463,8 @@ public class WorkspaceFileEditService
                 // Batch H5 R5: after a lift the spans are the model's own line ranges mapped onto the merged text, so an error the rename left in the model's file but outside its edit is attributed.
                 liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
                 liftVerdicts, cancellationToken,
-                batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null);
+                batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null,
+                otherData: nearMissFix?.RefusalNotes);
         }
         var applied = result!;
         ForgetFileMemories(targetPath);
