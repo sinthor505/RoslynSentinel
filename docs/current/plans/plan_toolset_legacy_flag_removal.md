@@ -60,6 +60,8 @@ exactly one surface source and `ModeToToolClasses` is gone.
   strong models use it as a bypass (writing whole files instead of editing with tools). So both `--bind=any`
   launch profiles keep the exclusion, each through a toolset file (`extends` + `exclude`; an excluded tool is
   also locked). The other profiles may drop it. No shipped toolset changes.
+- 2026-12-24 A16 (owner): the owner's Claude Code registration (`~/.mcp.json`) excludes `WriteFile` only, through
+  a local toolset file; `CreateFile`, `DeleteFile` and `MoveFile` stay. Shipped `claude-lean` is unchanged.
 - 2026-12-23 B15 (implementer default): enable hints name `--additional-tools` (additive), not `--tools` as
   the proposal says.
 - 2026-12-23 Readiness (plan-design): independent review clean at 0ef7a247c (two rounds; the round 2 findings
@@ -275,14 +277,17 @@ measured + 200.
 - Effort: S
 
 ### Step 6 - Host configs move to --toolset
-- Files: `C:\Users\Administrator\.mcp.json`, and under `RoslynSentinel.Server.Advanced/Properties/` (all
+- Files: `C:\Users\Administrator\.mcp.json`, `C:\Users\Administrator\claude-lean-nowritefile.toolset.json` (new, outside
+  the repo so a clean cannot remove it), and under `RoslynSentinel.Server.Advanced/Properties/` (all
   git-ignored, local only, so no commit): `launchSettings.json`, `claude-lean-nowrite.toolset.json` (new),
   `all-nowrite.toolset.json` (new)
 - Depends on: 4, committed and built
 - Effect: behaviour-changing for this host after its next server restart.
 - Change:
+  - Create `claude-lean-nowritefile.toolset.json`, in the shape of `Shipped/eval-lean.json`: `extends`
+    `claude-lean`, `subagenteval`; `exclude` `WriteFile` (the tool, not the class).
   - In both `.mcp.json` blocks replace `--mode=claude-lean, subagenteval` with
-    `--toolset=claude-lean,subagenteval`.
+    `--toolset-file=C:\Users\Administrator\claude-lean-nowritefile.toolset.json`.
   - Create the two toolset files, in the shape of `Shipped/eval-lean.json`:
     `claude-lean-nowrite` = `extends` `claude-lean`, `subagent`; `exclude` `WholeFileWriteTools`.
     `all-nowrite` = `extends` `all`, `admin`; `exclude` `WholeFileWriteTools`.
@@ -296,6 +301,8 @@ measured + 200.
   `--exclude-tools`; `KnownArgSetsTests` passes; for each toolset file, the server run with
   `--toolset-file=<path> --list-tools` lists no `WriteFile` and still lists `CreateFile`. (Excluding
   `WholeFileWriteTools` also drops `DeleteFile`, `MoveFile` and the diff tools, as today's exclude does.)
+  The same run of the `claude-lean-nowritefile` file lists no `WriteFile` and still lists `CreateFile`,
+  `DeleteFile` and `MoveFile`.
 - Defaults: no other argument changes. A refused edit is reported to the owner with the exact line to change.
 - Effort: S
 
@@ -370,7 +377,7 @@ measured + 200.
   `ServerHttp.cs`, `ConsoleMode.cs`, `RoslynSentinel.Common/ToolSurface/ToolSurfaceSource.cs`,
   `RoslynSentinel.Utilities.PlanStepRunner/Program.cs`, `docs/generated/configuration.md`; the tests in
   "Test disposition" below
-- Depends on: 9, and Step 6's Done when (both `.mcp.json` blocks use `--toolset`)
+- Depends on: 9, and Step 6's Done when (both `.mcp.json` blocks use `--toolset-file`)
 - Effect: behaviour-changing: the five flags halt the server naming their replacement; no surface flag halts
   instead of exiting with code 2.
 - Change: delete the five setting descriptors and add their `RemovedFlag` attributes (`--mode`, `--modes`,
@@ -428,11 +435,12 @@ measured + 200.
   `reference_live_server_freshness.md`, `reference_model_eval_procedure.md`,
   `reference_architecture_map.md`, `reference_removed_code.md`, comments in
   `scripts/roslynsentinel-mcp-launch*.ps1`, `SentinelHostOptions.cs`, `TestCategoryTaggingTools.cs`, the
-  parent proposal's status
+  parent proposal's status, `.claude/skills/plan-writer/SKILL.md`, `.claude/skills/dto-conventions/SKILL.md`
 - Depends on: 11
 - Effect: text-neutral.
 - Change: replace legacy flags with toolset flags; log the deleted mode composition in
-  `reference_removed_code.md`.
+  `reference_removed_code.md`. Where the two skills tell an agent to use `WriteFile`, name only the allowed
+  tools (`CreateFile`, the edit tools).
 - Done when: a search for `--modes?\b` (not `--model`), `--include-tools`, `--exclude-tools`, `--hide-tools`,
   `--toolsets` over `scripts/`, `docs/current/references/`, tracked config, production C# and test projects
   finds only `RemovedFlag` lines, tests of removed flags (including asserts that a flag is absent) and the
@@ -442,7 +450,7 @@ measured + 200.
 
 ## Out of scope
 - Per-session tool surfaces on a shared server.
-- Whether `claude-lean` itself should stop serving `WriteFile` and `CreateFile` (a shipped toolset change).
+- Whether the shipped `claude-lean` itself should stop serving `WriteFile` (a shipped toolset change).
 
 ## Risks and open decisions
 No open questions.
