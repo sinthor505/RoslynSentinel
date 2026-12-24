@@ -190,14 +190,23 @@ function Invoke-BuildMode {
     # (e.g. a project built once directly and once via a multi-project reference chain) - dedupe,
     # since repeat emission isn't meaningful signal for this diff.
     $current = New-Object System.Collections.Generic.HashSet[string]
+    # CS0618 warnings track in-progress migrations (CLAUDE.md, "Deferred issues"): counted apart,
+    # never reported as new and never written to the baseline.
+    $obsoleteUse = New-Object System.Collections.Generic.HashSet[string]
     foreach ($line in $rawOutput) {
         if ($line -match $lineRegex) {
             $relPath = $Matches.path -replace [regex]::Escape($repoRoot + '\'), ''
             # Column is dropped from the key - it drifts with unrelated same-line edits and isn't
             # part of what makes a warning "the same" one across commits.
-            [void]$current.Add("$($Matches.severity.ToUpper()) $($Matches.id) $($relPath):$($Matches.line)")
+            $key = "$($Matches.severity.ToUpper()) $($Matches.id) $($relPath):$($Matches.line)"
+            if ($Matches.severity -eq 'warning' -and $Matches.id -eq 'CS0618') {
+                [void]$obsoleteUse.Add($key)
+            } else {
+                [void]$current.Add($key)
+            }
         }
     }
+    Write-Host "CS0618 (obsolete, expected): $($obsoleteUse.Count)" -ForegroundColor Cyan
 
     $failedWithoutDiagnostics = ($exitCode -ne 0) -and ($current.Count -eq 0)
     if ($exitCode -ne 0) { Write-CommandFailure -Command 'dotnet build' -ExitCode $exitCode -RawOutput $rawOutput }
