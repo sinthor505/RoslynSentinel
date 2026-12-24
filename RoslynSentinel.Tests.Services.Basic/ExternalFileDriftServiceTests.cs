@@ -61,7 +61,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_Partial_ClearsNamedFilesAndNamesRemainingFiles()
     {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
+        var health = new StubDrift("A.cs", "B.cs", "C.cs");
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
@@ -79,7 +79,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_NoFilesDefaultScope_IsInvalidArgumentAndClearsNothing()
     {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
+        var health = new StubDrift("A.cs", "B.cs", "C.cs");
 
         var ex = Assert.Throws<InvalidArgumentException>(() =>
             ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
@@ -92,7 +92,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_BlankNamesOnly_IsNotFoundWithListFact()
     {
-        var health = new StubHealth("A.cs");
+        var health = new StubDrift("A.cs");
 
         var ex = Assert.Throws<NotFoundException>(() =>
             ExternalFileDriftService.AcknowledgeDrift(health, "[\"  \"]", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
@@ -104,7 +104,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_ConfirmAll_ClearsEverythingFromVisibilityList()
     {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
+        var health = new StubDrift("A.cs", "B.cs", "C.cs");
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, files: null, ExternalFileDriftAcknowledgeScope.ConfirmAll);
 
@@ -119,7 +119,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_ConfirmAllWithFiles_IsInvalidArgumentAndClearsNothing()
     {
-        var health = new StubHealth("A.cs", "B.cs", "C.cs");
+        var health = new StubDrift("A.cs", "B.cs", "C.cs");
 
         var ex = Assert.Throws<InvalidArgumentException>(() =>
             ExternalFileDriftService.AcknowledgeDrift(health, "A.cs", ExternalFileDriftAcknowledgeScope.ConfirmAll))!;
@@ -131,7 +131,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_PartialWithUnknownName_ClearsTrackedNameAndNamesUnknownOne()
     {
-        var health = new StubHealth("A.cs", "B.cs");
+        var health = new StubDrift("A.cs", "B.cs");
 
         var result = ExternalFileDriftService.AcknowledgeDrift(health, "A.cs,nope.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
@@ -147,7 +147,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void Acknowledge_AllUnknownNames_IsNotFoundAndClearsNothing()
     {
-        var health = new StubHealth("A.cs", "B.cs");
+        var health = new StubDrift("A.cs", "B.cs");
 
         var ex = Assert.Throws<NotFoundException>(() =>
             ExternalFileDriftService.AcknowledgeDrift(health, "nope.cs", ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles))!;
@@ -369,9 +369,9 @@ public class ExternalFileDriftServiceTests
     }
 
     // Stub drift source: the real manager cannot be seeded with drift without a file-watcher round trip.
-    private sealed class StubHealth : IWorkspaceHealthReporter
+    private sealed class StubDrift : IWorkspaceDrift
     {
-        public StubHealth(params string[] driftPaths)
+        public StubDrift(params string[] driftPaths)
         {
             Tracked = new List<string>(driftPaths);
         }
@@ -390,13 +390,5 @@ public class ExternalFileDriftServiceTests
         public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => throw new NotImplementedException();
 
         public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-        public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
-
-        public HealthComponents GetHealthComponents() => throw new NotImplementedException();
-
-        public List<string> GetWorkspaceLoadErrors() => throw new NotImplementedException();
-
-        public WorkspaceStatus GetWorkspaceStatus() => throw new NotImplementedException();
     }
 }

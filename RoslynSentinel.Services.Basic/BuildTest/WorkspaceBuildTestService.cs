@@ -393,7 +393,7 @@ public class WorkspaceBuildTestService
                 // Surface external drift: a failed build may be caused by a file changed on disk under us.
                 var findings = new List<OtherDataItem>();
                 var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint> { new BuildHint(BuildHintKey.FixBuildErrors) };
-                if (DriftMessages.BuildHint(_workspaceManager.GetExternalFileChanges()) is { } driftHint)
+                if (DriftMessages.BuildHint(_workspaceManager.Drift.GetExternalFileChanges()) is { } driftHint)
                 {
                     findings.Add(new OtherDataItem(OtherDataItem.Sources.Build, driftHint, FindingSeverity.Caution));
                     facts.Add(new DriftHint(DriftHintKey.BuildMayBeStale));

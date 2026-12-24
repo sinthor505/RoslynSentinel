@@ -36,7 +36,7 @@ public class ExternalFileDriftService
 
         if (operation == ExternalFileDriftOperation.Acknowledge)
         {
-            return AcknowledgeDrift(_workspaceManager, files, acknowledgeScope);
+            return AcknowledgeDrift(_workspaceManager.Drift, files, acknowledgeScope);
         }
 
         if (!string.IsNullOrWhiteSpace(files) || acknowledgeScope == ExternalFileDriftAcknowledgeScope.ConfirmAll)
@@ -52,18 +52,18 @@ public class ExternalFileDriftService
 
         if (operation is ExternalFileDriftOperation.Status or ExternalFileDriftOperation.List)
         {
-            return new ExternalFileDriftResult { Operation = operation, TrackedFiles = [.. _workspaceManager.GetExternalFileChanges()] };
+            return new ExternalFileDriftResult { Operation = operation, TrackedFiles = [.. _workspaceManager.Drift.GetExternalFileChanges()] };
         }
 
         throw new InvalidArgumentException($"Unknown operation '{operation}'. Valid operations: Status, List, Acknowledge, LedgerList, LedgerFix, LedgerRelease.");
     }
 
     /// <summary>
-    /// Core of operation Acknowledge, taking the health reporter as a parameter so tests can seed drift with a stub
+    /// Core of operation Acknowledge, taking the drift role as a parameter so tests can seed drift with a stub
     /// instead of a real file-watcher round trip. Every refusal throws
     /// (<see cref="InvalidArgumentException"/>, or <see cref="NotFoundException"/> when a named file matches no tracked change).
     /// </summary>
-    public static ExternalFileDriftResult AcknowledgeDrift(IWorkspaceHealthReporter health, string? files, ExternalFileDriftAcknowledgeScope scope)
+    public static ExternalFileDriftResult AcknowledgeDrift(IWorkspaceDrift health, string? files, ExternalFileDriftAcknowledgeScope scope)
     {
         var hasFiles = !string.IsNullOrWhiteSpace(files);
 

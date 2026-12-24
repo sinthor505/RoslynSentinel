@@ -107,7 +107,7 @@ public class ProjectSetupEngine
             }
         }
 
-        _workspaceManager.RegisterOwnWrites(ownWrites);
+        _workspaceManager.Drift.RegisterOwnWrites(ownWrites);
 
         var message = $"Project {projectName} created and added to solution; its files were registered so follow-up edits will not trip the external-drift halt.";
         if (eolRefusal != null)

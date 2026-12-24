@@ -111,7 +111,7 @@ public static class OutcomeStages
 
                 try
                 {
-                    var workspaceManager = context.Server.Services?.GetService<IWorkspaceHealthReporter>();
+                    var workspaceManager = context.Server.Services?.GetService<IWorkspaceDrift>();
                     if (workspaceManager is not null)
                     {
                         var drift = await workspaceManager.GetContentExternalFileChangesAsync(cancellationToken);
