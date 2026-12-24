@@ -1,6 +1,6 @@
 # Plan: Phase 6c - move the movable part of the seven Common hub families
 
-**Status:** APPROVED 2026-12-23. 59 hub files move out of `Common`; the 52 that stay are listed with what holds each.
+**Status:** IN PROGRESS 2026-12-24. Steps 1-4 done (d25d01dc4, 9620bd23a, 78056b922, b04bd6aa3). 59 hub files move out of `Common`; the 52 that stay are listed with what holds each.
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6c.
 
 ## Problem
