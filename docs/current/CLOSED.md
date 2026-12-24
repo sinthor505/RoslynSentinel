@@ -8,12 +8,6 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
-## Weak-model tax audit - resolved (2026-12-23)
-
-Weak-model tax audit (2026-12-01) - inventory model-guard filters (LoopLatch, OrientationBreaker, ErrorPolicy, HaltStamp) and weak-model hint verbosity; `reason` stays mandatory (owner 2026-12-18: it lets the owner review Claude tool actions, and the tool errors seen come from calling a tool whose schema is not loaded, e.g. after compaction or on the first turn, where `reason` is simply the first parameter the error reports); first an inventory of each guard and hint with its call sites (overlaps the parked loop-latch line), then per remaining item keep, move behind a weak-model mode/assistance level, or make optional (CLAUDE.md Mission "training wheels"); effort M - [idea](ideas/idea_weak_model_tax_audit.md)
-
-Evidence: inventory done 2026-12-23: LoopLatch and ErrorPolicy default off, HaltStamp only informs, OrientationBreaker is the only default-on guard and has its own parked line; hint verbosity not measured
-
 ## ChangeNamespace overlapping mappings - resolved (2026-12-23)
 
 `ChangeNamespace` overlapping mappings (2026-12-23) - a file and its containing folder in one mapping set are refused with a cause but no verified one-call retry (`ChangeNamespaceEngine.cs` `PlanAsync`); add the retry or a test; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
