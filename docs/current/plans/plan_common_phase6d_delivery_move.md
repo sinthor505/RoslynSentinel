@@ -1,6 +1,6 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-7 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0, 6eba4ebbe, 2769ab0d3).
+**Status:** IN PROGRESS 2026-12-23. Steps 1-9 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0, 6eba4ebbe, 2769ab0d3, ee6b8df29, fffc551e0).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
@@ -311,6 +311,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
   classes matching `ServerStartupHooks`, `ToolSurfaceHook`, `ActiveToolSurface`, `AmbiguousNameTarget`, `ToolResultMarshaller`.
 - Defaults: keep the assembly-count cache in `DeclaringClassByTool`.
 - Effort: S
+- Done: ee6b8df29
 
 ### Step 9 - `ResultContract.cs` namespace sweep (6d.4)
 - Files: `RoslynSentinel.Common/ResultContract.cs` to `RoslynSentinel.Common/ResultContract/ResultContract.cs`; `docs/known-common-root-namespace-files.txt`.
@@ -320,6 +321,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` (full) 0 errors; dispatcher: `Tests.Common`, `Tests.Server`, `Tests.Services.Basic`, one project per run.
 - Defaults: no hand edits of callers; a caller the tool leaves broken is a tool failure (blocker workflow).
 - Effort: M
+- Done: fffc551e0 (516 files, 2530 references)
 
 ### Step 10 - TODOs, docs, "Done when" check
 - Files: the stayers in "Current design"; `RoslynSentinel.Common/Telemetry/` `ToolTelemetry.cs`, `ToolTelemetrySnapshot.cs`; `docs/current/INBOX.md`; `CLAUDE.md`; `.claude/agents/explore-tier2.md`; `scripts/Get-ToolResultFormatArmTable.ps1`,
