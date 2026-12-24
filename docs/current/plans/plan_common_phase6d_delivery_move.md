@@ -1,6 +1,6 @@
 # Plan: Phase 6d - move result delivery and tool-surface types out of Common
 
-**Status:** IN PROGRESS 2026-12-23. Steps 1-5 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0).
+**Status:** IN PROGRESS 2026-12-23. Steps 1-7 done (8784fa872, d58cf2e03, d00b290d6, 5b768c48e, 25a9a31f0, 6eba4ebbe, 2769ab0d3).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6d.
 
@@ -274,6 +274,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
 - Done when: `Build` (full) 0 errors; dispatcher: `Tests.Server` whole project, then every other test project the move rewrote.
 - Defaults: re-key moved paths in the baselines (`ResultPager.cs::LargestOf`, `ToolCallTranscript.cs::Record`); add no new entry.
 - Effort: M
+- Done: 6eba4ebbe
 
 ### Step 7 - Tool surface to `Server.Advanced`
 - Files from `RoslynSentinel.Common/`: to `Server.Advanced/ToolSurface/`: `ToolSurface/` `ToolsetModels.cs`, `ToolsetResolver.cs`, `ToolsetFileLoader.cs`,
@@ -292,6 +293,7 @@ Run mode: Batched (ten steps across most projects). Lane: `implementer-senior` f
   `ToolsetSurfaceParityTests` in `Tests.Harness`.
 - Defaults: the prefix, the csproj item and the loader constant change together or not at all.
 - Effort: M
+- Done: 2769ab0d3
 
 ### Step 8 - Delete two static hooks (6d.13)
 - Files: `RoslynSentinel.Server.Advanced/` `ToolSurface/ToolSurfaceHooks.cs`, `ToolSurface/ActiveToolSurface.cs`, `Delivery/ToolResultMarshaller.cs`;
