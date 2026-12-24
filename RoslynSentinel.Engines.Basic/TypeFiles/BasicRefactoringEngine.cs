@@ -200,15 +200,22 @@ public class BasicRefactoringEngine
         return changes;
     }
 
-    public async Task<DocumentChangeSet> MoveAllTypesToFilesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
+    private static ProposedChange ProposeSplit(DocumentChangeSet changes) => new()
+    {
+        // An empty set means every type already has its own file.
+        Outcome = changes.Count == 0 ? EditOutcome.AlreadyInTargetState : EditOutcome.Modified,
+        Changes = changes
+    };
+
+    public async Task<ProposedChange> MoveAllTypesToFilesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        return await MoveAllTypesToFilesForDocumentAsync(document, cancellationToken);
+        return ProposeSplit(await MoveAllTypesToFilesForDocumentAsync(document, cancellationToken));
     }
 
-    public async Task<DocumentChangeSet> MoveAllTypesToFilesInProjectAsync(string projectName, CancellationToken cancellationToken = default)
+    public async Task<ProposedChange> MoveAllTypesToFilesInProjectAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectLookup.NotFound(projectName, solution);
@@ -221,10 +228,10 @@ public class BasicRefactoringEngine
             }
         }
 
-        return allChanges;
+        return ProposeSplit(allChanges);
     }
 
-    public async Task<DocumentChangeSet> MoveAllTypesToFilesInSolutionAsync(CancellationToken cancellationToken = default)
+    public async Task<ProposedChange> MoveAllTypesToFilesInSolutionAsync(CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var allChanges = new DocumentChangeSet();
@@ -236,7 +243,7 @@ public class BasicRefactoringEngine
             }
         }
 
-        return allChanges;
+        return ProposeSplit(allChanges);
     }
 
     public async Task<RenameSymbolResult> RenameSymbolAsync(SymbolHandle handle, ISymbol symbol, string newName, CancellationToken cancellationToken = default, bool renameCounterparts = false)

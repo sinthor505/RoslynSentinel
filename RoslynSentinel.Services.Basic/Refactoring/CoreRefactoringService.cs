@@ -566,7 +566,7 @@ public class CoreRefactoringService
                 throw new InvalidArgumentException("target (file path) is required for scope=file.");
             }
 
-            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
+            return await MoveAllTypesToFilesCore((await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken)).Changes, autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
         }
 
         if (scope == ScopeLevel.project)
@@ -576,12 +576,12 @@ public class CoreRefactoringService
                 throw new InvalidArgumentException("target (project name) is required for scope=project.");
             }
 
-            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
+            return await MoveAllTypesToFilesCore((await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken)).Changes, autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
         }
 
         if (scope == ScopeLevel.solution)
         {
-            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
+            return await MoveAllTypesToFilesCore((await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken)).Changes, autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
         }
 
         throw new InvalidArgumentException($"Unknown scope '{scope}'. Valid: file, project, solution.");

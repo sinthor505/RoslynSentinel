@@ -1,6 +1,7 @@
 #pragma warning disable CS8618
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -43,13 +44,32 @@ public class Gamma { }
         _workspaceManager.SetTestSolution(solution);
 
         // Act
-        var changes = await _refactoringEngine.MoveAllTypesToFilesAsync("Bundle.cs");
+        var proposed = await _refactoringEngine.MoveAllTypesToFilesAsync("Bundle.cs");
+        var changes = proposed.Changes;
 
+        Assert.That(proposed.Outcome, Is.EqualTo(EditOutcome.Modified));
         // Expect: original file updated + 2 new files (Beta and Gamma; Alpha is primary because it matches no filename)
         // Actually Alpha is first so it's primary; Beta and Gamma get new files
         Assert.That(changes.Count, Is.EqualTo(3), "Should have source + 2 new files");
         Assert.That(changes.Keys.Any(k => k.Contains("Beta.cs")), "Beta should get its own file");
         Assert.That(changes.Keys.Any(k => k.Contains("Gamma.cs")), "Gamma should get its own file");
+    }
+
+    [Test]
+    public async Task MoveAllTypesToFiles_SingleTypeFile_IsAlreadyInTargetState()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("DummyApp", new[] {
+            ("Alpha.cs", @"
+namespace MyApp;
+public class Alpha { }
+")
+        });
+        _workspaceManager.SetTestSolution(solution);
+
+        var proposed = await _refactoringEngine.MoveAllTypesToFilesAsync("Alpha.cs");
+
+        Assert.That(proposed.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
+        Assert.That(proposed.Changes, Is.Empty);
     }
 
     [Test]
@@ -81,7 +101,7 @@ public class Alpha { }
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspaceManager);
 
-        var changes = await engine.MoveAllTypesToFilesAsync(bundle);
+        var changes = (await engine.MoveAllTypesToFilesAsync(bundle)).Changes;
         var applied = await workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 0, validateChanges: false);
 
         Assert.That(applied.IsError, Is.False, applied.Summary);

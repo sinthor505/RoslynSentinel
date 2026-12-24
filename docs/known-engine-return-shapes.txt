@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 212; collection 131, named-no-root 49, primitive 24, tuple 8
+# Counts: total 209; collection 131, named-no-root 46, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,11 +161,8 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (21: collection 5, named-no-root 10, primitive 5, tuple 1)
+# -- Engines.Basic (18: collection 5, named-no-root 7, primitive 5, tuple 1)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
-BasicRefactoringEngine.MoveAllTypesToFilesAsync | named-no-root
-BasicRefactoringEngine.MoveAllTypesToFilesInProjectAsync | named-no-root
-BasicRefactoringEngine.MoveAllTypesToFilesInSolutionAsync | named-no-root
 ChangeNamespaceEngine.DeclaredNamespacesAsync | collection
 ChangeNamespaceEngine.PlanAsync | named-no-root
 ChangeNamespaceEngine.PlanAsync | named-no-root

@@ -359,7 +359,7 @@ public class RegressionTests
         });
         _workspaceManager.SetTestSolution(solution);
 
-        var changes = await _refactoringEngine.MoveAllTypesToFilesAsync("Models.cs");
+        var changes = (await _refactoringEngine.MoveAllTypesToFilesAsync("Models.cs")).Changes;
 
         // Primary type stays (whichever is first = Product), Category and Brand get new files
         Assert.That(changes.Count, Is.EqualTo(3), "3 files expected: updated source + 2 new");

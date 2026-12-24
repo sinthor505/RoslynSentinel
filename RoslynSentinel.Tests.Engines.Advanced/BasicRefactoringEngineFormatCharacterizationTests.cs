@@ -215,7 +215,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         const string irregular = "        public   int   Odd{get;set;}";
         SetSource(Src(false, SplitInput().Select(line => line == KeepStray ? irregular : line).ToArray()));
 
-        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = allTypes ? (await _engine.MoveAllTypesToFilesAsync("Test.cs")).Changes : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         var expected = SplitOrigExpected().Select(line => line == KeepStray ? irregular : line).ToArray();
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(false, expected)));
@@ -252,7 +252,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         ]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+        var result = allTypes ? (await _engine.MoveAllTypesToFilesAsync("Test.cs")).Changes : await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
         var newText = ValueOfKeyContaining(result, "Moved.cs");
         Assert.That(newText, Does.Contain("using Marks;").And.Contain("using Kinds;"));
@@ -436,7 +436,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
     {
         SetSource(Src(crlf, SplitInput()));
 
-        var result = await _engine.MoveAllTypesToFilesAsync("Test.cs");
+        var result = (await _engine.MoveAllTypesToFilesAsync("Test.cs")).Changes;
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(crlf, SplitOrigExpected())), "original file");
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Is.EqualTo(Src(crlf, SplitNewExpected())), "new file");
@@ -450,7 +450,7 @@ public class BasicRefactoringEngineFormatCharacterizationTests
 
         SetSource(WithStrayCrlf(Src(false, SplitInput()), KeepStray));
 
-        var result = await _engine.MoveAllTypesToFilesAsync("Test.cs");
+        var result = (await _engine.MoveAllTypesToFilesAsync("Test.cs")).Changes;
 
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(WithStrayCrlf(Src(false, SplitOrigExpected()), KeepStray)), "original file");
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Is.EqualTo(Src(false, SplitNewExpected())), "new file");
