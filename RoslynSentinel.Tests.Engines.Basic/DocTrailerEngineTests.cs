@@ -2,6 +2,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -44,6 +45,15 @@ public class DocTrailerEngineTests
         }
 
         Directory.Delete(_repo, recursive: true);
+    }
+
+    private static DocumentationRefusedException AssertRefused(DocumentationOutcome expectedOutcome, Action call)
+    {
+        var refused = Assert.Throws<DocumentationRefusedException>(() => call())!;
+
+        Assert.That(refused.Outcome, Is.EqualTo(expectedOutcome));
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        return refused;
     }
 
     private void WriteDoc(string relativePath, string content)
@@ -90,7 +100,6 @@ public class DocTrailerEngineTests
 
         var scan = DocTrailerEngine.ScanTrailers(_repo, GitTimeout);
 
-        Assert.That(scan.Error, Is.Null);
         var a = scan.Docs.Single(d => d.Id == "plan_a");
         var b = scan.Docs.Single(d => d.Id == "plan_b");
         Assert.That(a.Path, Is.EqualTo("docs/current/plans/plan_a.md"));
@@ -150,7 +159,6 @@ public class DocTrailerEngineTests
         // Counters are process-wide and other tests may add to them in parallel, so Libgit2Count is asserted on direction, not an exact delta. A REAL failure
         // (FirstFallbackReason, CliFallbackCount) is asserted strictly: no test makes the shared reader fail. Planned declines (DeclineCount) are normal traffic
         // on the shared reader, so they stay unasserted here: a decline of this call would show as no Libgit2Count increase.
-        Assert.That(scan.Error, Is.Null);
         Assert.That(scan.CommitsWithTrailers, Is.EqualTo(5));
         Assert.That(RoslynSentinel.Git.GitReaders.Default.FirstFallbackReason, Is.Null, "libgit2 fell back to the CLI: native library missing or broken?");
         Assert.That(RoslynSentinel.Git.GitReaders.Default.CliFallbackCount, Is.Zero);
@@ -176,22 +184,17 @@ public class DocTrailerEngineTests
 
         var scan = DocTrailerEngine.ScanTrailers(_repo, GitTimeout);
 
-        Assert.That(scan.Error, Is.Null);
         Assert.That(scan.Docs.Single(d => d.Id == "plan_a").PlanCommits, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void Scan_NotAGitRepository_ReturnsAnActionableError()
+    public void Scan_NotAGitRepository_ThrowsGitHistoryUnreadable()
     {
         var plain = Path.Combine(Path.GetTempPath(), "rs-doctrailer-plain-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(plain, "docs"));
         try
         {
-            var scan = DocTrailerEngine.ScanTrailers(plain, GitTimeout);
-
-            Assert.That(scan.Error, Does.Contain("not a git repository"));
-            Assert.That(scan.Error, Does.Contain("at least one commit"));
-            Assert.That(scan.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
+            AssertRefused(DocumentationOutcome.GitHistoryUnreadable, () => DocTrailerEngine.ScanTrailers(plain, GitTimeout));
         }
         finally
         {
@@ -252,18 +255,14 @@ public class DocTrailerEngineTests
     }
 
     [Test]
-    public void Scan_NotAGitRepo_ReturnsActionableErrorWithoutThrowing()
+    public void Scan_NotAGitRepo_ThrowsTheRefusalNotARawGitError()
     {
         // A sibling of the fixture repo under the temp root (assumed not inside any git work tree).
         var plain = Path.Combine(Path.GetTempPath(), "rs-doctrailer-plain-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(plain, "docs"));
         try
         {
-            var scan = DocTrailerEngine.ScanTrailers(plain, GitTimeout);
-
-            Assert.That(scan.Error, Does.Contain("git"));
-            Assert.That(scan.Docs, Is.Empty);
-            Assert.That(scan.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
+            AssertRefused(DocumentationOutcome.GitHistoryUnreadable, () => DocTrailerEngine.ScanTrailers(plain, GitTimeout));
         }
         finally
         {
@@ -272,14 +271,10 @@ public class DocTrailerEngineTests
     }
 
     [Test]
-    public void Scan_NoDocsDirectoryOrMissingRoot_ReturnsError()
+    public void Scan_NoDocsDirectoryOrMissingRoot_Throws()
     {
-        var noDocs = DocTrailerEngine.ScanTrailers(_repo, GitTimeout);
-        Assert.That(noDocs.Error, Does.Contain("docs/"));
-        Assert.That(noDocs.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
-        var missingRoot = DocTrailerEngine.ScanTrailers(Path.Combine(_repo, "nope"), GitTimeout);
-        Assert.That(missingRoot.Error, Is.Not.Null);
-        Assert.That(missingRoot.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
+        AssertRefused(DocumentationOutcome.DocsTreeUnreadable, () => DocTrailerEngine.ScanTrailers(_repo, GitTimeout));
+        AssertRefused(DocumentationOutcome.DocsTreeUnreadable, () => DocTrailerEngine.ScanTrailers(Path.Combine(_repo, "nope"), GitTimeout));
     }
 
     [Test]
@@ -289,7 +284,6 @@ public class DocTrailerEngineTests
 
         var result = DocTrailerEngine.ValidateId(_repo, "plan_a", GitTimeout);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Exists, Is.True);
         Assert.That(result.Message, Is.Null);
         var match = result.Matches.Single();
@@ -306,7 +300,6 @@ public class DocTrailerEngineTests
 
         var result = DocTrailerEngine.ValidateId(_repo, "no_such_doc", GitTimeout);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Exists, Is.False);
         Assert.That(result.Matches, Is.Empty);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
@@ -339,15 +332,13 @@ public class DocTrailerEngineTests
     [TestCase("docs/plan_a")]
     [TestCase("..")]
     [TestCase("plan a")]
-    public void ValidateId_InvalidShape_ReturnsError(string id)
+    public void ValidateId_InvalidShape_Throws(string id)
     {
         BuildFixture();
 
-        var result = DocTrailerEngine.ValidateId(_repo, id, GitTimeout);
+        var refused = AssertRefused(DocumentationOutcome.InvalidDocId, () => DocTrailerEngine.ValidateId(_repo, id, GitTimeout));
 
-        Assert.That(result.Error, Does.Contain("file name without extension"));
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.InvalidDocId));
-        Assert.That(result.Exists, Is.False);
+        Assert.That(refused.Facts, Does.Contain(new DocHint(DocHintKey.InvalidDocId)));
     }
 
     [Test]
@@ -370,11 +361,7 @@ public class DocTrailerEngineTests
     {
         BuildFixture();
 
-        var result = DocTrailerEngine.ValidateId(Path.Combine(_repo, "nope"), "plan_a", GitTimeout);
-
-        Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Exists, Is.False);
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.DocsTreeUnreadable));
+        AssertRefused(DocumentationOutcome.DocsTreeUnreadable, () => DocTrailerEngine.ValidateId(Path.Combine(_repo, "nope"), "plan_a", GitTimeout));
     }
 
     [Test]
@@ -386,11 +373,7 @@ public class DocTrailerEngineTests
         File.WriteAllText(Path.Combine(plain, "docs", "current", "plans", "plan_a.md"), "# Plan A\n");
         try
         {
-            var result = DocTrailerEngine.ValidateId(plain, "plan_a", GitTimeout);
-
-            Assert.That(result.Error, Is.Not.Null);
-            Assert.That(result.Exists, Is.False);
-            Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.GitHistoryUnreadable));
+            AssertRefused(DocumentationOutcome.GitHistoryUnreadable, () => DocTrailerEngine.ValidateId(plain, "plan_a", GitTimeout));
         }
         finally
         {

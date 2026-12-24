@@ -370,10 +370,14 @@ public class DocumentationToolsTests
     [Test]
     public void Validate_UnknownId_ReturnsExistsFalse()
     {
+        // A docs tree must exist, or ValidateId refuses with DocsTreeUnreadable before looking up the ID.
+        WriteDoc(Path.Combine("current", "plans", "plan_other.md"), "# Other\n");
+
         var result = (DocTrailerIdResult)_tools.ProjectDocCore(reason: "test", action: DocAction.validate, docType: DocType.plan,
             name: "plan_does_not_exist");
 
         Assert.That(result.Exists, Is.False);
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Engines.Basic.DocumentationOutcome.IdNotFound));
     }
 
     [Test]
@@ -415,7 +419,7 @@ public class DocumentationToolsTests
 
         Assert.That(result, Is.InstanceOf<DocCloseResult>());
         var close = (DocCloseResult)result;
-        Assert.That(close.Error, Is.Null);
+        Assert.That(close.Outcome, Is.EqualTo(RoslynSentinel.Engines.Basic.DocumentationOutcome.Closed));
 
         var closedPath = Path.Combine(_solutionRoot, "docs", "current", "plans", "closed", "plan_x.md");
         Assert.That(File.Exists(closedPath), Is.True);

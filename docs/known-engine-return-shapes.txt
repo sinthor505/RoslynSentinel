@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 208; collection 131, named-no-root 45, primitive 24, tuple 8
+# Counts: total 205; collection 131, named-no-root 42, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,16 +161,13 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (17: collection 5, named-no-root 6, primitive 5, tuple 1)
+# -- Engines.Basic (14: collection 5, named-no-root 3, primitive 5, tuple 1)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
 ChangeNamespaceEngine.DeclaredNamespacesAsync | collection
 ChangeNamespaceEngine.PlanAsync | named-no-root
 ChangeNamespaceEngine.PlanAsync | named-no-root
 ChangeNamespaceEngine.PlanAsync | named-no-root
-DocTrailerEngine.CloseDoc | named-no-root
-DocTrailerEngine.ScanTrailers | named-no-root
 DocTrailerEngine.TryFindDocPaths | primitive
-DocTrailerEngine.ValidateId | named-no-root
 MemberEditEngine.IsDeclarationStillPresentAsync | primitive
 MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive

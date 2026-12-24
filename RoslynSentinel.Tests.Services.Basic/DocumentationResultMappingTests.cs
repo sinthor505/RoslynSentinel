@@ -8,7 +8,8 @@ using RoslynSentinel.Tools.Core.Envelope;
 namespace RoslynSentinel.Tests.Services.Basic;
 
 // Maps each ProjectDoc result type through DocumentationService.Fold (D26: an error is decided by Error or Code, never by
-// Outcome). Asserts are structured fields only (IsError, error code, SuccessData identity), never message text (item 11).
+// Outcome; a returned trailer scan, ID or close result is always a success). Asserts are structured fields only (IsError,
+// error code, SuccessData identity), never message text (item 11).
 [TestFixture]
 [Category("DocumentationTools")]
 public sealed class DocumentationResultMappingTests
@@ -110,17 +111,6 @@ public sealed class DocumentationResultMappingTests
     }
 
     [Test]
-    public void Fold_DocTrailerScanResult_Error()
-    {
-        var result = new DocTrailerScanResult { Error = "boom", Outcome = DocumentationOutcome.GitHistoryUnreadable };
-
-        var error = DocumentationService.Fold(result);
-
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-    }
-
-    [Test]
     public void Fold_DocTrailerIdResult_Success()
     {
         var result = new DocTrailerIdResult { Id = "a", Outcome = DocumentationOutcome.IdFound };
@@ -129,46 +119,11 @@ public sealed class DocumentationResultMappingTests
     }
 
     [Test]
-    public void Fold_DocTrailerIdResult_Error()
-    {
-        var result = new DocTrailerIdResult { Id = "a", Error = "boom", Outcome = DocumentationOutcome.InvalidDocId };
-
-        var error = DocumentationService.Fold(result);
-
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-    }
-
-    [Test]
-    public void Fold_ErrorWithUnspecifiedOutcome_IsError()
-    {
-        // A hand-built result keeps Outcome == Unspecified; the error rule keys on Error, so this still maps to an error (D26).
-        var result = new DocTrailerIdResult { Error = "x" };
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Unspecified));
-
-        var error = DocumentationService.Fold(result);
-
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-    }
-
-    [Test]
     public void Fold_DocCloseResult_Success()
     {
         var result = new DocCloseResult { Id = "a", Outcome = DocumentationOutcome.Closed };
 
         Assert.That(DocumentationService.Fold(result), Is.Null);
-    }
-
-    [Test]
-    public void Fold_DocCloseResult_Error()
-    {
-        var result = new DocCloseResult { Id = "a", Error = "boom", Outcome = DocumentationOutcome.AlreadyClosed };
-
-        var error = DocumentationService.Fold(result);
-
-        Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]

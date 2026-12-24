@@ -4,6 +4,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Docs;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -112,7 +113,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (abcd1234)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.FromPath, Is.EqualTo("docs/current/plans/plan_b.md"));
         Assert.That(result.ToPath, Is.EqualTo("docs/current/plans/closed/plan_b.md"));
@@ -168,7 +168,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.TodoEntryMoved, Is.False);
         Assert.That(result.ClosedMdUpdated, Is.True);
@@ -184,7 +183,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.ClosesCommits, Is.Empty);
         Assert.That(result.Warnings, Has.Some.Contain("No Closes: commit"));
@@ -198,7 +196,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.Warnings, Has.Some.Contain("could not be listed"));
         Assert.That(Exists("docs/current/plans/closed/plan_b.md"), Is.True);
@@ -213,7 +210,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.TodoEntryMoved, Is.False);
         Assert.That(result.ClosedMdUpdated, Is.True);
@@ -230,7 +226,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.TodoEntryMoved, Is.False);
         Assert.That(result.ClosedMdUpdated, Is.False);
@@ -248,7 +243,6 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         Assert.That(result.TodoEntryMoved, Is.False);
         Assert.That(result.Warnings, Has.Some.Contain("2 docs/current/TODO.md lines"));
@@ -279,24 +273,29 @@ public class DocCloseTests
 
         var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
 
-        Assert.That(result.Error, Is.Null);
         Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.Closed));
         var bytes = File.ReadAllBytes(Path.Combine(_repo, "docs", "current", "plans", "closed", "plan_b.md"));
         Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }));
         Assert.That(bytes.Skip(3).Take(3), Is.Not.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }), "no doubled BOM");
     }
 
-    private void AssertRefusedWithoutWriting(string id, string statusText, string expectedFragment, DocumentationOutcome expectedOutcome)
+    private DocumentationRefusedException AssertCloseThrows(string id, string statusText, DocumentationOutcome expectedOutcome, string expectedCode = FailureCode.InvalidArgument)
+    {
+        var refused = Assert.Throws<DocumentationRefusedException>(() => DocTrailerEngine.CloseDoc(_repo, id, statusText, GitTimeout, Today))!;
+
+        Assert.That(refused.Outcome, Is.EqualTo(expectedOutcome));
+        Assert.That(refused.ErrorCode, Is.EqualTo(expectedCode));
+        return refused;
+    }
+
+    private DocumentationRefusedException AssertRefusedWithoutWriting(string id, string statusText, DocumentationOutcome expectedOutcome)
     {
         var before = Snapshot();
 
-        var result = DocTrailerEngine.CloseDoc(_repo, id, statusText, GitTimeout, Today);
+        var refused = AssertCloseThrows(id, statusText, expectedOutcome);
 
-        Assert.That(result.Error, Does.Contain(expectedFragment));
-        Assert.That(result.Outcome, Is.EqualTo(expectedOutcome));
-        Assert.That(result.TodoEntryMoved, Is.False);
-        Assert.That(result.ClosedMdUpdated, Is.False);
         Assert.That(Snapshot(), Is.EqualTo(before), "a refusal must write nothing");
+        return refused;
     }
 
     [Test]
@@ -306,7 +305,7 @@ public class DocCloseTests
         Write("docs/current/plans/closed/plan_done.md", "# Done\n\n**Status:** IMPLEMENTED\n");
         Commit("docs", "Closes: plan_done");
 
-        AssertRefusedWithoutWriting("plan_done", "IMPLEMENTED (x)", "already under a closed folder", DocumentationOutcome.AlreadyClosed);
+        AssertRefusedWithoutWriting("plan_done", "IMPLEMENTED (x)", DocumentationOutcome.AlreadyClosed);
     }
 
     [Test]
@@ -316,7 +315,7 @@ public class DocCloseTests
         Write("docs/current/issues/plan_b.md", "# Same stem\n\n**Status:** open\n");
         Commit("docs");
 
-        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", "ambiguous", DocumentationOutcome.AmbiguousIdRefused);
+        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.AmbiguousIdRefused);
     }
 
     [Test]
@@ -328,12 +327,7 @@ public class DocCloseTests
         Write("docs/current/plans/closed/plan_b.md", "# Old closed copy\n");
         Commit("docs");
 
-        var before = Snapshot();
-        var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
-
-        Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.AmbiguousIdRefused));
-        Assert.That(Snapshot(), Is.EqualTo(before));
+        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.AmbiguousIdRefused);
     }
 
     [Test]
@@ -343,10 +337,7 @@ public class DocCloseTests
         Directory.CreateDirectory(Path.Combine(_repo, "docs", "current", "plans", "closed", "plan_b.md"));
         Commit("docs");
 
-        var result = DocTrailerEngine.CloseDoc(_repo, "plan_b", "IMPLEMENTED (x)", GitTimeout, Today);
-
-        Assert.That(result.Error, Does.Contain("already exists"));
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.DestinationExists));
+        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.DestinationExists);
         Assert.That(Exists("docs/current/plans/plan_b.md"), Is.True);
         Assert.That(Read("docs/current/plans/plan_b.md"), Does.Contain("**Status:** open"));
     }
@@ -358,7 +349,7 @@ public class DocCloseTests
         Write("docs/current/plans/plan_nostatus.md", "# No status\n\nBody.\n");
         Commit("docs");
 
-        AssertRefusedWithoutWriting("plan_nostatus", "IMPLEMENTED (x)", "no '**Status:**' line", DocumentationOutcome.StatusLineMissing);
+        AssertRefusedWithoutWriting("plan_nostatus", "IMPLEMENTED (x)", DocumentationOutcome.StatusLineMissing);
     }
 
     [TestCase("")]
@@ -369,7 +360,7 @@ public class DocCloseTests
         BuildHappyFixture();
         Commit("docs");
 
-        AssertRefusedWithoutWriting("plan_b", statusText, "statusText must be one non-empty line", DocumentationOutcome.StatusTextInvalid);
+        AssertRefusedWithoutWriting("plan_b", statusText, DocumentationOutcome.StatusTextInvalid);
     }
 
     [TestCase("docs/current/plans/sub/deep.md", "deep")]
@@ -381,7 +372,7 @@ public class DocCloseTests
         Write(path, "# T\n\n**Status:** open\n");
         Commit("docs");
 
-        AssertRefusedWithoutWriting(id, "IMPLEMENTED (x)", "direct child of docs/current/<genre>/", DocumentationOutcome.NotGenreChild);
+        AssertRefusedWithoutWriting(id, "IMPLEMENTED (x)", DocumentationOutcome.NotGenreChild);
     }
 
     [Test]
@@ -390,13 +381,9 @@ public class DocCloseTests
         BuildHappyFixture();
         Commit("docs");
 
-        var before = Snapshot();
+        var refused = AssertRefusedWithoutWriting("no_such_doc", "IMPLEMENTED (x)", DocumentationOutcome.IdNotFound);
 
-        var result = DocTrailerEngine.CloseDoc(_repo, "no_such_doc", "IMPLEMENTED (x)", GitTimeout, Today);
-
-        Assert.That(result.Outcome, Is.EqualTo(DocumentationOutcome.IdNotFound));
-        Assert.That(result.Facts, Does.Contain(new DocHint(DocHintKey.CloseIdNotFound)));
-        Assert.That(Snapshot(), Is.EqualTo(before), "a refusal must write nothing");
+        Assert.That(refused.Facts, Does.Contain(new DocHint(DocHintKey.CloseIdNotFound)));
     }
 
     [TestCase("../plan_b")]
@@ -406,14 +393,16 @@ public class DocCloseTests
         BuildHappyFixture();
         Commit("docs");
 
-        AssertRefusedWithoutWriting(id, "IMPLEMENTED (x)", "file name without extension", DocumentationOutcome.InvalidDocId);
+        var refused = AssertRefusedWithoutWriting(id, "IMPLEMENTED (x)", DocumentationOutcome.InvalidDocId);
+
+        Assert.That(refused.Facts, Does.Contain(new DocHint(DocHintKey.InvalidDocId)));
     }
 
     [Test]
     public void Close_NoDocsDirectory_RefusesWithoutWriting()
     {
         // No docs/ folder at all: the ID is valid, so the refusal is the docs tree being unreadable, not an invalid ID.
-        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", "has no docs/ directory", DocumentationOutcome.DocsTreeUnreadable);
+        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.DocsTreeUnreadable);
     }
 
     [Test]
@@ -423,6 +412,21 @@ public class DocCloseTests
         File.WriteAllBytes(Path.Combine(_repo, "docs", "current", "plans", "plan_b.md"), [0x23, 0x20, 0xFF, 0xFE, 0x0A]);
         Commit("docs");
 
-        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", "Could not read docs/current/plans/plan_b.md", DocumentationOutcome.DocUnreadable);
+        AssertRefusedWithoutWriting("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.DocUnreadable);
+    }
+
+    [Test]
+    public void Close_WriteFailsMidway_ThrowsWriteFailedWithTheCause()
+    {
+        BuildHappyFixture();
+        Commit("finish b", "Closes: plan_b");
+
+        // Shared for reading only: the close reads CLOSED.md, then cannot write it after the doc has moved.
+        using var held = new FileStream(Path.Combine(_repo, "docs", "current", "CLOSED.md"), FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var refused = AssertCloseThrows("plan_b", "IMPLEMENTED (x)", DocumentationOutcome.WriteInterrupted, FailureCode.WriteFailed);
+
+        Assert.That(refused.InnerException, Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>());
+        Assert.That(Exists("docs/current/plans/closed/plan_b.md"), Is.True, "the steps before the failed write are done");
     }
 }

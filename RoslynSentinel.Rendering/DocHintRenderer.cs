@@ -33,6 +33,7 @@ public sealed class DocHintRenderer : FactRenderer<DocHint>
         var hint = fact.Key switch
         {
             DocHintKey.IdNotFound or DocHintKey.InvalidDocId => TrailersCall(TrailersPurpose),
+            // TODO: CloseIdNotFound says "list the docs" but action=trailers lists only docs that have trailer commits; action=list lists all.
             DocHintKey.CloseIdNotFound => TrailersCall(DocsPurpose),
             _ => null,
         };

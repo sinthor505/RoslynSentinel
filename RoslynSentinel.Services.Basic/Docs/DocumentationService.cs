@@ -520,6 +520,11 @@ public class DocumentationService
                 _ => (object)new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = $"Unhandled action '{action}'." }
             };
         }
+        // A failed trailer scan, ID check or close names its own code, message and facts; the boundary maps it.
+        catch (DocumentationRefusedException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "ProjectDoc ({Action}/{DocType}) failed", action, docType);
@@ -566,8 +571,8 @@ public class DocumentationService
     /// <summary>
     /// The error rule for <see cref="ProjectDocTool"/>: returns the <see cref="ResultError"/> for a failed
     /// <see cref="ProjectDocCore"/> result, or null when the DTO is the success data. The read, write and list results carry
-    /// their own Code/Message; the trailer scan, ID and close results fail exactly when Error is set (never from message
-    /// text or Outcome). The error carries the core's facts (IHasFacts.Facts).
+    /// their own Code/Message; a returned trailer scan, ID or close result is a success (a failure is thrown as
+    /// <see cref="DocumentationRefusedException"/>). The error carries the core's facts (IHasFacts.Facts).
     /// </summary>
     internal static ResultError? Fold(object core)
     {
@@ -576,9 +581,9 @@ public class DocumentationService
             DocReadResult r => r.IsError ? ToError(r.Code, r.Message) : null,
             DocWriteResult w => w.IsError ? ToError(w.Code, w.Message) : null,
             DocListResult l => l.IsError ? ToError(l.Code, l.Message) : null,
-            DocTrailerScanResult t => t.Error is not null ? ToError(FailureCode.InvalidArgument, t.Error) : null,
-            DocTrailerIdResult t => t.Error is not null ? ToError(FailureCode.InvalidArgument, t.Error) : null,
-            DocCloseResult c => c.Error is not null ? ToError(FailureCode.InvalidArgument, c.Error) : null,
+            DocTrailerScanResult => null,
+            DocTrailerIdResult => null,
+            DocCloseResult => null,
             _ => ToError(FailureCode.Exception, "ProjectDoc returned an unrecognized result."),
         };
         return error is null ? null : error with { Facts = (core as RoslynSentinel.Common.EngineHints.IHasFacts)?.Facts ?? [] };

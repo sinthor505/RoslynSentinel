@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Git;
 
@@ -67,14 +68,8 @@ public sealed record DocTrailerUnknown
 }
 
 /// <summary>Result of <see cref="DocTrailerEngine.ScanTrailers"/>. Only docs with at least one trailer commit appear in <see cref="Docs"/>.</summary>
-public sealed record DocTrailerScanResult
+public sealed record DocTrailerScanResult : IOperationSuccess
 {
-    /// <summary>Actionable failure text (git or docs/ problem); null on success.</summary>
-    public string? Error
-    {
-        get; init;
-    }
-
     /// <summary>What the scan ended with; for tests and engine consumers, never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public DocumentationOutcome Outcome { get; init; }
@@ -100,7 +95,7 @@ public sealed record DocTrailerScanResult
 }
 
 /// <summary>Result of <see cref="DocTrailerEngine.ValidateId"/>. A missing doc is not an error: <see cref="Exists"/> is false and <see cref="Message"/> says what was searched.</summary>
-public sealed record DocTrailerIdResult : IHasFacts
+public sealed record DocTrailerIdResult : IOperationSuccess
 {
     /// <summary>What the lookup ended with; for tests and engine consumers, never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -109,12 +104,6 @@ public sealed record DocTrailerIdResult : IHasFacts
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>Actionable failure text (invalid ID, git or docs/ problem); null otherwise.</summary>
-    public string? Error
-    {
-        get; init;
-    }
 
     public string Id { get; init; } = "";
 
@@ -137,8 +126,8 @@ public sealed record DocTrailerIdResult : IHasFacts
 /// Reads <c>Plan:</c> / <c>Closes:</c> commit trailers (docs/current/templates/README.md rule 11) and relates them to
 /// docs under docs/. A doc ID is a file name without extension, compared ordinal (case-sensitive). The trailer line
 /// pattern mirrors scripts/Test-GuidanceHygiene.ps1 (the TRAILER check). Only <c>Closes:</c> counts as done;
-/// <c>Plan:</c> alone is in progress. Nothing here throws for git or IO problems: the result carries an
-/// <c>Error</c> with the next step.
+/// <c>Plan:</c> alone is in progress. A failed scan, ID check or close throws a
+/// <see cref="DocumentationRefusedException"/> whose message names the next step.
 /// </summary>
 public static class DocTrailerEngine
 {
@@ -242,13 +231,13 @@ public static class DocTrailerEngine
         var docs = EnumerateDocs(repoRoot, out var error);
         if (docs is null)
         {
-            return new DocTrailerScanResult { Error = error, Outcome = DocumentationOutcome.DocsTreeUnreadable };
+            throw Refusal(DocumentationOutcome.DocsTreeUnreadable, error!);
         }
 
         var hits = ReadTrailerHits(repoRoot, timeout, out error);
         if (hits is null)
         {
-            return new DocTrailerScanResult { Error = error, DocsScanned = docs.Count, Outcome = DocumentationOutcome.GitHistoryUnreadable };
+            throw Refusal(DocumentationOutcome.GitHistoryUnreadable, error!);
         }
 
         var known = new HashSet<string>(docs.Select(d => d.Id), StringComparer.Ordinal);
@@ -301,14 +290,14 @@ public static class DocTrailerEngine
     {
         if (string.IsNullOrWhiteSpace(id) || !IsValidId(id.Trim()))
         {
-            return new DocTrailerIdResult { Id = id ?? "", Error = InvalidIdMessage(), Outcome = DocumentationOutcome.InvalidDocId, Facts = [new DocHint(DocHintKey.InvalidDocId)] };
+            throw Refusal(DocumentationOutcome.InvalidDocId, InvalidIdMessage(), hints: [new DocHint(DocHintKey.InvalidDocId)]);
         }
 
         id = id.Trim();
         var docs = EnumerateDocs(repoRoot, out var error);
         if (docs is null)
         {
-            return new DocTrailerIdResult { Id = id, Error = error, Outcome = DocumentationOutcome.DocsTreeUnreadable };
+            throw Refusal(DocumentationOutcome.DocsTreeUnreadable, error!);
         }
 
         var matched = docs.Where(d => string.Equals(d.Id, id, StringComparison.Ordinal)).OrderBy(d => d.RelPath, StringComparer.Ordinal).ToList();
@@ -331,7 +320,7 @@ public static class DocTrailerEngine
         var hits = ReadTrailerHits(repoRoot, timeout, out error);
         if (hits is null)
         {
-            return new DocTrailerIdResult { Id = id, Error = error, Outcome = DocumentationOutcome.GitHistoryUnreadable };
+            throw Refusal(DocumentationOutcome.GitHistoryUnreadable, error!);
         }
 
         var planCommits = hits.Where(h => h.Kind == "Plan" && h.Id == id).Select(h => h.Hash).Distinct(StringComparer.Ordinal).ToList();
@@ -386,7 +375,7 @@ public static class DocTrailerEngine
     /// Refuses, writing nothing, when the ID matches zero or several docs, the doc is already under a closed folder or is
     /// not a direct child of docs/current/&lt;genre&gt;/, <paramref name="statusText"/> is empty or multi-line, the doc has no
     /// Status line, or the destination exists. All new contents are computed in memory before the first write. The writes
-    /// run in this order: move, moved doc, other docs, CLOSED.md, TODO.md; a write failure returns an Error naming the steps
+    /// run in this order: move, moved doc, other docs, CLOSED.md, TODO.md; a write failure throws WriteFailed naming the steps
     /// that completed. Missing or unreadable TODO.md/CLOSED.md, an unreadable file during link fixing, and unavailable git
     /// (no <c>Closes:</c> commits to list) are warnings, not errors.
     /// </para>
@@ -400,7 +389,7 @@ public static class DocTrailerEngine
         }
         catch (RegexMatchTimeoutException)
         {
-            return CloseFail(id, "Closing stopped while scanning for links (a regex timed out on an unusually long line). Nothing was changed; shorten the offending line and retry.", [], DocumentationOutcome.LinkScanTimedOut);
+            throw Refusal(DocumentationOutcome.LinkScanTimedOut, "Closing stopped while scanning for links (a regex timed out on an unusually long line). Nothing was changed; shorten the offending line and retry.");
         }
     }
 
@@ -409,41 +398,39 @@ public static class DocTrailerEngine
         var warnings = new List<string>();
         if (status.Length == 0 || status.IndexOfAny(['\r', '\n']) >= 0)
         {
-            return CloseFail(id, "statusText must be one non-empty line, for example 'IMPLEMENTED (abcd1234)'. Nothing was changed.", warnings, DocumentationOutcome.StatusTextInvalid);
+            throw Refusal(DocumentationOutcome.StatusTextInvalid, "statusText must be one non-empty line, for example 'IMPLEMENTED (abcd1234)'. Nothing was changed.");
         }
 
         if (!TryFindDocPaths(repoRoot, id, out var matches, out var findError))
         {
             // The invalid-ID fact attaches here (TryFindDocPaths reports only the factual text); an unreadable docs tree carries no hint.
             var idInvalid = !IsValidId(id.Trim());
-            return CloseFail(
-                id,
-                findError!,
-                warnings,
+            throw Refusal(
                 idInvalid ? DocumentationOutcome.InvalidDocId : DocumentationOutcome.DocsTreeUnreadable,
+                findError!,
                 hints: idInvalid ? [new DocHint(DocHintKey.InvalidDocId)] : null);
         }
 
         if (matches.Count == 0)
         {
-            return CloseFail(id, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed.", warnings, DocumentationOutcome.IdNotFound, hints: [new DocHint(DocHintKey.CloseIdNotFound)]);
+            throw Refusal(DocumentationOutcome.IdNotFound, $"No doc with ID '{id}' exists under docs/ (file name without extension, case-sensitive). Nothing was changed.", hints: [new DocHint(DocHintKey.CloseIdNotFound)]);
         }
 
         if (matches.Count > 1)
         {
-            return CloseFail(id, $"ID '{id}' is ambiguous: {string.Join(", ", matches)}. Nothing was changed; rename one so IDs are unique, then retry.", warnings, DocumentationOutcome.AmbiguousIdRefused);
+            throw Refusal(DocumentationOutcome.AmbiguousIdRefused, $"ID '{id}' is ambiguous: {string.Join(", ", matches)}. Nothing was changed; rename one so IDs are unique, then retry.");
         }
 
         var from = matches[0];
         var parts = from.Split('/');
         if (parts[..^1].Any(f => string.Equals(f, "closed", StringComparison.OrdinalIgnoreCase)))
         {
-            return CloseFail(id, $"{from} is already under a closed folder. Nothing was changed.", warnings, DocumentationOutcome.AlreadyClosed, from: from);
+            throw Refusal(DocumentationOutcome.AlreadyClosed, $"{from} is already under a closed folder. Nothing was changed.");
         }
 
         if (parts.Length != 4 || !string.Equals(parts[0], "docs", StringComparison.OrdinalIgnoreCase) || !string.Equals(parts[1], "current", StringComparison.OrdinalIgnoreCase))
         {
-            return CloseFail(id, $"{from} is not a direct child of docs/current/<genre>/ (for example docs/current/plans/), so there is no closed/ folder to move it to. Nothing was changed.", warnings, DocumentationOutcome.NotGenreChild, from: from);
+            throw Refusal(DocumentationOutcome.NotGenreChild, $"{from} is not a direct child of docs/current/<genre>/ (for example docs/current/plans/), so there is no closed/ folder to move it to. Nothing was changed.");
         }
 
         var root = Path.GetFullPath(repoRoot);
@@ -452,20 +439,20 @@ public static class DocTrailerEngine
         var newFull = Path.GetFullPath(to, root);
         if (File.Exists(newFull) || Directory.Exists(newFull))
         {
-            return CloseFail(id, $"The destination {to} already exists. Nothing was changed; resolve the name clash by hand, then retry.", warnings, DocumentationOutcome.DestinationExists, from: from, to: to);
+            throw Refusal(DocumentationOutcome.DestinationExists, $"The destination {to} already exists. Nothing was changed; resolve the name clash by hand, then retry.");
         }
 
         var doc = TryLoad(oldFull, out var problem);
         if (doc is null)
         {
-            return CloseFail(id, $"Could not read {from} ({problem}). Nothing was changed; check the file and retry.", warnings, DocumentationOutcome.DocUnreadable, from: from, to: to);
+            throw Refusal(DocumentationOutcome.DocUnreadable, $"Could not read {from} ({problem}). Nothing was changed; check the file and retry.");
         }
 
         var docLines = SplitLines(doc.Text);
         var statusIndex = docLines.FindIndex(l => StatusLine.IsMatch(l.Content));
         if (statusIndex < 0)
         {
-            return CloseFail(id, $"{from} has no '**Status:**' line. Nothing was changed; add one (for example '**Status:** open') and retry.", warnings, DocumentationOutcome.StatusLineMissing, from: from, to: to);
+            throw Refusal(DocumentationOutcome.StatusLineMissing, $"{from} has no '**Status:**' line. Nothing was changed; add one (for example '**Status:** open') and retry.");
         }
 
         var statusLineText = "**Status:** " + status;
@@ -626,7 +613,7 @@ public static class DocTrailerEngine
             Directory.CreateDirectory(newDir);
             if (File.Exists(newFull))
             {
-                return CloseFail(id, $"The destination {to} appeared while closing. Nothing was changed; retry.", warnings, DocumentationOutcome.DestinationAppeared, from: from, to: to);
+                throw Refusal(DocumentationOutcome.DestinationAppeared, $"The destination {to} appeared while closing. Nothing was changed; retry.");
             }
 
             File.Move(oldFull, newFull);
@@ -645,7 +632,7 @@ public static class DocTrailerEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             var completed = done.Count == 0 ? "nothing" : string.Join("; ", done);
-            return CloseFail(id, $"Closing stopped while {step} ({ex.GetType().Name}). Completed: {completed}. The remaining steps were not done; finish them by hand or fix the cause and redo them.", warnings, DocumentationOutcome.WriteInterrupted, from: from, to: to);
+            throw Refusal(DocumentationOutcome.WriteInterrupted, $"Closing stopped while {step} ({ex.GetType().Name}). Completed: {completed}. The remaining steps were not done; finish them by hand or fix the cause and redo them.", FailureCode.WriteFailed, inner: ex);
         }
 
         return new DocCloseResult
@@ -822,16 +809,9 @@ public static class DocTrailerEngine
         }
     }
 
-    private static DocCloseResult CloseFail(string id, string error, List<string> warnings, DocumentationOutcome outcome, string? from = null, string? to = null, IReadOnlyList<IEngineHint>? hints = null) => new()
-    {
-        Facts = hints ?? [],
-        Error = error,
-        Outcome = outcome,
-        Id = id,
-        FromPath = from,
-        ToPath = to,
-        Warnings = warnings,
-    };
+    /// <summary>Builds the exception of a failed scan, ID check or close; the caller throws it.</summary>
+    private static DocumentationRefusedException Refusal(DocumentationOutcome outcome, string message, string errorCode = FailureCode.InvalidArgument, IReadOnlyList<IEngineHint>? hints = null, Exception? inner = null) =>
+        new(outcome, errorCode, message, inner) { Facts = hints ?? [] };
 
     private static string InvalidIdMessage() =>
         "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo').";
@@ -998,10 +978,9 @@ public static class DocTrailerEngine
     }
 }
 /// <summary>
-/// Result of <see cref="DocTrailerEngine.CloseDoc"/>. When <see cref="Error"/> is set nothing was written, unless the
-/// message says which steps completed (a write failed midway). Paths are repo-relative with '/'.
+/// Result of a completed <see cref="DocTrailerEngine.CloseDoc"/>. Paths are repo-relative with '/'.
 /// </summary>
-public sealed record DocCloseResult : IHasFacts
+public sealed record DocCloseResult : IOperationSuccess
 {
     /// <summary>What the close ended with; for tests and engine consumers, never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -1010,12 +989,6 @@ public sealed record DocCloseResult : IHasFacts
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>Actionable failure text; null on success.</summary>
-    public string? Error
-    {
-        get; init;
-    }
 
     public string Id { get; init; } = "";
 
