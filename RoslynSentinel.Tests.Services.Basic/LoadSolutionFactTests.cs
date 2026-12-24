@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -97,7 +98,7 @@ public class LoadSolutionFactTests
             openingChangeId: "move-change-id");
         Assert.That(opened, Is.True, rejectionReason);
 
-        var refused = await Assert.ThrowsAsync<EditRefusedException>(
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(
             () => Support.Basic.TestTools.CoreRefactoringService(workspace.Manager).DeleteUnusedSymbol(new ToolCallReason("delete while the ledger is open"), workspace.PathOf("Target.cs"), symbolName: "Unused"));
 
         Assert.That(refused!.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
