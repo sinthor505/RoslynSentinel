@@ -1,5 +1,3 @@
-using RoslynSentinel.Common.OperationLedger;
-
 namespace RoslynSentinel.Common.Lifecycle;
 
 // TODO: stays in Common because Engines.BuildTest, Services.Basic, Services.Core and the workspace manager (Engines.Core.Workspace) use it; Server.Advanced ToolCallTranscript and ServerStartupHelpers too. Re-check in 6e.
@@ -13,6 +11,9 @@ public static class RuntimeStateRetention
     public static readonly TimeSpan BuildInstanceMaxAge = TimeSpan.FromDays(7);
     public static readonly TimeSpan LogMaxAge = TimeSpan.FromDays(14);
     public const int LogMaxFiles = 50;
+
+    /// <summary>Extension of the marker file that records an undo beside an operation blob. Not <c>.json</c>, so readers that enumerate blobs ignore it.</summary>
+    public const string UndoneMarkerExtension = ".undone";
 
     /// <summary>
     /// Sweeps the operation blobs (*.json, top directory only) in &lt;solutionRoot&gt;/.roslynsentinel/operations.
@@ -63,7 +64,7 @@ public static class RuntimeStateRetention
                 }
             }
 
-            foreach (var marker in ListFilesWithExtension(dir, "*" + OperationBlobWriter.UndoneMarkerExtension, OperationBlobWriter.UndoneMarkerExtension))
+            foreach (var marker in ListFilesWithExtension(dir, "*" + UndoneMarkerExtension, UndoneMarkerExtension))
             {
                 if (marker.WrittenUtc >= cutoff) { continue; }
                 if (File.Exists(Path.ChangeExtension(marker.Path, ".json"))) { continue; }
@@ -79,7 +80,7 @@ public static class RuntimeStateRetention
         static bool TryDeleteBlob(string blobPath)
         {
             if (!TryDeleteFile(blobPath)) { return false; }
-            TryDeleteFile(Path.ChangeExtension(blobPath, OperationBlobWriter.UndoneMarkerExtension));
+            TryDeleteFile(Path.ChangeExtension(blobPath, UndoneMarkerExtension));
             return true;
         }
     }

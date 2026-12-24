@@ -57,7 +57,8 @@ public sealed class LmStudioClient : ILlmClient
     {
         if (_model is null)
         {
-            throw EditApplication.WriteRefusal.ToException(ModelNotSetError());
+            var error = ModelNotSetError();
+            throw new ErrorVocabulary.EditRefusedException(error.ErrorCode, error.Message);
         }
 
         await EnsureFitsContextAsync(_model, systemPrompt, userPrompt, maxTokens, cancellationToken);

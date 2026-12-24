@@ -293,12 +293,12 @@ public static class OperationBlobWriter
     /// </summary>
     /// <remarks>
     /// For the batch tools (Asyncify, BulkComment, …), whose result shape carries a
-    /// <c>BlobName</c> string rather than an <see cref="ApplyOutcome"/>. Those ten call sites
+    /// <c>BlobName</c> string rather than an <c>ApplyOutcome</c>. Those ten call sites
     /// previously assigned <see cref="WriteAsync"/>'s return value straight into that field and
     /// never checked it, so a failed write surfaced to the agent as a plausible-looking blob name
     /// beginning with '(' alongside a changeId <c>UndoChange</c> could not resolve. Centralized
     /// so the trip cannot be forgotten at a call site -> the omission mode this whole change fixes.
-    /// The <see cref="ValidateAndApplyHelper"/> path does the equivalent for the write-through
+    /// The <c>ValidateAndApplyHelper</c> path does the equivalent for the write-through
     /// refactoring tools.
     /// </remarks>
     public static async Task<string> WriteBatchBlobOrTripAsync(
@@ -343,7 +343,7 @@ public static class OperationBlobWriter
     }
 
     /// <summary>Extension of the marker file <see cref="MarkUndone"/> writes beside a blob. Not <c>.json</c>, so every reader that enumerates <c>*.json</c> blobs ignores it.</summary>
-    public const string UndoneMarkerExtension = ".undone";
+    public const string UndoneMarkerExtension = RoslynSentinel.Common.Lifecycle.RuntimeStateRetention.UndoneMarkerExtension;
 
     /// <summary>True when <see cref="MarkUndone"/> recorded an undo for the blob at <paramref name="blobPath"/>.</summary>
     public static bool IsUndone(string blobPath) => File.Exists(UndoneMarkerPath(blobPath));
