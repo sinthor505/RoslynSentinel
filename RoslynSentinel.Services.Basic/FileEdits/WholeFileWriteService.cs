@@ -40,6 +40,7 @@ public class WholeFileWriteService
     private readonly DiffEngine _diffEngine;
     private readonly ILogger _logger;
     private readonly IEdgeGateLeaseSource? _edgeGateLeaseSource;
+    // TODO: unused since the write tools throw through WriteChangesAsync; drop this field and constructor parameter with its caller in WholeFileWriteTools.
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
     private readonly ValidateAndApplyService _validateAndApply;
 
@@ -94,24 +95,25 @@ public class WholeFileWriteService
         }
 
         var changes = new DocumentChangeSet { [filePathResolved] = normalizedContent };
-        var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-        if (WriteRefusal.TryMap("WriteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw WriteRefusal.ToException(refusal);
-
+        ApplyChangesResult result;
         IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-        if (result.IsError && result.ValidationResult != null
-            && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, result.ValidationResult, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+        try
         {
+            result = await _workspaceManager.WriteChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, operationLabel: "WriteFile", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+        {
+            var report = ex.Failure.Diagnostics;
+            if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, report, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+            {
+                throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, report, "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
+                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                    cancellationToken));
+            }
+
             result = nearMissFix.ApplyResult;
             changes = new DocumentChangeSet(nearMissFix.CorrectedChanges);
             nearMissFindings = nearMissFix.Findings;
-        }
-
-        if (result.IsError && result.ValidationResult != null)
-        {
-            throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
-                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                cancellationToken));
         }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
@@ -143,13 +145,12 @@ public class WholeFileWriteService
         }
 
         await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
-        var result = await _workspaceManager.ApplyProposedChangesAsync(
+        var result = await _workspaceManager.WriteChangesAsync(
             changes: [],
             cancellationToken: cancellationToken,
             deletePaths: [filePathResolved],
+            operationLabel: "DeleteFile",
             staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-        if (WriteRefusal.TryMap("DeleteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw WriteRefusal.ToException(refusal);
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
         var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
@@ -863,6 +864,7 @@ public class WholeFileWriteService
             }
 
             IWriteFailure? last = null;
+            var workspaceChanged = new MoveFact(MoveFactKind.WorkspaceChangedDuringGate, "workspace", "the workspace changed during the call; the check ran without the added references; a retry recomputes them.");
             for (var attempt = 1; attempt <= 2; attempt++)
             {
                 var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -893,6 +895,16 @@ public class WholeFileWriteService
                 {
                     applied = await ApplyMoveAsync(plan, withEdges, dryRun, committed, cancellationToken);
                 }
+                catch (PartialWriteException)
+                {
+                    // Never retried: a second attempt can end in a refusal saying nothing was moved, which would hide the files already changed.
+                    if (attempt == 2 && !await CommittedIsAsync(committed, cancellationToken))
+                    {
+                        facts.Add(workspaceChanged);
+                    }
+
+                    throw;
+                }
                 catch (Exception ex) when (ex is IWriteFailure)
                 {
                     last = (IWriteFailure)ex;
@@ -920,7 +932,7 @@ public class WholeFileWriteService
                 return applied;
             }
 
-            facts.Add(new MoveFact(MoveFactKind.WorkspaceChangedDuringGate, "workspace", "the workspace changed during the call; the check ran without the added references; a retry recomputes them."));
+            facts.Add(workspaceChanged);
             throw (Exception)last!;
         }
         finally
@@ -1196,22 +1208,26 @@ public class WholeFileWriteService
                     normalizedChanges[changeTargetPath] = normalizedContent;
                 }
 
-                var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw WriteRefusal.ToException(refusal);
+                ApplyChangesResult result;
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-                if (result.IsError && result.ValidationResult != null
-                    && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+                try
                 {
+                    result = await _workspaceManager.WriteChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                }
+                catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+                {
+                    var report = ex.Failure.Diagnostics;
+                    if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                    {
+                        throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                            renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                            cancellationToken));
+                    }
+
                     result = nearMissFix.ApplyResult;
                     normalizedChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                     nearMissFindings = nearMissFix.Findings;
                 }
-
-                if (result.IsError && result.ValidationResult != null)
-                    throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, result.ValidationResult, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                        cancellationToken));
                 var changeId = Guid.NewGuid().ToString("n")[..8];
                 var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
                 // PreImages (full pre-edit file content) is dropped from the default response -
@@ -1295,25 +1311,30 @@ public class WholeFileWriteService
                     [targetPath] = newContent
                 };
                 var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
-                var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw WriteRefusal.ToException(refusal);
+                ApplyChangesResult result;
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-                if (result.IsError && result.ValidationResult != null
-                    && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+                try
                 {
+                    result = await _workspaceManager.WriteChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                }
+                catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+                {
+                    var report = ex.Failure.Diagnostics;
+                    if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                    {
+                        throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                            renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                            cancellationToken));
+                    }
+
                     result = nearMissFix.ApplyResult;
                     diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                     nearMissFindings = nearMissFix.Findings;
                 }
 
-                if (result.IsError && result.ValidationResult != null)
-                    throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                        cancellationToken));
                 var changeId = Guid.NewGuid().ToString("n")[..8];
                 var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
+                var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. namespaceFindings]) };
                 object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                 return diffResponseData;
             }
@@ -1387,25 +1408,30 @@ public class WholeFileWriteService
                 [targetPath] = newContent
             };
             var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
-            var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                throw WriteRefusal.ToException(refusal);
+            ApplyChangesResult result;
             IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-            if (result.IsError && result.ValidationResult != null
-                && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+            try
             {
+                result = await _workspaceManager.WriteChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyUnifiedDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            }
+            catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+            {
+                var report = ex.Failure.Diagnostics;
+                if (await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is not { } nearMissFix)
+                {
+                    throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, report, "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                        cancellationToken));
+                }
+
                 result = nearMissFix.ApplyResult;
                 diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                 nearMissFindings = nearMissFix.Findings;
             }
 
-            if (result.IsError && result.ValidationResult != null)
-                throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
-                    cancellationToken));
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-            var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
+            var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. namespaceFindings]) };
             object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
             return diffResponseData;
         }
