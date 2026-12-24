@@ -62,6 +62,10 @@ exactly one surface source and `ModeToToolClasses` is gone.
   also locked). The other profiles may drop it. No shipped toolset changes.
 - 2026-12-24 A16 (owner): the owner's Claude Code registration (`~/.mcp.json`) excludes `WriteFile` only, through
   a local toolset file; `CreateFile`, `DeleteFile` and `MoveFile` stay. Shipped `claude-lean` is unchanged.
+- 2026-12-24 (owner, amends Q3): the `~/.mcp.json` part of Step 6 (its toolset file and both blocks) runs early, right
+  after Step 1 and before Step 4, because `--toolset-file` with `extends` already works. The rest of the plan can then run
+  unattended. Checked at 9914abee9 with `--list-tools`: same tools as `--mode=claude-lean,subagenteval` minus `WriteFile`.
+  Every open session must be reloaded before Step 10 is committed: a server started with `--mode` halts from then on.
 - 2026-12-23 B15 (implementer default): enable hints name `--additional-tools` (additive), not `--tools` as
   the proposal says.
 - 2026-12-23 Readiness (plan-design): independent review clean at 0ef7a247c (two rounds; the round 2 findings
@@ -281,7 +285,7 @@ measured + 200.
   the repo so a clean cannot remove it), and under `RoslynSentinel.Server.Advanced/Properties/` (all
   git-ignored, local only, so no commit): `launchSettings.json`, `claude-lean-nowrite.toolset.json` (new),
   `all-nowrite.toolset.json` (new)
-- Depends on: 4, committed and built
+- Depends on: 4, committed and built; the `.mcp.json` part and its toolset file only on 1 (Decision, 2026-12-24)
 - Effect: behaviour-changing for this host after its next server restart.
 - Change:
   - Create `claude-lean-nowritefile.toolset.json`, in the shape of `Shipped/eval-lean.json`: `extends`
