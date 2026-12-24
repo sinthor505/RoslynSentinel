@@ -57,6 +57,10 @@ public abstract class SentinelException : Exception, IOperationError
     /// <summary>Adds one row to <see cref="AttachedDetail"/>; the caller rethrows the same exception.</summary>
     public void AttachDetail(object item) => (_attachedDetail ??= new List<object>()).Add(item);
 
+    /// <summary>The typed result of an operation that ran and failed, so no row or count is lost; null when there is none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public virtual IHasFacts? CarriedResult => null;
+
     /// <summary>Facts the Services layer renders into sentences; a re-throw copies it when its area converts. Empty when the throw site reports none.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];

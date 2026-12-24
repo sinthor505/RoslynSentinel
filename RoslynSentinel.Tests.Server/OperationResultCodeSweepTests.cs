@@ -15,6 +15,9 @@ public class OperationResultCodeSweepTests
 {
     private const int MinimumImplementers = 40;
 
+    // Types still to move from IOperationResult to IOperationSuccess. Exact, so a new implementer fails; a step that moves types lowers it.
+    private const int RemainingOperationResultTypes = 73;
+
     private static readonly string[] RootAssemblyNames =
     {
         "RoslynSentinel.Common",
@@ -67,10 +70,30 @@ public class OperationResultCodeSweepTests
     };
 
     [Test]
+    public void IOperationResultImplementers_MatchTheMigrationCount()
+    {
+        var names = ProductionTypes().Where(IsOperationResultImplementer).Select(type => type.FullName!).OrderBy(name => name, StringComparer.Ordinal).ToList();
+
+        Assert.That(names, Has.Count.EqualTo(RemainingOperationResultTypes),
+            "New result types implement IOperationSuccess and throw on failure. IOperationResult types found:\n" + string.Join("\n", names));
+    }
+
+    [Test]
+    public void NoType_ImplementsBothResultInterfaces()
+    {
+        var types = ProductionTypes().ToList();
+        AssertProductionTypesLoaded(types);
+
+        var both = types.Where(type => IsOperationResultImplementer(type) && IsOperationSuccessImplementer(type)).Select(type => type.FullName!).ToList();
+
+        Assert.That(both, Is.Empty, "types that implement both IOperationResult and IOperationSuccess:\n" + string.Join("\n", both));
+    }
+
+    [Test]
     public void IOperationResultImplementers_DeclareACode()
     {
         var types = ProductionTypes().ToList();
-        Assert.That(types.Count(IsOperationResultImplementer), Is.GreaterThan(MinimumImplementers), "the scan found too few IOperationResult types, so the production assemblies did not load");
+        AssertProductionTypesLoaded(types);
 
         var codeGetter = typeof(IOperationResult).GetProperty(nameof(IOperationResult.Code))!.GetGetMethod()!;
         var offenders = types
@@ -90,7 +113,7 @@ public class OperationResultCodeSweepTests
     public void PublicTypes_HaveNoSerializedResultErrorMember()
     {
         var types = ProductionTypes().ToList();
-        Assert.That(types.Count(IsOperationResultImplementer), Is.GreaterThan(MinimumImplementers), "the scan found too few IOperationResult types, so the production assemblies did not load");
+        AssertProductionTypesLoaded(types);
 
         var offenders = types
             .Where(type => type.IsVisible)
@@ -124,6 +147,14 @@ public class OperationResultCodeSweepTests
     private static bool IsOperationResultImplementer(Type type) =>
         (type.IsClass || type.IsValueType) && !type.IsAbstract
         && typeof(IOperationResult).IsAssignableFrom(type);
+
+    private static bool IsOperationSuccessImplementer(Type type) =>
+        (type.IsClass || type.IsValueType) && !type.IsAbstract
+        && typeof(IOperationSuccess).IsAssignableFrom(type);
+
+    private static void AssertProductionTypesLoaded(IReadOnlyList<Type> types) =>
+        Assert.That(types.Count(type => IsOperationResultImplementer(type) || IsOperationSuccessImplementer(type)), Is.GreaterThan(MinimumImplementers),
+            "the scan found too few result types, so the production assemblies did not load");
 
     // True when the interface map resolves the Code getter to the interface's own default body, i.e. the type declares no
     // Code of its own, neither directly, on a base class, nor explicitly.

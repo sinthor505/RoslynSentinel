@@ -6,5 +6,6 @@ namespace RoslynSentinel.Common.EngineHints;
 public interface IHasFacts
 {
     /// <summary>The facts the engine reported. Empty when there are none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     IReadOnlyList<IEngineHint> Facts { get; }
 }

@@ -49,6 +49,12 @@ public sealed class ReturnShapeClassifierTests
     }
 
     [Test]
+    public void Classify_OperationSuccessType_IsRoot()
+    {
+        Assert.That(ReturnShapeClassifier.Classify(typeof(Task<SyntheticSuccess>)), Is.EqualTo(ReturnShape.Root));
+    }
+
+    [Test]
     public void IsViolation_IsTrueForTheSixViolationShapes()
     {
         var violations = new HashSet<ReturnShape>
@@ -79,6 +85,8 @@ public sealed class ReturnShapeClassifierTests
     {
         public ResultStatus Status => default;
     }
+
+    private sealed record SyntheticSuccess : IOperationSuccess;
 
     public sealed class SyntheticClass
     {

@@ -1,9 +1,10 @@
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common;
 
 /// <summary>
-/// The exception-side counterpart of <see cref="IOperationResult"/>: a failure carried by an exception. Implemented by
+/// The exception-side counterpart of <see cref="IOperationSuccess"/>: a failure carried by an exception. Implemented by
 /// SentinelException and by the wire ResultError.
 /// </summary>
 public interface IOperationError : IHasFacts
