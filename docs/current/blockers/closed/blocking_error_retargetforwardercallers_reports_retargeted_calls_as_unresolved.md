@@ -1,10 +1,27 @@
 # `RetargetForwarderCallers` reports already-retargeted `.Drift.X` calls as unresolved forwarder callers
 
-**Status:** OPEN 2026-12-24. Not blocking: step 7 is committed (fa81e2289) and the apply path wrote correct code; the cause below is read from source but not reproduced or probed (inference).
+**Status:** RESOLVED 2026-12-24 by 96aa381a7. The text below the resolution is the original report.
+
+## Resolution
+
+- **Root cause (confirmed):** a fixture with a fake implementing both interfaces was red before the fix, with the
+  calls through the other interface and on the fake listed as `NoCandidateIntroducible`.
+- **Fix, false rows and counts:** `ForwarderReferenceFilter` drops references grouped under a method of an unrelated
+  type. The retargeter, the cleanup and `FixtureFieldIntroducer` (a third scan this report missed) all use it. A call
+  through an interface the old class implements still counts, is reported `ReceiverNotOldClass` and is never rewritten.
+- **Fix, fixups:** a cast, `as`, parenthesized or `!` receiver around a simple name accepts a fixup. A receiver holding
+  a call or indexer is still refused; the row names the unused key in `IgnoredFixupKey`.
+- **Fix, `[Obsolete]` text:** names the old class's single non-private property that exposes the method, else the
+  target type. The eight existing PWM messages went away with the forwarders themselves.
+- **Verified:** the dry run below, repeated on fa81e2289 with the fixed server, returned 0 unresolved and 0 remaining
+  references. 533 forwarder, retarget and ratchet tests passed, 0 failed, 12 skipped.
+- **Tests:** `ForwarderRetargetSiteTests`, `ForwarderCleanupTests`.
+- **Left open:** a silent wrong write found by reading, an instance forwarder over a static target (INBOX.md, code TODO
+  in `RetargetSiteAsync`); the lone-candidate TODO in `ResolveInstanceReceiver`.
 
 ## What was being attempted
 
-Step 7 of [plan_pwm_extract_drift_status_candidates.md](../plans/plan_pwm_extract_drift_status_candidates.md):
+Step 7 of [plan_pwm_extract_drift_status_candidates.md](../../plans/plan_pwm_extract_drift_status_candidates.md):
 move test call sites from `PersistentWorkspaceManager` (PWM) forwarders to `manager.Drift` / `manager.Status`.
 
 After applying, a verification dry run:
@@ -68,7 +85,7 @@ at the time of reading.
 **2. Fixup ignored for cast receivers (confirmed by reading).** `ForwarderSiteRetargeter.cs:156` refuses a non-simple
 receiver and returns before `fixups.Match` (line 325, inside `ResolveInstanceReceiver`). No fixup key can reach such a
 site, and the response does not say the fixup was ignored. This is already noted in the `MoveMember`/retarget TOOL-GAP
-entry in [TODO.md](../TODO.md) (2026-12-18).
+entry in [TODO.md](../../TODO.md) (2026-12-18).
 
 **3. `[Obsolete]` text (confirmed by reading).** `ForwarderCleanup.cs:261` takes the target type's display name and
 `ForwarderCleanup.cs:335` (`BuildUseMessage`) emits `"Use " + targetType + "." + methodName`. Neither accessibility nor

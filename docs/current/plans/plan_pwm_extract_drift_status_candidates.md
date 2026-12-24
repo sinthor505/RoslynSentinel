@@ -313,7 +313,7 @@ Run mode: Batched - eight dependent steps; a dispatcher builds and tests between
 - Defaults: a site the tool cannot rewrite is edited with `ReplaceSnippet`. Expected: the two sites in
   `UndoChangeConcurrentEditTests` whose receiver is a cast, `((PersistentWorkspaceManager)_workspaceManager)`.
 - Effort: M
-- Done: fa81e2289. Done-when deviation: the final dry run still lists already-rewritten sites as unresolved (tool defect, blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md); a text search of the test projects found no direct call left
+- Done: fa81e2289. Done-when deviation: the final dry run still lists already-rewritten sites as unresolved (tool defect, fixed in 96aa381a7: the same dry run on fa81e2289 now lists 0 unresolved; [blocker](../blockers/closed/blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md)); a text search of the test projects found no direct call left
 
 ### Step 8 - Remove the old surface
 - Files: `IWorkspaceHealthReporter.cs` (delete), `IWorkspaceManager.cs`, `PersistentWorkspaceManager.cs`,

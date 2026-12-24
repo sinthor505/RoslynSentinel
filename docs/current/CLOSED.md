@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RetargetForwarderCallers reported retargeted calls as unresolved - resolved (2026-12-24)
+
+`RetargetForwarderCallers` listed 75 unresolved sites after a successful apply (2026-12-24) - reference search cascades through a type implementing two interfaces that declare the same method; one shared filter now drops calls that never reach the forwarder; also fixups on cast receivers, `IgnoredFixupKey` on refused rows, and `[Obsolete]` text naming the exposing property; effort M - [blocker](blockers/closed/blocking_error_retargetforwardercallers_reports_retargeted_calls_as_unresolved.md)
+
+Evidence: 96aa381a7; the original dry run on fa81e2289 went from 75 unresolved to 0
+
 ## Result taxonomy stage 2: return-shape ratchets - resolved (2026-12-24)
 
 Result taxonomy stage 2: return-shape ratchets for the engine and service layers (2026-12-24) - two reflection ratchets in `Tests.Server` with generated baselines that may only shrink (about 232 engine and 99 service methods do not return an `IOperationResult` type today); test code and docs only; result taxonomy stages 3 to 5 (not designed) follow it; effort M - [plan](plans/closed/plan_result_return_shape_ratchets.md), [design](design/design_result_taxonomy.md)
