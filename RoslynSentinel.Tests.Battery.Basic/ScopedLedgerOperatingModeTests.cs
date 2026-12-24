@@ -89,6 +89,15 @@ public class ScopedLedgerOperatingModeTests
         return await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
     }
 
+    private async Task<WriteRejectedException> RefusedAppendAsync(string targetFile, string original)
+    {
+        var changes = new Dictionary<FilePathWrapper, string>
+        {
+            [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
+        };
+        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.WriteChangesAsync(changes, validateChanges: false));
+    }
+
     [Test]
     public async Task MultiAgent_TryOpen_IsRejectedAsync()
     {
@@ -121,19 +130,20 @@ public class ScopedLedgerOperatingModeTests
         Assert.That(OpenTrackedLedger(tracked, out var openReason), Is.True, openReason);
 
         CallAs("B");
-        var unrelatedResult = await ProposeAppendAsync(unrelated, unrelatedOriginal);
-        var trackedResult = await ProposeAppendAsync(tracked, trackedOriginal);
+        var unrelatedRefused = await RefusedAppendAsync(unrelated, unrelatedOriginal);
+        var trackedRefused = await RefusedAppendAsync(tracked, trackedOriginal);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(unrelatedResult.IsError, Is.True);
-            Assert.That(unrelatedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
-            Assert.That(unrelatedResult.Summary, Does.Contain("'A'"));
-            Assert.That(unrelatedResult.Summary, Does.Contain("MoveMember"));
-            Assert.That(unrelatedResult.Summary, Does.Contain("MULTI-AGENT:"));
-            Assert.That(trackedResult.IsError, Is.True);
-            Assert.That(trackedResult.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
-            Assert.That(trackedResult.Summary, Does.Contain("MULTI-AGENT:"));
+            Assert.That(unrelatedRefused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(unrelatedRefused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            // TODO: SIGNAL-GAP: the opener id 'A' and blocking tool name are only in Failure.Summary text; no typed field carries them.
+            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("'A'"));
+            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MoveMember"));
+            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MULTI-AGENT:"));
+            Assert.That(trackedRefused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(trackedRefused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
+            Assert.That(trackedRefused.Failure.Summary, Does.Contain("MULTI-AGENT:"));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write to the unrelated file must not have reached disk");

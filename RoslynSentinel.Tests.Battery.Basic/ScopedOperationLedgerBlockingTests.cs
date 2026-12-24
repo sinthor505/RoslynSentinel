@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Fakes;
@@ -156,12 +157,12 @@ public class ScopedOperationLedgerBlockingTests
             [unrelatedPath] = unrelatedOriginal + Environment.NewLine + "// appended by test" + Environment.NewLine
         };
 
-        var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.WriteChangesAsync(changes, validateChanges: false));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(!result.IsError, Is.False);
-            Assert.That(result.Summary, Does.Contain("scoped operation ledger"));
+            Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         }
         Assert.That(await File.ReadAllTextAsync(unrelatedFile), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");

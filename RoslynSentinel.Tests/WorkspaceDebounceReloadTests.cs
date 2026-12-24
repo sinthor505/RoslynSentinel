@@ -1,5 +1,6 @@
 // DTO-EXEMPT: test fixture class, not a DTO.
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -215,10 +216,9 @@ public class WorkspaceDebounceReloadTests
         Assert.That(manager.LoadTracking.ReloadFailure!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.PostWriteReload));
         Assert.That(manager.LoadTracking.ReloadFailure.OldWorkspaceKept, Is.True);
 
-        var second = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" });
-        Assert.That(second.Summary, Does.StartWith("Refused - the workspace is stale"), second.Summary);
-        Assert.That(second.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
-        Assert.That(second.Code, Is.EqualTo(FailureCode.WorkspaceStale));
+        var second = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" }));
+        Assert.That(second.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(second.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(foldCalls, Is.EqualTo(1));
     }
 
@@ -359,13 +359,12 @@ public class WorkspaceDebounceReloadTests
         var original = await File.ReadAllTextAsync(path);
         var target = new FilePathWrapper(path);
 
-        var result = await manager.ApplyProposedChangesAsync(
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(
             new Dictionary<FilePathWrapper, string> { [target] = original + "\n// overlap test\n" },
-            deletePaths: [target]);
+            deletePaths: [target]));
 
-        Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.Summary, Does.StartWith("Refused - 1 path(s) appear in both changes and deletePaths"), result.Summary);
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
     }
 }

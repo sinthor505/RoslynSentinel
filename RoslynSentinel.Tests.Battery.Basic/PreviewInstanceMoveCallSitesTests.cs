@@ -7,6 +7,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -787,12 +788,12 @@ public class PreviewInstanceMoveCallSitesTests
         {
             [otherPath] = otherText + "\n// unrelated edit\n"
         };
-        var blockedResult = await workspace.Manager.ApplyProposedChangesAsync(unrelatedChange, validateChanges: false);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.WriteChangesAsync(unrelatedChange, validateChanges: false));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(!blockedResult.IsError, Is.False);
-            Assert.That(blockedResult.Summary, Does.Contain("scoped operation ledger"));
+            Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         }
 
         // The ledger's own tracked file (the unresolved call site) must still be writable -> that's

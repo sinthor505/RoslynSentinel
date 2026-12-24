@@ -1,7 +1,9 @@
 // DTO-EXEMPT: test fixture class, not a DTO.
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 
@@ -117,12 +119,12 @@ public class WorkspaceBuildConfigAndFoldTests
         Assert.That(failure.Cause, Does.Not.Contain(fixture.SolutionDirectory), "the cause must not leak a path");
 
         // While recorded, a source write is refused (the stale latch), so WorkspaceInSync is not reported true.
-        var refused = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string>
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.WriteChangesAsync(new Dictionary<FilePathWrapper, string>
         {
             [Path.Combine(Path.GetDirectoryName(projectFile)!, "FoldProbe_Refused.cs")] = "class FoldProbeRefused { }\n",
-        });
-        Assert.That(refused.IsError, Is.True);
-        Assert.That(refused.WorkspaceInSync, Is.False);
+        }));
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(refused.Failure.WorkspaceInSync, Is.False);
 
         // A later successful fold of the same file clears both the set and the sticky record.
         var secondNeedsFullReload = await manager.ApplyDocumentUpdatesForTestAsync([sourceFile], CancellationToken.None);

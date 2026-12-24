@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -48,12 +49,12 @@ public class WorkspaceStaleRefusalTests
         Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Refused.cs");
 
-        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(NewFileChange(target)));
 
-        Assert.That(result.IsError, Is.True, "a .cs write against a stale workspace must be refused");
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
-        Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
-        Assert.That(result.Facts.OfType<WorkspaceReloadHint>().Single().SolutionPath, Is.EqualTo(Manager.CurrentSolution!.FilePath), "the refusal carries the reload fact with the solution path");
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");
+        Assert.That(refused.Failure.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
+        Assert.That(refused.Failure.Facts.OfType<WorkspaceReloadHint>().Single().SolutionPath, Is.EqualTo(Manager.CurrentSolution!.FilePath), "the refusal carries the reload fact with the solution path");
         Assert.That(File.Exists(target), Is.False, "a refused write must not touch disk");
         Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
     }
@@ -72,11 +73,11 @@ public class WorkspaceStaleRefusalTests
             [new FilePathWrapper(projTarget)] = "<Project />\n",
         };
 
-        var result = await Manager.ApplyProposedChangesAsync(changes);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(changes));
 
-        Assert.That(result.IsError, Is.True, "a batch containing a .cs target must be refused as a whole");
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
-        Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(csTarget) }), "only the non-structural .cs target is listed");
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");
+        Assert.That(refused.Failure.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(csTarget) }), "only the non-structural .cs target is listed");
         Assert.That(File.Exists(csTarget), Is.False, "the .cs target must not be written");
         Assert.That(File.Exists(projTarget), Is.False, "the .csproj target must not be written when the batch is refused");
     }
@@ -120,11 +121,11 @@ public class WorkspaceStaleRefusalTests
         Manager.LoadTrackerForTest.RecordReloadFailure(WorkspaceReloadTriggerKind.ProjectFileChange, "Test.csproj", new InvalidOperationException("boom"), oldWorkspaceKept: true);
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_ExactRestore.cs");
 
-        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.WriteChangesAsync(NewFileChange(target), exactRestore: true));
 
-        Assert.That(result.IsError, Is.True, "undo writes are refused while the exemption is off");
-        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
-        Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale), "the failure record carries the WorkspaceStale refusal code");
+        Assert.That(refused.Failure.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
         Assert.That(File.Exists(target), Is.False, "a refused undo write must not touch disk");
     }
 

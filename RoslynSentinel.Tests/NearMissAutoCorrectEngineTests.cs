@@ -2,7 +2,9 @@
 // ApplyProposedChangesAsync directly (ReplaceSnippet, WriteFile, ApplyDiff, ApplyUnifiedDiff). These tests drive the real compile gate on an
 // InMemoryWorkspace: a rejected apply yields the report, then the helper is asked to correct and write the same change set.
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Snippets;
@@ -46,11 +48,11 @@ public class NearMissAutoCorrectEngineTests
     private static async Task<(Dictionary<FilePathWrapper, string> Proposed, DiagnosticReport Report)> RejectedAsync(InMemoryWorkspace workspace, string proposedCheckout)
     {
         var proposed = new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(workspace.PathOf(CheckoutRelativePath))] = proposedCheckout };
-        var rejected = await workspace.Manager.ApplyProposedChangesAsync(proposed, validateChanges: true);
-        Assert.That(rejected.IsError, Is.True, "precondition: the compile gate must reject the proposed text");
-        Assert.That(rejected.ValidationResult, Is.Not.Null, "precondition: the rejection carries the compile gate's report");
+        var rejected = await Assert.ThrowsAsync<WriteRejectedException>(async () => await workspace.Manager.WriteChangesAsync(proposed, validateChanges: true));
+        Assert.That(rejected.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "precondition: the compile gate must reject the proposed text");
+        Assert.That(rejected.Failure.Diagnostics, Is.Not.Null, "precondition: the rejection carries the compile gate's report");
         Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "precondition: the rejected apply wrote nothing");
-        return (proposed, rejected.ValidationResult!);
+        return (proposed, rejected.Failure.Diagnostics!);
     }
 
     [Test]

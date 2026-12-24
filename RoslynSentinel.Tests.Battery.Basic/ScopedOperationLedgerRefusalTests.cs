@@ -80,6 +80,15 @@ public class ScopedOperationLedgerRefusalTests
         return await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
     }
 
+    private async Task<WriteRejectedException> RefusedAppendAsync(string targetFile, string original)
+    {
+        var changes = new Dictionary<FilePathWrapper, string>
+        {
+            [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
+        };
+        return await Assert.ThrowsAsync<WriteRejectedException>(async () => await _workspaceManager.WriteChangesAsync(changes, validateChanges: false));
+    }
+
     [Test]
     public async Task OpenLedger_RefusesUnrelatedWrite_WithScopedLedgerBlockedCodeAndRecoveryCallsAsync()
     {
@@ -89,14 +98,13 @@ public class ScopedOperationLedgerRefusalTests
         var unrelatedOriginal = await File.ReadAllTextAsync(unrelated);
         OpenLedgerTrackingFile(tracked);
 
-        var result = await ProposeAppendAsync(unrelated, unrelatedOriginal);
+        var refused = await RefusedAppendAsync(unrelated, unrelatedOriginal);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
-            Assert.That(result.Code, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
-            Assert.That(result.Facts.OfType<LedgerHint>().Select(f => f.Key), Is.EqualTo(new[] { LedgerHintKey.List }));
+            Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(refused.Failure.Facts.OfType<LedgerHint>().Select(f => f.Key), Is.EqualTo(new[] { LedgerHintKey.List }));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");
@@ -110,7 +118,8 @@ public class ScopedOperationLedgerRefusalTests
         var (tracked, unrelated) = PickTwoFiles(fixture);
         var unrelatedOriginal = await File.ReadAllTextAsync(unrelated);
         OpenLedgerTrackingFile(tracked);
-        Assert.That((await ProposeAppendAsync(unrelated, unrelatedOriginal)).IsError, Is.True,
+        var preconditionRefusal = await RefusedAppendAsync(unrelated, unrelatedOriginal);
+        Assert.That(preconditionRefusal.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked),
             "precondition: the write must be refused while the ledger is open");
 
         var release = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerRelease, null);
