@@ -127,4 +127,38 @@ public class UnresolvedCallSiteGroupsTests
         Assert.That(line, Does.Contain("src/A.cs:4"));
         Assert.That(line, Does.Contain("src/A.cs:12"));
     }
+
+    [Test]
+    public void FormatLine_ReceiverContainsCallOnly_NamesSitesWithoutCallSiteFixups()
+    {
+        var group = new UnresolvedCallSiteGroup(
+            "src/A.cs",
+            2,
+            new[] { new UnresolvedReasonCount(nameof(RetargetRefusalReason.ReceiverContainsCall), 2) },
+            new[] { 4, 12 },
+            Array.Empty<string>(),
+            Fix);
+
+        var line = UnresolvedCallSiteGroups.FormatLine(group);
+
+        Assert.That(line, Does.Not.Contain("callSiteFixups"));
+        Assert.That(line, Does.Contain("src/A.cs:4"));
+        Assert.That(line, Does.Contain("src/A.cs:12"));
+    }
+
+    [Test]
+    public void FormatLine_OtherReason_KeepsCallSiteFixupKeys()
+    {
+        var group = new UnresolvedCallSiteGroup(
+            "src/A.cs",
+            1,
+            new[] { new UnresolvedReasonCount(nameof(RetargetRefusalReason.Ambiguous), 1) },
+            new[] { 4 },
+            Array.Empty<string>(),
+            Fix);
+
+        var line = UnresolvedCallSiteGroups.FormatLine(group);
+
+        Assert.That(line, Does.Contain("callSiteFixups keys:"));
+    }
 }

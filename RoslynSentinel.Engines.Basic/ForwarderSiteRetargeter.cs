@@ -147,7 +147,14 @@ public static class ForwarderSiteRetargeter
         if (forwarder.ReceiverKind == ForwarderReceiverKind.StaticType)
         {
             // A static forwarder needs no receiver: only the qualifier (or a bare name) is re-pointed at the target type.
-            // TODO: an instance forwarder over a static target replaces any receiver here, so 'Create().M()' loses the Create() call.
+            // An instance forwarder over a static target replaces the whole receiver, so a call inside it would be lost.
+            // TODO: an assignment or ++/-- inside such a receiver is still dropped here; only calls are refused.
+            if (!forwarder.Symbol.IsStatic && memberAccess is not null && ReceiverContainsCall(model, memberAccess.Expression, cancellationToken))
+            {
+                Refuse(RetargetRefusalReason.ReceiverContainsCall, new[] { memberAccess.Expression.ToString() });
+                return;
+            }
+
             var qualifierPosition = memberAccess is not null ? memberAccess.Expression.SpanStart : name.SpanStart;
             var targetClassName = forwarder.TargetType.ToMinimalDisplayString(model, qualifierPosition);
             var qualifierEdit = MoveMemberTextEdits.BuildReferenceEdit(root, span, targetClassName);
@@ -430,14 +437,30 @@ public static class ForwarderSiteRetargeter
     {
         foreach (var invocation in node.Ancestors().OfType<InvocationExpressionSyntax>())
         {
-            // nameof binds to no symbol; a user method that happens to be called nameof does.
-            if (invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetSymbolInfo(invocation, cancellationToken).Symbol is null)
+            if (IsNameOfInvocation(model, invocation, cancellationToken))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // nameof binds to no symbol; a user method that happens to be called nameof does.
+    private static bool IsNameOfInvocation(SemanticModel model, InvocationExpressionSyntax invocation, CancellationToken cancellationToken)
+    {
+        return invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetSymbolInfo(invocation, cancellationToken).Symbol is null;
+    }
+
+    // A method or constructor call, or an await, anywhere inside the receiver; dropping the receiver would drop its effect.
+    private static bool ReceiverContainsCall(SemanticModel model, ExpressionSyntax receiver, CancellationToken cancellationToken)
+    {
+        return receiver.DescendantNodesAndSelf().Any(node => node switch
+        {
+            InvocationExpressionSyntax invocation => !IsNameOfInvocation(model, invocation, cancellationToken),
+            BaseObjectCreationExpressionSyntax or AnonymousObjectCreationExpressionSyntax or AwaitExpressionSyntax => true,
+            _ => false,
+        });
     }
 
     private static bool ReceiverChainHasBinding(ExpressionSyntax receiver)

@@ -438,6 +438,109 @@ public class ForwarderRetargetSiteTests
         Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
     }
 
+    // Old.M is an instance forwarder over a static target, so a retarget replaces the whole receiver.
+    private static string StaticTargetSource(string receiver) =>
+        $$"""
+        using System.Threading.Tasks;
+
+        namespace Shapes;
+
+        public static class Target
+        {
+            public static void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            public Old Child = null!;
+
+            [System.Obsolete("Use Target.M")] public void M(int x) => Target.M(x);
+        }
+
+        public class Caller
+        {
+            private readonly Old _old = new Old();
+            private readonly Old[] _many = new Old[1];
+
+            public async Task Run()
+            {
+                {{receiver}}.M(1);
+                await Task.CompletedTask;
+            }
+
+            private static Old Create() => new Old();
+
+            private static Task<Old> CreateAsync() => Task.FromResult(new Old());
+
+            private static int Index() => 0;
+
+            public object[] Expose() => new object[] { _old, _many };
+        }
+        """;
+
+    [TestCase("Create()")]
+    [TestCase("new Old()")]
+    [TestCase("((Old)new())")]
+    [TestCase("new { Held = _old }.Held")]
+    [TestCase("(await CreateAsync())")]
+    [TestCase("Create().Child")]
+    [TestCase("Create().Child.Child")]
+    [TestCase("_many[Index()]")]
+    [TestCase("((Old)Create())")]
+    [TestCase("Create()!")]
+    public async Task StaticTarget_ReceiverContainsCall_RefusedAndUntouched(string receiver)
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, StaticTargetSource(receiver)));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverContainsCall));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { receiver }));
+        Assert.That(unresolved.Line, Is.EqualTo(LineOf(StaticTargetSource(receiver), ".M(1);")));
+        Assert.That(unresolved.FilePath, Is.EqualTo(workspace.PathOf(ShapesFileName)));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    [TestCase("_old")]
+    [TestCase("this._old")]
+    [TestCase("_old.Child")]
+    [TestCase("_many[0]")]
+    [TestCase("((Old)_old)")]
+    [TestCase("_many[nameof(_old).Length]")]
+    public async Task StaticTarget_ReceiverWithoutCall_Retargeted(string receiver)
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, StaticTargetSource(receiver)));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Unresolved, Is.Empty);
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original.Replace(receiver + ".M(1);", "Target.M(1);")));
+    }
+
+    // The instance-target path: a lone receiver candidate must not replace a receiver that runs a call.
+    [TestCase("Create()")]
+    [TestCase("new Old()")]
+    public async Task InstanceTarget_ReceiverContainsCall_NotRewritten(string receiver)
+    {
+        var source = ShapesSource(
+            "private readonly Target _current = new Target();",
+            "public void Run() { " + receiver + ".M(1); } private static Old Create() => new Old(); public Old Expose() => _old;");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
     private static Task<ForwarderRetargetResult> RetargetOldAsync(InMemoryWorkspace workspace, string fileName, Dictionary<string, string>? callSiteFixups)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);

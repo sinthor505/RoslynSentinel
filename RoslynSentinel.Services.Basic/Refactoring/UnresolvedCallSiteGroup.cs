@@ -84,7 +84,19 @@ public static class UnresolvedCallSiteGroups
     public static string FormatLine(UnresolvedCallSiteGroup group)
     {
         var reasons = string.Join(", ", group.Reasons.Select(r => r.Reason + "=" + r.Count.ToString()));
+        // TODO: callSiteFixups keys are listed for every reason, also ones a fixup cannot resolve (ReceiverContainsCall, MethodGroup, ...).
         var keys = string.Join(", ", group.Lines.Select(l => group.FilePath + ":" + l.ToString()));
-        return group.FilePath + ": " + group.SiteCount.ToString() + " site(s) (" + reasons + "); callSiteFixups keys: " + keys;
+        var head = group.FilePath + ": " + group.SiteCount.ToString() + " site(s) (" + reasons + "); ";
+        var receiverContainsCall = nameof(RetargetRefusalReason.ReceiverContainsCall);
+        if (group.Reasons.Count > 0 && group.Reasons.All(r => r.Reason == receiverContainsCall))
+        {
+            return head + "sites: " + keys + "; a call in the receiver would be lost, the site needs a hand edit";
+        }
+        var line = head + "callSiteFixups keys: " + keys;
+        if (group.Reasons.Any(r => r.Reason == receiverContainsCall))
+        {
+            line += "; ReceiverContainsCall sites take no fixup: a call in the receiver would be lost, the site needs a hand edit";
+        }
+        return line;
     }
 }

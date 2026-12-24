@@ -8,7 +8,7 @@ namespace RoslynSentinel.Engines.Basic;
 
 public sealed record ForwarderRetargetResult(DocumentChangeSet Changes, IReadOnlyList<RewrittenCallSite> Retargeted, IReadOnlyList<UnresolvedSite> Unresolved, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<string> RefusedMembers, IReadOnlyList<IntroducedField> IntroducedFields, IReadOnlyList<RemovedHolderField> RemovedHolderFields) : IOperationSuccess;
 
-/// <summary>A call site the retarget could not rewrite. Line is the 1-based line of the referenced name; RelatedNames are the candidate field names for Ambiguous, the missing type name for MissingInitializerTemplate, and the planned old field's name for HolderNotSupported rows from the retargeter. IgnoredFixupKey is the callSiteFixups key that matched a method site but was not applied, else null.</summary>
+/// <summary>A call site the retarget could not rewrite. Line is the 1-based line of the referenced name; RelatedNames are the candidate field names for Ambiguous, the missing type name for MissingInitializerTemplate, the planned old field's name for HolderNotSupported rows from the retargeter, and the receiver's source text for ReceiverContainsCall. IgnoredFixupKey is the callSiteFixups key that matched a method site but was not applied, else null.</summary>
 public sealed record UnresolvedSite(string FilePath, int Line, string CallExpression, RetargetRefusalReason Reason, IReadOnlyList<string> RelatedNames, string? IgnoredFixupKey = null);
 
 public sealed record ForwarderDisposition(string ForwarderName, string TargetType, ForwarderDispositionKind Kind, int RemainingReferences, bool ObsoleteAdded);
@@ -41,6 +41,12 @@ public enum RetargetRefusalReason
     /// the forwarder and counts as a remaining reference.
     /// </summary>
     ReceiverNotOldClass,
+
+    /// <summary>
+    /// An instance forwarder over a static target, at a site whose receiver contains a method call, object creation or await that replacing the
+    /// receiver with the target type would drop; RelatedNames holds the receiver's source text.
+    /// </summary>
+    ReceiverContainsCall,
 }
 
 public enum ForwarderDispositionKind
