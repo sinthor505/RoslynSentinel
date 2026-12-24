@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
@@ -20,7 +21,7 @@ public record WorkspaceHealthReport(
     List<string>? SampleStaleFiles = null,
     bool IsFreshStartup = false,
     DateTime? ServerStartedUtc = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasFacts
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IOperationSuccess
 {
     /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

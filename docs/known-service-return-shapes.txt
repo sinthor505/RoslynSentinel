@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 96; collection 2, named-no-root 13, object 75, primitive 5, tuple 1
+# Counts: total 88; collection 2, named-no-root 5, object 75, primitive 5, tuple 1
 # -- Services.Advanced (37: named-no-root 4, object 28, primitive 4, tuple 1)
 AdvancedRefactoringService.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringService.InlineClassTool | object
@@ -42,12 +42,10 @@ ScanService.RunScanDetectorTool | object
 ScanService.ScanBreakingChangesTool | object
 ScanService.ScanDuplicateBlocksInClassTool | object
 SubAgentService.ApplyResponseFormat | primitive
-# -- Services.Basic (43: named-no-root 5, object 37, primitive 1)
+# -- Services.Basic (39: named-no-root 1, object 37, primitive 1)
 CoreRefactoringService.DeleteUnusedSymbol | object
-CoreRefactoringService.ExtractClassWithForwardersTool | named-no-root
 CoreRefactoringService.IsRefusalThatMustNotBeMasked | primitive
 CoreRefactoringService.MoveAllTypesToFilesTool | object
-CoreRefactoringService.RetargetForwarderCallersTool | named-no-root
 DocumentationService.ProjectDocCore | object
 DocumentationService.ProjectDocTool | object
 GitRemoteService.GitRemoteTool | object
@@ -72,8 +70,6 @@ SymbolRelationshipService.FindReferences | object
 SymbolRelationshipService.PreviewRenameImpact | object
 SymbolRelationshipService.QuerySymbolRelationships | object
 TestCategoryTaggingService.TagAsync | object
-TypePlacementService.SuggestTypePlacementAsync | named-no-root
-TypePlacementService.TypeConsumersAsync | named-no-root
 WholeFileWriteService.ApplyDiffTool | object
 WholeFileWriteService.ApplyUnifiedDiffTool | object
 WholeFileWriteService.DeleteFileTool | object
@@ -86,20 +82,16 @@ WorkspaceFileEditService.CreateFile | object
 WorkspaceFileEditService.ReadFile | object
 WorkspaceFileEditService.RetryFailedChanges | object
 WorkspaceFileEditService.UndoChange | object
-# -- Services.Core (16: collection 2, named-no-root 4, object 10)
+# -- Services.Core (12: collection 2, object 10)
 SymbolNavigationService.GetTypeInfo | object
 SymbolNavigationService.InspectSymbol | object
 SymbolNavigationService.LocateSymbol | object
 WorkspaceHealthMiscService.AnalyzerRules | object
-WorkspaceHealthMiscService.GetWorkspaceHealth | named-no-root
-WorkspaceHealthMiscService.GetWorkspaceHealthAsync | named-no-root
 WorkspaceManagementService.ListProjectFrameworkTargets | collection
 WorkspaceManagementService.ListSolutionItems | object
 WorkspaceManagementService.ListWorkspaceSolutions | collection
 WorkspaceManagementService.LoadSolution | object
 WorkspaceReadNavigationService.AddZeroHitEvidence | object
-WorkspaceReadNavigationService.GetFileOutline | named-no-root
-WorkspaceReadNavigationService.GetMethodSource | named-no-root
 WorkspaceReadNavigationService.GetOperationDetail | object
 WorkspaceReadNavigationService.ListAll | object
 WorkspaceReadNavigationService.SearchSolutionText | object

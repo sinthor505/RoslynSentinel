@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Analysis;
 
@@ -40,10 +41,10 @@ public sealed record TypeConsumersResult(
     bool IncludeTests,
     int TypeCount,
     IReadOnlyList<PlacementGroup> Groups,
-    [property: ResultRecords] IReadOnlyList<TypePlacement> Types);
+    [property: ResultRecords] IReadOnlyList<TypePlacement> Types) : IOperationSuccess;
 
 /// <summary>Result of the SuggestTypePlacement tool: projects considered and the narrowest shared home.</summary>
-public sealed record SuggestTypePlacementResult(IReadOnlyList<string> Projects, IReadOnlyList<string> PlacementCandidates);
+public sealed record SuggestTypePlacementResult(IReadOnlyList<string> Projects, IReadOnlyList<string> PlacementCandidates) : IOperationSuccess;
 
 /// <summary>
 /// Walker input for one declared type: its consumers and the types it uses. PinsUsedTypes is true for

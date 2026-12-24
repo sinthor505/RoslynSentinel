@@ -27,11 +27,12 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>Return payload for <c>GetMethodSourceTool</c>.</summary>
-public record MethodSourceResult : IOtherDataResult
+public record MethodSourceResult : IOtherDataResult, IOperationSuccess
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData

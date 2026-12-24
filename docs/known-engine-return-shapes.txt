@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 222; collection 131, named-no-root 59, primitive 24, tuple 8
+# Counts: total 218; collection 131, named-no-root 55, primitive 24, tuple 8
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -145,7 +145,7 @@ ThreadSafetyEngine.FindDoubleCheckedLockingAsync | collection
 ThreadSafetyEngine.FindUnsafeLazyInitAsync | collection
 TypeStructureEngine.ExtractInterfaceAsync | named-no-root
 TypeStructureEngine.MoveTypeToFileAsync | named-no-root
-# -- Engines.Analysis (19: collection 8, named-no-root 11)
+# -- Engines.Analysis (15: collection 8, named-no-root 7)
 ControlFlowEngine.AnalyzeControlFlowAsync | named-no-root
 ControlFlowEngine.AnalyzeDataFlowAsync | named-no-root
 ControlFlowEngine.AnalyzePathCoverageAsync | named-no-root
@@ -155,10 +155,6 @@ InventoryEngine.GetCodeInventoryAsync | named-no-root
 InventoryEngine.GetCodeInventoryAsync2 | named-no-root
 MetricsEngine.AnalyzeTypeCohesionAsync | collection
 MetricsEngine.GetSolutionMetricsAsync | named-no-root
-TypeConsumersEngine.AnalyzeAsync | named-no-root
-TypeConsumersEngine.AnalyzeSolutionAsync | named-no-root
-TypeConsumersEngine.SuggestPlacementAsync | named-no-root
-TypeConsumersEngine.SuggestPlacementForSolution | named-no-root
 UsageQueryEngine.FindAttributeUsagesAsync | collection
 UsageQueryEngine.FindMethodsByReturnTypeAsync | collection
 UsageQueryEngine.FindObjectCreationSitesAsync | collection

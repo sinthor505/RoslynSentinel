@@ -1,11 +1,12 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Core.Data;
 
 /// <summary>Return payload for <c>GetFileOutline</c>.</summary>
-public record FileOutlineResult : IOtherDataResult
+public record FileOutlineResult : IOtherDataResult, IOperationSuccess
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
