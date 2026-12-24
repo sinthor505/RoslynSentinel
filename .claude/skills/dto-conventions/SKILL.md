@@ -12,8 +12,9 @@ phased plan: `docs/current/proposals/proposal_dto_ownership_role_lineage.md`. En
 ## 1. Reuse before creating
 
 - Use an existing DTO as-is, or extend it (one added property), when it fits.
-- A layer that can see an upstream type reuses it. Layering is `Common <- Engines.* <- Tools.* <- Server.*`,
-  so Tools can use any Engines/Common DTO directly. Never mirror an upstream DTO field-for-field.
+- A layer that can see an upstream type reuses it. Layering is
+  `Common <- Git <- Engines.* <- Services.* <- Tools.* <- Server.*`, so a layer can use any DTO from the
+  layers below it directly. Never mirror an upstream DTO field-for-field.
 - Schema tags are not a reason to mirror: `ProducesAttribute` lives in `Common`, so put `[Produces]` on the
   original type.
 - Where to look: `Search(mode: record)` / `Search(mode: class)` with a name fragment, and
@@ -63,6 +64,7 @@ Wire impact: new tool output field(s)
 | Input to an engine or tool | `*Request` | `MoveTypeRequest` |
 | Optional knobs on an input | `*Options` | `SearchOptions` |
 | Output of an operation | `*Result` | `RenameResult` |
+| Engine output that proposes a change, not yet written | `*Change` | `ProposedChange`, `ExtractVariableChange` |
 | Element inside a result or request | plain noun | `SymbolLocation`, `Finding` |
 | Deliberate Tools-side wire projection | `*View` | `CompactDiagnosticView` |
 
@@ -71,11 +73,17 @@ ones are not renamed for this rule alone (see section 5).
 
 ## 4. Result shape
 
-Every operation result implements the status interface `IOperationResult` (renamed from
-`IResultStatus`): `Status` and a derived `IsError` (`Code` and `Message` are not interface members; a type may
-still expose them as its own properties). Use a DTO for 2+ fields. An engine returns the payload type itself; an
-operation that could not run throws a typed `SentinelException` (for example `BuildNotRunException`,
-`NotFoundException`), never a failure result.
+The rules are in `docs/current/design/design_result_taxonomy.md` (the kinds of result, what each layer
+returns, where extra information goes). In short:
+
+- Every operation result implements the root contract `IOperationResult`: `Status`, a derived `IsError`,
+  `Code` (default null) and `Facts`. `Message` is not a member.
+- A public operation returns a named record, never `object`, a tuple, a bare primitive or a bare
+  collection. An engine returns the payload type itself.
+- An operation that could not run throws a typed `SentinelException` (for example `BuildNotRunException`,
+  `NotFoundException`), never a failure result.
+- New information on a result is a typed property (code reads it), a fact (advice for the caller) or an
+  `otherData` item (a note); never a new free-text member.
 
 ## 5. Wire safety
 

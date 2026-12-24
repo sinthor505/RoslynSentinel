@@ -1,0 +1,291 @@
+# Design: result taxonomy - what each layer returns
+
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); nothing is built; open items 2 and 3 are settled in their stage plans, item 6 waits for the owner.
+
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Result taxonomy stage 1: this design doc | done 2026-12-23 | - |
+| Result taxonomy stage 2: return-shape ratchets for the engine and service layers | **next**, plan approved 2026-12-24: [plan](../plans/plan_result_return_shape_ratchets.md) | M |
+| Result taxonomy stage 3: engine named DTOs gain the root | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 and `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
+| Result taxonomy stage 7: text side channels | open, independent; `plan_otherdata_payload_pruning` (draft, another session) | U |
+
+## Problem
+
+No document states what an engine, a service and a tool return. Each shape decision was taken inside a
+plan about something else, so the code is a mixture and plans keep deferring result-type work for lack of
+a target.
+
+- **History.** Shared base and wrapper (`EngineResultBase`, `EngineResultWrapper<T>`, 2026-06-08) ->
+  status interface (`IResultStatus`, 2026-10-04) -> renamed `IOperationResult`, failures become typed
+  exceptions (2026-10-22 to 10-24) -> base and wrapper removed (2026-11-22) -> typed `Facts` (2026-12-01
+  to 12-03) -> `OtherDataItem` (2026-12-08) -> services return payloads, not envelopes (2026-12-13).
+- **Return shapes today** (reflection over the built assemblies, build fa10897b, 2026-12-23; public
+  methods, `Task<T>` unwrapped):
+
+  | Boundary | Methods | Implements `IOperationResult` | Named DTO without it | Bare collection | Primitive or tuple | `object` |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `*Engine` classes | 419 | 181 (146 are `DocumentEditResult`) | 77 | 127 | 26 | 0 |
+  | `*Service` classes | 129 | 29 | 16 | 2 | 6 | 75 |
+  | `[McpServerTool]` methods | 128 | 26 | 14 | 2 | 1 | 74 |
+
+- **Side channels.** A result can carry extra information through `Facts`, `OtherData`, `Warnings`,
+  `Findings`, `Note`, `Message` or `Error`. No rule says which. Code reads text back out of two of them:
+  `RefactoringSignatureService` regex-parses `fieldName='...'` from `DocumentEditResult.Message`, and
+  `WorkspaceBuildTestService` branches on `build.Detail.StartsWith(...)`.
+- **Enforcement.** Tools have return-shape ratchets (`ToolReturnShapeRatchetTests`,
+  `ToolEnvelopeReturnRatchetTests`). Engines and services have none.
+- **Deferrals.** `plans/closed/plan_resolver_write_residue.md` Q33, `plan_document_changeset_type.md`
+  (`ChangeSetResult`) and P7 Q23 (`ApplyChangesResult`) each parked a result-type change because no
+  target type existed.
+
+## Decision
+
+1. **One root contract.** Every result implements `IOperationResult`. There is no interface per layer.
+2. **Three kinds.** A result is a Change, a Query or a Run. The kind fixes what each layer returns.
+3. **Four rules** (failure, shape, homes for information, flow upward), below.
+4. **Ratchets per layer** with generated baselines hold the line while the code migrates.
+5. **Names** (owner, 2026-12-23). `ProposedChange`, and `*Change` as the suffix for Change-kind engine
+   results, so the name shows that nothing was written.
+6. **The root comes first** (owner, 2026-12-23). The mixture of return shapes is the root cause; too many
+   engines returning `DocumentEditResult` is secondary. The Change kind is migrated after the root is
+   implemented (stages 3 to 5).
+
+This refines "How a result travels" in the Target state of
+[plan_roadmap_layering_and_project_splits](../plans/plan_roadmap_layering_and_project_splits.md). That
+section stays the parent: where it and this doc disagree, it wins.
+
+### Relation to other docs
+
+| Doc | Relation |
+| --- | --- |
+| `proposals/proposal_throw_typed_exceptions_not_failure_results.md`, sections 1 and 6 | Adopted unchanged: rule 1 and the single root |
+| `plans/plan_tool_boundary_design.md` Q1 | Adopted: a tool returns the service result |
+| `proposals/proposal_dto_ownership_role_lineage.md` | Consistent (it rejects per-layer markers). Its catalog is not needed here |
+| `references/reference_design_review_checklist.md` item 13 | Adopted: a note with no clear home is an `otherData` item |
+| `.claude/skills/dto-conventions/SKILL.md` | Updated 2026-12-23: section 3 has the `*Change` suffix, section 4 points here |
+| `plans/plan_otherdata_payload_pruning.md` (draft) | Owns the verdict on every existing side-channel member. Rule 3 covers new information only |
+| `plans/plan_apply_changes_result_outcome.md` (draft) | Owns the write result and how a refused write is reported |
+| `plans/plan_tests_assert_dtos_testcall_retires.md` (draft) | Consistent: tests read typed properties of these results |
+| `plans/plan_single_data_wire_layout.md` (draft) | Independent: the JSON layout is a server choice |
+| `plans/plan_per_operation_engine_result_types.md` (draft) | Stage 6 of this design; parked until stages 3 to 5 are done |
+| `plans/plan_result_return_shape_ratchets.md` (approved 2026-12-24) | Stage 2 of this design |
+
+## Shape
+
+### Root contract (exists, unchanged)
+
+```csharp
+public interface IOperationResult : IHasFacts
+{
+    ResultStatus Status { get; }
+    bool IsError => Status.IsErrorStatus();
+    string? Code => null;
+    // IHasFacts.Facts: typed IEngineHint items, never serialized, rendered to hints by Rendering
+}
+```
+
+### Rules
+
+1. **Failure.** A method that cannot do what was asked throws a typed exception. A returned value means
+   the operation ran.
+   - A named target that does not exist throws. A query that finds nothing returns an empty result.
+   - A no-op is a result (`EditOutcome.AlreadyInTargetState`), not an exception.
+   - Only a Run result reports its own failure, through `Status`. Per-item failures in a batch are data.
+   - No Change or Query result has an `Error`, `ErrorMessage` or failure-outcome member.
+2. **Shape.** A public operation on an engine, a service or a tool returns a named record that implements
+   the root, or nothing (`Task`, `void`). It does not return `object`, a tuple, an anonymous type, a bare
+   primitive or string, or a bare collection. A collection goes inside a named result.
+   - A building block that returns a Roslyn type (`ISymbol`, `Solution`, `Document`, a syntax node) or a
+     collection of Roslyn types is not an operation and is exempt. Rule 1 still applies to it.
+3. **Homes for information.** New information on a result goes to exactly one of these:
+
+   | Information | Home |
+   | --- | --- |
+   | The operation's answer, or data a production consumer reads | A typed property. If only some operations have it, a derived record |
+   | Advice for the caller (what to call next) | `Facts` |
+   | A note for the caller that no code reads | An `otherData` item |
+   | Detail of a failure | The typed exception |
+
+   No new free-text member (`Message`, `Warnings`, `Note`, `Detail`, `Error`) is added to a result. Code
+   never parses or branches on text.
+4. **Flow upward.** A layer returns the lower layer's result unchanged, or builds its own through one
+   factory when it adds information. It never copies a result field for field. A `*View` exists only where
+   the wire shape deliberately differs, and says why.
+
+### Kinds
+
+| Kind | Operations | Engine returns | Service returns | Tool returns |
+| --- | --- | --- | --- | --- |
+| Change | Edits, refactorings, generators that write | `ProposedChange` or a record derived from it | `AppliedChangeSummary` or a record derived from it | The service result |
+| Query | Search, navigation, analysis, reports and generated text that is not written | A named `*Result` with typed items | The engine result, or a `*View` | The service result |
+| Run | Build, test, git, batch, sub-agent | A `*Result` that reports its own outcome | The engine result | The service result |
+
+```
+Change
+  engine    returns ProposedChange               | throws: target missing, ineligible, ambiguous
+  service   applies it through the write chokepoint,
+            returns AppliedChangeSummary         | throws: see plan_apply_changes_result_outcome
+  no-op     Outcome = AlreadyInTargetState, Changes empty; the service writes nothing
+
+Query
+  engine    returns a named result               | throws: named target missing, invalid argument
+  service   returns it unchanged, or a *View
+  empty     finds nothing: an empty result, IsError false
+
+Run
+  engine    returns its result; Status says whether the run passed   | throws: it could not run at all
+  service   returns it unchanged
+```
+
+### Change kind, engine stage (new)
+
+`ProposedChange` replaces `DocumentEditResult`. It is a change that was computed and not written.
+
+```csharp
+public record ProposedChange : IOperationResult
+{
+    public required EditOutcome Outcome { get; init; }        // Modified | AlreadyInTargetState
+    public required DocumentChangeSet Changes { get; init; }  // one entry for a single-file edit
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+    public ResultStatus Status => /* derived from Outcome */;
+}
+
+public sealed record ExtractVariableChange : ProposedChange
+{
+    public required string VariableName { get; init; }
+}
+```
+
+- Most producers return plain `ProposedChange`. A derived record exists only for a distinct set of typed
+  properties (today's `BackingFieldRemoved`, `ConstructorCreated`, `ExtractedVariableName`,
+  `AppliedEditIndexes`, `DroppedMembers`).
+- `RenameSymbolResult`, `MoveMemberResult`, `ChangeSignatureResult`, `AttributeRemovalResult` and
+  `AddConstructorParameterCascadeResult` become derived records.
+- Single-file and multi-file edits both use `Changes`; `UpdatedText` goes.
+- Home: with `DocumentChangeSet`, where `plan_common_phase6c_hub_families_move` puts it (`Engines.Core`).
+
+### Change kind, service stage (exists)
+
+`AppliedChangeSummary` is the base. A service result for a Change operation is that type or derives from
+it, as `ChangeSignatureView` and `NamespaceChangeView` do. `RenameSymbolView`, which repeats `changeId`,
+`dryRun` and `diff`, becomes a derived record. `AppliedChangeSummary` keeps its name.
+
+### Query and Run kinds
+
+No shared base: these results share nothing beyond the root. Existing Run results (`BuildResult`,
+`TestRunResult`, the `Git*Result` family, `BatchResultSummary`) already fit.
+
+### Ratchets
+
+- One reflection test per layer classifies every public operation's return type: compliant, exempt
+  (rule 2), or one of the violation classes (`object`, tuple, primitive, bare collection, named type
+  without the root, or `other` for a shape none of these names).
+- A public operation is a public method of a class named `*Engine` or `*Service` (owner, 2026-12-24).
+- The violations are a generated baseline file that may only shrink: a rewrite removes lines and refuses
+  to add one; a new or renamed violation is edited in by hand.
+- The tool ratchets keep their rules and baselines. They share the baseline helper with the layer
+  ratchets, so their rewrite is remove-only too.
+
+## Alternatives considered, not pursued
+
+- **An interface per layer (`IEngineResult`, `IServiceResult`).** Results are passed up unchanged, so
+  every pass-through would need a mirror type, or one type would implement several layer interfaces and
+  they would mean nothing. Also rejected on 2026-10-16.
+- **One universal base or wrapper with a data slot.** This was the 2026-06-08 design, removed on
+  2026-11-22. An untyped slot is read by casting or parsing, which is what happened to `Message`.
+- **A result type per method.** About 150 near-identical edit results. The base record covers them.
+- **Generic `ProposedChange<TDetail>`.** Equivalent to derivation. Derivation lets a consumer that needs
+  only the change take the base type with no type argument.
+- **Moving status off the root onto Run results only.** Cleaner, but it reverses the 2026-10-21 "one
+  status carrier" decision across 72 implementers for no consumer benefit today. Can be revisited.
+
+## Files touched
+
+Each stage's plan lists its files. Known now:
+- `RoslynSentinel.Common/EditApplication/DocumentEditResult.cs`: replaced by `ProposedChange`, removed last.
+- `RoslynSentinel.Tests.Server`: the two new return-shape ratchets, beside the tool ones (every layer
+  assembly loads there); their baselines under `docs/`.
+- `.claude/skills/dto-conventions/SKILL.md`: sections 3 and 4.
+
+## Cost / breaking changes
+
+### Migration: one plan per stage
+
+| Stage | What | Size known today |
+| --- | --- | --- |
+| 1 | This doc | - |
+| 2 | Return-shape ratchets for engines and services | Text-neutral; `plans/plan_result_return_shape_ratchets.md` |
+| 3 | Engine named DTOs gain the root | 77 methods' return types, less the exempt Roslyn types |
+| 4 | Query kind: engine bare collections, primitives and tuples, area by area | 153 methods, 129 of them outside Basic and Core |
+| 5 | Declared types in place of `object` on services and tools | 75 service and 74 tool methods |
+| 6 | Change kind: `ProposedChange` replaces `DocumentEditResult` | 146 engine methods; 386 references in 48 production files; `.UpdatedText` on about 1460 test lines |
+| 7 | Text side channels | `plan_otherdata_payload_pruning`; the `Error` fields left by the throw proposal |
+
+Violations of rule 2 per project (public methods of `*Engine` and `*Service` classes; reflection probe
+2026-12-23 and 2026-12-24, scratch `plan_design_result_return_shape_ratchets\methods.tsv`):
+
+| Project | Methods | Violations | Named, no root | Collection | Primitive | Tuple | `object` | Other | No caller in a higher layer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Engines.Core` | 37 | 29 | 16 | 8 | 5 | 0 | 0 | 0 | 9 |
+| `Engines.Basic` | 90 | 30 | 16 | 8 | 5 | 1 | 0 | 0 | 8 |
+| `Git` | 23 | 2 | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
+| `Engines.BuildTest` | 15 | 12 | 0 | 5 | 4 | 1 | 0 | 2 | 12 |
+| `Engines.Analysis` | 21 | 19 | 11 | 8 | 0 | 0 | 0 | 0 | 3 |
+| `Engines.Advanced` | 244 | 140 | 20 | 112 | 2 | 6 | 0 | 0 | 15 |
+| `Engines.Modernization` | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Engine layer | 442 | 232 | 63 | 142 | 17 | 8 | 0 | 2 | 47 |
+| `Services.Core` | 16 | 16 | 4 | 2 | 0 | 0 | 10 | 0 | 2 |
+| `Services.Basic` | 60 | 46 | 8 | 0 | 1 | 0 | 37 | 0 | 2 |
+| `Services.Advanced` | 53 | 37 | 4 | 0 | 4 | 1 | 28 | 0 | 3 |
+| Service layer | 129 | 99 | 16 | 2 | 5 | 1 | 75 | 0 | 7 |
+
+- The class columns are the probe's. The ratchet's classifier counts a RoslynSentinel type that derives
+  from a collection as "named, no root" and has no "other" here, so its engine totals are named 77,
+  collection 128, primitive 19, tuple 8 (`plans/plan_result_return_shape_ratchets.md`, Grounding).
+- The last column is an upper bound: callers in the same layer and in tests are not counted, and all 12
+  `Engines.BuildTest` rows suggest that a call through an interface is not counted either.
+- No engine or service project is Experimental. `Tools.Experimental` calls into `Engines.Advanced`; its
+  share of those 140 methods is not measured.
+- Untyped tool returns (`docs/known-untyped-tool-returns.txt`, 82 lines): `Tools.Core` 8, `Tools.Basic` 36,
+  `Tools.Advanced` 31, `Tools.Experimental` 4, server control 3.
+
+- Stage 2 comes first. Stages 3 to 5 implement the root and come before stage 6 (owner, 2026-12-23).
+  Stage 7 is independent.
+- Stage 4 does Basic and Core first. Advanced and Experimental methods stay in the baseline until an
+  area is touched (CLAUDE.md, "Edge cases follow likelihood and tier").
+- Stages 3 and 4 first ask whether a higher layer calls the method at all. If none does, it is made
+  non-public instead of getting a result type: 47 of the 232 engine violations and 7 of the 99 service
+  ones have no caller in a higher layer (reflection probe 2026-12-24; callers in the same layer and in
+  tests not counted).
+- Stage 6 runs after `plan_common_phase6c_hub_families_move` (owner, 2026-12-23), so `ProposedChange` is
+  created in its final home.
+
+### Wire and test changes
+
+- Stage 3: none intended; the status members are not serialized.
+- Stage 4: a bare list that reaches the wire becomes an object holding the list.
+- Stage 5: none intended; a view that starts deriving from `AppliedChangeSummary` may gain fields.
+- Stage 6: a report that sat in the unserialized `UpdatedText` (the call tree) becomes visible. The dead
+  serialized members `IsCommitted` and `ChangeId` go where `DocumentEditResult` is a payload. Tests that
+  read `UpdatedText` change to `Changes`.
+
+## Open items
+
+Items 1 (names) and 5 (order against phase 6c) were settled by the owner on 2026-12-23; see Decision and
+Migration. The other numbers are kept.
+
+2. **Narrative text on `ProposedChange`.** About 150 engine methods fill `Message` today and services
+   reuse it as the change description. Recommended: `ProposedChange` carries `otherData` notes and no
+   `Message`; the two parse sites get typed properties. Settled in the stage 6 plan.
+3. **Results that cannot fail.** Each implementer declares `Status` and `Code` today. For stage 3,
+   either a default `Status` on the root or two lines per type. Settled in the stage 3 plan.
+4. **What the ratchets count.** Settled (owner, 2026-12-24): public methods of `*Engine` and `*Service`
+   classes, with Roslyn return types exempt. Detail: `plans/plan_result_return_shape_ratchets.md`.
+6. **When stage 6 may start.** "The root is implemented" is read here as: the engine and service
+   baselines hold no Basic or Core method. Advanced and Experimental methods may remain, under the tier
+   rule. Owner to confirm.

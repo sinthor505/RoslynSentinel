@@ -90,6 +90,8 @@ Rendering  Facts -> hints
 Server     builds the response, limits its size, adds stamps, writes the JSON
 ```
 
+- The kinds of result (Change, Query, Run), the rules for their shape and the migration stages are in
+  [design_result_taxonomy](../design/design_result_taxonomy.md) (owner, 2026-12-23).
 - A failure that still has a result (a red build) returns that result with `IsError` true. It is not an exception.
 - A failure with no result throws. A response never holds both a result and an error.
 - A named target that does not exist throws. A query that finds nothing succeeds with an empty result.
