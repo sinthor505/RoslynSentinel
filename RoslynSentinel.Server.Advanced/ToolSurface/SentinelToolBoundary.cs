@@ -55,7 +55,7 @@ internal sealed class ErrorRouteAIFunction : DelegatingAIFunction
                 throw;
             }
 
-            var envelope = SentinelCallToolResult<object>.Fail(mapper.Map(exception, _toolName));
+            var envelope = SentinelCallToolResult<object>.Fail(mapper.Map(exception, _toolName), exception);
             return await marshaller.MarshalAsync(
                 _toolName,
                 _method,

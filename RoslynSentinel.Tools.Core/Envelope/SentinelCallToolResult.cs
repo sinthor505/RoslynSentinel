@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tools.Core.Envelope;
@@ -230,4 +231,15 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
 
     /// <summary>Builds a failed result carrying <paramref name="error"/>.</summary>
     public static SentinelCallToolResult<TSuccess> Fail(ResultError error) => new() { IsError = true, ErrorData = error };
+
+    /// <summary>
+    /// Builds a failed result carrying <paramref name="error"/>, and the result <paramref name="exception"/> carries
+    /// (<see cref="SentinelException.CarriedResult"/>) as <see cref="SuccessData"/> when it is a <typeparamref name="TSuccess"/>.
+    /// </summary>
+    public static SentinelCallToolResult<TSuccess> Fail(ResultError error, Exception exception)
+    {
+        var failed = Fail(error);
+        // TODO: a carried result of another type is not sent
+        return (exception as SentinelException)?.CarriedResult is TSuccess carried ? failed with { SuccessData = carried } : failed;
+    }
 }

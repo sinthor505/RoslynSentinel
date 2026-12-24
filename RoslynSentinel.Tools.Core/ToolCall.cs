@@ -33,7 +33,7 @@ public static class ToolCall
         catch (Exception ex)
         {
             LogFailure(logger, toolName, ex);
-            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)), ex);
         }
     }
 
@@ -57,7 +57,7 @@ public static class ToolCall
         catch (Exception ex)
         {
             LogFailure(logger, toolName, ex);
-            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)), ex);
         }
     }
 
@@ -82,7 +82,7 @@ public static class ToolCall
         catch (Exception ex)
         {
             LogFailure(logger, toolName, ex);
-            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)), ex);
         }
     }
 
