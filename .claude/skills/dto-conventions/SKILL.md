@@ -76,8 +76,9 @@ ones are not renamed for this rule alone (see section 5).
 The rules are in `docs/current/design/design_result_taxonomy.md` (the kinds of result, what each layer
 returns, where extra information goes). In short:
 
-- Every operation result implements the root contract `IOperationResult`: `Status`, a derived `IsError`,
-  `Code` (default null) and `Facts`. `Message` is not a member.
+- Every operation result implements the root contract `IOperationSuccess` (`RoslynSentinel.Common.ResultContract`), whose only
+  member is `Facts`. A returned result succeeded, so it has no status, error flag or code. Never implement `IOperationResult`
+  on a new type: it is obsolete and its implementer count may only go down.
 - A public operation returns a named record, never `object`, a tuple, a bare primitive or a bare
   collection. An engine returns the payload type itself.
 - An engine that proposes a change to one or more files and has not written it returns `ProposedChange`
@@ -85,7 +86,8 @@ returns, where extra information goes). In short:
 - `LayerReturnShapeRatchetTests` enforces this on `*Engine` and `*Service` classes; baselines
   `docs/known-engine-return-shapes.txt` and `docs/known-service-return-shapes.txt` (they may only shrink).
 - An operation that could not run throws a typed `SentinelException` (for example `BuildNotRunException`,
-  `NotFoundException`), never a failure result.
+  `NotFoundException`), never a failure result. One that ran and failed throws with its typed result on the exception
+  (`BuildFailedException`, `CarriedResult`), so a failed response may carry `successData` beside `errorData`.
 - New information on a result is a typed property (code reads it), a fact (advice for the caller) or an
   `otherData` item (a note); never a new free-text member.
 

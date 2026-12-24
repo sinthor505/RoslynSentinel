@@ -219,6 +219,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/ToolGuidanceCollector.cs | 114 | ToolGuidanceCollector | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/WirePathOptions.cs | 23 | WirePathOptions | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/WirePathRewriter.cs | 310 | WirePathRewriter | ~ | ResultDelivery | TOOL-LAYER |  |
+| RoslynSentinel.Common/ResultContract/IOperationSuccess.cs | 13 | IOperationSuccess | ~.ResultContract | ResultEnvelope |  | the root of every operation result; replaces IOperationResult (obsolete) |
 | RoslynSentinel.Common/IOperationError.cs | 33 | IOperationError | ~ | ResultEnvelope | HUB-deferred |  |
 | RoslynSentinel.Common/IOperationResult.cs | 26 | IOperationResult | ~ | ResultEnvelope | HUB-deferred |  |
 | RoslynSentinel.Common/IResultStatus.cs | 94 | ResultStatus, ResultStatusExtensions  [EXT: ResultStatusExtensions] | ~ | ResultEnvelope | HUB-deferred | EXT |

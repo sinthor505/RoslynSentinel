@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result taxonomy stage 3, plan 1 of 2: IOperationSuccess, and a red Build or RunTest throws - resolved (2026-12-24)
+
+Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws (2026-12-24) - 13 steps, Steps 1 and 4 done (e3fe0f663); `IOperationResult` becomes `[Obsolete]` as the migration tracker; effort L - [plan](plans/closed/plan_operation_success_contract.md)
+
+Evidence: e3fe0f663, 0d142cca3..9914abee9; live check on 9914abee9: a red Build returns isError true, errorData.errorCode BuildFailed and its rows in successData.errors; 55 IOperationResult implementers left, counted by OperationResultCodeSweepTests
+
 ## Result taxonomy stage 3, plan 2 of 2: named result DTOs implement IOperationSuccess - resolved (2026-12-24)
 
 Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` (2026-12-24) - 10 steps, 47 methods; can start now; effort L - [plan](plans/closed/plan_result_root_on_named_dtos.md)

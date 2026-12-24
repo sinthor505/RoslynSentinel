@@ -1,6 +1,6 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 has two plans, the second done 2026-12-24 and the first in progress (the stage is done when both are), which replace the root contract below with `IOperationSuccess` (failures throw, no status on the root); open items 2 and 3 are settled in their stage plans; the owner settled items 4 and 6 on 2026-12-24.
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 is done (2026-12-24, two plans): the root contract is `IOperationSuccess` (failures throw, no status on the root); open item 2 is settled in its stage plan and item 3 is closed; the owner settled items 4 and 6 on 2026-12-24.
 
 ## Progress
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Result taxonomy stage 1: this design doc | done 2026-12-23 | - |
 | Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
-| Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | in progress, Steps 1 and 4 done (e3fe0f663); approved 2026-12-24: [plan](../plans/plan_operation_success_contract.md) | L |
+| Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | done 2026-12-24 (e3fe0f663, 0d142cca3..9914abee9); 55 types still implement `IOperationResult` and move with their area's own stage: [plan](../plans/closed/plan_operation_success_contract.md) | L |
 | Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | done 2026-12-24 (1623bf1c8..3eda420ec); one line left on purpose, `ValidateAndApplyService.ValidateAndApplyAsync`, cleared by `plan_apply_changes_result_outcome` Step 23: [plan](../plans/closed/plan_result_root_on_named_dtos.md) | L |
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
@@ -46,7 +46,8 @@ a target.
 
 ## Decision
 
-1. **One root contract.** Every result implements `IOperationResult`. There is no interface per layer.
+1. **One root contract.** Every result implements `IOperationSuccess`. There is no interface per layer. `IOperationResult`
+   is the obsolete interim: a type leaves it once none of its producers returns a failure (owner, 2026-12-24).
 2. **Three kinds.** A result is a Change, a Query or a Run. The kind fixes what each layer returns.
 3. **Four rules** (failure, shape, homes for information, flow upward), below.
 4. **Ratchets per layer** with generated baselines hold the line while the code migrates.
@@ -65,7 +66,7 @@ section stays the parent: where it and this doc disagree, it wins.
 
 | Doc | Relation |
 | --- | --- |
-| `proposals/proposal_throw_typed_exceptions_not_failure_results.md`, sections 1 and 6 | Adopted unchanged: rule 1 and the single root |
+| `proposals/proposal_throw_typed_exceptions_not_failure_results.md`, sections 1 and 6 | Adopted: rule 1 and the single root. Section 6's status members are superseded 2026-12-24 |
 | `plans/plan_tool_boundary_design.md` Q1 | Adopted: a tool returns the service result |
 | `proposals/proposal_dto_ownership_role_lineage.md` | Consistent (it rejects per-layer markers). Its catalog is not needed here |
 | `references/reference_design_review_checklist.md` item 13 | Adopted: a note with no clear home is an `otherData` item |
@@ -79,25 +80,28 @@ section stays the parent: where it and this doc disagree, it wins.
 
 ## Shape
 
-### Root contract (exists, unchanged)
+### Root contract (exists)
 
 ```csharp
-public interface IOperationResult : IHasFacts
+public interface IOperationSuccess : IHasFacts
 {
-    ResultStatus Status { get; }
-    bool IsError => Status.IsErrorStatus();
-    string? Code => null;
     // IHasFacts.Facts: typed IEngineHint items, never serialized, rendered to hints by Rendering
 }
 ```
 
+A returned result means the operation succeeded. A failure throws an `IOperationError`. `isError` exists on the wire only,
+where the envelope sets it. An operation that ran and failed throws an exception that carries its typed result
+(`SentinelException.CarriedResult`), and the response sends that result as `successData` beside `errorData`.
+
 ### Rules
 
 1. **Failure.** A method that cannot do what was asked throws a typed exception. A returned value means
-   the operation ran.
+   the operation succeeded.
    - A named target that does not exist throws. A query that finds nothing returns an empty result.
    - A no-op is a result (`EditOutcome.AlreadyInTargetState`), not an exception.
-   - Only a Run result reports its own failure, through `Status`. Per-item failures in a batch are data.
+   - A red Run throws, and the exception carries the full result (`BuildFailedException`, `TestRunFailedException`).
+   - A batch runs every item first. When all items failed it throws with the result on the exception; when some failed
+     it returns, with the failures in the item rows. A row is not an operation result and does not implement the root.
    - No Change or Query result has an `Error`, `ErrorMessage` or failure-outcome member.
 2. **Shape.** A public operation on an engine, a service or a tool returns a named record that implements
    the root, or nothing (`Task`, `void`). It does not return `object`, a tuple, an anonymous type, a bare
@@ -125,7 +129,7 @@ public interface IOperationResult : IHasFacts
 | --- | --- | --- | --- | --- |
 | Change | Edits, refactorings, generators that write | `ProposedChange` or a record derived from it | `AppliedChangeSummary` or a record derived from it | The service result |
 | Query | Search, navigation, analysis, reports and generated text that is not written | A named `*Result` with typed items | The engine result, or a `*View` | The service result |
-| Run | Build, test, git, batch, sub-agent | A `*Result` that reports its own outcome | The engine result | The service result |
+| Run | Build, test, git, batch, sub-agent | A `*Result` for a run that passed; a red run throws with the result | The engine result | The service result |
 
 ```
 Change
@@ -140,8 +144,8 @@ Query
   empty     finds nothing: an empty result, IsError false
 
 Run
-  engine    returns its result; Status says whether the run passed   | throws: it could not run at all
-  service   returns it unchanged
+  engine    returns its result: the run passed   | throws: it could not run, or it ran and failed (carries the result)
+  service   returns it unchanged; may catch a red run to add findings, then rethrows
 ```
 
 ### Change kind, engine stage (new)
@@ -151,12 +155,11 @@ Run
 `MoveAllTypesToFiles*Async` methods return it until stage 6.
 
 ```csharp
-public record ProposedChange : IOperationResult
+public record ProposedChange : IOperationSuccess
 {
     public required EditOutcome Outcome { get; init; }        // Modified | AlreadyInTargetState
     public required DocumentChangeSet Changes { get; init; }  // one entry for a single-file edit
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-    public ResultStatus Status => /* derived from Outcome */;
 }
 
 public sealed record ExtractVariableChange : ProposedChange
@@ -182,7 +185,7 @@ it, as `ChangeSignatureView` and `NamespaceChangeView` do. `RenameSymbolView`, w
 ### Query and Run kinds
 
 No shared base: these results share nothing beyond the root. Existing Run results (`BuildResult`,
-`TestRunResult`, the `Git*Result` family, `BatchResultSummary`) already fit.
+`TestRunResult`) fit; the `Git*Result` family and `BatchResultSummary` still implement `IOperationResult`.
 
 ### Ratchets
 
@@ -205,8 +208,8 @@ No shared base: these results share nothing beyond the root. Existing Run result
 - **A result type per method.** About 150 near-identical edit results. The base record covers them.
 - **Generic `ProposedChange<TDetail>`.** Equivalent to derivation. Derivation lets a consumer that needs
   only the change take the base type with no type argument.
-- **Moving status off the root onto Run results only.** Cleaner, but it reverses the 2026-10-21 "one
-  status carrier" decision across 72 implementers for no consumer benefit today. Can be revisited.
+- **Moving status off the root onto Run results only.** Rejected at first; reversed by the owner 2026-12-24, one step
+  further: no result carries a status, because every failure throws.
 
 ## Files touched
 
@@ -289,8 +292,7 @@ Migration. The other numbers are kept.
 2. **Narrative text on `ProposedChange`.** About 150 engine methods fill `Message` today and services
    reuse it as the change description. Recommended: `ProposedChange` carries `otherData` notes and no
    `Message`; the two parse sites get typed properties. Settled in the stage 6 plan.
-3. **Results that cannot fail.** Each implementer declares `Status` and `Code` today. For stage 3,
-   either a default `Status` on the root or two lines per type. Settled in the stage 3 plan.
+3. **Results that cannot fail.** Closed (owner, 2026-12-24): the root has no `Status` or `Code`.
 4. **What the ratchets count.** Settled (owner, 2026-12-24): public methods of `*Engine` and `*Service`
    classes, with Roslyn return types exempt. Detail: `plans/closed/plan_result_return_shape_ratchets.md`.
 6. **When stage 6 may start.** Settled (owner, 2026-12-24): when the engine and service baselines hold

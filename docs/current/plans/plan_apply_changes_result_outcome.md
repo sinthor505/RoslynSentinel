@@ -699,7 +699,7 @@ Implementer defaults and edges:
 
 Overlap (re-ground the named steps if the other lands first):
 
-- [plan_operation_success_contract](plan_operation_success_contract.md) (APPROVED; its steps 1 and 4 landed,
+- [plan_operation_success_contract](closed/plan_operation_success_contract.md) (done 2026-12-24; steps 1 and 4:
   e3fe0f663): `IOperationSuccess` replaces `IOperationResult`; it counts implementers in
   `OperationResultCodeSweepTests`, edits `ExceptionFamilyShapeTests` and `scripts/build.ps1` (steps 1, 23, 27).
   `ApplyChangesResult` moving to the new interface is not part of this plan.

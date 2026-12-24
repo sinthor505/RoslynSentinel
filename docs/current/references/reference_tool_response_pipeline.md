@@ -50,6 +50,8 @@ one; member views and `GetMethodSource` ignore it.
 
 - Success: `{"isError":false,"successData":{...,"otherData":[{"source","message","severity"}]},"hints":[...]}`.
 - Failure: `{"isError":true,"errorData":{"errorCode","message",...,"otherData":[...]},"hints":[...]}`.
+- A failure that carries a typed result (`SentinelException.CarriedResult`: a red Build or RunTest) sends that result as
+  `successData` beside `errorData`. It is paged like any payload.
 - The envelope has no `statusMessage`, `warningDetails` or `findings` key. Free-text notes are `OtherDataItem`s on the
   payload (`successData.otherData`) or the error (`errorData.otherData`), omitted when empty. `findings` inside a payload
   is that tool's own domain data.
@@ -204,15 +206,19 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
 `isError:true` means the operation did not do what it exists to do. The envelope derives it
 (`Tools.Core/Envelope/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
 flag the tool set. The payload outranks the flag. A result with neither payload nor error is an error (`UnknownError`).
+New results implement `IOperationSuccess`, which has no status: a returned result succeeded and a failure throws, so only the
+envelope knows `isError`. `IOperationResult` is the obsolete interim; its remaining implementers are the migration count.
 
 - A response with `errorData` carries the code in `errorData.errorCode`. A failed response without `errorData` carries a
   top-level `errorCode` (the payload's `Code`, else `UnknownError`). The code is never sent twice. Readers use
   `Common/Telemetry/ResponseErrorCode.cs` (PowerShell: `Get-ResponseErrorCode`); an offload pointer keeps the code.
 - Batch tools: nothing written is `AllItemsFailed`; some written and some failed is `PartialSuccess`, not an error; a
   `no_changes` item counts as not failed. A batch refused by the open mutation breaker throws `MutationBreakerOpen`.
-- A failed test run and a non-converged sub-agent run are errors; a symbol search with zero hits is not.
-- `OperationResultCodeSweepTests` (Tests.Server): every `IOperationResult` implementer declares its own `Code`, and no
-  payload has a serialized `ResultError` member (both with shrinking allowlists).
+- A red build, a failed test run and a non-converged sub-agent run are errors; a symbol search with zero hits is not. The
+  Build and RunTest engines throw `BuildFailedException` and `TestRunFailedException`, which carry the full result.
+- `OperationResultCodeSweepTests` (Tests.Server): every `IOperationResult` implementer declares its own `Code`, their number
+  equals the migration constant exactly, no type implements both interfaces, and no payload has a serialized `ResultError`
+  member (shrinking allowlist).
 
 ### Call-tool filter and stages
 
