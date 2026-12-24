@@ -7,7 +7,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// WorkspaceBuildTestService.RunVerificationBuildAsync: a verification build that did not run (BuildNotRunException)
-/// becomes one Caution finding with no build result; every other exception propagates to the caller.
+/// becomes one Caution finding with no build result; a red build (BuildFailedException) is returned as data; every
+/// other exception propagates to the caller.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")]
@@ -51,6 +52,18 @@ public class BuildVerificationNotRunTests
 
         Assert.That(result, Is.Null);
         Assert.That(finding!.Severity, Is.EqualTo(FindingSeverity.Caution));
+    }
+
+    [Test]
+    public async Task RunVerificationBuildAsync_RedBuild_ReturnsItAsData()
+    {
+        var red = MinimalBuild() with { Outcome = BuildOutcome.Failed, ErrorCount = 1 };
+
+        var (result, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(
+            () => Task.FromException<BuildResult>(new BuildFailedException(red)));
+
+        Assert.That(result, Is.SameAs(red));
+        Assert.That(finding, Is.Null);
     }
 
     [Test]

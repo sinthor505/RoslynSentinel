@@ -156,6 +156,11 @@ public class ToolResultMarshallerOnModeTests
 
     // ---- over budget: fit, store, pointer ----
 
+    // TODO: On_OverBudget_ReturnsTheFittedEnvelopeWithAnEnvelopePointer_AndStoresTheFullText,
+    // On_TwoLargeLists_BothAppearInTheFirstPage_WithTheCursorAndMessage and On_ADictionaryOfStrings_HasNoSequence_AndKeepsTheFitPath
+    // fail when this fixture runs alone: they assert the full GetLargeResult call text, but LargeResultHints.FetchCall renders
+    // the bare tool name until ToolSurfaceHooks.Install sets the catalog factory, which only other fixtures call here.
+
     [Test]
     public async Task On_OverBudget_ReturnsTheFittedEnvelopeWithAnEnvelopePointer_AndStoresTheFullText()
     {

@@ -294,6 +294,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
                 var root = doc.RootElement;
                 if (root.ValueKind == JsonValueKind.Object)
                 {
+                    // TODO: a red Build or RunTest message names only counts, so different error sets with the same count compare as the same failure
                     if (root.TryGetProperty(WireKeys.ErrorData, out var errorData)
                         && errorData.ValueKind == JsonValueKind.Object
                         && errorData.TryGetProperty("message", out var dataMessage)

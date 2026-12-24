@@ -165,19 +165,25 @@ public class BuildToolResultShapeTests
     }
 
     [Test]
-    public async Task RedBuild_PayloadOnly()
+    public async Task RedBuild_PayloadAndErrorData()
     {
         SetSource(ManyErrorsSource(1), "Many.cs");
 
         var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(result.ErrorCode, Is.Null, "the code is sent once, in errorData.");
         var data = (BuildResult)result.SuccessData!;
+        Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Failed));
+        Assert.That(data.ErrorCount, Is.EqualTo(1));
+        Assert.That(data.Errors, Has.Count.EqualTo(1));
+        Assert.That(data.Breakdown, Is.Not.Null);
         var fact = result.Facts.OfType<RoslynSentinel.Engines.BuildTest.BuildHint>().Single();
         Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.FixBuildErrors));
         Assert.That(data.Facts, Is.EqualTo(result.Facts));
+        Assert.That(result.ErrorData.Facts, Is.EqualTo(data.Facts), "the exception is built from the enriched payload.");
     }
 
     [Test]

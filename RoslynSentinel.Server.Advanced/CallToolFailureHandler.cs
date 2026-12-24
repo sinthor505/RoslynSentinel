@@ -82,7 +82,7 @@ public static class CallToolFailureHandler
         var hints = RenderFacts(error, name, services);
         FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
-        // A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.
+        // Only an exception that reaches this last filter skips the result marshaller, so its not-found notes are added here.
         error = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), NotFoundEvidence.ForCurrentCall(error.ErrorCode)) };
         var envelope = new SentinelCallToolResult<object>
         {

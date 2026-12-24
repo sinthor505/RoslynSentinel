@@ -91,7 +91,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.all, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.FailedCount, Is.EqualTo(1));
@@ -119,7 +119,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.PassedCount, Is.EqualTo(2));
@@ -195,7 +195,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~AlwaysFails", timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.TotalCount, Is.EqualTo(1));
         Assert.That(data.FailedCount, Is.EqualTo(1));
@@ -269,7 +269,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.skipped, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(6), "FailureSummary/FailedCount reflect the full run regardless of the resultsType filter applied to Results.");
         Assert.That(data.FailureSummary, Is.Not.Empty);
@@ -289,7 +289,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.failed, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Results, Is.Not.Empty);
         Assert.That(data.Results, Has.All.Matches<TestCaseResult>(r => r?.Outcome == TestOutcome.Failed));
@@ -306,7 +306,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, resultsType: TestResultsFilter.all, summary: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         var named = data.Results.Single();
         Assert.That(named.Outcome, Is.EqualTo(TestOutcome.Failed));
@@ -331,7 +331,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, summary: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(1));
         Assert.That(data.OmittedResultCount, Is.Zero, "summary=true names every failed test here, so nothing is counted as omitted.");
@@ -349,7 +349,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, maxDetails: 1, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(2));
         Assert.That(data.Results, Has.Count.EqualTo(1), "maxDetails caps the inline Results list.");
@@ -367,7 +367,7 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty, "includeOutput: true keeps the stdout tail on a completed run with tests.");
@@ -385,10 +385,17 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
+        Assert.That(result.ErrorCode, Is.Null, "the code is sent once, in errorData.");
         Assert.That(result.Detached, Is.Empty, "no full-results payload is stored.");
         var data = (TestRunResult)result.SuccessData!;
+        Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
+        Assert.That(data.FailedCount, Is.EqualTo(1));
+        Assert.That(data.TotalCount, Is.EqualTo(data.PassedCount + data.FailedCount + data.SkippedCount));
+        Assert.That(data.FailureSummary, Is.Not.Empty);
+        Assert.That(data.ProjectSummaries, Is.Not.Empty);
+        Assert.That(result.ErrorData.Facts, Is.EqualTo(data.Facts), "the exception is built from the enriched payload.");
         var failed = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failed.TestName, Does.Contain("AlwaysFails"), "the failed test name must be listed inline.");
         Assert.That(failed.ErrorMessage?.Length ?? 0, Is.LessThanOrEqualTo(TestRunResultProjector.SharedMessageBudget));
@@ -480,8 +487,8 @@ public class RunTestTests
         var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project, scopeName: "ContosoOrders.Tests", summary: summary, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.BuildFailed));
         Assert.That(data.BuildErrors, Is.Not.Null.And.Not.Empty);

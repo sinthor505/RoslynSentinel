@@ -102,7 +102,7 @@ public class BuildDiagnosticsAttributionFindingsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
-        Assert.That(result.ErrorData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
         var build = (RoslynSentinel.Common.BuildModel.BuildResult)result.SuccessData!;
         Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);
     }

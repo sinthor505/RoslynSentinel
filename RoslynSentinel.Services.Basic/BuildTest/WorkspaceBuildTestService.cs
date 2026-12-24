@@ -264,14 +264,19 @@ public class WorkspaceBuildTestService
         }
     }
 
-    // A verification build that did not run (BuildNotRunException: competing build, no project path; BuildGateBusyException)
-    // yields no BuildResult and one Caution finding naming the cause. Any other exception, including other SentinelExceptions
-    // and OperationCanceledException, propagates to the caller's outer catch.
+    // A red verification build (BuildFailedException) is data here: its BuildResult is returned. A build that did not run
+    // (BuildNotRunException: competing build, no project path; BuildGateBusyException) yields no BuildResult and one Caution
+    // finding naming the cause. Any other exception, including other SentinelExceptions and OperationCanceledException,
+    // propagates to the caller's outer catch.
     internal static async Task<(BuildResult? Result, OtherDataItem? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
     {
         try
         {
             return (await run(), null);
+        }
+        catch (BuildFailedException ex)
+        {
+            return (ex.Result, null);
         }
         catch (SentinelException ex) when (ex is BuildNotRunException or BuildGateBusyException)
         {
@@ -374,9 +379,18 @@ public class WorkspaceBuildTestService
 
             // useScratchDir is obsolete: true with level=fullBuild means the throwaway level.
             var fullBuildLevel = level == BuildVerifyLevel.fullBuild && useScratchDir ? BuildVerifyLevel.fullBuildThrowaway : level;
-            var buildResult = isFullBuild
-                ? await _buildEngine.RunFullBuildAsync(cancellationToken, level: fullBuildLevel, scope: scope, scopeName: scopeName, repoRoot: worktreeRoot)
-                : await _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken);
+            BuildResult buildResult;
+            try
+            {
+                buildResult = isFullBuild
+                    ? await _buildEngine.RunFullBuildAsync(cancellationToken, level: fullBuildLevel, scope: scope, scopeName: scopeName, repoRoot: worktreeRoot)
+                    : await _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken);
+            }
+            catch (BuildFailedException ex)
+            {
+                // A red build is enriched below like any other result, then rethrown with the enriched payload.
+                buildResult = ex.Result;
+            }
 
             if (worktreeRoot is not null)
             {
@@ -391,7 +405,6 @@ public class WorkspaceBuildTestService
             var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
             if (buildResult.Outcome == BuildOutcome.Failed)
             {
-                // A failed build reports itself through the payload alone: its outcome makes the envelope isError:true.
                 // Surface external drift: a failed build may be caused by a file changed on disk under us.
                 var findings = new List<OtherDataItem>();
                 var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint> { new BuildHint(BuildHintKey.FixBuildErrors) };
@@ -404,6 +417,12 @@ public class WorkspaceBuildTestService
                 // CS0246/CS0234 in a project with no current restore assets: name that as the likely cause.
                 findings.AddRange(await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken));
                 payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = facts };
+            }
+
+            // Thrown last: the exception takes its facts from the payload it is built from, so every enrichment comes first.
+            if (payload.Outcome == BuildOutcome.Failed)
+            {
+                throw new BuildFailedException(payload);
             }
 
             return payload;
@@ -425,7 +444,16 @@ public class WorkspaceBuildTestService
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);
 
-            var testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, sequential: sequential, cancellationToken: cancellationToken);
+            TestRunResult testRunResult;
+            try
+            {
+                testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, sequential: sequential, cancellationToken: cancellationToken);
+            }
+            catch (TestRunFailedException ex)
+            {
+                // A red run is enriched below like any other result, then rethrown with the enriched payload.
+                testRunResult = ex.Result;
+            }
 
             testRunResult = testRunResult with { Suite = suite, WorktreeCommit = worktreeRoot is null ? null : RepoWorktrees.ReadHeadCommit(worktreeRoot) };
 
@@ -436,8 +464,6 @@ public class WorkspaceBuildTestService
                 projected = projected with { OmittedResultCount = projected.FailedCount - projected.Results.Count };
             }
 
-            // The run reports itself through the payload alone: its outcome makes the envelope isError:true. That includes a
-            // RunError from a non-zero exit with a TRX and 0 failed tests (fixture teardown/setup error, host crash).
             var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
             if (FirstFailureRerunHint(testRunResult) is { } rerunHint)
             {
@@ -475,6 +501,14 @@ public class WorkspaceBuildTestService
 
             // includeOutput=true asks for the tails even from a clean run, so only strip them otherwise.
             var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
+
+            // Thrown last, after every enrichment. Red includes a RunError from a non-zero exit with a TRX and 0 failed
+            // tests (fixture teardown/setup error, host crash).
+            if (TestRunFailedException.CodeFor(payload.Outcome) is not null)
+            {
+                throw new TestRunFailedException(payload);
+            }
+
             return payload;
         }
     }
