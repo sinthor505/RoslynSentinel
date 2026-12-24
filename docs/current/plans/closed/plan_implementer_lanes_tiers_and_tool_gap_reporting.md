@@ -1,6 +1,6 @@
 # Plan: Split implementer into depth/sweep lanes with evaluated tiers, and add tool-gap reporting and migration-first guidance
 
-**Status:** IMPLEMENTED (closed in the 2026-12-24 doc cleanup). Steps 1-5 are committed: `.claude/implementer-tiers.json`, the `implementer-sweep` hook block and the `TOOL-GAP:` convention are in the tree, and `.claude/agents` has been tracked since 397f75fe (2026-11-26). The tier table below is out of date: the depth tier is now D2 (577325fe, 2026-12-23) and sweep has an S3 row (a217f58a). The review follow-ups (hook checks for `maxAcceptance` and the other non-file limits) were not built.
+**Status:** IMPLEMENTED (closed in the 2026-12-24 doc cleanup). Steps 1-5 are committed: `.claude/implementer-tiers.json`, the `implementer-sweep` hook block and the `TOOL-GAP:` convention are in the tree, and `.claude/agents` has been tracked since 397f75fe (2026-11-26). The tier table below is out of date: the depth tier is now D2 (577325fe, 2026-12-23) and sweep has an S3 row (a217f58a). The review follow-ups (hook checks for `maxAcceptance` and the other non-file limits) were not built; tracked by the TODO.md line "Implementer-lanes hook gaps".
 
 Earlier status: IN PROGRESS 2026-10-14. Steps 1-5 built and reviewed; commit pending. `.claude/agents/` is gitignored (local-only), so agent-file changes are not in the commit.
 

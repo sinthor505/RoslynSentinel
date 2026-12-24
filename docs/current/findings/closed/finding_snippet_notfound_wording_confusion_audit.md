@@ -4,7 +4,7 @@
 
 **Still open after this update (this doc stays open):** (1) `contextSnippet` deprecation tracking; (2) `NearMissList`'s 3-candidate cap; (3) [done 2026-11-05: `ImpactAnalyzer.cs:73` and the `SymbolNavigationEngine.GetSymbolInfoAsync` no-symbol branch use `SnippetNodeKindError.Describe`]; (4) the `ExtractMethodSafeAsync` site (~1534) has no test; (5) `RealProjectPatternTests` asserts only the message prefix, not the found node kind. Plan: [plan_contexterrorbuilder_orienting_guidance.md](../../plans/closed/plan_contexterrorbuilder_orienting_guidance.md) (IMPLEMENTED, moved to `plans/closed/`).
 
-**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). The code it names has been rewritten (`Engines.Core/SnippetMatching/`); its small leftovers were not carried to TODO.md.
+**Status:** CLOSED (closed in the 2026-12-24 doc cleanup). The code it names has been rewritten (`Engines.Core/SnippetMatching/`); its leftovers are tracked by the TODO.md line "Snippet not-found wording leftovers".
 
 Earlier status: (2026-09-15/16):** Category A (ContextHelper.cs's two throw sites + exception taxonomy) and the Category B compiler-diagnostic labeling item are FIXED, via `docs/current/plans/closed/plan_contexterrorbuilder_orienting_guidance.md` Steps 1-4 - see that plan doc for what shipped (`ContextErrorBuilder`, `SnippetMatchOutcome`, `DiagnoseNoMatch`, and `[COMPILER ERROR]` labels on all 5 `CompilerErrorLookupHelper.DescribeAsync` dump sites in `SentinelWorkspaceTools.cs` - one more site than originally scoped, found via `SearchSolutionText` during implementation: `ReplaceSnippetBatch` ~966 in addition to the 3 originally cited, plus `CreateFile` ~1077 found during this pass, for 5 total).
 

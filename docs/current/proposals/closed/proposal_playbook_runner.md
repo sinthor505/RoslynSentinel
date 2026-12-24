@@ -1,6 +1,6 @@
 # Playbook runner: run a JSON list of tool calls in-process
 
-**Status:** IMPLEMENTED 2026-12-19 (phase 1; closed in the 2026-12-24 doc cleanup). Plan: [plan_playbook_runner](../../plans/closed/plan_playbook_runner.md) (PowerShell scripts over a private HTTP server, plus `McpToolSearch`). The in-server runner (phase 2) is parked and has no TODO.md line.
+**Status:** IMPLEMENTED 2026-12-19 (phase 1; closed in the 2026-12-24 doc cleanup). Plan: [plan_playbook_runner](../../plans/closed/plan_playbook_runner.md) (PowerShell scripts over a private HTTP server, plus `McpToolSearch`). The in-server runner (phase 2) is parked; tracked by the TODO.md line "Playbook runner phase 2: in-server runner".
 
 Earlier status: IMPLEMENTED 2026-12-19 (phase 1; in-server runner parked). Plan: [plan_playbook_runner](../../plans/closed/plan_playbook_runner.md) (PowerShell scripts over a private HTTP server, plus `McpToolSearch`).
 

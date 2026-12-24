@@ -17,7 +17,7 @@ The owner asked (2026-12-23) to close the docs the open-doc table marked "close 
 - Ideas: thin_tool_tests_move_down, modifyenum_error_should_surface_implied_removals (SUPERSEDED), read_tool_metadata_envelope_followups (owner ruling D4), tool_attribution (premise gone).
 - Findings: ambiguous_refusals_in_practice_and_widening_coverage, overnight_token_path_slips (measurements done, follow-ups tracked), anonymous_and_untyped_return_shapes, applydiff_escape_sequence_and_linecount_header, batch_edit_errors_lose_tool_exception_code, battery_basic_slow_test_classification, build_quickbuild_spurious_error_cascade, constructorparameter_methodsignature_no_retype_operation, lookups_pick_wrong_target_on_first_match_or_fallback, matchstrictness_internal_param_evaluation, member_view_signature_truncated_at_attribute_line, modeleval_first_slice_rework_cold_read, multifile_signature_change_sequencing_friction, recorded_ambiguous_results_are_mostly_overloads, result_pipeline_accreted_wire_concerns, snippet_notfound_wording_confusion_audit, test_suite_degradation_under_load (fixed by b46a9c7b2), write_capable_symbol_picks_remaining.
 
-Evidence: each moved doc's Status line. Untracked leftovers named there: playbook runner phase 2, the implementer-lanes hook checks for non-file limits, the snippet not-found wording leftovers.
+Evidence: each moved doc's Status line. Their leftovers (playbook runner phase 2, implementer-lanes hook gaps, snippet not-found wording) became TODO.md P3 lines on 2026-12-24.
 
 ## Doc cleanup: 35 finished docs moved to closed/ - resolved (2026-12-23)
 
