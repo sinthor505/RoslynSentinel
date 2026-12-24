@@ -1,0 +1,69 @@
+# Hub-family files that stay in RoslynSentinel.Common (plan_common_phase6c_hub_families_move.md, Step 6), each with the type that holds it.
+# Folders: EditApplication, NotFound, OperationLedger, WorkspaceManagement, Snippets, Lookup, LineEndings.
+# Checked by CommonHubStayerRatchetTests.HubFolderFiles_AreExactlyTheBaseline: the set must equal this list; a stale line fails too.
+# May only shrink: a file moves out and its line goes; a new hub file in Common fails the test.
+# Line format: <path> | <holder>   (holder = the type that keeps the file in Common, or the reason "workspace interface (Target state)").
+RoslynSentinel.Common/EditApplication/ApplyChangesResult.cs | WriteRefusal
+RoslynSentinel.Common/EditApplication/FileMoveMemory.cs | DocumentLookup
+RoslynSentinel.Common/EditApplication/WriteRefusal.cs | WriteRefusalText, EditAttributionWording
+RoslynSentinel.Common/EditApplication/WriteRefusalText.cs | WriteRefusal
+RoslynSentinel.Common/LineEndings/IEolResolver.cs | workspace interface (Target state)
+RoslynSentinel.Common/Lookup/AmbiguousCandidate.cs | SentinelException
+RoslynSentinel.Common/Lookup/DocumentLookup.cs | IWorkspaceReader
+RoslynSentinel.Common/Lookup/ISymbolResolver.cs | IWorkspaceManager
+RoslynSentinel.Common/Lookup/MissingParameterListResolver.cs | SymbolWireResolver
+RoslynSentinel.Common/Lookup/ProjectLookup.cs | MissingParameterListResolver
+RoslynSentinel.Common/Lookup/SymbolHandle.cs | SymbolResolution, SymbolWireResolver
+RoslynSentinel.Common/Lookup/SymbolResolution.cs | ISymbolResolver
+RoslynSentinel.Common/Lookup/SymbolWireResolver.cs | ISymbolResolver
+RoslynSentinel.Common/Lookup/TestProjectCheck.cs | SymbolWireResolver
+RoslynSentinel.Common/NotFound/DeclarationNotFoundHint.cs | SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/FileNotFoundHint.cs | DocumentLookup
+RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs | DocumentLookup
+RoslynSentinel.Common/NotFound/MissingTargetKinds.cs | ErrorPolicyClassifier
+RoslynSentinel.Common/NotFound/NotFoundEvidence.cs | SpeculativeAdvice
+RoslynSentinel.Common/NotFound/NotFoundInventoryOptions.cs | NotFoundMemberInventory
+RoslynSentinel.Common/NotFound/NotFoundMemberInventory.cs | SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/NotFoundText.cs | SymbolWireResolver, SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/ProjectNotFoundDetail.cs | DocumentLookup, ProjectLookup
+RoslynSentinel.Common/NotFound/RetryTargetHint.cs | SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/SolutionNotLoadedHint.cs | SentinelException
+RoslynSentinel.Common/NotFound/SolutionNotLoadedMessage.cs | SentinelException, IBackgroundReloadSource
+RoslynSentinel.Common/NotFound/SpeculativeAdvice.cs | FileNotFoundMessage
+RoslynSentinel.Common/NotFound/SymbolListHint.cs | SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/SymbolNotFoundDetail.cs | SymbolWireResolver
+RoslynSentinel.Common/NotFound/TargetNotFoundHint.cs | SymbolWireResolver
+RoslynSentinel.Common/OperationLedger/EditAttributionFindings.cs | NotFoundEvidence
+RoslynSentinel.Common/OperationLedger/EditAttributionLedger.cs | WriteRefusal
+RoslynSentinel.Common/OperationLedger/EditAttributionWording.cs | EditAttributionFindings, WriteRefusal
+RoslynSentinel.Common/OperationLedger/EditEffect.cs | OperationContext
+RoslynSentinel.Common/OperationLedger/EditEffectEvidence.cs | SpeculativeAdvice
+RoslynSentinel.Common/OperationLedger/EditEffectIndex.cs | OperationContext
+RoslynSentinel.Common/OperationLedger/EditEffectNames.cs | FileNotFoundMessage
+RoslynSentinel.Common/OperationLedger/IEditAttributionState.cs | IWorkspaceManager
+RoslynSentinel.Common/OperationLedger/IObservedContentLedger.cs | IWorkspaceManager
+RoslynSentinel.Common/OperationLedger/IScopedOperationLedger.cs | IWorkspaceManager
+RoslynSentinel.Common/OperationLedger/LedgerEntryBase.cs | IScopedOperationLedger
+RoslynSentinel.Common/OperationLedger/OperationItemRecord.cs | ApplyChangesResult
+RoslynSentinel.Common/OperationLedger/OperationOutcome.cs | FailureDetail, ItemFailure
+RoslynSentinel.Common/Snippets/NameCandidates.cs | DocumentLookup
+RoslynSentinel.Common/Snippets/SnippetClosestWindow.cs | SnippetFailureDetail
+RoslynSentinel.Common/Snippets/SnippetFailureDetail.cs | SentinelException
+RoslynSentinel.Common/Snippets/SnippetFilterStep.cs | SnippetFailureDetail
+RoslynSentinel.Common/WorkspaceManagement/CompilationWarmupModels.cs | IWorkspaceWarmup
+RoslynSentinel.Common/WorkspaceManagement/EdgeGateLease.cs | IBackgroundReloadSource, IWorkspaceLoadTracking
+RoslynSentinel.Common/WorkspaceManagement/HealthReport.cs | IWorkspaceStatusReporter
+RoslynSentinel.Common/WorkspaceManagement/IBackgroundReloadSource.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/ISolutionCandidateSource.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/ISolutionProvider.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceDrift.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceLoadTracking.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceMutator.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceReader.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceStatusReporter.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/IWorkspaceWarmup.cs | workspace interface (Target state)
+RoslynSentinel.Common/WorkspaceManagement/SolutionLoadState.cs | ISolutionProvider
+RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs | ToolErrorDetail, IWorkspaceLoadTracking
+RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadHint.cs | WorkspaceReloadFailure
+RoslynSentinel.Common/WorkspaceManagement/WorkspaceViewAttribute.cs | IEolResolver, ISolutionProvider, IWorkspaceManager, IWorkspaceMutator, IWorkspaceReader
