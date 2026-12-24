@@ -309,6 +309,7 @@ public class ServiceHintRenderingTests
                 Call("ProjectDoc", ("action", "read"), ("name", "current/handoffs/twin.md")),
             ],
             DocCase.ReadWithoutSolution => [Call("LoadSolution", ("solutionPath", CandidateSolution))],
+            DocCase.CloseMissingId => [list],
             _ => [trailers],
         };
 
