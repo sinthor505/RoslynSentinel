@@ -19,14 +19,14 @@ public static class OutlineGrouper
         var membersByNode = new Dictionary<SyntaxNode, List<OutlineItem>>();
         foreach (OutlineDeclaration entry in entries)
         {
-            if (OutlineKinds.IsTypeKind(entry.Item.Kind))
+            bool topLevelDelegate = entry.Item.Kind == OutlineKinds.Delegate && entry.Node.Parent is not TypeDeclarationSyntax;
+            if (OutlineKinds.IsTypeKind(entry.Item.Kind) || topLevelDelegate)
             {
                 typeDeclarations.Add(entry);
                 membersByNode[entry.Node] = new List<OutlineItem>();
             }
         }
 
-        // TODO: a top-level delegate (declared in a namespace, not in a type) has no type row to attach to, so GetFileOutline silently omits it; ListAll lists it. Add a row or a namespace-level member list.
         foreach (OutlineDeclaration entry in entries)
         {
             if (OutlineKinds.IsTypeKind(entry.Item.Kind) || entry.Item.Kind == OutlineKinds.Namespace)
@@ -95,7 +95,7 @@ public static class OutlineGrouper
 
             if (hasKind)
             {
-                if (OutlineKinds.IsTypeKind(kind!))
+                if (OutlineKinds.IsTypeKind(kind!) || row.Kind == kind)
                 {
                     if (row.Kind != kind)
                     {

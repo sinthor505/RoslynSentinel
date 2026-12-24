@@ -269,10 +269,25 @@ public static class MemberSelection
             return (didYouMean.ToString(), outline);
         }
 
-        // TODO: a suggested name that is overloaded makes this retry refuse as Ambiguous; that refusal then carries the signature retry
-        var retryNames = memberNames.Select(n => topByEntry.TryGetValue(n, out var top) ? top : n).Distinct(StringComparer.Ordinal);
-        IReadOnlyList<IEngineHint> retry = [MemberNamesRetry(retryNames)];
-        return (didYouMean.ToString(), retry);
+        var suggested = memberNames.Select(n => topByEntry.TryGetValue(n, out var top) ? top : n).ToList();
+        var overloaded = FindOverloadedNames(members, suggested.ToArray());
+        if (overloaded.Count == 0)
+        {
+            IReadOnlyList<IEngineHint> single = [MemberNamesRetry(suggested.Distinct(StringComparer.Ordinal))];
+            return (didYouMean.ToString(), single);
+        }
+
+        // One retry per signature of the first overloaded name, in signature order; other overloaded names use their first signature.
+        var firstSignatureByName = overloaded.ToDictionary(o => o.Name, o => o.Signatures[0], StringComparer.Ordinal);
+        var retries = new List<IEngineHint>();
+        foreach (var signature in overloaded[0].Signatures)
+        {
+            var pick = new Dictionary<string, string>(firstSignatureByName, StringComparer.Ordinal);
+            pick[overloaded[0].Name] = signature;
+            retries.Add(MemberNamesRetry(suggested.Select(n => pick.TryGetValue(n, out var chosen) ? chosen : n).Distinct(StringComparer.Ordinal)));
+        }
+
+        return (didYouMean.ToString(), retries);
     }
 
     /// <summary>
