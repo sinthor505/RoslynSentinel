@@ -48,6 +48,7 @@ public class BuildEngine
     }
 
     /// <summary>Quick (in-memory) build of the scope: diagnostics only, no dotnet build.</summary>
+    /// <exception cref="BuildFailedException">The build ran and failed; it carries the result.</exception>
     public async Task<BuildResult> RunQuickBuildAsync(
         ScopeLevel scope, string? scopeName, CancellationToken cancellationToken = default)
     {
@@ -110,7 +111,7 @@ public class BuildEngine
         var warnings = summary.Details.Where(d => d.Severity == "Warning").ToList();
         const int SummaryTopN = 50;
 
-        return new BuildResult(
+        var result = new BuildResult(
             Outcome: summary.Errors == 0 ? BuildOutcome.Succeeded : BuildOutcome.Failed,
             Level: BuildVerifyLevel.quickBuild,
             ProjectsCompiled: projectsCompiled,
@@ -125,7 +126,12 @@ public class BuildEngine
             StderrTail: null,
             Duration: DateTime.UtcNow - start
         );
+        return ThrowIfFailed(result);
     }
+
+    // A red build throws with its whole result. RunDotnetBuildAsync keeps returning: TestRunEngine needs its result.
+    private static BuildResult ThrowIfFailed(BuildResult result) =>
+        result.Outcome == BuildOutcome.Failed ? throw new BuildFailedException(result) : result;
 
     private static readonly Regex DiagnosticLineRegex = new(
         @"^(?<path>.+?)(?:\((?<line>\d+),(?<col>\d+)\))?\s*:\s*(?<severity>error|warning)\s+(?<id>[A-Za-z0-9]+):\s*(?<message>.+?)\s*\[(?<project>[^\]]+?\.[A-Za-z]+proj)(?:::[^\]]*)?\]\r?$",
@@ -202,6 +208,7 @@ public class BuildEngine
     /// .roslynsentinel/build/&lt;instance&gt;/ and skips the probe. <paramref name="useScratchDir"/> is obsolete:
     /// true is the same as level = fullBuildThrowaway (and upgrades fullBuild to it). Both levels hold the server-wide <see cref="BuildGate"/>.</summary>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, `dotnet build` runs in that worktree against its own copy of the solution/project (same repository-relative path), so fullBuild writes the worktree's bin/obj and a throwaway build writes the worktree's .roslynsentinel/build/&lt;instance&gt;/; the loaded tree's output is untouched. Project and file scope still name the loaded solution's project/file.</param>
+    /// <exception cref="BuildFailedException">The build ran and failed; it carries the result.</exception>
     public async Task<BuildResult> RunFullBuildAsync(CancellationToken cancellationToken = default, bool useScratchDir = false, BuildVerifyLevel level = BuildVerifyLevel.fullBuild,
         ScopeLevel scope = ScopeLevel.solution, string? scopeName = null, string? repoRoot = null)
     {
@@ -317,7 +324,7 @@ public class BuildEngine
             }
         }
 
-        return await RunDotnetBuildAsync(
+        return ThrowIfFailed(await RunDotnetBuildAsync(
             buildTargetPath,
             Path.GetDirectoryName(solutionPath)!,
             builtProjectNames,
@@ -328,7 +335,7 @@ public class BuildEngine
             extraEnvironment: null,
             timeout: TimeSpan.FromMinutes(5),
             startUtc: start,
-            cancellationToken);
+            cancellationToken));
     }
 
     /// <summary>

@@ -119,7 +119,8 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway);
+        var result = (await Assert.ThrowsAsync<BuildFailedException>(async () =>
+            await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway)))!.Result;
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);
@@ -131,8 +132,9 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
-        var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ScopeLevel.project, scopeName: "Bad");
+        var result = (await Assert.ThrowsAsync<BuildFailedException>(async () =>
+            await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+                scope: ScopeLevel.project, scopeName: "Bad")))!.Result;
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Outcome, Is.EqualTo(BuildOutcome.Failed), result.StdoutTail);

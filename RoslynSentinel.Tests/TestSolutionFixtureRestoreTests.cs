@@ -63,6 +63,10 @@ public class TestSolutionFixtureRestoreTests
             {
                 return await buildEngine.RunQuickBuildAsync(ScopeLevel.solution, null, CancellationToken.None);
             }
+            catch (BuildFailedException ex)
+            {
+                return ex.Result;
+            }
             catch (BuildNotRunException ex)
             {
                 Assert.Fail("quickBuild did not run: " + ex.Message);

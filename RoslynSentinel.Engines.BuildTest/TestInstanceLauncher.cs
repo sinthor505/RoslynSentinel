@@ -367,22 +367,23 @@ public sealed class TestInstanceLauncher
 
     private async Task RebuildAsync(CancellationToken cancellationToken)
     {
-        BuildResult data;
         try
         {
-            data = await _buildEngine.RunFullBuildAsync(cancellationToken, false, BuildVerifyLevel.fullBuildThrowaway);
+            await _buildEngine.RunFullBuildAsync(cancellationToken, false, BuildVerifyLevel.fullBuildThrowaway);
+        }
+        catch (BuildFailedException ex)
+        {
+            var first = string.Join("; ", ex.Result.Errors.Take(3).Select(e => $"{e.Id} {e.Message} [{e.Project}]"));
+            throw new TestInstanceException(FailureCode.BuildFailed,
+                $"The build needed for the test instance failed with {ex.Result.ErrorCount} error(s). First: {first}. "
+                + "Fix them.")
+            {
+                Facts = [new TestInstanceHint(TestInstanceHintKey.BuildFailed)]
+            };
         }
         catch (SentinelException ex)
         {
             throw new TestInstanceException(ex.ErrorCode, "The build needed for the test instance did not run: " + ex.Message) { Facts = ex.Facts };
-        }
-
-        if (data.Outcome != BuildOutcome.Succeeded)
-        {
-            var first = string.Join("; ", data.Errors.Take(3).Select(e => $"{e.Id} {e.Message} [{e.Project}]"));
-            throw new TestInstanceException(FailureCode.BuildFailed,
-                $"The build needed for the test instance failed with {data.ErrorCount} error(s). First: {first}. "
-                + "Fix them.") { Facts = [new TestInstanceHint(TestInstanceHintKey.BuildFailed)] };
         }
     }
 
