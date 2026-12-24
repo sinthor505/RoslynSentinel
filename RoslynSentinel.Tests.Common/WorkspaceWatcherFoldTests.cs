@@ -267,4 +267,32 @@ public class WorkspaceWatcherFoldTests
         Assert.That(manager.IsPendingChangeForTest(objFile), Is.False);
         Assert.That(manager.GetExternalFileChanges(), Is.Empty);
     }
+
+    [Test]
+    public async Task ContentDrift_ExternalEdit_ListsOnlyTheEditedFile()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+
+        File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
+        var drift = await manager.GetContentExternalFileChangesAsync();
+
+        Assert.That(drift, Is.EqualTo(new[] { file }));
+    }
+
+    [Test]
+    public void ManagerCandidates_SearchItsBaseRepoDirectory()
+    {
+        var dir = NewTempDir();
+        var solution = Path.Combine(dir, "Repo.slnx");
+        File.WriteAllText(solution, "<Solution />");
+        using var manager = NewManager(Path.Combine(dir, "A.cs"), Original);
+        manager.BaseRepoDirectory = dir;
+
+        var candidates = manager.GetSolutionCandidates();
+
+        Assert.That(candidates.SearchDirectory, Is.EqualTo(dir));
+        Assert.That(candidates.Paths, Is.EqualTo(new[] { solution }));
+    }
 }
