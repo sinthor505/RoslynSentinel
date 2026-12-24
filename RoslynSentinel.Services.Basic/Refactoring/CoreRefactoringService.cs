@@ -78,7 +78,7 @@ public class CoreRefactoringService
     /// intermediate staging step). Rolls back any already-written files if a multi-file change
     /// partially fails, so a change never lands half-applied.
     /// </summary>
-    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths), recordEffects: recordEffects, createsFiles: createsFiles);
+    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, Action? recordEffects = null, bool createsFiles = false) => _validateAndApply.WriteValidatedAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths), recordEffects: recordEffects, createsFiles: createsFiles);
 
     // Edit effect emitter for MoveMember (see EditEffect). Returns the hook ValidateAndApplyHelper runs just before the write chokepoint, so the
     // effects are recorded only for a real apply and committed only if the write stands. Facts are gathered before the write, while the committed
@@ -484,8 +484,6 @@ public class CoreRefactoringService
             ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken, containerName)
             : null;
         var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
         var wrapperFindings = new List<OtherDataItem>();
         if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
@@ -532,8 +530,6 @@ public class CoreRefactoringService
         if (changes.Count == 0)
             return "No secondary types found to move.";
         var apply = await ValidateAndApplyAsync(changes, description, "MoveAllTypesToFiles", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         if (previewFiles)
         {
             return new MoveAllTypesPreview
@@ -640,22 +636,20 @@ public class CoreRefactoringService
         // The rewrite splices into each workspace document's text, which carries no BOM: put back the BOM of each file on disk, because the write below is verbatim.
         var affectedFiles = plan.Files.Select(file => file.FilePath).ToList();
         var changes = await MoveFileCopyAndObsolete.WithDiskBomsAsync(proposed, affectedFiles, cancellationToken);
-        var apply = await _validateAndApply.ValidateAndApplyAsync(
-            _validationEngine, _workspaceManager, _logger, changes, "change_namespace",
-            dryRun: dryRun,
-            cancellationToken: cancellationToken,
-            verbatim: true,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
-            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
-        if (apply.Error is { } error)
+        ApplyOutcome apply;
+        try
         {
-            var failure = error.ErrorCode == FailureCode.ValidationFailed
-                ? error with
-                {
-                    Message = $"Changing the namespace of {(plannedMappings is not null ? $"the {plannedMappings.Count} mapped path(s)" : $"'{filePath}'")} would break the build; nothing was written. {error.Message}"
-                }
-                : error;
-            throw WriteRefusal.ToException(failure);
+            apply = await _validateAndApply.WriteValidatedAsync(
+                _validationEngine, _workspaceManager, _logger, changes, "change_namespace",
+                dryRun: dryRun,
+                cancellationToken: cancellationToken,
+                verbatim: true,
+                describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+                describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
+        }
+        catch (Exception ex) when (ex is IWriteFailure { ErrorCode: FailureCode.ValidationFailed })
+        {
+            throw ((IWriteFailure)ex).With($"Changing the namespace of {(plannedMappings is not null ? $"the {plannedMappings.Count} mapped path(s)" : $"'{filePath}'")} would break the build; nothing was written. ");
         }
 
         var target = plannedMappings is not null ? $"the namespaces of the {plannedMappings.Count} mapped path(s)" : matchFolder ? "the namespace the folder path gives" : $"'{newNamespace!.Trim()}'";
@@ -768,15 +762,21 @@ public class CoreRefactoringService
         var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && OperationContext.Current is not null
             ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
             : null;
-        var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);
-        if (apply.Error is not null)
+        ApplyOutcome apply;
+        try
         {
+            apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);
+        }
+        // A PartialWriteException is not caught: nothing below may replace a text that says files were changed.
+        catch (WriteRejectedException ex)
+        {
+            var error = ToolErrorDetail.ToResultError(ex, "MoveMember");
             // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
             // rewrote text they did not touch, or the write would flip line endings), so return it as-is rather than
             // let the unresolved-call-site hints below mask it.
-            if (IsRefusalThatMustNotBeMasked(apply.Error.ErrorCode))
+            if (IsRefusalThatMustNotBeMasked(error.ErrorCode))
             {
-                throw WriteRefusal.ToException(apply.Error);
+                throw;
             }
 
             // The compile-gate rejection is often just a symptom: the engine already knows
@@ -786,7 +786,7 @@ public class CoreRefactoringService
             if (result.PendingLedgerEntries is { Count: > 0 } unresolvedEntries)
             {
                 var (ledgerRetries, ledgerNote) = await UnresolvedCallSiteRetriesAsync(unresolvedEntries.Select(e => (e.FilePath, e.Line)).ToList(), resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, callSiteFixups, fieldMap, forwarderReceiver, createStaticTarget, cancellationToken);
-                throw WriteRefusal.ToException(UnresolvedCallSitesError(unresolvedEntries, string.Empty, ledgerRetries, ledgerNote) with { OtherData = apply.Error.OtherData });
+                throw WriteRefusal.ToException(UnresolvedCallSitesError(unresolvedEntries, string.Empty, ledgerRetries, ledgerNote) with { OtherData = error.OtherData });
             }
 
             if (result.SkippedCallSites.Count > 0)
@@ -794,14 +794,22 @@ public class CoreRefactoringService
                 var groups = UnresolvedCallSiteGroups.FromSkipped(result.SkippedCallSites, UnresolvedCallSitesStatement);
                 var summary = $"{result.SkippedCallSites.Count} call site(s) in {groups.Count} file(s)";
                 var (skippedRetries, skippedNote) = await UnresolvedCallSiteRetriesAsync(result.SkippedCallSites.Select(s => (s.FilePath.Absolute, s.LineNumber)).ToList(), resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, callSiteFixups, fieldMap, forwarderReceiver, createStaticTarget, cancellationToken);
-                throw WriteRefusal.ToException(new ResultError(FailureCode.UnresolvedCallSites, $"{summary} could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesStatement + skippedNote, $"{summary}; see structuredDetail", groups.Cast<object>().ToList()) { OtherData = apply.Error.OtherData, Facts = skippedRetries });
+                throw WriteRefusal.ToException(new ResultError(FailureCode.UnresolvedCallSites, $"{summary} could not be automatically rewritten, so the move was rejected. " + UnresolvedCallSitesStatement + skippedNote, $"{summary}; see structuredDetail", groups.Cast<object>().ToList()) { OtherData = error.OtherData, Facts = skippedRetries });
             }
 
             // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
             // on the very lines those fixups rewrote, say so up front - otherwise the dump reads as
             // a compiler problem, not as "your fixup value is wrong".
-            var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != FailureCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
-            throw WriteRefusal.ToException(rawError);
+            if (callSiteFixups is { Count: > 0 })
+            {
+                var attributed = AttributeValidationErrorsToCallSiteFixups(error, ex.Failure.Diagnostics, result.AppliedFixups, _workspaceManager.GetSolutionRoot());
+                if (!ReferenceEquals(attributed, error))
+                {
+                    throw WriteRefusal.ToException(attributed);
+                }
+            }
+
+            throw;
         }
 
         var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
@@ -893,6 +901,12 @@ public class CoreRefactoringService
         {
             retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, offerDeriveRetry: false, cancellationToken: cancellationToken);
         }
+        // A partial retarget left files changed, so it must not be reported as a refused phase with the forwarders intact.
+        // TODO: the rethrown partial retarget does not say the phase 1 move stays applied, nor give its changeId.
+        catch (PartialWriteException)
+        {
+            throw;
+        }
         catch (SentinelException refusal)
         {
             // OtherDataItem holds one fact: the refusal's first re-read target goes with the warning. A retry of the refusal's own
@@ -975,10 +989,6 @@ public class CoreRefactoringService
         var changes = extraction.Changes;
         var note = $"Extracted [{string.Join(", ", methodNames)}] from '{className}' into '{targetClassName}', leaving forwarders in '{className}'.";
         var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-        if (apply.Error is not null)
-        {
-            throw WriteRefusal.ToException(apply.Error);
-        }
 
         return new ExtractClassWithForwardersResult
         {
@@ -995,10 +1005,6 @@ public class CoreRefactoringService
         var changes = result.Changes;
         var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
         var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-        {
-            throw WriteRefusal.ToException(apply.Error);
-        }
 
         IReadOnlyList<IEngineHint> facts = offerDeriveRetry && !deriveInitializers && introduceInitializers is not { Count: > 0 }
             ? await DeriveRetryFactsAsync(result, resolvedFilePath, className, memberNames, callSiteFixups, removeForwarders, dryRun, propertyAccessors, cancellationToken)
