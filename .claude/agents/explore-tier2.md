@@ -40,7 +40,7 @@ Read the cheapest source that answers the question first:
 Layering is one-way: `Common` <- `Engines.*` <- `Tools.*` <- `Server.*`. Sibling projects cannot see
 each other (`Tools.Advanced` does not reference `Tools.Basic`). A tool class in a `Tools.*` project is
 discovered by reflection. Asked why a tool is dead, check the active toolset JSON in
-`Common/ToolSurface/Shipped/`, the legacy-path tables in `ToolClassRegistry.cs`, and the DI block for its
+`Server.Advanced/ToolSurface/Shipped/`, the legacy-path tables in `ToolClassRegistry.cs`, and the DI block for its
 dependencies in a `ServiceRegistrationExtensions*` file. Memory and docs name files and flags as they were when written;
 verify against source before reporting them as current.
 

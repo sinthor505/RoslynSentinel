@@ -180,7 +180,7 @@ source and fix the map.
 - **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**
   (server-control tools: `Server.Advanced/ServerControl`); tool classes are
   discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in
-  `Common/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in `DeclaredToolCatalog`.
+  `Server.Advanced/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in `DeclaredToolCatalog`.
 - **Tool responses:** tools return DTOs and never measure, store or page them, except disk-reading tools, which page
   their own content through `ContentBudget`. Before changing response shape, size, paging, `GetLargeResult` or a call-tool filter, read `docs/current/references/reference_tool_response_pipeline.md`.
 - The `*Tools` suffix is reserved for classes declaring `[McpServerTool]` methods.

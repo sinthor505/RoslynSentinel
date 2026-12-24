@@ -2,7 +2,7 @@ using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Common.Lifecycle;
 
-// TODO: stays in Common because Common ToolCallTranscript, Engines.BuildTest, Services.Basic, Services.Core and the workspace manager (Engines.Core.Workspace) use it; Server.Advanced ServerStartupHelpers too. Moves once those users move (Phase 6b/6d).
+// TODO: stays in Common because Engines.BuildTest, Services.Basic, Services.Core and the workspace manager (Engines.Core.Workspace) use it; Server.Advanced ToolCallTranscript and ServerStartupHelpers too. Re-check in 6e.
 /// <summary>Age and count limits for runtime state, and the sweeps that enforce them.</summary>
 public static class RuntimeStateRetention
 {
