@@ -80,7 +80,7 @@ public class RefactoringSignatureService
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         Action? recordEffects = null) =>
-        _validateAndApply.ValidateAndApplyAsync(
+        _validateAndApply.WriteValidatedAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
@@ -258,8 +258,6 @@ public class RefactoringSignatureService
             deletePaths: deletePaths.Count == 0 ? null : deletePaths,
             recordEffects: RecordRenameEffect);
 
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
         if (!apply.DryRun)
@@ -492,8 +490,6 @@ public class RefactoringSignatureService
         }
 
         var apply = await ValidateAndApplyAsync(changes, description, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
@@ -536,8 +532,6 @@ public class RefactoringSignatureService
         };
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Change accessibility of '{targetName}' to '{accessibilityKeyword}'.", "ChangeAccessibility", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply; the new text is just the accessibility keyword the caller passed in.
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true));
     }
@@ -647,8 +641,6 @@ public class RefactoringSignatureService
 
         var changes = cascade?.Changes ?? new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "ConstructorParameter", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }

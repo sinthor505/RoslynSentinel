@@ -70,7 +70,7 @@ public class RefactoringExtractionDocsService
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null) =>
-        _validateAndApply.ValidateAndApplyAsync(
+        _validateAndApply.WriteValidatedAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
@@ -132,8 +132,6 @@ public class RefactoringExtractionDocsService
         // the add path below returns the real before/after diff in the summary, not just a preview when the caller asked for one.
         var needsDiff = returnDiff || operation == AddRemoveViewAction.add;
         var apply = await ValidateAndApplyAsync(changes, $"{opName} using {namespaceName}.", "UsingDirective", dryRun, needsDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var description = operation == AddRemoveViewAction.add
             ? $"Adds 'using {namespaceName};' to {Path.GetFileName(filePathResolved)}."
             : $"Removes 'using {namespaceName};' from {Path.GetFileName(filePathResolved)}.";
@@ -212,8 +210,6 @@ public class RefactoringExtractionDocsService
 
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "SummaryComment", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, validated: true));
 
         return summary;
@@ -241,8 +237,6 @@ public class RefactoringExtractionDocsService
         var createdName = result.ExtractedVariableName ?? variableName;
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Extract local variable '{createdName}'.", "ExtractLocalVariable", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         // Not wired into MemberChangedContentResult: unlike MemberTool/ConstructorParameterTool, the new
         // declaration text isn't caller-supplied or separately exposed -> DocumentEditResult only
         // returns the whole-file UpdatedText, so reconstructing just the new "var x = ..." line
@@ -314,8 +308,6 @@ public class RefactoringExtractionDocsService
         // returning the extracted method's text alongside UpdatedContent.
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedContent };
         var apply = await ValidateAndApplyAsync(changes, $"Extract '{newMethodName}' from '{filePathResolved}'.", "ExtractMethod", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{newMethodName}' into a new method in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true));
     }
 }

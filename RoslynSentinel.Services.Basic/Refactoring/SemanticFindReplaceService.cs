@@ -171,7 +171,7 @@ public class SemanticFindReplaceService
         }
 
         // Apply mode: validate and apply the changes
-        var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
+        var applyOutcome = await _validateAndApply.WriteValidatedAsync(
             _validationEngine,
             _workspaceManager,
             _logger,
@@ -180,11 +180,6 @@ public class SemanticFindReplaceService
             dryRun: false,
             returnDiff: false,
             cancellationToken: cancellationToken);
-
-        if (applyOutcome.Error is not null)
-        {
-            throw WriteRefusal.ToException(applyOutcome.Error);
-        }
 
         return skipsSites
             ? new

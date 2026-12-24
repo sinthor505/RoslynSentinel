@@ -69,7 +69,7 @@ public class GenerationTools
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         Action? recordEffects = null) =>
-        _validateAndApply.ValidateAndApplyAsync(
+        _validateAndApply.WriteValidatedAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
@@ -146,8 +146,6 @@ public class GenerationTools
             // The new file declares the mapper class (and its method); the effect names the class, the method is implied by it.
             var addedEffect = await RoslynSentinel.Engines.Core.EditValidation.AddedDeclarationFacts.EmitterAsync(_workspaceManager, changes, RoslynSentinel.Engines.Core.EditValidation.AddedDeclarationKinds.Types, dryRun, cancellationToken);
             var apply = await ValidateAndApplyAsync(changes, $"Generate mapping from '{fromType}' to '{toType}'.", "GenerateMapping", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken, recordEffects: addedEffect);
-            if (apply.Error is not null)
-                throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(apply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true));
         });
     }
