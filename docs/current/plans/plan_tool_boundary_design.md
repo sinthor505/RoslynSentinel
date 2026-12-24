@@ -162,10 +162,10 @@ services from engines in their constructors; a later guard), the other Phase 6 m
 
 | Home | Types |
 | --- | --- |
-| `Server.Advanced` | `SentinelCallToolResult<T>` and `LargeResultInfo` (split out of the 685-line file), `ToolResultMarshaller`, `ResultMarshallerOptions`, `SentinelToolFactory` (with `McpToolSchemaPatcher` and the tool surface, Phase 6), `ResultPager`, `SequencePager`, `SequenceMessages`, `OmittedPart`, `OversizeUnitSignal`, `EnvelopeWire`, `WirePaths`, `WireShapeOptions`, `WireShapeKeys`, `DetachedPayloads`, `InlineBudgetSignal`, `InlineBudgetOptions`, `PagingHints`, `OffloadPointerResult`, `ToolCallTranscript`, `ToolCallEchoOptions`, `ServerBuildInfo`, the new mapper, `LargeResultReader` and the server-control tools |
-| `Rendering` (or `Server` after the hint call is inverted) | `IToolResultMarshaller`, `IErrorItemsEnvelope`, `ToolGuidanceCollector`, `LargeResultHints` (after 2 lower callers become facts) |
+| `Server.Advanced` (moved by 6d, 2026-12-23) | `ToolCallContext`, `ToolResultMarshaller`, `IToolResultMarshaller`, `RenderingResultMarshaller`, `ResultMarshallerOptions`, `SentinelToolFactory` (with `McpToolSchemaPatcher` and the tool surface), `ResultPager`, `SequencePager`, `SequenceMessages`, `EnvelopeWire`, `InlineBudgetSignal`, `OffloadPointerResult`, `ToolCallTranscript`, `ToolCallEchoOptions`, `LargeResultReader` and the server-control tools |
+| `Tools.Core` (moved by 6d) | `SentinelCallToolResult<T>`, `LargeResultInfo`, `IErrorItemsEnvelope`, `PagingHints`, `OversizeUnitSignal`, `DetachedPayloads`, `IToolCallArgs`, `CallArg` |
+| stays `Common` until 6e (lower-layer users) | `OmittedPart`, `WirePaths`, `WireShapeOptions`, `WireShapeKeys`, `WireShapeConverter`, `ServerBuildInfo`, `ToolGuidanceCollector`, `LargeResultHints`, `InlineBudgetOptions` |
 | stays `Common` (sub-namespace) | `ResultError`, `FailureCode`, `ResultErrorException`, `ToolErrorDetail`, the exception family, `WirePathRewriter` (4 Engines and Services users), `ContentBudget`, `ReadNotice`, `ReadEnvelope`, `InlineBudgetAttribute`, `ToolCallReason` (263 refs), `IHasFacts`, `IEngineHint`, `IFallbackHint`, `IHasResponseHints`, `ResponseHint`, the neutral part of `ToolCallContext`, `WireKeys` (3 Services users), `LargeResultHelper` (3 lower users) |
-| client side (`AgentLoop`) | `WireShapeConverter` |
 | `Tools.Core` | `ToolOptionsResult` |
 | deleted | `ToolCall`; `Services.Core.ToolErrorMapper` once the 37 passed-on service sites convert (Phase 5; its 11 `Tools.Experimental` uses stay until `CodeTransformTools` converts) |
 

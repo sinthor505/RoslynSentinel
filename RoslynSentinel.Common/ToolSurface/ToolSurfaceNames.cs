@@ -1,6 +1,7 @@
 namespace RoslynSentinel.Common.ToolSurface;
 
 /// <summary>Well-known names used by the toolset surface.</summary>
+// TODO: stays in Common because Engines.BuildTest TestInstanceSurface, Services.Advanced SubAgentChildServerLauncher, Utilities.PlanStepRunner RunnerOptions and Common ErrorPolicyIntentTable use it; re-check in 6e
 public static class ToolSurfaceNames
 {
     /// <summary>The server status tool.</summary>

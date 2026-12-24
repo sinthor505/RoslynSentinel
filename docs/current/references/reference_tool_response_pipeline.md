@@ -7,7 +7,7 @@
 Read this before changing tool response shape, size or paging, `GetLargeResult`, a stamp on the response, or a
 call-tool filter. Two mechanisms touch a response, and picking the wrong one is the usual mistake:
 
-- **The result marshaller** (`Common/ToolResultMarshaller.cs`) runs once per call with the typed result, inside the
+- **The result marshaller** (`Server.Advanced/Delivery/ToolResultMarshaller.cs`) runs once per call with the typed result, inside the
   SDK's tool invocation. It owns serialization, the size budget, offload and paging.
 - **The call-tool stages** (`Server.Advanced/Response/`, ordered in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs`
   and composed into one SDK call-tool filter) wrap the invocation and see the request and the serialized text; a few also
@@ -87,7 +87,7 @@ still the SDK's own `AIFunctionMcpServerTool`. The hook gets the awaited value o
 `T`; for `Task<object>` the runtime type must come from the value. `SentinelToolFactory.IsHooked` says whether a tool
 name was built this way.
 
-`ROSLYNSENTINEL_RESULT_MARSHALLER` (`Common/ResultMarshallerOptions.cs`; environment variable only):
+`ROSLYNSENTINEL_RESULT_MARSHALLER` (`Server.Advanced/Delivery/ResultMarshallerOptions.cs`; environment variable only):
 
 | Value | Effect |
 | --- | --- |
@@ -123,7 +123,7 @@ In order:
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
    `SentinelToolFactory.WireSerializerOptions` (camelCase, nulls omitted), not `SharedJsonOptions`. The serialization
-   goes through `EnvelopeWire.Serialize` (`Common/Envelope/EnvelopeWire.cs`), as do the failure and refusal bodies
+   goes through `EnvelopeWire.Serialize` (`Server.Advanced/Delivery/EnvelopeWire.cs`), as do the failure and refusal bodies
    (`ToFailureResult`, `BreakerFilters.BuildErrorResult`); it keeps the typed envelope on `ToolCallContext.Response`
    (last write wins; see "Response slot and typed reads" below).
 3. Mode not `on`, or text within the class threshold: return the text.
@@ -202,7 +202,7 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
 ### `isError` and the error code
 
 `isError:true` means the operation did not do what it exists to do. The envelope derives it
-(`Common/Envelope/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
+(`Tools.Core/Envelope/SentinelCallToolResult.cs`): `ErrorData is not null`, else the payload's `IOperationResult.IsError`, else the
 flag the tool set. The payload outranks the flag. A result with neither payload nor error is an error (`UnknownError`).
 
 - A response with `errorData` carries the code in `errorData.errorCode`. A failed response without `errorData` carries a
@@ -243,8 +243,8 @@ therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` wr
 
 #### Wire shapes
 
-`--wire-shape` / `ROSLYNSENTINEL_WIRE_SHAPE` (`default` or `single-data`; `WireShapeOptions`, per-host override
-`WireShapeSettings`) picks the shape for the call; `AgentIdentity` puts it on `ToolCallContext.WireShape`.
+`--wire-shape` / `ROSLYNSENTINEL_WIRE_SHAPE` (`default` or `single-data`; `WireShapeOptions`, a startup setting with no
+per-call override) picks the shape.
 
 - **Position.** `ResponseEmit` calls `WireShape.For(...).Apply` right after the stamps, so every stage inside it, and
   every server-side reader, sees default keys. The default shape has no transforms and does no parse. The call id and
@@ -264,13 +264,13 @@ therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` wr
 #### Stages, outermost first
 
 1. `AgentIdentity` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the
-   arguments, latches the operating mode and sets the ambient `ToolCallContext` (`Common/CallContext/ToolCallContext.cs`), with the
+   arguments, latches the operating mode and sets the ambient `ToolCallContext` (`Server.Advanced/Delivery/ToolCallContext.cs`), with the
    `filePath` and missing term of the tools in its `MissingTermArgument` map. Outermost so the echo and the argument
    validator never see the keys. Never refuses or throws; on failure the call runs with a null context.
 2. `ToolCallEcho`: always assigns the call id to `ToolCallContext` (commit trailer, edit effects); stamps call id/tool/args
    onto the first text block (sees final content) only when `ToolCallEchoOptions.Enabled` (off by default; `--echo-tool-args=true`
    or `ROSLYNSENTINEL_ECHO_TOOL_ARGS=true`).
-3. `ToolCallTranscript` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Common/CallContext/ToolCallTranscript.cs`; always on, one DI
+3. `ToolCallTranscript` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Server.Advanced/Delivery/ToolCallTranscript.cs`; always on, one DI
    singleton per host): appends one JSONL line per call (`utc`, `tool`, `callId`, `agentId`, `arguments` as received, `isError`,
    `response` text with the stamps but without the echo, `durationMs`; nulls omitted) to `<scratch root>/call-transcripts/calls-<yyyyMMdd-HHmmss>-<pid>-<guid8>.jsonl`,
    created on the first call; older files are swept by age and count when the host starts (`RuntimeStateRetention.SweepLogs`). Third
@@ -343,7 +343,7 @@ therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` wr
     `InlineBudgetSignal` value the marshaller wrote; with none, `OffloadThresholdChars(Default)`, raised to
     `OffloadThresholdChars(Whole)` when the body is error-only (`IsErrorOnlyBody`). A text block over it is stored as
     an `Envelope` file via `StoreEnvelopeAsync` (no omitted list, no sequence; `GetLargeResult` pages the largest array or
-    string, inferred), and the caller gets an `OffloadPointerResult` (`Common/OffloadPointerResult.cs`, serialized with
+    string, inferred), and the caller gets an `OffloadPointerResult` (`Server.Advanced/Paging/OffloadPointerResult.cs`, serialized with
     `SentinelToolFactory.WireSerializerOptions`, null fields omitted) with a `resultId`. The pointer keeps what the caller
     cannot do without: `isError`, `changeId` (from `successData.changeId` or `successData.result.changeId`),
     `successData.status` as `status`, and the root `hints`. For an error-only body it also keeps `errorData.errorCode` and
@@ -352,7 +352,7 @@ therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` wr
     arrives here as its full text (step 7), so it is stored whole; the "Result marshaller miss" log flags it, and the
     pointer is small, so it cannot cycle. A body that is not JSON cannot be stored and goes
     out whole. Skips any response that raised `OversizeUnitSignal`, to avoid a re-offload loop. Two raisers: the marshaller
-    (mode On, for an oversize-unit result it returns whole) and `PagingHints.ForAlreadyPagedPage()` (`Common/PagingHints.cs`),
+    (mode On, for an oversize-unit result it returns whole) and `PagingHints.ForAlreadyPagedPage()` (`Tools.Core/Envelope/PagingHints.cs`),
     the only producer of the `AlreadyPaged` mark, which the `GetLargeResult` page builders call while building the page.
     The second works in every mode (mode off registers no marshaller) and after a marshaller exception. The signal is per
     call (async-local, opened by this filter) and only raised on those paths, so no other tool's oversize response is

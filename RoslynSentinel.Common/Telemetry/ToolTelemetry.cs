@@ -17,7 +17,7 @@ namespace RoslynSentinel.Common.Telemetry;
 /// </para>
 /// </summary>
 [StartupSettingGroup("Instance identity")]
-// TODO: Move ToolTelemetry out of Common once its users move: BuildTest and PlanStepRunner read its instance-id constants, and ToolGuidanceCollector (Phase 6d) feeds it.
+// TODO: Move ToolTelemetry out of Common once its users move: BuildTest and PlanStepRunner read its instance-id constants, and ToolGuidanceCollector (in Common until Phase 6e) feeds it.
 public sealed class ToolTelemetry
 {
     /// <summary>Environment variable that names this instance explicitly.</summary>

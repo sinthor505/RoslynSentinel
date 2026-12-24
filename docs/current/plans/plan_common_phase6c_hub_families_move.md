@@ -228,8 +228,9 @@ See "Original intent", non-goals. Also: `Common/BuildModel` (TODO.md, rescoped 2
   needs a new `ProjectReference` to EC. `Engines.Core/NotFound` already exists (5 files). `Engines.RoslynFeatures` needs EC if `DocumentChangeSet` moves.
 - Forced stayers (about 48 files): types used by files that stay in `Common` or sit in `Git` (`GitEngine` -> `ISolutionProvider`,
   `GitErrorCodes` -> `MissingTargetKinds`, `SentinelException`, `OperationContext` -> `EditEffect*`, `FailureDetail`, `ItemFailure`,
-  `SelectionFact`, `RuntimeStateRetention` -> `OperationBlobWriter`), the 9 workspace interfaces and their closure; 6d/6e files pin more
-  (`ToolErrorDetail`, `ToolResultMarshaller` -> `NotFoundEvidence`, ToolSurface -> `NameCandidates`, `McpToolSchemaPatcher` -> `ReplaceSnippetOptions`).
+  `SelectionFact`, `RuntimeStateRetention` -> `OperationBlobWriter`), the 9 workspace interfaces and their closure; 6e files pin more
+  (`ToolErrorDetail`, which stays in `Common` after 6d; `ToolResultMarshaller`, ToolSurface and `McpToolSchemaPatcher` left `Common` in 6d,
+  so their pins on `NotFoundEvidence`, `NameCandidates` and `ReplaceSnippetOptions` are gone - re-measure).
   About 19 stayers exist only because `DocumentLookup.cs` holds both `DocumentLookupResult` and the static helper (a `MoveType` split frees them).
 - Cref-only references block `MoveFile` (project-cycle refusal, PWM move probe): `OperationContext.cs`, `BatchResultSummary.cs`,
   `ServerInstanceIdentity.cs`, `SentinelException.cs`.
@@ -248,7 +249,7 @@ See "Original intent", non-goals. Also: `Common/BuildModel` (TODO.md, rescoped 2
 4. Settled 2026-12-22 (owner): the `BuildModel` aim is dropped (Original intent).
 5. Single-user files (`DriftHint`, `DriftMessages`, `WorkspaceHealthReport`, `BatchFailureMessage`, `BatchSnippetMiss`, `ReplaceSnippetResult`
    -> `Services.Basic`; `CompilationWarmupOptions` -> `Server.Advanced`; `EolResolver` and friends -> EW): to their user or to EC with the family.
-6. Run order against 6d: 6d moves `ToolResultMarshaller`, `ToolErrorDetail` and ToolSurface, which pin hub types; 6d first lets 6c move more.
+6. Run order against 6d: 6d (done 2026-12-23) moved `ToolResultMarshaller` and ToolSurface, which pinned hub types; `ToolErrorDetail` stays.
 7. Tool probe: `MoveFile` dry run of one family folder to `Engines.Core/<Family>` with `namespaceHandling: update`.
 8. The forced stayers: accept as interim with a `// TODO:` each and a 6e re-check, or an enabling step per stayer.
 

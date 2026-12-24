@@ -10,6 +10,7 @@ namespace RoslynSentinel.Common;
 /// <summary>
 /// The wire shape of ambiguous-candidate structured detail lives here.
 /// </summary>
+// TODO: stays in Common because Services.Core ToolErrorMapper, Engines.Core RefactoringToolHelpers and Common (ValidateAndApplyService, SentinelException) use it; re-check in 6e
 public static class ToolErrorDetail
 {
     /// <summary>

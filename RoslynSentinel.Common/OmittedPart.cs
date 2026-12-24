@@ -9,4 +9,5 @@ namespace RoslynSentinel.Common;
 /// <param name="Total">Units the node held before any cut.</param>
 /// <param name="Unit"><c>ResultPager.UnitItems</c> (array elements), <c>ResultPager.UnitLines</c> (string lines).</param>
 /// <param name="Inferred">True when the pager chose the node itself; false when a <see cref="ResultRecordsAttribute"/> hint named it.</param>
+// TODO: stays in Common because the Common stayer LargeResultHelper (StoreEnvelopeAsync, ResultWrapper) uses it; re-check in 6e
 public sealed record OmittedPart(string Path, int Returned, int Total, string Unit, bool Inferred);

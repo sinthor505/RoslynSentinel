@@ -27,7 +27,7 @@
     counts once. escapeCopyCalls = calls with at least one counted line.
 
     Argument failures (Q20). A call counts when its ArgumentsJson does not parse as JSON, or its result's
-    error code (Get-ResponseErrorCode) is an argument or validation code of FailureCode (RoslynSentinel.Common/ResultContract.cs):
+    error code (Get-ResponseErrorCode) is an argument or validation code of FailureCode (RoslynSentinel.Common/ResultContract/ResultContract.cs):
       InvalidArgument   (line 16)
       ValidationFailed  (line 74)
 

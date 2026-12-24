@@ -7,6 +7,7 @@ namespace RoslynSentinel.Common.Envelope;
 /// form the caller sees under a wire shape. Only the leading key of a path differs; a comma-joined list of paths is
 /// mapped entry by entry. Under <see cref="WireShapeKind.Default"/> every mapping is the identity.
 /// </summary>
+// TODO: stays in Common because Common LargeResultHints (called by Services.Basic ResidualMentionSummarizer) and WireShapeConverter use it; re-check in 6e
 public static class WirePaths
 {
     // Internal leading key(s) and the key that replaces them under SingleData.

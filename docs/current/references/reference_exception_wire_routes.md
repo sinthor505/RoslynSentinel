@@ -15,7 +15,7 @@ only gets its sentences on the wire if its route carries them to a render point.
 - `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the kernel; it copies no facts.
 - `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. `ToResultError` calls the kernel, then copies the exception's
   facts onto the wire-ignored `ResultError.Facts`. It renders nothing. `ToErrorMessage` (bare string) drops the facts (`// TODO` there).
-- Sentences are appended above the tools: for a returned error by `Rendering/RenderingResultMarshaller.cs`, for an escaped exception by
+- Sentences are appended above the tools: for a returned error by `Server.Advanced/Delivery/RenderingResultMarshaller.cs`, for an escaped exception by
   `Server.Advanced/CallToolFailureHandler.cs` (`RenderFacts`). Mode `off` renders none.
 - One throw site sets facts: `Engines.Basic/ThreadSafetyEngine.cs` (`ThreadSafetyHint`, rendered by
   `Rendering/ThreadSafetyHintRenderer.cs`). Where the named tool is not callable the sentence is omitted.

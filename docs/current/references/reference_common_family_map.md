@@ -60,6 +60,8 @@ Added after the 2026-12-01 snapshot (Phase 4.1, owner exception D16): family `En
 
 Moved out of `Common` to `RoslynSentinel.Engines.Workspace/` (flat, namespace `RoslynSentinel.Engines.Workspace`) on 2026-12-13, so they have no row below; the totals above still count them: `PersistentWorkspaceManager`, `ReloadTriggerClassifier`, `SolutionFolderItemReader`, `WatcherPathFilters`, `WorkspaceFileContent`, `WorkspaceStatusBuilder`, `MutationCircuitBreaker`, `OrientationCircuitBreaker`, `OrientationBreakerOptions`, `ToolCallRateLimiter`, `UnrecoverableCircuitBreaker`, `EolPrePass`, `EolPrePassResult`, `FoldComparison`, `CrossProcessWriteLock`, `SolutionPathResolver`, `SymbolResolver`, `ObservedHashLedger`, `EditEffectSeeder`.
 
+Moved out of `Common` by roadmap slice 6d on 2026-12-23 ([plan](../plans/plan_common_phase6d_delivery_move.md)), and by the SDK removal before it, so they have no row below (the totals above still count them): the delivery files to `Server.Advanced/Delivery/` and `Paging/`, the envelope types to `Tools.Core/Envelope/`, the tool surface to `Server.Advanced/ToolSurface/` (`HintGaps` to `Rendering`, `IToolCallArgs` and `CallArg` to `Tools.Core/CallArgs/`). Files that lower layers use stay in `Common` until slice 6e and carry a `// TODO:` naming the user.
+
 By tier (snapshot):
 - EASY: 143 files, 8894 lines
 - HUB-deferred: 80 files, 13908 lines
@@ -82,8 +84,6 @@ By tier (snapshot):
 - RoslynSentinel.Common/AgentLoop/ErrorPolicyDocument.cs: `RoslynSentinel.Common.AgentLoop` -> ErrorPolicy
 - RoslynSentinel.Common/LinkedDocuments.cs: `RoslynSentinel.Engines.Core`
 - RoslynSentinel.Common/ToolCallHint.cs, ToolParameterSpec.cs, ToolSignatureCatalog.cs, ToolSignatureCatalogReflection.cs: `RoslynSentinel.Services.Core.Hints` -> Hints
-- RoslynSentinel.Common/ToolSurface/CallArgs/CallArg.cs, IToolCallArgs.cs: `RoslynSentinel.Tools.Core.CallArgs`
-- RoslynSentinel.Common/ToolSurface/: ToolRegistry, ToolsetFileLoader, ToolsetModels, ToolsetResolver and ToolSurfaceFilter declare `RoslynSentinel.Common.ToolSurface`; the others declare plain `RoslynSentinel.Common`.
 
 ## (c) Existing subfolders
 
@@ -103,10 +103,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/AnalyzerRules/AnalyzerRuleStore.cs | 83 | AnalyzerRuleStore | ~.AnalyzerRules | AnalyzerRules | EASY |  |
 | RoslynSentinel.Common/BuildModel/BuildResult.cs | 55 | BuildOutcome, BuildResult, BuildFailureBreakdown, BuildProjectErrorCount, BuildFileErrorCount | ~.BuildModel | BuildModel | EASY |  |
 | RoslynSentinel.Common/BuildModel/DiagnosticReport.cs | 137 | DiagnosticReport, DiagnosticReportExtensions, DiagnosticInfo, DiagnosticExtensions, DiagnosticGroupSummary, DiagnosticsSummaryResult  [EXT: DiagnosticReportExtensions, DiagnosticExtensions] | ~.BuildModel | BuildModel | EASY |  |
-| RoslynSentinel.Common/CallContext/ToolCallContext.cs | 276 | ToolCallContext | ~.CallContext | CallContext | MEDIUM |  |
-| RoslynSentinel.Common/CallContext/ToolCallEchoOptions.cs | 36 | ToolCallEchoOptions | ~.CallContext | CallContext | MEDIUM |  |
 | RoslynSentinel.Common/CallContext/ToolCallReason.cs | 53 | ToolCallReason, ToolCallReasonJsonConverter | ~.CallContext | CallContext | MEDIUM |  |
-| RoslynSentinel.Common/CallContext/ToolCallTranscript.cs | 190 | ToolCallTranscript | ~.CallContext | CallContext | MEDIUM |  |
 | RoslynSentinel.Common/CallGuards/AsyncifyPhaseBreakdown.cs | 24 | AsyncifyPhaseBreakdown | ~.CallGuards | CallGuards | EASY | from Migration (phase 6a) |
 | RoslynSentinel.Common/CallGuards/AsyncifyPhaseCount.cs | 18 | AsyncifyPhaseCount | ~.CallGuards | CallGuards | EASY | from Migration (phase 6a) |
 | RoslynSentinel.Common/CallGuards/BatchResultSummary.cs | 109 | BatchResultSummary | ~.CallGuards | CallGuards | EASY | from Migration (phase 6a) |
@@ -180,11 +177,8 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs | 450 | LoadedBinary, StaleAssembly, StaleCommit, ServerBinaryStalenessReport, ServerBinaryStaleness | ~.Lifecycle | Lifecycle | MEDIUM |  |
 | RoslynSentinel.Common/Lifecycle/ServerInstanceIdentity.cs | 13 | ServerInstanceIdentity | ~.Lifecycle | Lifecycle | EASY |  |
 | RoslynSentinel.Common/Lifecycle/StoppedByScriptMarker.cs | 10 | StoppedByScriptMarker | ~.Lifecycle | Lifecycle | EASY |  |
-| RoslynSentinel.Common/ResultContract.cs | 249 | FailureCode, ResultError | ~ | ErrorVocabulary / ResultEnvelope | MULTI | the neutral contract; sweep in 6d |
-| RoslynSentinel.Common/Envelope/IErrorItemsEnvelope.cs | 61 | IErrorItemsEnvelope | ~.Envelope | ResultEnvelope | HUB-deferred | holding sub-namespace; to Rendering or Server in 6d |
-| RoslynSentinel.Common/Envelope/LargeResultInfo.cs | 92 | LargeResultInfo | ~.Envelope | ResultDelivery | TOOL-LAYER | holding sub-namespace; to Server.Advanced in 6d |
-| RoslynSentinel.Common/Envelope/SentinelCallToolResult.cs | 232 | SentinelCallToolResult | ~.Envelope | ResultEnvelope | HUB-deferred | holding sub-namespace; to Server.Advanced in 6d |
-| RoslynSentinel.Common/Envelope/ServerBuildInfo.cs | 70 | ServerBuildInfo | ~.Envelope | Lifecycle | TOOL-LAYER | holding sub-namespace; to Server.Advanced in 6d |
+| RoslynSentinel.Common/ResultContract/ResultContract.cs | 249 | FailureCode, ResultError | ~.ResultContract | ErrorVocabulary / ResultEnvelope | MULTI | the neutral contract |
+| RoslynSentinel.Common/Envelope/ServerBuildInfo.cs | 70 | ServerBuildInfo | ~.Envelope | Lifecycle | TOOL-LAYER | stays until 6e (lower-layer users) |
 | RoslynSentinel.Common/LineEndings/EditorConfigEolReader.cs | 88 | EditorConfigEolReader | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/EolChangeGuard.cs | 106 | EolCounts, EolChangeGuard | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/EolFileWriter.cs | 54 | EolFileWriter | ~.LineEndings | LineEndings | EASY |  |
@@ -246,24 +240,13 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Paths/ScratchRoot.cs | 78 | ScratchRoot | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/ServerInstancePaths.cs | 80 | ServerInstancePaths | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/RepoQuery/RepoQuery.cs | 61 | WorkingTreeChange(i), ChangedCommit(i), IRepoQuery(i), RepoQueryProvider(i), IRepoProbe | ~.RepoQuery | RepoQuery | EASY | IRepoProbe public; other 3 internal |
-| RoslynSentinel.Common/DetachedPayloads.cs | 72 | IDetachedPayloadSource(i), DetachedPayloads(i) | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/InlineBudgetClass.cs | 15 | InlineBudgetClass | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/InlineBudgetOptions.cs | 30 | InlineBudgetOptions | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/InlineBudgetSignal.cs | 52 | InlineBudgetSignal | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/IToolResultMarshaller.cs | 35 | IToolResultMarshaller | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/LargeResultHelper.cs | 236 | LargeResultHelper, ResultWrapper, ResultWrapperType | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/LargeResultHints.cs | 36 | LargeResultHints | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/McpProgressAdapter.cs | 21 | McpProgressAdapter, McpProgressExtensions  [EXT: McpProgressExtensions] | ~ | ResultDelivery | TOOL-LAYER | EXT; uses MCP SDK |
-| RoslynSentinel.Common/OffloadPointerResult.cs | 47 | OffloadPointerResult | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/OversizeUnitSignal.cs | 53 | OversizeUnitSignal | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/PagingHints.cs | 41 | PagingOrder, PagingHints | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/ResultMarshallerOptions.cs | 43 | ResultMarshallerMode, ResultMarshallerOptions | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/ResultPager.cs | 525 | ResultPager | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/SentinelToolFactory.cs | 352 | SentinelToolFactory | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/SequenceMessages.cs | 85 | SequenceMessages | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/SequencePager.cs | 561 | SequencePager, SequenceKind, SequenceDescriptor, SequencePage | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolGuidanceCollector.cs | 114 | ToolGuidanceCollector | ~ | ResultDelivery | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolResultMarshaller.cs | 628 | ToolResultMarshaller | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/WirePathOptions.cs | 23 | WirePathOptions | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/WirePathRewriter.cs | 310 | WirePathRewriter | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/IOperationError.cs | 33 | IOperationError | ~ | ResultEnvelope | HUB-deferred |  |
@@ -301,25 +284,8 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/ResultRecordsAttribute.cs | 13 | ResultRecordsAttribute | ~ | ToolMetadata | TOOL-LAYER |  |
 | RoslynSentinel.Common/SupportsBatchingAttribute.cs | 27 | SupportsBatchingAttribute | ~ | ToolMetadata | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolOptionAttribute.cs | 58 | ToolOptionAttribute, ToolOptionTag | ~ | ToolMetadata | TOOL-LAYER |  |
-| RoslynSentinel.Common/ActiveToolSurface.cs | 139 | ActiveToolSurface | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/McpToolSchemaPatcher.cs | 769 | McpToolSchemaPatcher | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/SchemaOptions.cs | 154 | SchemaOptions, SchemaProfile | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/TabToolsetState.cs | 189 | TabToolsetState, TabToolsetStateStore | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolsetService.cs | 288 | ToolsetService | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/DefaultToolSchemaPatches.cs | 86 | DefaultToolSchemaPatches, ConsumesTagsPatch(i), BatchItemFieldsPatch(i), ReplaceSnippetLimitsPatch(i), HiddenParametersPatch(i) | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/IToolSchemaPatch.cs | 32 | IToolSchemaPatch | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ParameterRules.cs | 101 | ParameterRuleSource, ParameterVisibility, ParameterVisibilityRule, HiddenParameterGroup, ToolParameterSurfaceOptions | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ParameterSurface.cs | 163 | ParameterSurface, StrippedToolParameters | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/TextRewriteToolSchemaPatch.cs | 34 | TextRewriteToolSchemaPatch | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolRegistry.cs | 58 | ToolRegistry | ~.ToolSurface | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolsetFileLoader.cs | 111 | ToolsetFileLoader | ~.ToolSurface | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolsetModels.cs | 108 | ToolsetDefinition, ToolSurfaceSource, ToolsetProblemKind, ToolsetProblem, ToolsetResolveResult, ToolSurfaceChange, IDeclaredToolCatalog, ToolsetValidationException, ToolSurfaceNames | ~.ToolSurface | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolsetResolver.cs | 178 | ToolsetResolver | ~.ToolSurface | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolSurfaceController.cs | 496 | ToolSurfaceController | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolSurfaceFilter.cs | 81 | ToolSurfaceFilter | ~.ToolSurface | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolSurfaceSnapshot.cs | 62 | ToolSurfaceOrigin, ToolSurfaceTool, ToolSurfaceSnapshot | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs | 46 | ToolSurfaceStartupPopulation | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs | 8 | ToolSurfaceStartupRequest | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolEnums.cs | 500 | GitOperation, GitRemoteOperation, MoveMemberOldMember, ChangeSignatureOldSignature, WrapRangeWrapper, GitStageScope, ScopeLevel, AnalyzerRulesAction, SolutionItemsKind, ProposedChangeAction, ChangesetFormat, WriteFileOperation, MoveFileNamespaceHandling, MatchKind, NewTypeKind, SymbolKindFilter, InspectSymbolAspect, FindUsagesSearchKind, FindReferencesKind, TypeInfoInclude, ListAllKind, AddRemoveAction, AccessibilityLevel, DeclarationOperation, ParameterEditOperation, DeclarationAction, AttributeModifyAction, NonAccessibilityModifier, TypedMemberKind, AddRemoveViewAction, PreferredTarget, MemberAction, ExtractAsType, IntroduceAsType, DocAction, DocType, AsyncMigrationPattern, BuildVerifyLevel, ContentHashPurpose, InsertionMemberKind, SyncInterfaceAction, InlineKind, CodeTransformKind, GitResetMode, GitAction, SearchMode, SemanticReplaceOperation, SemanticReplaceMode, NamedArgumentsScope | ~ | ToolVocabulary | TOOL-LAYER | deferred (D-Q5); TestOutcome, TestResultsFilter and TestSuite split out in b4a24724 |
 | RoslynSentinel.Common/Utilities/DelimitedListParser.cs | 50 | DelimitedListParser | ~.Utilities | Utilities | EASY |  |
 | RoslynSentinel.Common/Utilities/SharedJsonOptions.cs | 48 | SharedJsonOptions | ~.Utilities | Utilities | EASY |  |

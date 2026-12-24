@@ -512,7 +512,7 @@ A slip is a write call that trips a known tool-surface failure. The primary verd
 
 ## Schema-patch variants (A/B of how tool schemas are shaped)
 
-- A schema patch is an `IToolSchemaPatch` (`RoslynSentinel.Common/ToolSurface/`, `Name`, `Order`, `Apply`).
+- A schema patch is an `IToolSchemaPatch` (`RoslynSentinel.Server.Advanced/ToolSurface/`, `Name`, `Order`, `Apply`).
   The server applies every registered patch to every tool as it is created, in `Order`, then `Name`.
 - Add a patch: register it in the harness host's own service collection, before or after
   `AddRoslynSentinelToolsBasic/Advanced`: `services.AddSingleton<IToolSchemaPatch>(new MyPatch())`.
@@ -580,7 +580,7 @@ Standing preferences (user, 2026-09-13):
 
 ### Tool surface of a PlanStepRunner run (`planstep-runner` toolset)
 
-- The step's server starts with `--toolset=planstep-runner` (`RoslynSentinel.Common/ToolSurface/Shipped/planstep-runner.json`:
+- The step's server starts with `--toolset=planstep-runner` (`RoslynSentinel.Server.Advanced/ToolSurface/Shipped/planstep-runner.json`:
   `eval-lean` plus `GetDiagnostics`), and the model sees what that server serves; nothing filters the list client-side.
   `-ToolSet` picks another toolset; `-Tools` serves exactly the named tools or classes instead. Pass one of the two.
   Either way the server must serve `ListSolutionItems`, `Build` and `RunTest`, which the runner calls itself.

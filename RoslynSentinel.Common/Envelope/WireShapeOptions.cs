@@ -17,6 +17,7 @@ public enum WireShapeKind
 /// <c>ROSLYNSENTINEL_WIRE_SHAPE</c> environment variable. Values are <c>default</c> and <c>single-data</c>.
 /// Read-only after startup.
 /// </summary>
+// TODO: stays in Common because the Common stayer WirePaths reads Selected; re-check in 6e
 [StartupSettingGroup("Wire shape")]
 public static class WireShapeOptions
 {

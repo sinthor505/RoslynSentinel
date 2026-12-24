@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Common;
 
+// TODO: stays in Common because Engines.Core.Workspace WorkspaceStartupMaintenance, Services.Basic ResidualMentionSummarizer, Services.Advanced AsyncifyService and Common ContentBudget use it; re-check in 6e
 public static class LargeResultHelper
 {
     // Points at the solution-wide shared instance rather than constructing its own, per

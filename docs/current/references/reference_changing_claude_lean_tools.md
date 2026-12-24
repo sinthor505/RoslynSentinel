@@ -8,7 +8,7 @@ Consult this before adding, removing, renaming or re-describing a tool in `--mod
 ## How it works
 
 ### 1. First, which surface are you changing?
-Every tool is registered; the exposed surface is the registry filtered by a name set. claude-lean is the shipped file `RoslynSentinel.Common/ToolSurface/Shipped/claude-lean.json`.
+Every tool is registered; the exposed surface is the registry filtered by a name set. claude-lean is the shipped file `RoslynSentinel.Server.Advanced/ToolSurface/Shipped/claude-lean.json`.
 
 | Question | Where to look |
 | --- | --- |

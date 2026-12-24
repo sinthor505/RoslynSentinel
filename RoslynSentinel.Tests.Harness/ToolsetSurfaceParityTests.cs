@@ -1,6 +1,6 @@
 // Parity proof for the shipped toolset files (plan_json_toolset_definitions Step 7): each file resolves to the tool names its
 // golden case serves today. Set equality only; served order is the registry's and is pinned by ToolSurfaceParityTests.
-// Goldens are read here, never written; a mismatch is fixed in the JSON file under Common/ToolSurface/Shipped.
+// Goldens are read here, never written; a mismatch is fixed in the JSON file under Server.Advanced/ToolSurface/Shipped.
 using System.Runtime.CompilerServices;
 
 using RoslynSentinel.Common.ToolSurface;

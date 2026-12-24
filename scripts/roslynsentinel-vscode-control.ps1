@@ -321,7 +321,7 @@ function Start-HttpCopy {
     # Mirrors C:\Users\Administrator\.mcp.json's stdio launch mode (invoked via
     # scripts/roslynsentinel-mcp-launch.ps1), so this fallback serves the same tool surface rather
     # than drifting into a second, unsynced set. --toolset=all is the shipped toolset
-    # (RoslynSentinel.Common/ToolSurface/Shipped/all.json, tools "*"), so unlike a hand-maintained
+    # (RoslynSentinel.Server.Advanced/ToolSurface/Shipped/all.json, tools "*"), so unlike a hand-maintained
     # tool list it cannot drift on a future tool rename. stdio is primary; this copy only exists
     # in case stdio flakes.
 
