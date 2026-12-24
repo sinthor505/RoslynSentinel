@@ -13,7 +13,7 @@
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
-| Result taxonomy stage 7: text side channels | open, independent; `plan_otherdata_payload_pruning` (draft, another session) | U |
+| Result taxonomy stage 7: text side channels | open; approved 2026-12-24, runs after stage 3: [plan](../plans/plan_otherdata_payload_pruning.md) | L |
 
 ## Problem
 
@@ -70,7 +70,7 @@ section stays the parent: where it and this doc disagree, it wins.
 | `proposals/proposal_dto_ownership_role_lineage.md` | Consistent (it rejects per-layer markers). Its catalog is not needed here |
 | `references/reference_design_review_checklist.md` item 13 | Adopted: a note with no clear home is an `otherData` item |
 | `.claude/skills/dto-conventions/SKILL.md` | Updated 2026-12-23: section 3 has the `*Change` suffix, section 4 points here |
-| `plans/plan_otherdata_payload_pruning.md` (draft) | Owns the verdict on every existing side-channel member. Rule 3 covers new information only |
+| `plans/plan_otherdata_payload_pruning.md` | Owns the verdict on every existing side-channel member. Rule 3 covers new information only |
 | `plans/plan_apply_changes_result_outcome.md` (draft) | Owns the write result and how a refused write is reported |
 | `plans/plan_tests_assert_dtos_testcall_retires.md` (draft) | Consistent: tests read typed properties of these results |
 | `plans/plan_single_data_wire_layout.md` (draft) | Independent: the JSON layout is a server choice |
