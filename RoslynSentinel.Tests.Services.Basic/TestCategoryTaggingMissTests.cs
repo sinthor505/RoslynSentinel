@@ -148,6 +148,7 @@ targets: "Targets",
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task TestScope_CsvWithOneMisspeltEntry_RetryNamesTheWholeCorrectedListAndIsAcceptedAsync()
     {
         var solution = BuildSolution();
@@ -178,6 +179,7 @@ targets: "Targets",
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task TestScope_TwoMisspeltEntries_RetryReplacesEachWithItsCandidateAndIsAcceptedAsync()
     {
         var message = await RunMissAsync("Fixtrs,Targts");
@@ -200,6 +202,7 @@ targets: "Targets",
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task TestScope_MisspeltEntryAndUnmatchedEntry_GivesNoRetryAndNamesTheUnmatchedEntryAsync()
     {
         var message = await RunMissAsync("Fixtrs,Zzz.Missing");
