@@ -50,8 +50,8 @@ public static class ForwarderSiteRetargeter
 
         foreach (var forwarder in forwarders)
         {
-            var references = await SymbolFinder.FindReferencesAsync(forwarder.Symbol, solution, cancellationToken);
-            foreach (var location in references.SelectMany(r => r.Locations))
+            var locations = await ForwarderReferenceFilter.FindLocationsAsync(solution, forwarder.Symbol, cancellationToken);
+            foreach (var location in locations)
             {
                 if (!location.Location.IsInSource || location.Document.FilePath is null)
                 {
@@ -95,7 +95,8 @@ public static class ForwarderSiteRetargeter
 
         void Refuse(RetargetRefusalReason reason, IReadOnlyList<string>? relatedNames = null)
         {
-            unresolved.Add(new UnresolvedSite(filePath, line, callExpression, reason, relatedNames ?? Array.Empty<string>()));
+            // Every refusal leaves a matching fixup unused, so the row names its key.
+            unresolved.Add(new UnresolvedSite(filePath, line, callExpression, reason, relatedNames ?? Array.Empty<string>(), fixups.Match(filePath, line)?.Key));
         }
 
         if (IsInsideOldClass(model, referenceNode, oldClass, cancellationToken))
@@ -135,10 +136,18 @@ public static class ForwarderSiteRetargeter
             return;
         }
 
+        // A call through an interface the old class implements reaches the forwarder but is not on the old class, so it is never re-pointed.
+        if (!forwarder.Symbol.IsStatic && memberAccess is not null && ForwarderReferenceFilter.IsForeignReceiver(model.GetTypeInfo(memberAccess.Expression, cancellationToken).Type, oldClass))
+        {
+            Refuse(RetargetRefusalReason.ReceiverNotOldClass);
+            return;
+        }
+
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (forwarder.ReceiverKind == ForwarderReceiverKind.StaticType)
         {
             // A static forwarder needs no receiver: only the qualifier (or a bare name) is re-pointed at the target type.
+            // TODO: an instance forwarder over a static target replaces any receiver here, so 'Create().M()' loses the Create() call.
             var qualifierPosition = memberAccess is not null ? memberAccess.Expression.SpanStart : name.SpanStart;
             var targetClassName = forwarder.TargetType.ToMinimalDisplayString(model, qualifierPosition);
             var qualifierEdit = MoveMemberTextEdits.BuildReferenceEdit(root, span, targetClassName);
@@ -152,21 +161,36 @@ public static class ForwarderSiteRetargeter
             return;
         }
 
-        // An instance forwarder needs an explicit, simple receiver to replace (a bare call has an implicit this).
-        if (memberAccess is null || !memberAccess.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleMemberAccessExpression) || !IsSimpleReceiver(memberAccess.Expression))
+        // An instance forwarder needs an explicit receiver to replace (a bare call has an implicit this).
+        if (memberAccess is null || !memberAccess.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleMemberAccessExpression))
         {
             Refuse(RetargetRefusalReason.NonSimpleReceiver);
             return;
         }
 
-        var newReceiver = ResolveInstanceReceiver(model, name, memberAccess, forwarder, plannedIntroductions, fixups, filePath, line, cancellationToken, out var refusal, out var relatedNames);
-        if (newReceiver is null)
+        var receiverExpression = memberAccess.Expression;
+        string? newReceiver;
+        if (IsSimpleReceiver(receiverExpression))
         {
-            Refuse(refusal, relatedNames);
-            return;
+            newReceiver = ResolveInstanceReceiver(model, name, memberAccess, forwarder, plannedIntroductions, fixups, filePath, line, cancellationToken, out var refusal, out var relatedNames);
+            if (newReceiver is null)
+            {
+                Refuse(refusal, relatedNames);
+                return;
+            }
+        }
+        else
+        {
+            // A cast, 'as', parentheses or '!' around a simple receiver has no side effect to lose, so a fixup may replace it; no candidate is chosen automatically.
+            if (!IsSimpleReceiver(UnwrapReceiver(receiverExpression)) || fixups.Match(filePath, line) is not { } wrappedFixup || wrappedFixup.Value == CallSiteFixupMap.NewKeyword)
+            {
+                Refuse(RetargetRefusalReason.NonSimpleReceiver);
+                return;
+            }
+
+            newReceiver = wrappedFixup.Value;
         }
 
-        var receiverExpression = memberAccess.Expression;
         edits.Add(new SiteEdit(document.Id, new TextChange(receiverExpression.Span, newReceiver), new RewrittenCallSite(filePath, line, receiverExpression.ToString(), newReceiver)));
     }
 
@@ -443,6 +467,19 @@ public static class ForwarderSiteRetargeter
                     return false;
             }
         }
+    }
+
+    // The receiver inside any nesting of casts, 'as', parentheses and postfix '!'.
+    private static ExpressionSyntax UnwrapReceiver(ExpressionSyntax receiver)
+    {
+        return receiver switch
+        {
+            ParenthesizedExpressionSyntax parenthesized => UnwrapReceiver(parenthesized.Expression),
+            CastExpressionSyntax cast => UnwrapReceiver(cast.Expression),
+            BinaryExpressionSyntax binary when binary.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AsExpression) => UnwrapReceiver(binary.Left),
+            PostfixUnaryExpressionSyntax postfix when postfix.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SuppressNullableWarningExpression) => UnwrapReceiver(postfix.Operand),
+            _ => receiver,
+        };
     }
 
     private static bool IsSimpleReceiver(ExpressionSyntax receiver)

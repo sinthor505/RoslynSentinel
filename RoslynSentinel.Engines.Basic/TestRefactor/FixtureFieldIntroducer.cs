@@ -47,8 +47,8 @@ public static class FixtureFieldIntroducer
                 continue;
             }
 
-            var references = await SymbolFinder.FindReferencesAsync(forwarder.Symbol, solution, cancellationToken);
-            foreach (var location in references.SelectMany(r => r.Locations))
+            var locations = await ForwarderReferenceFilter.FindLocationsAsync(solution, forwarder.Symbol, cancellationToken);
+            foreach (var location in locations)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var document = location.Document;
@@ -75,6 +75,12 @@ public static class FixtureFieldIntroducer
 
                 if (IsInside(EnclosingType(semanticModel, memberAccess.SpanStart, cancellationToken), oldClass)
                     || !seenSites.Add(document.FilePath + ":" + location.Location.SourceSpan.Start))
+                {
+                    continue;
+                }
+
+                // A call through an interface reaches the forwarder but has no holder to introduce a field for; the retargeter reports it.
+                if (!forwarder.Symbol.IsStatic && ForwarderReferenceFilter.IsForeignReceiver(semanticModel.GetTypeInfo(receiverName, cancellationToken).Type, oldClass))
                 {
                     continue;
                 }

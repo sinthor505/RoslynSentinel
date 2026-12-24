@@ -255,6 +255,189 @@ public class ForwarderRetargetSiteTests
         Assert.That(text, Does.Contain("_old?.M(2);"));
     }
 
+    // Old implements IHealth but not IDrift; Fake implements both with one method, which makes reference search cascade
+    // from Old.M to IDrift.M and Fake.M.
+    private static string TwoInterfaceSource(string callerFields, string callerBody) =>
+        $$"""
+    namespace Shapes;
+
+    public class Target
+    {
+        public void M(int x)
+        {
+        }
+    }
+
+    public interface IHealth
+    {
+        void M(int x);
+    }
+
+    public interface IDrift
+    {
+        void M(int x);
+    }
+
+    public class Old : IHealth
+    {
+        private readonly Target _target = new Target();
+
+        [System.Obsolete("Use Target.M")] public void M(int x) => _target.M(x);
+    }
+
+    public class Fake : IHealth, IDrift
+    {
+        public void M(int x)
+        {
+        }
+    }
+
+    public class Caller
+    {
+        {{callerFields}}
+
+        public void Run()
+        {
+            {{callerBody}}
+        }
+    }
+    """;
+
+    private const string UnrelatedFields = "private readonly IDrift _drift = new Fake();\n    private readonly Fake _fake = new Fake();";
+
+    private const string UnrelatedCalls = "_drift.M(1);\n        _fake.M(2);";
+
+    [Test]
+    public async Task UnrelatedInterfaceAndFakeCalls_NoRowAndNotCounted()
+    {
+        var source = TwoInterfaceSource(UnrelatedFields, UnrelatedCalls);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Unresolved, Is.Empty);
+        Assert.That(result.Retargeted, Is.Empty);
+        Assert.That(result.Forwarders.Single().RemainingReferences, Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task LoneCandidate_CallOnUnrelatedFake_NotRewritten()
+    {
+        var source = TwoInterfaceSource("private readonly Target _current = new Target();\n    private readonly Fake _fake = new Fake();", "_fake.M(1);");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        Assert.That(result.Unresolved, Is.Empty);
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    [Test]
+    public async Task CallThroughImplementedInterface_ReceiverNotOldClass_CountedAndNotRewritten()
+    {
+        var source = TwoInterfaceSource("private readonly IHealth _health = new Old();\n    private readonly Target _current = new Target();", "_health.M(1);");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+        var fixups = new Dictionary<string, string> { ["*"] = "_current" };
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, fixups);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverNotOldClass));
+        Assert.That(unresolved.IgnoredFixupKey, Is.EqualTo("*"));
+        Assert.That(result.Forwarders.Single().RemainingReferences, Is.EqualTo(1));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    // Cascade needs Old.M to implement an interface member, so a linked forwarder is always a contract member.
+    [Test]
+    public async Task RemoveForwarders_OnlyUnrelatedCalls_KeptContractMemberWithNoReferences()
+    {
+        var source = TwoInterfaceSource(UnrelatedFields, UnrelatedCalls);
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
+
+        var result = await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, null, true, cancellationToken: CancellationToken.None);
+
+        var disposition = result.Forwarders.Single();
+        Assert.That(disposition.Kind, Is.EqualTo(ForwarderDispositionKind.KeptContractMember));
+        Assert.That(disposition.RemainingReferences, Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task DeriveInitializers_InterfaceAndFakeCalls_NoHolderNotSupportedRows()
+    {
+        var source = TwoInterfaceSource(UnrelatedFields + "\n    private readonly IHealth _health = new Old();", UnrelatedCalls + "\n        _health.M(3);");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);
+
+        var result = await engine.RetargetAsync(new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, null, null, false, deriveInitializers: true, cancellationToken: CancellationToken.None);
+
+        Assert.That(result.IntroducedFields, Is.Empty);
+        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.ReceiverNotOldClass));
+    }
+
+    [TestCase("((Old)_boxed)")]
+    [TestCase("(_boxed as Old)!")]
+    [TestCase("(((Old)_boxed!))")]
+    public async Task WrappedReceiver_WithFixup_Rewritten(string receiver)
+    {
+        var source = ShapesSource(
+            "private readonly object _boxed = new Old();\n            private readonly Target _current = new Target();",
+            "public void Run() { " + receiver + ".M(1); }");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var fixups = new Dictionary<string, string> { ["*"] = "_current" };
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, fixups);
+
+        Assert.That(result.Retargeted.Single().NewText, Is.EqualTo("_current"));
+        var text = ChangedTextOf(result, ShapesFileName, workspace);
+        Assert.That(text, Does.Contain("{ _current.M(1); }"));
+        Assert.That(text, Does.Not.Contain(receiver));
+    }
+
+    [Test]
+    public async Task CastReceiver_WithoutFixup_RefusedEvenWithLoneCandidate()
+    {
+        var source = ShapesSource(
+            "private readonly object _boxed = new Old();\n            private readonly Target _current = new Target();",
+            "public void Run() { ((Old)_boxed).M(1); }");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(unresolved.IgnoredFixupKey, Is.Null);
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    [TestCase("Create()")]
+    [TestCase("((Old)Create())")]
+    [TestCase("_many[0]")]
+    public async Task SideEffectingReceiver_WithFixup_RefusedWithIgnoredKey(string receiver)
+    {
+        var source = ShapesSource(
+            "private readonly Target _current = new Target();\n            private readonly Old[] _many = new Old[1];",
+            "public void Run() { " + receiver + ".M(1); } private static Old Create() => new Old();");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+        var fixups = new Dictionary<string, string> { ["*"] = "_current" };
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, fixups);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(unresolved.IgnoredFixupKey, Is.EqualTo("*"));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
     private static Task<ForwarderRetargetResult> RetargetOldAsync(InMemoryWorkspace workspace, string fileName, Dictionary<string, string>? callSiteFixups)
     {
         var engine = TestEngines.ForwarderRetargetEngine(workspace.Manager);

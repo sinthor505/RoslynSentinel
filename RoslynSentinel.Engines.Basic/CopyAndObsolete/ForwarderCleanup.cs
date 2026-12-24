@@ -289,7 +289,8 @@ public static class ForwarderCleanup
             else if (!forwarder.HasObsolete && !forwarder.Symbol.IsOverride)
             {
                 // [Obsolete] on an override of a member that is not obsolete is CS0809, so overrides are left unmarked.
-                obsoleteMessages[declaration] = BuildUseMessage(targetType, forwarder.Symbol.Name);
+                var qualifier = FindExposingPropertyName(model, declaration, forwarder, cancellationToken) ?? targetType;
+                obsoleteMessages[declaration] = BuildUseMessage(qualifier, forwarder.Symbol.Name);
                 targets.Add(declaration);
                 obsoleteAdded = true;
             }
@@ -329,10 +330,65 @@ public static class ForwarderCleanup
             .Any(member => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(member), method)));
     }
 
-    // The one place the "Use X.Y" message is built (D18).
-    private static string BuildUseMessage(string targetType, string methodName)
+    // The one place the "Use X.Y" message is built (D18). The qualifier is the old class's property that exposes the target, else the target type.
+    private static string BuildUseMessage(string qualifier, string methodName)
     {
-        return "Use " + targetType + "." + methodName;
+        return "Use " + qualifier + "." + methodName;
+    }
+
+    // The one non-private property of the old class through which callers reach the forwarded method: its type is the target
+    // type, or an interface the target implements, with a method of the same name and parameter types. Null on none or several.
+    private static string? FindExposingPropertyName(SemanticModel model, MethodDeclarationSyntax declaration, ForwarderMethod forwarder, CancellationToken cancellationToken)
+    {
+        var body = (SyntaxNode?)declaration.ExpressionBody ?? declaration.Body;
+        var invocation = body?.DescendantNodes().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault();
+
+        // A static target method cannot be called through a property value.
+        if (invocation is null || model.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol { IsStatic: false } invoked)
+        {
+            return null;
+        }
+
+        var names = forwarder.Symbol.ContainingType.GetMembers()
+            .OfType<IPropertySymbol>()
+            .Where(property => !property.IsIndexer
+                && property.GetMethod is not null
+                && property.DeclaredAccessibility != Accessibility.Private
+                && (property.IsStatic || !forwarder.Symbol.IsStatic)
+                && Exposes(property.Type, forwarder.TargetType, invoked))
+            .Select(property => property.Name)
+            .ToList();
+        return names is [var onlyName] ? onlyName : null;
+    }
+
+    private static bool Exposes(ITypeSymbol propertyType, INamedTypeSymbol targetType, IMethodSymbol invoked)
+    {
+        var isTarget = SymbolEqualityComparer.Default.Equals(propertyType, targetType);
+        if (!isTarget && !(propertyType.TypeKind == TypeKind.Interface && targetType.AllInterfaces.Contains(propertyType, SymbolEqualityComparer.Default)))
+        {
+            return false;
+        }
+
+        var wanted = ParameterShape(invoked);
+        var types = propertyType.TypeKind == TypeKind.Interface
+            ? propertyType.AllInterfaces.Prepend((INamedTypeSymbol)propertyType)
+            : BaseChain(propertyType);
+        return types.SelectMany(type => type.GetMembers(invoked.Name).OfType<IMethodSymbol>()).Any(method => ParameterShape(method) == wanted);
+    }
+
+    private static IEnumerable<ITypeSymbol> BaseChain(ITypeSymbol type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            yield return current;
+        }
+    }
+
+    // Type parameters compare by name, so a generic method is read from its definition.
+    private static string ParameterShape(IMethodSymbol method)
+    {
+        var shaped = method.IsGenericMethod ? method.OriginalDefinition : method;
+        return shaped.Arity + "(" + string.Join(",", shaped.Parameters.Select(p => p.RefKind + " " + p.Type.ToDisplayString())) + ")";
     }
 
     private static MethodDeclarationSyntax? FindDeclaration(IMethodSymbol symbol, ClassDeclarationSyntax classDeclaration, CancellationToken cancellationToken)
@@ -366,8 +422,8 @@ public static class ForwarderCleanup
     // One entry per remaining reference: true when call-shaped (invocation, method group, nameof), false for a doc-comment cref.
     private static async Task CollectRemainingReferencesAsync(Solution solution, IMethodSymbol symbol, DocumentId oldDocumentId, MethodDeclarationSyntax declaration, List<bool> callShaped, CancellationToken cancellationToken)
     {
-        var referenced = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-        foreach (var location in referenced.SelectMany(r => r.Locations))
+        var referenced = await ForwarderReferenceFilter.FindLocationsAsync(solution, symbol, cancellationToken);
+        foreach (var location in referenced)
         {
             if (location.Location.IsInSource && location.Document.Id == oldDocumentId && declaration.FullSpan.Contains(location.Location.SourceSpan))
             {

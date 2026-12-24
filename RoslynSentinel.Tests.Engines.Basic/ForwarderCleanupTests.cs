@@ -398,4 +398,44 @@ public class ForwarderCleanupTests
         Assert.That(disposition.ObsoleteAdded, Is.EqualTo(obsoleteAdded));
         Assert.That(ChangedTextOf(result, workspace), Does.Contain("_target." + memberName + "(x)"));
     }
+
+    // Kept forwarders get [Obsolete] naming the one non-private property that exposes the target, else the target type.
+    [TestCase("internal Target Engine => _target;", "Use Engine.M")]
+    [TestCase("public ITarget Engine => _target;", "Use Engine.M")]
+    [TestCase("private Target Engine => _target;", "Use Target.M")]
+    [TestCase("public Target Engine => _target; public ITarget Other => _target;", "Use Target.M")]
+    [TestCase("public static Target Shared { get; } = new Target();", "Use Shared.M")]
+    public async Task ObsoleteMessage_NamesTheSingleExposingProperty(string properties, string message)
+    {
+        var source = $$"""
+        namespace Shapes;
+
+        public interface ITarget
+        {
+            void M(int x);
+        }
+
+        public class Target : ITarget
+        {
+            public void M(int x)
+            {
+            }
+        }
+
+        public class Old
+        {
+            private readonly Target _target = new Target();
+
+            {{properties}}
+
+            public void M(int x) => _target.M(x);
+        }
+        """;
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+
+        var result = await RetargetAsync(workspace, removeForwarders: false);
+
+        Assert.That(ChangedTextOf(result, workspace), Does.Contain("Obsolete(\"" + message + "\")"));
+        Assert.That(result.Forwarders.Single().TargetType, Is.EqualTo("Target"));
+    }
 }
