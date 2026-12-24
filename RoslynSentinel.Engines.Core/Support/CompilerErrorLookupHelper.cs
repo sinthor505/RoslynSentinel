@@ -817,7 +817,7 @@ public static class CompilerErrorLookupHelper
         {
             // Scope to the named type first -> a typo'd member on the right type is the common case.
             candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, exactMatch: true, containingType: simpleTypeName, cancellationToken: cancellationToken);
+                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken);
 
             if (candidates.Count == 0)
             {
@@ -939,7 +939,7 @@ public static class CompilerErrorLookupHelper
         CancellationToken cancellationToken)
     {
         var typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
-            "", exactMatch: false, containingType: simpleTypeName, includeTests: false, cancellationToken: cancellationToken);
+            "", containingType: simpleTypeName, exactMatch: false, includeTests: false, cancellationToken: cancellationToken);
         return typeMembers
             .Where(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase)
                 && c.Accessibility != "Private"
@@ -989,7 +989,7 @@ public static class CompilerErrorLookupHelper
         try
         {
             candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, exactMatch: true, containingType: simpleTypeName, cancellationToken: cancellationToken);
+                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1075,7 +1075,7 @@ public static class CompilerErrorLookupHelper
             List<SymbolLocation> candidates;
             try
             {
-                candidates = await symbolNavigationEngine.LocateSymbolAsync(name, exactMatch: true, containingType: containerName, cancellationToken: cancellationToken);
+                candidates = await symbolNavigationEngine.LocateSymbolAsync(name, containingType: containerName, exactMatch: true, everyDeclaration: true, cancellationToken: cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1160,7 +1160,7 @@ public static class CompilerErrorLookupHelper
         try
         {
             candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, exactMatch: true, containingType: typeName, cancellationToken: cancellationToken);
+                memberName, containingType: typeName, exactMatch: true, cancellationToken: cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

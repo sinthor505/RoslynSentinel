@@ -193,6 +193,8 @@ public class SymbolNavigationEngine
     /// projectName: optional -> restricts the search to a single project.
     /// exactMatch: true (default) for exact name match; false for prefix/contains (discovery failureMode).
     ///
+    /// everyDeclaration: false (default) gives one candidate per symbol; true gives one per declaration site.
+    ///
     /// Returns all matches. Overloads appear as separate entries distinguishable by Signature.
     /// When multiple results are returned, inspect Signature and ContainingType to pick the target,
     /// then supply the chosen FilePathWrapper + ContextSnippet to the next tool call.
@@ -217,6 +219,7 @@ public class SymbolNavigationEngine
         FilePathWrapper filePath = default,
         bool exactMatch = true,
         bool includeTests = true,
+        bool everyDeclaration = false,
         CancellationToken cancellationToken = default)
     {
         // A supplied filePath pins the search to one declaring file. Resolve it through the shared
@@ -338,7 +341,8 @@ public class SymbolNavigationEngine
                     continue;
                 }
 
-                foreach (var location in new[] { declaringLocations.FirstInOrder() })
+                // everyDeclaration keeps all parts, for callers that must name each declaring file (a type declared twice is one symbol).
+                foreach (var location in everyDeclaration ? declaringLocations.ToArray() : [declaringLocations.FirstInOrder()])
                 {
                     var filePath2 = location.SourceTree!.FilePath!;
 
