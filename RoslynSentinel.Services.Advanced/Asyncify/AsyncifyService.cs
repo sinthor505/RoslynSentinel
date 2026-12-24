@@ -804,7 +804,7 @@ public class AsyncifyService
         }
 
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "propagate_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "propagate_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
         var failures = result.Failed
             .Take(15)
@@ -1453,7 +1453,7 @@ public class AsyncifyService
         _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed + blocked, rolledBack: 0, skipped: alreadySatisfied);
 
         string blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "uplift_callers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "uplift_callers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
 
         BreakerStatusReport status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
@@ -2000,12 +2000,16 @@ public class AsyncifyService
 
         WriteSummary:;
         }
+        // A client cancel after writes still ends in the summary, so the operation record of those writes is kept.
         catch (OperationCanceledException) when (state.InnerToken.IsCancellationRequested
-                                                  && !cancellationToken.IsCancellationRequested)
+                                                  && (!cancellationToken.IsCancellationRequested
+                                                      || (!input.DryRun && state.Succeeded + state.P1Succeeded > 0)))
         {
             state.StoppedEarly = true;
             if (state.StopReason.Length == 0)
-                state.StopReason = "maxRuntimeSeconds exceeded mid-phase";
+                state.StopReason = cancellationToken.IsCancellationRequested
+                    ? AsyncBatchEngine.CancelledStopReason
+                    : "maxRuntimeSeconds exceeded mid-phase";
             _logger.LogInformation("Asyncify stopped early: {Reason}", state.StopReason);
         }
         catch (Exception ex) when (ex is not SentinelException)
@@ -3064,6 +3068,12 @@ public class AsyncifyService
                 CompilerDiagnostics = f.Diagnostics.Count > 0 ? f.Diagnostics : null,
             });
             state.P4Failed++; state.Failed++;
+        }
+
+        // The batch returns, rather than throws, when it is cancelled after a write.
+        if (state.InnerToken.IsCancellationRequested)
+        {
+            state.MarkStoppedEarly("maxRuntimeSeconds exceeded during propagate-ct phase");
         }
     }
 

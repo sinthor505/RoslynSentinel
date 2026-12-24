@@ -116,6 +116,7 @@ public record UpliftSkippedInfo(
 ///   <item><c>budget_exhausted</c> -> <c>maxCallers</c> limit reached before all callers processed.</item>
 ///   <item><c>no_callers</c> -> no callers of the bridged method found.</item>
 ///   <item><c>dry_run</c> -> dry-run mode; no files written.</item>
+///   <item><c>cancelled</c> -> cancelled after at least one file was written, with callers left.</item>
 /// </list>
 /// </param>
 public record UpliftBatchResult(
@@ -130,6 +131,10 @@ public record UpliftBatchResult(
     /// <summary>True when nothing was uplifted, something was skipped, and the run did not end as no_callers or dry_run.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Skipped.Count > 0 && Uplifted.Count == 0 && StopReason != "no_callers" && StopReason != "dry_run";
+
+    /// <summary>True when the batch wrote at least one file: an uplifted caller or a review flag. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool WroteFiles { get; init; }
 
     /// <summary>The distinct facts gathered from the skipped callers; empty when none carry any. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -249,7 +254,7 @@ public class UpliftBatchMultiResult : IOperationResult
     {
         get; set;
     }
-    /// <summary>"batch_complete" | "dry_run"</summary>
+    /// <summary>"batch_complete" | "dry_run" | "cancelled"</summary>
     public string StopReason { get; set; } = "";
 }
 
@@ -448,6 +453,7 @@ public class PropagateCtBatchResult : IOperationResult
     {
         get; set;
     }
+    /// <summary>"batch_complete" | "budget_exhausted" | "dry_run" | "cancelled"</summary>
     public string StopReason { get; set; } = "";
 }
 
@@ -471,6 +477,12 @@ public class PropagateCtBatchResult : IOperationResult
 /// </summary>
 public class AsyncBatchEngine
 {
+    /// <summary>The stop reason of a batch cancelled after it had written at least one file.</summary>
+    public const string CancelledStopReason = "cancelled";
+
+    private static bool WroteFiles(ApplyChangesResult result) =>
+        result.SucceededFiles.Any(file => result.NoOpFiles?.Contains(file) != true);
+
     private readonly IWorkspaceManager _workspaceManager;
     private readonly AsyncOptimizationEngine _asyncOptimizationEngine;
     private readonly ValidationEngine _validationEngine;
@@ -584,459 +596,488 @@ public class AsyncBatchEngine
         // 2. Process up to maxBridges candidates.
         int budget = Math.Min(eligible.Count, maxBridges);
 
-        for (int i = 0; i < budget; i++)
+        bool wrote = false;
+        int i = 0;
+        for (; i < budget; i++)
         {
             if (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
 
-            var candidate = eligible[i];
-            var candidateType = containingTypes[candidate];
-
-            _logger.LogInformation(
-                "RunBridgeBatch [{Index}/{Budget}]: bridging {Method} in {File}",
-                i + 1, budget, candidate.MethodName, candidate.FilePath);
-
-            if (dryRun)
-            {
-                // Report what would happen without touching the filesystem.
-                applied.Add(new BridgeAppliedInfo(
-                    candidate.FilePath, candidate.MethodName, candidate.MethodName + "Async"));
-                continue;
-            }
-
-            // Step A: generate new source via bridge transform.
-            string newSource;
             try
             {
-                var result = await _asyncOptimizationEngine.ConvertToAsyncBridgeAsync(
-                    candidate.FilePath,
-                    candidate.MethodName,
-                    progress,
-                    cancellationToken,
-                    candidateType);
-                newSource = result.UpdatedText;
-            }
-            catch (Exception ex) when (ex is AsyncBridgePreconditionException { Kind: AsyncBridgePreconditionKind.OverloadExists })
-            {
-                // The async overload already exists -> try adding CT to it instead of failing
-                var asyncMethodName = candidate.MethodName + "Async";
+                var candidate = eligible[i];
+                var candidateType = containingTypes[candidate];
+
                 _logger.LogInformation(
-                    "Async overload '{AsyncMethod}' already exists - attempting CT add fallback",
-                    asyncMethodName);
-                bool fallbackHandled = false;
+                    "RunBridgeBatch [{Index}/{Budget}]: bridging {Method} in {File}",
+                    i + 1, budget, candidate.MethodName, candidate.FilePath);
+
+                if (dryRun)
+                {
+                    // Report what would happen without touching the filesystem.
+                    applied.Add(new BridgeAppliedInfo(
+                        candidate.FilePath, candidate.MethodName, candidate.MethodName + "Async"));
+                    continue;
+                }
+
+                // Step A: generate new source via bridge transform.
+                string newSource;
                 try
                 {
-                    var ctResult = await _asyncOptimizationEngine.AddCancellationTokenToMethodAsync(
-                        candidate.FilePath, asyncMethodName, progress, cancellationToken,
-                        callerContainingType: candidateType);
-                    if (ctResult.Outcome == EditOutcome.Modified)
+                    var result = await _asyncOptimizationEngine.ConvertToAsyncBridgeAsync(
+                        candidate.FilePath,
+                        candidate.MethodName,
+                        progress,
+                        cancellationToken,
+                        candidateType);
+                    newSource = result.UpdatedText;
+                }
+                catch (Exception ex) when (ex is AsyncBridgePreconditionException { Kind: AsyncBridgePreconditionKind.OverloadExists })
+                {
+                    // The async overload already exists -> try adding CT to it instead of failing
+                    var asyncMethodName = candidate.MethodName + "Async";
+                    _logger.LogInformation(
+                        "Async overload '{AsyncMethod}' already exists - attempting CT add fallback",
+                        asyncMethodName);
+                    bool fallbackHandled = false;
+                    try
                     {
-                        var ctValidation = await _validationEngine.ValidateChangesAsync(
-                            new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } },
-                            cancellationToken);
-                        if (!ctValidation.IsError)
-                        {
-                            string? beforeSource = File.Exists(candidate.FilePath)
-                                ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken) : null;
-                            ApplyChangesResult ctApply;
-                            try
-                            {
-                                ctApply = await _workspaceManager.ApplyProposedChangesAsync(
-                                    new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                            }
-                            catch (Exception writeEx) when (writeEx is IWriteFailure)
-                            {
-                                var failure = ((IWriteFailure)writeEx).Failure;
-                                _logger.LogWarning("CT-add write refused for '{AsyncMethod}' in {File}: {Summary}",
-                                    asyncMethodName, candidate.FilePath, failure.Summary);
-                                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
-                                skipped.Add(new BridgeSkippedInfo(
-                                    candidate.FilePath, candidate.MethodName,
-                                    $"Write refused while adding CancellationToken to '{asyncMethodName}': {failure.Summary}",
-                                    new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText) { Facts = failure.Facts });
-                                continue;
-                            }
-                            applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
-                            {
-                                BeforeSource = beforeSource,
-                                AfterSource = ctApply.WrittenTextFor(candidate.FilePath),
-                            });
-                            progress?.Report(new EngineProgress(i / budget, $"Added CT to existing async overload '{asyncMethodName}' in {candidate.FilePath}"));
-                            fallbackHandled = true;
-                        }
-                        else
-                        {
-                            var ctFlagOutcome = await FlagBridgeCandidateForReviewAsync(
-                                candidate.FilePath, candidate.MethodName, ctValidation.Diagnostics, "Bridge", progress, cancellationToken, callerContainingType: candidateType);
-                            skipped.Add(new BridgeSkippedInfo(
-                                candidate.FilePath, candidate.MethodName,
-                                $"CT-add validation failed for '{asyncMethodName}': {ctValidation.Diagnostics.Count} error(s){DiagSummary(ctValidation.Diagnostics)}; {ctFlagOutcome}",
-                                ctValidation.Diagnostics));
-                            fallbackHandled = true;
-                        }
-                    }
-                    else if (ctResult.Outcome == EditOutcome.AlreadyInTargetState)
-                    {
-                        // Async overload already has CT. Before giving up, check whether its body
-                        // still calls [Obsolete("Asyncify-bridge: ...")] sync wrappers that need
-                        // rewriting to await calls -> e.g. GetExpensesAsync body still calling
-                        // CommonSearch.search(sql) instead of await CommonSearch.searchAsync(sql, cancellationToken).
-                        var bodyRewrite = await _asyncOptimizationEngine.RewriteObsoleteCallsInAsyncMethodAsync(
-                            candidate.FilePath, asyncMethodName,
-                            sourceText: null,  // read from workspace (already on disk)
-                            progress: progress,
-                            cancellationToken: cancellationToken,
+                        var ctResult = await _asyncOptimizationEngine.AddCancellationTokenToMethodAsync(
+                            candidate.FilePath, asyncMethodName, progress, cancellationToken,
                             callerContainingType: candidateType);
-
-                        if (bodyRewrite.Outcome == EditOutcome.Modified)
+                        if (ctResult.Outcome == EditOutcome.Modified)
                         {
-                            _logger.LogInformation(
-                                "RunBridgeBatch: rewriting bridge-call body of '{AsyncMethod}' in {File}",
-                                asyncMethodName, candidate.FilePath);
-                            var bodyValidation = await _validationEngine.ValidateChangesAsync(
-                                new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } },
+                            var ctValidation = await _validationEngine.ValidateChangesAsync(
+                                new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } },
                                 cancellationToken);
-                            if (!bodyValidation.IsError)
+                            if (!ctValidation.IsError)
                             {
                                 string? beforeSource = File.Exists(candidate.FilePath)
                                     ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken) : null;
-                                ApplyChangesResult bodyApply;
+                                ApplyChangesResult ctApply;
                                 try
                                 {
-                                    bodyApply = await _workspaceManager.ApplyProposedChangesAsync(
-                                        new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                    ctApply = await _workspaceManager.ApplyProposedChangesAsync(
+                                        new DocumentChangeSet { { candidate.FilePath, ctResult.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                                 }
                                 catch (Exception writeEx) when (writeEx is IWriteFailure)
                                 {
+                                    wrote |= writeEx is PartialWriteException;
                                     var failure = ((IWriteFailure)writeEx).Failure;
-                                    _logger.LogWarning("Body-rewrite write refused for '{AsyncMethod}' in {File}: {Summary}",
+                                    _logger.LogWarning("CT-add write refused for '{AsyncMethod}' in {File}: {Summary}",
                                         asyncMethodName, candidate.FilePath, failure.Summary);
                                     _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
                                     skipped.Add(new BridgeSkippedInfo(
                                         candidate.FilePath, candidate.MethodName,
-                                        $"Write refused while rewriting bridge calls in '{asyncMethodName}': {failure.Summary}",
-                                        new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText) { Facts = failure.Facts });
+                                        $"Write refused while adding CancellationToken to '{asyncMethodName}': {failure.Summary}",
+                                        new List<DiagnosticInfo>(), AttemptedSource: ctResult.UpdatedText)
+                                    {
+                                        Facts = failure.Facts
+                                    });
                                     continue;
                                 }
+                                wrote |= WroteFiles(ctApply);
                                 applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
                                 {
                                     BeforeSource = beforeSource,
-                                    AfterSource = bodyApply.WrittenTextFor(candidate.FilePath),
+                                    AfterSource = ctApply.WrittenTextFor(candidate.FilePath),
                                 });
-                                progress?.Report(new EngineProgress(i / budget, $"Rewrote bridge calls in '{asyncMethodName}' body in {candidate.FilePath}"));
+                                progress?.Report(new EngineProgress(i / budget, $"Added CT to existing async overload '{asyncMethodName}' in {candidate.FilePath}"));
                                 fallbackHandled = true;
                             }
                             else
                             {
-                                _logger.LogWarning(
-                                    "Body-rewrite validation failed for '{AsyncMethod}' ({Count} error(s)): {First}",
-                                    asyncMethodName, bodyValidation.Diagnostics.Count,
-                                    bodyValidation.Diagnostics.Count > 0
-                                        ? $"[{bodyValidation.Diagnostics[0].Id}] {bodyValidation.Diagnostics[0].Message}" : "");
-                                var bodyFlagOutcome = await FlagBridgeCandidateForReviewAsync(
-                                    candidate.FilePath, candidate.MethodName, bodyValidation.Diagnostics, "Bridge", progress, cancellationToken, callerContainingType: candidateType);
+                                var (ctFlagOutcome, ctFlagWrote) = await FlagBridgeCandidateForReviewAsync(
+                                    candidate.FilePath, candidate.MethodName, ctValidation.Diagnostics, "Bridge", progress, cancellationToken, callerContainingType: candidateType);
+                                wrote |= ctFlagWrote;
                                 skipped.Add(new BridgeSkippedInfo(
                                     candidate.FilePath, candidate.MethodName,
-                                    $"Body-rewrite validation failed for '{asyncMethodName}': {bodyValidation.Diagnostics.Count} error(s){DiagSummary(bodyValidation.Diagnostics)}; {bodyFlagOutcome}",
-                                    bodyValidation.Diagnostics));
+                                    $"CT-add validation failed for '{asyncMethodName}': {ctValidation.Diagnostics.Count} error(s){DiagSummary(ctValidation.Diagnostics)}; {ctFlagOutcome}",
+                                    ctValidation.Diagnostics));
                                 fallbackHandled = true;
                             }
                         }
-                        else
+                        else if (ctResult.Outcome == EditOutcome.AlreadyInTargetState)
                         {
-                            // Body is already correct (no sync bridge calls), or method not found.
-                            // Strip the stale AsyncBridgeCandidate flag.
-                            _logger.LogDebug(
-                                "RunBridgeBatch: stale-flag skip - '{Method}': '{AsyncMethod}' already has CancellationToken and body is correct (stripping flag)",
-                                candidate.MethodName, asyncMethodName);
-                            _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeStaleSkip");
+                            // Async overload already has CT. Before giving up, check whether its body
+                            // still calls [Obsolete("Asyncify-bridge: ...")] sync wrappers that need
+                            // rewriting to await calls -> e.g. GetExpensesAsync body still calling
+                            // CommonSearch.search(sql) instead of await CommonSearch.searchAsync(sql, cancellationToken).
+                            var bodyRewrite = await _asyncOptimizationEngine.RewriteObsoleteCallsInAsyncMethodAsync(
+                                candidate.FilePath, asyncMethodName,
+                                sourceText: null,  // read from workspace (already on disk)
+                                progress: progress,
+                                cancellationToken: cancellationToken,
+                                callerContainingType: candidateType);
 
-                            try
+                            if (bodyRewrite.Outcome == EditOutcome.Modified)
                             {
-                                var stripResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
-                                    filePath: candidate.FilePath,
-                                    pattern: "AsyncBridgeCandidate",
-                                    methodName: candidate.MethodName,
-                                    cancellationToken: cancellationToken,
-                                    callerContainingType: candidateType);
-                                if (stripResult.Changes.Count > 0)
+                                _logger.LogInformation(
+                                    "RunBridgeBatch: rewriting bridge-call body of '{AsyncMethod}' in {File}",
+                                    asyncMethodName, candidate.FilePath);
+                                var bodyValidation = await _validationEngine.ValidateChangesAsync(
+                                    new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } },
+                                    cancellationToken);
+                                if (!bodyValidation.IsError)
                                 {
+                                    string? beforeSource = File.Exists(candidate.FilePath)
+                                        ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken) : null;
+                                    ApplyChangesResult bodyApply;
                                     try
                                     {
-                                        await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                                        bodyApply = await _workspaceManager.ApplyProposedChangesAsync(
+                                            new DocumentChangeSet { { candidate.FilePath, bodyRewrite.UpdatedText } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                                     }
                                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                                     {
-                                        _logger.LogWarning("Stale AsyncBridgeCandidate strip refused for '{Method}' in {File}: {Summary}",
-                                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                                        wrote |= writeEx is PartialWriteException;
+                                        var failure = ((IWriteFailure)writeEx).Failure;
+                                        _logger.LogWarning("Body-rewrite write refused for '{AsyncMethod}' in {File}: {Summary}",
+                                            asyncMethodName, candidate.FilePath, failure.Summary);
+                                        _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
+                                        skipped.Add(new BridgeSkippedInfo(
+                                            candidate.FilePath, candidate.MethodName,
+                                            $"Write refused while rewriting bridge calls in '{asyncMethodName}': {failure.Summary}",
+                                            new List<DiagnosticInfo>(), AttemptedSource: bodyRewrite.UpdatedText)
+                                        {
+                                            Facts = failure.Facts
+                                        });
+                                        continue;
                                     }
+                                    wrote |= WroteFiles(bodyApply);
+                                    applied.Add(new BridgeAppliedInfo(candidate.FilePath, candidate.MethodName, asyncMethodName)
+                                    {
+                                        BeforeSource = beforeSource,
+                                        AfterSource = bodyApply.WrittenTextFor(candidate.FilePath),
+                                    });
+                                    progress?.Report(new EngineProgress(i / budget, $"Rewrote bridge calls in '{asyncMethodName}' body in {candidate.FilePath}"));
+                                    fallbackHandled = true;
+                                }
+                                else
+                                {
+                                    _logger.LogWarning(
+                                        "Body-rewrite validation failed for '{AsyncMethod}' ({Count} error(s)): {First}",
+                                        asyncMethodName, bodyValidation.Diagnostics.Count,
+                                        bodyValidation.Diagnostics.Count > 0
+                                            ? $"[{bodyValidation.Diagnostics[0].Id}] {bodyValidation.Diagnostics[0].Message}" : "");
+                                    var (bodyFlagOutcome, bodyFlagWrote) = await FlagBridgeCandidateForReviewAsync(
+                                        candidate.FilePath, candidate.MethodName, bodyValidation.Diagnostics, "Bridge", progress, cancellationToken, callerContainingType: candidateType);
+                                    wrote |= bodyFlagWrote;
+                                    skipped.Add(new BridgeSkippedInfo(
+                                        candidate.FilePath, candidate.MethodName,
+                                        $"Body-rewrite validation failed for '{asyncMethodName}': {bodyValidation.Diagnostics.Count} error(s){DiagSummary(bodyValidation.Diagnostics)}; {bodyFlagOutcome}",
+                                        bodyValidation.Diagnostics));
+                                    fallbackHandled = true;
                                 }
                             }
-                            catch (Exception stripEx) when (stripEx is not OperationCanceledException)
+                            else
                             {
-                                _logger.LogWarning(stripEx,
-                                    "Could not strip stale AsyncBridgeCandidate from '{Method}' - continuing",
-                                    candidate.MethodName);
+                                // Body is already correct (no sync bridge calls), or method not found.
+                                // Strip the stale AsyncBridgeCandidate flag.
+                                _logger.LogDebug(
+                                    "RunBridgeBatch: stale-flag skip - '{Method}': '{AsyncMethod}' already has CancellationToken and body is correct (stripping flag)",
+                                    candidate.MethodName, asyncMethodName);
+                                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeStaleSkip");
+
+                                try
+                                {
+                                    var stripResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
+                                        filePath: candidate.FilePath,
+                                        pattern: "AsyncBridgeCandidate",
+                                        methodName: candidate.MethodName,
+                                        cancellationToken: cancellationToken,
+                                        callerContainingType: candidateType);
+                                    if (stripResult.Changes.Count > 0)
+                                    {
+                                        try
+                                        {
+                                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                                        }
+                                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                                        {
+                                            wrote |= writeEx is PartialWriteException;
+                                            _logger.LogWarning("Stale AsyncBridgeCandidate strip refused for '{Method}' in {File}: {Summary}",
+                                                candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                                        }
+                                    }
+                                }
+                                catch (Exception stripEx) when (stripEx is not OperationCanceledException)
+                                {
+                                    _logger.LogWarning(stripEx,
+                                        "Could not strip stale AsyncBridgeCandidate from '{Method}' - continuing",
+                                        candidate.MethodName);
+                                }
+                                skipped.Add(new BridgeSkippedInfo(
+                                    candidate.FilePath, candidate.MethodName,
+                                    $"Async overload '{asyncMethodName}' already exists and already has CancellationToken",
+                                    new List<DiagnosticInfo>()));
+                                fallbackHandled = true;
                             }
-                            skipped.Add(new BridgeSkippedInfo(
-                                candidate.FilePath, candidate.MethodName,
-                                $"Async overload '{asyncMethodName}' already exists and already has CancellationToken",
-                                new List<DiagnosticInfo>()));
-                            fallbackHandled = true;
                         }
                     }
+                    catch (Exception ctEx) when (ctEx is not OperationCanceledException)
+                    {
+                        _logger.LogWarning(ctEx, "CT-add fallback failed for '{AsyncMethod}'", asyncMethodName);
+                    }
+                    if (!fallbackHandled)
+                    {
+                        skipped.Add(new BridgeSkippedInfo(
+                            candidate.FilePath, candidate.MethodName,
+                            $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>())
+                        {
+                            Facts = FactsOf(ex),
+                        });
+                    }
+                    continue;
                 }
-                catch (Exception ctEx) when (ctEx is not OperationCanceledException)
+                catch (Exception ex) when (ex is InvalidOperationException or SentinelException)
                 {
-                    _logger.LogWarning(ctEx, "CT-add fallback failed for '{AsyncMethod}'", asyncMethodName);
-                }
-                if (!fallbackHandled)
-                {
+                    // Other pre-condition failure (abstract, already async, event handler, etc.)
+                    // Flag NeedsManualReview so this method is excluded from future bridge batches.
+                    // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
+                    _logger.LogWarning(
+                        "ConvertToAsyncBridge pre-condition failed for {Method}: {Message}",
+                        candidate.MethodName, ex.Message);
+                    try
+                    {
+                        var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
+                            candidate.FilePath, candidate.MethodName, "NeedsManualReview",
+                            score: 0,
+                            reason: $"Bridge pre-condition: {ex.Message}",
+                            progress: progress,
+                            cancellationToken: cancellationToken);
+                        try
+                        {
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            wrote |= writeEx is PartialWriteException;
+                            _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                                candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                        }
+                    }
+                    catch (Exception flagEx) when (flagEx is not OperationCanceledException)
+                    {
+                        _logger.LogWarning(flagEx,
+                            "Could not flag {Method} as NeedsManualReview after pre-condition failure",
+                            candidate.MethodName);
+                    }
                     skipped.Add(new BridgeSkippedInfo(
                         candidate.FilePath, candidate.MethodName,
                         $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>())
                     {
                         Facts = FactsOf(ex),
                     });
+                    continue;
                 }
-                continue;
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or SentinelException)
-            {
-                // Other pre-condition failure (abstract, already async, event handler, etc.)
-                // Flag NeedsManualReview so this method is excluded from future bridge batches.
-                // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
-                _logger.LogWarning(
-                    "ConvertToAsyncBridge pre-condition failed for {Method}: {Message}",
-                    candidate.MethodName, ex.Message);
-                try
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
-                        candidate.FilePath, candidate.MethodName, "NeedsManualReview",
-                        score: 0,
-                        reason: $"Bridge pre-condition: {ex.Message}",
-                        progress: progress,
-                        cancellationToken: cancellationToken);
+                    // Unexpected error -> also flag NeedsManualReview to prevent infinite retries.
+                    _logger.LogError(ex,
+                        "Unexpected error in ConvertToAsyncBridge for {Method}", candidate.MethodName);
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
+                            candidate.FilePath, candidate.MethodName, "NeedsManualReview",
+                            score: 0,
+                            reason: $"Unexpected bridge error: {ex.Message}",
+                            progress: progress,
+                            cancellationToken: cancellationToken);
+                        try
+                        {
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            wrote |= writeEx is PartialWriteException;
+                            _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                                candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                        }
                     }
-                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    catch (Exception flagEx) when (flagEx is not OperationCanceledException)
                     {
-                        _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                        _logger.LogWarning(flagEx,
+                            "Could not flag {Method} as NeedsManualReview after unexpected error",
+                            candidate.MethodName);
                     }
-                }
-                catch (Exception flagEx) when (flagEx is not OperationCanceledException)
-                {
-                    _logger.LogWarning(flagEx,
-                        "Could not flag {Method} as NeedsManualReview after pre-condition failure",
-                        candidate.MethodName);
-                }
-                skipped.Add(new BridgeSkippedInfo(
-                    candidate.FilePath, candidate.MethodName,
-                    $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>())
-                {
-                    Facts = FactsOf(ex),
-                });
-                continue;
-            }
-            // TODO: cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-            catch (Exception ex)
-            {
-                // Unexpected error -> also flag NeedsManualReview to prevent infinite retries.
-                _logger.LogError(ex,
-                    "Unexpected error in ConvertToAsyncBridge for {Method}", candidate.MethodName);
-                try
-                {
-                    var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
-                        candidate.FilePath, candidate.MethodName, "NeedsManualReview",
-                        score: 0,
-                        reason: $"Unexpected bridge error: {ex.Message}",
-                        progress: progress,
-                        cancellationToken: cancellationToken);
-                    try
-                    {
-                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                    }
-                    catch (Exception writeEx) when (writeEx is IWriteFailure)
-                    {
-                        _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
-                    }
-                }
-                catch (Exception flagEx) when (flagEx is not OperationCanceledException)
-                {
-                    _logger.LogWarning(flagEx,
-                        "Could not flag {Method} as NeedsManualReview after unexpected error",
-                        candidate.MethodName);
-                }
-                skipped.Add(new BridgeSkippedInfo(
-                    candidate.FilePath, candidate.MethodName,
-                    $"Unexpected error: {ex.Message}", new List<DiagnosticInfo>())
-                {
-                    Facts = FactsOf(ex),
-                });
-                continue;
-            }
-
-            // Step B (optional): propagate CT in the new async overload.
-            string sourceToValidate = newSource;
-            {
-                var asyncMethodNameForProp = candidate.MethodName + "Async";
-                if (propagateCancellationTokens)
-                {
-                    try
-                    {
-                        // Propagate CT in the new async overload only (methodName + "Async").
-                        // We must parse the updated source in-memory since it hasn't been written yet.
-                        var (propagatedSource, _) = await _asyncOptimizationEngine
-                            .PropagateCancellationTokenInSourceAsync(
-                                newSource, candidate.FilePath, asyncMethodNameForProp, progress, cancellationToken, candidateType);
-                        sourceToValidate = propagatedSource;
-                    }
-                    catch (Exception propEx) when (propEx is not OperationCanceledException)
-                    {
-                        _logger.LogWarning(propEx,
-                            "CT propagation failed for '{Method}' - continuing with unpropagated source",
-                            asyncMethodNameForProp);
-                        // Fall through with original bridge source
-                    }
-                }
-
-                // Step B2: rewrite any [Obsolete("Asyncify-bridge: ...")] sync calls in the new
-                // async method body to await calls, using the in-memory source for the semantic model.
-                try
-                {
-                    var bodyRewrite = await _asyncOptimizationEngine.RewriteObsoleteCallsInAsyncMethodAsync(
-                        candidate.FilePath, asyncMethodNameForProp,
-                        sourceText: sourceToValidate,
-                        progress: progress,
-                        cancellationToken: cancellationToken,
-                        callerContainingType: candidateType);
-                    if (bodyRewrite.Outcome == EditOutcome.Modified)
-                    {
-                        sourceToValidate = bodyRewrite.UpdatedText;
-                    }
-                }
-                catch (AmbiguousTargetException ambiguousAsync)
-                {
-                    // Another class in the file already declares the same XAsync the bridge just added; nothing is written yet.
-                    _logger.LogWarning(
-                        "Bridge skipped for '{Method}': {Message}", candidate.MethodName, ambiguousAsync.Message);
                     skipped.Add(new BridgeSkippedInfo(
                         candidate.FilePath, candidate.MethodName,
-                        AmbiguousCallerReason(ambiguousAsync), new List<DiagnosticInfo>())
+                        $"Unexpected error: {ex.Message}", new List<DiagnosticInfo>())
                     {
-                        Facts = ambiguousAsync.Facts,
+                        Facts = FactsOf(ex),
                     });
                     continue;
                 }
-                catch (Exception rewriteEx) when (rewriteEx is not OperationCanceledException)
+
+                // Step B (optional): propagate CT in the new async overload.
+                string sourceToValidate = newSource;
                 {
-                    _logger.LogWarning(rewriteEx,
-                        "Bridge body rewrite failed for '{Method}' - continuing with unrewritten source",
-                        asyncMethodNameForProp);
-                }
-            }
+                    var asyncMethodNameForProp = candidate.MethodName + "Async";
+                    if (propagateCancellationTokens)
+                    {
+                        try
+                        {
+                            // Propagate CT in the new async overload only (methodName + "Async").
+                            // We must parse the updated source in-memory since it hasn't been written yet.
+                            var (propagatedSource, _) = await _asyncOptimizationEngine
+                                .PropagateCancellationTokenInSourceAsync(
+                                    newSource, candidate.FilePath, asyncMethodNameForProp, progress, cancellationToken, candidateType);
+                            sourceToValidate = propagatedSource;
+                        }
+                        catch (Exception propEx) when (propEx is not OperationCanceledException)
+                        {
+                            _logger.LogWarning(propEx,
+                                "CT propagation failed for '{Method}' - continuing with unpropagated source",
+                                asyncMethodNameForProp);
+                            // Fall through with original bridge source
+                        }
+                    }
 
-            // Step C: validate in-memory -> no MSBuild required.
-            Debug.WriteLine($"Validating in-memory for {candidate.MethodName} in {candidate.FilePath}...");
-            var validation = await _validationEngine.ValidateChangesAsync(
-                new DocumentChangeSet { { candidate.FilePath, sourceToValidate } },
-                cancellationToken);
-
-            if (validation.IsError)
-            {
-                _logger.LogWarning(
-                    "In-memory validation failed for {Method} ({DiagCount} errors): {FirstDiag}",
-                    candidate.MethodName, validation.Diagnostics.Count,
-                    validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : "");
-
-                // Flag the method for manual review -> best effort, do not abort batch on failure.
-                // The skip message below reports the real write outcome, never an assumed success.
-                // Only the structured RefusalCode is surfaced; the free-text Summary and exceptions stay in the log.
-                var flagOutcome = "skipped; the manual-review flag could not be written";
-                try
-                {
-                    var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
-                        candidate.FilePath, candidate.MethodName, "NeedsManualReview",
-                        score: 0,
-                        reason: $"Bridge produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}",
-                        progress: progress,
-                        cancellationToken: cancellationToken);
+                    // Step B2: rewrite any [Obsolete("Asyncify-bridge: ...")] sync calls in the new
+                    // async method body to await calls, using the in-memory source for the semantic model.
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                        flagOutcome = "flagged NeedsManualReview";
+                        var bodyRewrite = await _asyncOptimizationEngine.RewriteObsoleteCallsInAsyncMethodAsync(
+                            candidate.FilePath, asyncMethodNameForProp,
+                            sourceText: sourceToValidate,
+                            progress: progress,
+                            cancellationToken: cancellationToken,
+                            callerContainingType: candidateType);
+                        if (bodyRewrite.Outcome == EditOutcome.Modified)
+                        {
+                            sourceToValidate = bodyRewrite.UpdatedText;
+                        }
                     }
-                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    catch (AmbiguousTargetException ambiguousAsync)
                     {
-                        var failure = ((IWriteFailure)writeEx).Failure;
-                        _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                            candidate.MethodName, candidate.FilePath, failure.Summary);
-                        flagOutcome = string.IsNullOrEmpty(failure.RefusalCode)
-                            ? "skipped; the manual-review flag could not be written"
-                            : $"skipped; the manual-review flag could not be written ({failure.RefusalCode})";
+                        // Another class in the file already declares the same XAsync the bridge just added; nothing is written yet.
+                        _logger.LogWarning(
+                            "Bridge skipped for '{Method}': {Message}", candidate.MethodName, ambiguousAsync.Message);
+                        skipped.Add(new BridgeSkippedInfo(
+                            candidate.FilePath, candidate.MethodName,
+                            AmbiguousCallerReason(ambiguousAsync), new List<DiagnosticInfo>())
+                        {
+                            Facts = ambiguousAsync.Facts,
+                        });
+                        continue;
+                    }
+                    catch (Exception rewriteEx) when (rewriteEx is not OperationCanceledException)
+                    {
+                        _logger.LogWarning(rewriteEx,
+                            "Bridge body rewrite failed for '{Method}' - continuing with unrewritten source",
+                            asyncMethodNameForProp);
                     }
                 }
-                catch (Exception flagEx) when (flagEx is not OperationCanceledException)
+
+                // Step C: validate in-memory -> no MSBuild required.
+                Debug.WriteLine($"Validating in-memory for {candidate.MethodName} in {candidate.FilePath}...");
+                var validation = await _validationEngine.ValidateChangesAsync(
+                    new DocumentChangeSet { { candidate.FilePath, sourceToValidate } },
+                    cancellationToken);
+
+                if (validation.IsError)
                 {
-                    _logger.LogWarning(flagEx,
-                        "Could not flag {Method} as NeedsManualReview - continuing",
-                        candidate.MethodName);
+                    _logger.LogWarning(
+                        "In-memory validation failed for {Method} ({DiagCount} errors): {FirstDiag}",
+                        candidate.MethodName, validation.Diagnostics.Count,
+                        validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : "");
+
+                    // Flag the method for manual review -> best effort, do not abort batch on failure.
+                    // The skip message below reports the real write outcome, never an assumed success.
+                    // Only the structured RefusalCode is surfaced; the free-text Summary and exceptions stay in the log.
+                    var flagOutcome = "skipped; the manual-review flag could not be written";
+                    try
+                    {
+                        var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
+                            candidate.FilePath, candidate.MethodName, "NeedsManualReview",
+                            score: 0,
+                            reason: $"Bridge produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}",
+                            progress: progress,
+                            cancellationToken: cancellationToken);
+                        try
+                        {
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                            flagOutcome = "flagged NeedsManualReview";
+                        }
+                        catch (Exception writeEx) when (writeEx is IWriteFailure)
+                        {
+                            wrote |= writeEx is PartialWriteException;
+                            var failure = ((IWriteFailure)writeEx).Failure;
+                            _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                                candidate.MethodName, candidate.FilePath, failure.Summary);
+                            flagOutcome = string.IsNullOrEmpty(failure.RefusalCode)
+                                ? "skipped; the manual-review flag could not be written"
+                                : $"skipped; the manual-review flag could not be written ({failure.RefusalCode})";
+                        }
+                    }
+                    catch (Exception flagEx) when (flagEx is not OperationCanceledException)
+                    {
+                        _logger.LogWarning(flagEx,
+                            "Could not flag {Method} as NeedsManualReview - continuing",
+                            candidate.MethodName);
+                    }
+
+                    _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeValidationFail",
+                        validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : null);
+                    skipped.Add(new BridgeSkippedInfo(
+                        candidate.FilePath, candidate.MethodName,
+                        $"Validation produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}; {flagOutcome}",
+                        validation.Diagnostics,
+                        AttemptedSource: sourceToValidate));
+                    continue;
                 }
 
-                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeValidationFail",
-                    validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : null);
-                skipped.Add(new BridgeSkippedInfo(
-                    candidate.FilePath, candidate.MethodName,
-                    $"Validation produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}; {flagOutcome}",
-                    validation.Diagnostics,
-                    AttemptedSource: sourceToValidate));
-                continue;
+                // Step D: write to disk and refresh workspace.
+                string? bridgeBeforeSource = File.Exists(candidate.FilePath)
+                    ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken)
+                    : null;
+
+                // The chokepoint can refuse the write (EOL-style change, open ledger entry, I/O failure);
+                // recording such a bridge as applied would send the uplift and CT phases after a method
+                // that does not exist in the workspace.
+                ApplyChangesResult bridgeApply;
+                try
+                {
+                    bridgeApply = await _workspaceManager.ApplyProposedChangesAsync(
+                        new DocumentChangeSet { { candidate.FilePath, sourceToValidate } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                }
+                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                {
+                    wrote |= writeEx is PartialWriteException;
+                    var failure = ((IWriteFailure)writeEx).Failure;
+                    _logger.LogWarning(
+                        "Bridge write refused for {Method} in {File}: {Summary}",
+                        candidate.MethodName, candidate.FilePath, failure.Summary);
+                    _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
+                    skipped.Add(new BridgeSkippedInfo(
+                        candidate.FilePath, candidate.MethodName,
+                        $"Write refused: {failure.Summary}",
+                        new List<DiagnosticInfo>(),
+                        AttemptedSource: sourceToValidate)
+                    {
+                        Facts = failure.Facts
+                    });
+                    continue;
+                }
+
+                wrote |= WroteFiles(bridgeApply);
+                applied.Add(new BridgeAppliedInfo(
+                    candidate.FilePath, candidate.MethodName, candidate.MethodName + "Async")
+                {
+                    BeforeSource = bridgeBeforeSource,
+                    AfterSource = bridgeApply.WrittenTextFor(candidate.FilePath),
+                });
+
+                _ledger.Record(candidate.FilePath, candidate.MethodName, "Bridge");
+                progress?.Report(new EngineProgress((float)applied.Count / eligible.Count, $"{applied.Count} of {eligible.Count}. Bridged {candidate.MethodName} in {candidate.FilePath}"));
             }
-
-            // Step D: write to disk and refresh workspace.
-            string? bridgeBeforeSource = File.Exists(candidate.FilePath)
-                ? await File.ReadAllTextAsync(candidate.FilePath, cancellationToken)
-                : null;
-
-            // The chokepoint can refuse the write (EOL-style change, open ledger entry, I/O failure);
-            // recording such a bridge as applied would send the uplift and CT phases after a method
-            // that does not exist in the workspace.
-            ApplyChangesResult bridgeApply;
-            try
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && wrote)
             {
-                bridgeApply = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { candidate.FilePath, sourceToValidate } }, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                break;
             }
-            catch (Exception writeEx) when (writeEx is IWriteFailure)
-            {
-                var failure = ((IWriteFailure)writeEx).Failure;
-                _logger.LogWarning(
-                    "Bridge write refused for {Method} in {File}: {Summary}",
-                    candidate.MethodName, candidate.FilePath, failure.Summary);
-                _ledger.Record(candidate.FilePath, candidate.MethodName, "BridgeApplyFail", failure.Summary);
-                skipped.Add(new BridgeSkippedInfo(
-                    candidate.FilePath, candidate.MethodName,
-                    $"Write refused: {failure.Summary}",
-                    new List<DiagnosticInfo>(),
-                    AttemptedSource: sourceToValidate) { Facts = failure.Facts });
-                continue;
-            }
-
-            applied.Add(new BridgeAppliedInfo(
-                candidate.FilePath, candidate.MethodName, candidate.MethodName + "Async")
-            {
-                BeforeSource = bridgeBeforeSource,
-                AfterSource = bridgeApply.WrittenTextFor(candidate.FilePath),
-            });
-
-            _ledger.Record(candidate.FilePath, candidate.MethodName, "Bridge");
-            progress?.Report(new EngineProgress((float)applied.Count / eligible.Count, $"{applied.Count} of {eligible.Count}. Bridged {candidate.MethodName} in {candidate.FilePath}"));
         }
 
         // Determine why the batch stopped.
@@ -1057,6 +1098,17 @@ public class AsyncBatchEngine
 
         // Remaining = total eligible that were not applied this run.
         int remaining = eligible.Count - applied.Count;
+
+        // Decided by the token: a cancel during an apply can surface as a failed write, not as an exception.
+        if (cancellationToken.IsCancellationRequested && i < eligible.Count)
+        {
+            if (!wrote)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            stopReason = CancelledStopReason;
+        }
 
         return new BridgeBatchResult(applied, skipped, remaining, stopReason);
     }
@@ -1282,6 +1334,7 @@ public class AsyncBatchEngine
             .ToList();
 
         int callerIndex = 0;
+        bool wrote = false;
         foreach (var fileGroup in fileGroups)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -1289,126 +1342,140 @@ public class AsyncBatchEngine
                 break;
             }
 
-            var callerFilePath = fileGroup.Key;
-            var callersInFile = fileGroup.ToList();
-
-            // Confirm the file exists (workspace or disk) before attempting any transform.
-            Solution? initialSol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
-            bool hasInitialDoc = initialSol?.GetDocumentIdsWithFilePath(callerFilePath).Any() == true;
-            if (!hasInitialDoc && !File.Exists(callerFilePath))
+            try
             {
-                foreach (var (_, cm, ct) in callersInFile)
+                var callerFilePath = fileGroup.Key;
+                var callersInFile = fileGroup.ToList();
+
+                // Confirm the file exists (workspace or disk) before attempting any transform.
+                Solution? initialSol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
+                bool hasInitialDoc = initialSol?.GetDocumentIdsWithFilePath(callerFilePath).Any() == true;
+                if (!hasInitialDoc && !File.Exists(callerFilePath))
                 {
-                    skipped.Add(new UpliftSkippedInfo(callerFilePath, cm,
-                        "Caller file not found on disk.", new List<DiagnosticInfo>(), CallerType: ct,
-                        Classification: FailureReason.SymbolNotResolved));
-                }
+                    foreach (var (_, cm, ct) in callersInFile)
+                    {
+                        skipped.Add(new UpliftSkippedInfo(callerFilePath, cm,
+                            "Caller file not found on disk.", new List<DiagnosticInfo>(), CallerType: ct,
+                            Classification: FailureReason.SymbolNotResolved));
+                    }
 
-                callerIndex += callersInFile.Count;
-                continue;
-            }
-
-            _logger.LogDebug(
-                "RunUpliftBatch: file '{File}' - {Count} caller(s)",
-                callerFilePath, callersInFile.Count);
-
-            foreach (var (_, callerMethodName, callerType) in callersInFile)
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                _logger.LogInformation(
-                    "RunUpliftBatch [{GI}/{GT}]: {Caller} in {File}",
-                    callerIndex + 1, callerPairs.Count, callerMethodName, callerFilePath);
-                callerIndex++;
-
-                // Read current state -> picks up each preceding caller's applied write.
-                string currentSource;
-                {
-                    Solution? sol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
-                    var wsDoc = sol?.GetDocumentIdsWithFilePath(callerFilePath)
-                        .Select(id => sol.GetDocument(id)).FirstInOrderOrDefault();
-                    currentSource = wsDoc != null
-                        ? (await wsDoc.GetTextAsync(cancellationToken)).ToString()
-                        : await File.ReadAllTextAsync(callerFilePath, cancellationToken);
-                }
-
-                var (transformed, asyncName, skip) = await TryTransformCallerAsync(
-                    callerFilePath, callerMethodName, bridgedMethodName,
-                    currentSource, propagateCancellationTokens, progress, cancellationToken, callerType);
-
-                if (skip != null) { skipped.Add(skip with { CallerType = callerType }); continue; }
-
-                // Idempotency.
-                if (transformed == currentSource)
-                {
-                    _ledger.Record(callerFilePath, callerMethodName, "UpliftIdempotentSkip");
-                    skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
-                        "already uplifted - no change produced", new List<DiagnosticInfo>(), CallerType: callerType));
+                    callerIndex += callersInFile.Count;
                     continue;
                 }
 
-                var validation = await _validationEngine.ValidateChangesAsync(
-                    new DocumentChangeSet { { callerFilePath, transformed! } },
-                    cancellationToken);
+                _logger.LogDebug(
+                    "RunUpliftBatch: file '{File}' - {Count} caller(s)",
+                    callerFilePath, callersInFile.Count);
 
-                if (validation.IsError)
+                foreach (var (_, callerMethodName, callerType) in callersInFile)
                 {
-                    _logger.LogWarning(
-                        "In-memory validation failed for uplifted {Method} ({DiagCount} errors): {First}",
-                        callerMethodName, validation.Diagnostics.Count,
-                        validation.Diagnostics.Count > 0
-                            ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}"
-                            : "");
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
 
-                    var upliftFlagOutcome = await FlagBridgeCandidateForReviewAsync(
-                        callerFilePath, callerMethodName, validation.Diagnostics, "Uplift", progress, cancellationToken);
+                    _logger.LogInformation(
+                        "RunUpliftBatch [{GI}/{GT}]: {Caller} in {File}",
+                        callerIndex + 1, callerPairs.Count, callerMethodName, callerFilePath);
+                    callerIndex++;
 
-                    _ledger.Record(callerFilePath, callerMethodName, "UpliftValidationFail",
-                        validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : null);
-                    skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
-                        $"Validation produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}; {upliftFlagOutcome}",
-                        validation.Diagnostics,
-                        AttemptedSource: transformed,
-                        CallerType: callerType));
-                    continue;
-                }
+                    // Read current state -> picks up each preceding caller's applied write.
+                    string currentSource;
+                    {
+                        Solution? sol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
+                        var wsDoc = sol?.GetDocumentIdsWithFilePath(callerFilePath)
+                            .Select(id => sol.GetDocument(id)).FirstInOrderOrDefault();
+                        currentSource = wsDoc != null
+                            ? (await wsDoc.GetTextAsync(cancellationToken)).ToString()
+                            : await File.ReadAllTextAsync(callerFilePath, cancellationToken);
+                    }
 
-                string? beforeSource = File.Exists(callerFilePath)
-                    ? await File.ReadAllTextAsync(callerFilePath, cancellationToken) : null;
+                    // TODO: the uplift adds no System or System.Threading(.Tasks) usings, so a caller file without them is skipped on CS0246.
+                    var (transformed, asyncName, skip) = await TryTransformCallerAsync(
+                        callerFilePath, callerMethodName, bridgedMethodName,
+                        currentSource, propagateCancellationTokens, progress, cancellationToken, callerType);
 
-                ApplyChangesResult upliftApply;
-                try
-                {
-                    upliftApply = await _workspaceManager.ApplyProposedChangesAsync(
+                    if (skip != null) { skipped.Add(skip with { CallerType = callerType }); continue; }
+
+                    // Idempotency.
+                    if (transformed == currentSource)
+                    {
+                        _ledger.Record(callerFilePath, callerMethodName, "UpliftIdempotentSkip");
+                        skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
+                            "already uplifted - no change produced", new List<DiagnosticInfo>(), CallerType: callerType));
+                        continue;
+                    }
+
+                    var validation = await _validationEngine.ValidateChangesAsync(
                         new DocumentChangeSet { { callerFilePath, transformed! } },
-                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                }
-                catch (Exception writeEx) when (writeEx is IWriteFailure)
-                {
-                    var failure = ((IWriteFailure)writeEx).Failure;
-                    _logger.LogWarning("Uplift write refused for {Method} in {File}: {Summary}",
-                        callerMethodName, callerFilePath, failure.Summary);
-                    skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
-                        string.IsNullOrEmpty(failure.RefusalCode)
-                            ? "skipped; the uplifted caller could not be written"
-                            : $"skipped; the uplifted caller could not be written ({failure.RefusalCode})",
-                        new List<DiagnosticInfo>(), CallerType: callerType) { Facts = failure.Facts });
-                    continue;
-                }
+                        cancellationToken);
 
-                uplifted.Add(new UpliftCallerInfo(callerFilePath, callerMethodName, asyncName!)
-                {
-                    BeforeSource = beforeSource,
-                    AfterSource = upliftApply.WrittenTextFor(callerFilePath),
-                    CallerType = callerType
-                });
-                _ledger.Record(callerFilePath, callerMethodName, "Uplift");
-                progress?.Report(new EngineProgress(
-                    (float)uplifted.Count / callerPairs.Count,
-                    $"{uplifted.Count} of {callerPairs.Count}. Uplifted {callerMethodName} in {callerFilePath}"));
+                    if (validation.IsError)
+                    {
+                        _logger.LogWarning(
+                            "In-memory validation failed for uplifted {Method} ({DiagCount} errors): {First}",
+                            callerMethodName, validation.Diagnostics.Count,
+                            validation.Diagnostics.Count > 0
+                                ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}"
+                                : "");
+
+                        var (upliftFlagOutcome, upliftFlagWrote) = await FlagBridgeCandidateForReviewAsync(
+                            callerFilePath, callerMethodName, validation.Diagnostics, "Uplift", progress, cancellationToken);
+                        wrote |= upliftFlagWrote;
+
+                        _ledger.Record(callerFilePath, callerMethodName, "UpliftValidationFail",
+                            validation.Diagnostics.Count > 0 ? $"[{validation.Diagnostics[0].Id}] {validation.Diagnostics[0].Message}" : null);
+                        skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
+                            $"Validation produced {validation.Diagnostics.Count} compiler error(s){DiagSummary(validation.Diagnostics)}; {upliftFlagOutcome}",
+                            validation.Diagnostics,
+                            AttemptedSource: transformed,
+                            CallerType: callerType));
+                        continue;
+                    }
+
+                    string? beforeSource = File.Exists(callerFilePath)
+                        ? await File.ReadAllTextAsync(callerFilePath, cancellationToken) : null;
+
+                    ApplyChangesResult upliftApply;
+                    try
+                    {
+                        upliftApply = await _workspaceManager.ApplyProposedChangesAsync(
+                            new DocumentChangeSet { { callerFilePath, transformed! } },
+                            cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    }
+                    catch (Exception writeEx) when (writeEx is IWriteFailure)
+                    {
+                        wrote |= writeEx is PartialWriteException;
+                        var failure = ((IWriteFailure)writeEx).Failure;
+                        _logger.LogWarning("Uplift write refused for {Method} in {File}: {Summary}",
+                            callerMethodName, callerFilePath, failure.Summary);
+                        skipped.Add(new UpliftSkippedInfo(callerFilePath, callerMethodName,
+                            string.IsNullOrEmpty(failure.RefusalCode)
+                                ? "skipped; the uplifted caller could not be written"
+                                : $"skipped; the uplifted caller could not be written ({failure.RefusalCode})",
+                            new List<DiagnosticInfo>(), CallerType: callerType)
+                        {
+                            Facts = failure.Facts
+                        });
+                        continue;
+                    }
+
+                    wrote |= WroteFiles(upliftApply);
+                    uplifted.Add(new UpliftCallerInfo(callerFilePath, callerMethodName, asyncName!)
+                    {
+                        BeforeSource = beforeSource,
+                        AfterSource = upliftApply.WrittenTextFor(callerFilePath),
+                        CallerType = callerType
+                    });
+                    _ledger.Record(callerFilePath, callerMethodName, "Uplift");
+                    progress?.Report(new EngineProgress(
+                        (float)uplifted.Count / callerPairs.Count,
+                        $"{uplifted.Count} of {callerPairs.Count}. Uplifted {callerMethodName} in {callerFilePath}"));
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && wrote)
+            {
+                break;
             }
         }
 
@@ -1419,7 +1486,18 @@ public class AsyncBatchEngine
         // Remaining = original finder count minus number actually uplifted.
         int remaining = Math.Max(0, totalFound - uplifted.Count);
 
-        return new UpliftBatchResult(uplifted, skipped, remaining, stopReason);
+        // Decided by the token: a cancel during an apply can surface as a failed write, not as an exception.
+        if (cancellationToken.IsCancellationRequested && totalProcessed < callerPairs.Count)
+        {
+            if (!wrote)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            stopReason = CancelledStopReason;
+        }
+
+        return new UpliftBatchResult(uplifted, skipped, remaining, stopReason) { WroteFiles = wrote };
     }
 
     /// <summary>The typed facts an exception carries (a <see cref="SentinelException"/> does); empty for any other exception.</summary>
@@ -2096,8 +2174,7 @@ public class AsyncBatchEngine
                     batchResult.TotalForwarded += fileResult.TotalForwarded;
                     batchResult.TotalSkipped += fileResult.TotalSkipped;
                 }
-                // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     batchResult.Failed.Add(new PropagateCtFileFailure
                     {
@@ -2108,12 +2185,19 @@ public class AsyncBatchEngine
                 }
                 processed++;
             }
+            // A dry run writes nothing, so a cancel that cut it short has nothing to report.
+            if (processed < input.Targets.Count)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
             batchResult.RemainingFiles = Math.Max(0, input.Targets.Count - processed);
             batchResult.StopReason = "dry_run";
             return batchResult;
         }
 
         int filesProcessed = 0;
+        bool wrote = false;
         foreach (var target in input.Targets)
         {
             if (filesProcessed >= input.MaxFiles)
@@ -2128,141 +2212,160 @@ public class AsyncBatchEngine
                 break;
             }
 
-            string updatedSource;
-            PropagateCtFileResult fileResult;
             try
             {
-                (updatedSource, fileResult) = await _asyncOptimizationEngine
-                    .PropagateCancellationTokenInFileAsync(
-                        target.FilePath, target.MethodNames, progress: progress, cancellationToken: cancellationToken);
-            }
-            // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "PropagateCancellationToken failed for file '{File}'", target.FilePath);
-                batchResult.Failed.Add(new PropagateCtFileFailure
+                string updatedSource;
+                PropagateCtFileResult fileResult;
+                try
                 {
-                    FilePath = target.FilePath,
-                    Reason = ex.Message,
-                    Facts = FactsOf(ex)
-                });
-                filesProcessed++;
-                continue;
-            }
-
-            fileResult.FilePath = target.FilePath;
-
-            // If nothing was forwarded, skip validation/write
-            if (fileResult.TotalForwarded == 0)
-            {
-                batchResult.Applied.Add(fileResult);
-                batchResult.TotalSkipped += fileResult.TotalSkipped;
-                filesProcessed++;
-                continue;
-            }
-
-            // Validate
-            var validation = await _validationEngine.ValidateChangesAsync(
-                new DocumentChangeSet { { target.FilePath, updatedSource } },
-                cancellationToken: cancellationToken);
-
-            if (validation.IsError)
-            {
-                var diagMessages = validation.Diagnostics
-                    .Select(d => $"[{d.Id}] {d.Message} ({d.FilePath}:{d.StartLine})")
-                    .ToList();
-
-                _logger.LogWarning(
-                    "PropagateCtBatch validation failed for '{File}' ({N} errors): {First}",
-                    target.FilePath, validation.Diagnostics.Count,
-                    diagMessages.FirstInOrderOrDefault() ?? "");
-
-                var failure = new PropagateCtFileFailure
+                    (updatedSource, fileResult) = await _asyncOptimizationEngine
+                        .PropagateCancellationTokenInFileAsync(
+                            target.FilePath, target.MethodNames, progress: progress, cancellationToken: cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    FilePath = target.FilePath,
-                    Reason = $"Validation produced {validation.Diagnostics.Count} compiler error(s)",
-                    Diagnostics = validation.Diagnostics.ToList()
-                };
-
-                // Flag each modified method if requested
-                if (input.FlagFailures)
-                {
-                    foreach (var perMethod in fileResult.PerMethod.Where(m => m.ForwardedCount > 0))
+                    _logger.LogWarning(ex, "PropagateCancellationToken failed for file '{File}'", target.FilePath);
+                    batchResult.Failed.Add(new PropagateCtFileFailure
                     {
-                        try
-                        {
-                            var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
-                                target.FilePath, perMethod.MethodName, "CancellationTokenForwardCandidate",
-                                score: 90,
-                                reason: $"PropagateCtBatch produced {validation.Diagnostics.Count} compiler error(s)",
-                                cancellationToken: cancellationToken);
-                            try
-                            {
-                                await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                            }
-                            catch (Exception writeEx) when (writeEx is IWriteFailure)
-                            {
-                                _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
-                                    perMethod.MethodName, target.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
-                                continue;
-                            }
-
-                            failure.FlaggedMethods.Add(perMethod.MethodName);
-                        }
-                        catch (Exception flagEx) when (flagEx is not OperationCanceledException)
-                        {
-                            _logger.LogWarning(flagEx,
-                                "Could not flag method {Method} as NeedsManualReview", perMethod.MethodName);
-                        }
-                    }
+                        FilePath = target.FilePath,
+                        Reason = ex.Message,
+                        Facts = FactsOf(ex)
+                    });
+                    filesProcessed++;
+                    continue;
                 }
 
-                batchResult.Failed.Add(failure);
-                filesProcessed++;
-                continue;
-            }
+                fileResult.FilePath = target.FilePath;
 
-            // Write to disk
-            string? ctBeforeSource = File.Exists(target.FilePath)
-                ? await File.ReadAllTextAsync(target.FilePath, cancellationToken)
-                : null;
-
-            try
-            {
-                await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { target.FilePath, updatedSource } },
-                    cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            }
-            catch (Exception writeEx) when (writeEx is IWriteFailure)
-            {
-                var failure = ((IWriteFailure)writeEx).Failure;
-                _logger.LogWarning("PropagateCtBatch write refused for '{File}': {Summary}",
-                    target.FilePath, failure.Summary);
-                batchResult.Failed.Add(new PropagateCtFileFailure
+                // If nothing was forwarded, skip validation/write
+                if (fileResult.TotalForwarded == 0)
                 {
-                    FilePath = target.FilePath,
-                    Reason = string.IsNullOrEmpty(failure.RefusalCode)
-                        ? "The updated file could not be written"
-                        : $"The updated file could not be written ({failure.RefusalCode})",
-                    Facts = failure.Facts
-                });
+                    batchResult.Applied.Add(fileResult);
+                    batchResult.TotalSkipped += fileResult.TotalSkipped;
+                    filesProcessed++;
+                    continue;
+                }
+
+                // Validate
+                var validation = await _validationEngine.ValidateChangesAsync(
+                    new DocumentChangeSet { { target.FilePath, updatedSource } },
+                    cancellationToken: cancellationToken);
+
+                if (validation.IsError)
+                {
+                    var diagMessages = validation.Diagnostics
+                        .Select(d => $"[{d.Id}] {d.Message} ({d.FilePath}:{d.StartLine})")
+                        .ToList();
+
+                    _logger.LogWarning(
+                        "PropagateCtBatch validation failed for '{File}' ({N} errors): {First}",
+                        target.FilePath, validation.Diagnostics.Count,
+                        diagMessages.FirstInOrderOrDefault() ?? "");
+
+                    var failure = new PropagateCtFileFailure
+                    {
+                        FilePath = target.FilePath,
+                        Reason = $"Validation produced {validation.Diagnostics.Count} compiler error(s)",
+                        Diagnostics = validation.Diagnostics.ToList()
+                    };
+
+                    // Flag each modified method if requested
+                    if (input.FlagFailures)
+                    {
+                        foreach (var perMethod in fileResult.PerMethod.Where(m => m.ForwardedCount > 0))
+                        {
+                            try
+                            {
+                                var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
+                                    target.FilePath, perMethod.MethodName, "CancellationTokenForwardCandidate",
+                                    score: 90,
+                                    reason: $"PropagateCtBatch produced {validation.Diagnostics.Count} compiler error(s)",
+                                    cancellationToken: cancellationToken);
+                                try
+                                {
+                                    wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                                }
+                                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                                {
+                                    wrote |= writeEx is PartialWriteException;
+                                    _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
+                                        perMethod.MethodName, target.FilePath, ((IWriteFailure)writeEx).Failure.Summary);
+                                    continue;
+                                }
+
+                                failure.FlaggedMethods.Add(perMethod.MethodName);
+                            }
+                            catch (Exception flagEx) when (flagEx is not OperationCanceledException)
+                            {
+                                _logger.LogWarning(flagEx,
+                                    "Could not flag method {Method} as NeedsManualReview", perMethod.MethodName);
+                            }
+                        }
+                    }
+
+                    batchResult.Failed.Add(failure);
+                    filesProcessed++;
+                    continue;
+                }
+
+                // Write to disk
+                string? ctBeforeSource = File.Exists(target.FilePath)
+                    ? await File.ReadAllTextAsync(target.FilePath, cancellationToken)
+                    : null;
+
+                try
+                {
+                    wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(
+                        new DocumentChangeSet { { target.FilePath, updatedSource } },
+                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                }
+                catch (Exception writeEx) when (writeEx is IWriteFailure)
+                {
+                    wrote |= writeEx is PartialWriteException;
+                    var failure = ((IWriteFailure)writeEx).Failure;
+                    _logger.LogWarning("PropagateCtBatch write refused for '{File}': {Summary}",
+                        target.FilePath, failure.Summary);
+                    batchResult.Failed.Add(new PropagateCtFileFailure
+                    {
+                        FilePath = target.FilePath,
+                        Reason = string.IsNullOrEmpty(failure.RefusalCode)
+                            ? "The updated file could not be written"
+                            : $"The updated file could not be written ({failure.RefusalCode})",
+                        Facts = failure.Facts
+                    });
+                    filesProcessed++;
+                    continue;
+                }
+
+                fileResult.BeforeSource = ctBeforeSource;
+                batchResult.Applied.Add(fileResult);
+                batchResult.TotalForwarded += fileResult.TotalForwarded;
+                _ledger.Record(target.FilePath, "(ct-propagate)", "CtPropagated");
+                batchResult.TotalSkipped += fileResult.TotalSkipped;
                 filesProcessed++;
-                continue;
+
+                progress?.Report(new EngineProgress(
+                    (float)filesProcessed / input.Targets.Count,
+                    $"{filesProcessed} of {input.Targets.Count}. Processed {target.FilePath} with {fileResult.TotalForwarded} forwarded and {fileResult.TotalSkipped} skipped methods."));
             }
-
-            fileResult.BeforeSource = ctBeforeSource;
-            batchResult.Applied.Add(fileResult);
-            batchResult.TotalForwarded += fileResult.TotalForwarded;
-            _ledger.Record(target.FilePath, "(ct-propagate)", "CtPropagated");
-            batchResult.TotalSkipped += fileResult.TotalSkipped;
-            filesProcessed++;
-
-            progress?.Report(new EngineProgress(
-                (float)filesProcessed / input.Targets.Count,
-                $"{filesProcessed} of {input.Targets.Count}. Processed {target.FilePath} with {fileResult.TotalForwarded} forwarded and {fileResult.TotalSkipped} skipped methods."));
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && wrote)
+            {
+                break;
+            }
         }
 
-        if (string.IsNullOrEmpty(batchResult.StopReason))
+        // Decided by the token: a cancel during an apply can surface as a failed write, not as an exception.
+        if (cancellationToken.IsCancellationRequested && filesProcessed < input.Targets.Count)
+        {
+            if (!wrote)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            batchResult.RemainingFiles = input.Targets.Count - filesProcessed;
+            batchResult.StopReason = CancelledStopReason;
+        }
+        else if (string.IsNullOrEmpty(batchResult.StopReason))
         {
             batchResult.StopReason = filesProcessed >= input.Targets.Count
                 ? "batch_complete"
@@ -2285,6 +2388,9 @@ public class AsyncBatchEngine
         CancellationToken cancellationToken = default)
     {
         var result = new UpliftBatchMultiResult();
+        bool wrote = false;
+        bool cancelled = false;
+        int targetsProcessed = 0;
 
         foreach (var target in input.Targets)
         {
@@ -2293,49 +2399,75 @@ public class AsyncBatchEngine
                 break;
             }
 
-            var methodResult = new UpliftBatchMultiMethodResult
-            {
-                BridgedMethodName = target.BridgedMethodName,
-                ProjectName = target.ProjectName,
-            };
-
             try
             {
-                _logger.LogInformation(
-                    "RunUpliftBatchMulti: processing '{Method}' (project: {Project})",
-                    target.BridgedMethodName, target.ProjectName ?? "all");
+                var methodResult = new UpliftBatchMultiMethodResult
+                {
+                    BridgedMethodName = target.BridgedMethodName,
+                    ProjectName = target.ProjectName,
+                };
 
-                methodResult.Result = await RunUpliftBatchAsync(
-                    target.BridgedMethodName,
-                    target.ProjectName,
-                    input.MaxCallersPerMethod,
-                    input.DryRun,
-                    input.PropagateCancellationTokens,
-                    symbolId: target.SymbolId,
-                    progress: progress,
-                    cancellationToken: cancellationToken);
+                try
+                {
+                    _logger.LogInformation(
+                        "RunUpliftBatchMulti: processing '{Method}' (project: {Project})",
+                        target.BridgedMethodName, target.ProjectName ?? "all");
 
-                result.TotalUplifted += methodResult.Result.Uplifted.Count;
-                result.TotalSkipped += methodResult.Result.Skipped.Count;
-                result.TotalRemainingCallers += methodResult.Result.RemainingCallers;
+                    methodResult.Result = await RunUpliftBatchAsync(
+                        target.BridgedMethodName,
+                        target.ProjectName,
+                        input.MaxCallersPerMethod,
+                        input.DryRun,
+                        input.PropagateCancellationTokens,
+                        symbolId: target.SymbolId,
+                        progress: progress,
+                        cancellationToken: cancellationToken);
+
+                    wrote |= methodResult.Result.WroteFiles;
+                    cancelled = methodResult.Result.StopReason == CancelledStopReason;
+                    result.TotalUplifted += methodResult.Result.Uplifted.Count;
+                    result.TotalSkipped += methodResult.Result.Skipped.Count;
+                    result.TotalRemainingCallers += methodResult.Result.RemainingCallers;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex,
+                        "RunUpliftBatchMulti: error processing '{Method}'", target.BridgedMethodName);
+                    methodResult.Error = ex.Message;
+                    methodResult.Facts = FactsOf(ex);
+                }
+
+                result.PerMethod.Add(methodResult);
+                targetsProcessed++;
+
+                // TODO: this progress fraction is 0/0 (NaN) while no target has had a caller.
+                progress?.Report(new EngineProgress(
+                    (float)(result.TotalUplifted + result.TotalSkipped) / (result.TotalUplifted + result.TotalSkipped + result.TotalRemainingCallers),
+                    $"Completed processing '{target.BridgedMethodName}'. Total uplifted so far: {result.TotalUplifted}, skipped: {result.TotalSkipped}, remaining callers: {result.TotalRemainingCallers}."));
+
+                if (cancelled)
+                {
+                    break;
+                }
             }
-            // TODO: cancellation: batch loop records Failed on cancellation and the entry point loses partial results; decide a StopReason or propagate; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-            catch (Exception ex)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && wrote)
             {
-                _logger.LogWarning(ex,
-                    "RunUpliftBatchMulti: error processing '{Method}'", target.BridgedMethodName);
-                methodResult.Error = ex.Message;
-                methodResult.Facts = FactsOf(ex);
+                break;
             }
-
-            result.PerMethod.Add(methodResult);
-
-            progress?.Report(new EngineProgress(
-                (float)(result.TotalUplifted + result.TotalSkipped) / (result.TotalUplifted + result.TotalSkipped + result.TotalRemainingCallers),
-                $"Completed processing '{target.BridgedMethodName}'. Total uplifted so far: {result.TotalUplifted}, skipped: {result.TotalSkipped}, remaining callers: {result.TotalRemainingCallers}."));
         }
 
         result.StopReason = input.DryRun ? "dry_run" : "batch_complete";
+
+        if (cancellationToken.IsCancellationRequested && (cancelled || targetsProcessed < input.Targets.Count))
+        {
+            if (!wrote)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            result.StopReason = CancelledStopReason;
+        }
+
         return result;
     }
 
@@ -2361,7 +2493,7 @@ public class AsyncBatchEngine
     /// Returns the outcome phrase for the skip message: "flagged NeedsManualReview" only when the flag
     /// write was applied, otherwise a "skipped; ..." phrase. Never throws; the batch continues either way.
     /// </summary>
-    private async Task<string> FlagBridgeCandidateForReviewAsync(
+    private async Task<(string Outcome, bool Wrote)> FlagBridgeCandidateForReviewAsync(
         FilePathWrapper filePath,
         string methodName,
         List<DiagnosticInfo> diagnostics,
@@ -2371,6 +2503,7 @@ public class AsyncBatchEngine
         string? callerContainingType = null)
     {
         var flagOutcome = "skipped; the manual-review flag could not be written";
+        var wrote = false;
         try
         {
             var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
@@ -2382,11 +2515,12 @@ public class AsyncBatchEngine
                 cancellationToken: cancellationToken);
             try
             {
-                await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                wrote = WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                 flagOutcome = "flagged NeedsManualReview";
             }
             catch (Exception writeEx) when (writeEx is IWriteFailure)
             {
+                wrote = writeEx is PartialWriteException;
                 var failure = ((IWriteFailure)writeEx).Failure;
                 _logger.LogWarning("NeedsManualReview flag write refused for {Method} in {File}: {Summary}",
                     methodName, filePath, failure.Summary);
@@ -2400,7 +2534,7 @@ public class AsyncBatchEngine
             _logger.LogWarning(flagEx, "Could not flag {Method} as NeedsManualReview - continuing", methodName);
         }
 
-        return flagOutcome;
+        return (flagOutcome, wrote);
     }
 }
 

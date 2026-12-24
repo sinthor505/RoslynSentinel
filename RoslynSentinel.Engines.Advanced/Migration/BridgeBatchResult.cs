@@ -19,6 +19,7 @@ namespace RoslynSentinel.Engines.Advanced.Migration;
 ///   <item><c>budget_exhausted</c> -> <c>maxBridges</c> limit reached before all candidates processed.</item>
 ///   <item><c>no_candidates</c> -> no <c>[MigrationCandidate("AsyncBridgeCandidate")]</c> methods found.</item>
 ///   <item><c>dry_run</c> -> dry-run mode; no files written.</item>
+///   <item><c>cancelled</c> -> cancelled after at least one file was written, with candidates left.</item>
 /// </list>
 /// </param>
 public sealed record BridgeBatchResult

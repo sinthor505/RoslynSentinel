@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.Data;
 
 #pragma warning disable CS8618
 
@@ -47,6 +48,7 @@ public class AsyncifyToolsTests
 {
     private IWorkspaceManager _workspaceManager;
     private AsyncifyTools _asyncifyTools;
+    private AsyncifyService _asyncifyService;
     private string _tempDir;
 
     private const string AttrStub = """
@@ -123,7 +125,7 @@ public class AsyncifyToolsTests
         ToolGraph toolGraph = ToolGraph.Empty;
         FailureRouter failureRouter = new FailureRouter(toolGraph);
 
-        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
+        _asyncifyService = new AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -131,8 +133,9 @@ public class AsyncifyToolsTests
             _workspaceManager,
             validationEngine,
             failureRouter,
-            new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
+new MigrationLedger(),
+            NullLogger<AsyncifyTools>.Instance);
+        _asyncifyTools = new AsyncifyTools(_asyncifyService, _workspaceManager, NullLogger<AsyncifyTools>.Instance);
     }
 
     // For tests that depend on disk bytes, read-only files or operation-blob contents. Call before SetSource.
@@ -1567,5 +1570,73 @@ public static class DataHelper
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.ToString());
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task PropagateCt_CancelledAfterFirstWrite_KeepsOperationRecord()
+    {
+        UseRealManager();
+        var files = new[] { "First", "Second" }.Select(name =>
+        {
+            var source = $$"""
+                using System.Threading;
+                using System.Threading.Tasks;
+
+                public class {{name}}
+                {
+                    public async Task RunAsync(CancellationToken cancellationToken)
+                    {
+                        await SaveAsync();
+                    }
+
+                    private Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+                }
+                """;
+            File.WriteAllText(PathOf(name + ".cs"), source);
+            return (name + ".cs", source, PathOf(name + ".cs"));
+        }).ToArray();
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj", PathOf("TestProj.csproj"), [.. files]));
+        using var cts = new CancellationTokenSource();
+
+        var summary = await _asyncifyService.PropagateCancellationTokenTool(
+            reason: "test message",
+            targets: [new BatchTarget { FilePath = PathOf("First.cs") }, new BatchTarget { FilePath = PathOf("Second.cs") }],
+            progress: new CancelOnReport(cts),
+            cancellationToken: cts.Token);
+
+        Assert.That(cts.IsCancellationRequested, Is.True);
+        Assert.That(summary.Succeeded, Is.EqualTo(1));
+        var item = ReadBlobItems(summary.ChangeId).Single(i => i.Outcome == ItemRecordOutcome.Succeeded);
+        Assert.That(Path.GetFileName((string)item.FilePath), Is.EqualTo("First.cs"));
+        Assert.That(_workspaceManager.Breakers.Unrecoverable.IsTripped(), Is.False);
+        Assert.That(_workspaceManager.Breakers.Manual.IsTripped(), Is.False);
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task Asyncify_ClientCancelAfterWrites_ReturnsSummary()
+    {
+        SetSource(LoadListHighScoreWithCallerSource);
+        using var cts = new CancellationTokenSource();
+        var fake = (FakeWorkspaceManager)_workspaceManager;
+        // The uplift phase follows the bridge write; the cancel is thrown from its first solution read.
+        fake.OnSolutionRead = () =>
+        {
+            if (Environment.StackTrace.Contains("RunUpliftPhaseAsync"))
+            {
+                cts.Cancel();
+                throw new OperationCanceledException(cts.Token);
+            }
+        };
+
+        var summary = await _asyncifyService.AsyncifyTool(reason: "test message", cancellationToken: cts.Token);
+
+        Assert.That(cts.IsCancellationRequested, Is.True, "The cancel point in the uplift phase was not reached.");
+        Assert.That(summary.Succeeded, Is.GreaterThanOrEqualTo(1));
+    }
+
+    private sealed class CancelOnReport(CancellationTokenSource cts) : IProgress<EngineProgress>
+    {
+        public void Report(EngineProgress value) => cts.Cancel();
     }
 }
