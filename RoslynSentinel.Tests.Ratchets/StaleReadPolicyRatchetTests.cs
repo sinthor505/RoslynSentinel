@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Ratchets;
 
-// Ratchet for the stale-read policy: every production call to ApplyProposedChangesAsync must pass a named staleReadPolicy: argument,
+// Ratchet for the stale-read policy: every production call to ApplyProposedChangesAsync or WriteChangesAsync must pass a named staleReadPolicy: argument,
 // so the write chokepoint runs the observed-content check on purpose rather than by default.
 // Exemptions are keyed "<relative file>::<enclosing member>" with a one-line reason; a key exempts every call in that member.
 // Only invocation nodes are counted, so comments and string literals never match. The allowlist only shrinks (see the second test).
@@ -16,7 +16,7 @@ namespace RoslynSentinel.Tests.Ratchets;
 [Category("Ratchet")]
 public class StaleReadPolicyRatchetTests
 {
-    private const string ApplyMethodName = "ApplyProposedChangesAsync";
+    private static readonly string[] ApplyMethodNames = ["ApplyProposedChangesAsync", "WriteChangesAsync"];
     private const string PolicyArgumentName = "staleReadPolicy";
 
     // Allowlist keyed "<relative file>::<enclosing member>" to a one-line reason.
@@ -45,7 +45,7 @@ public class StaleReadPolicyRatchetTests
         }
 
         Assert.That(violations, Is.Empty,
-            "ApplyProposedChangesAsync call sites without a named staleReadPolicy: argument. Pass staleReadPolicy: explicitly, "
+            "ApplyProposedChangesAsync/WriteChangesAsync call sites without a named staleReadPolicy: argument. Pass staleReadPolicy: explicitly, "
             + "or add a one-line allowlist reason keyed \"<file>::<member>\" if the call is exempt by decision:"
             + Environment.NewLine + string.Join(Environment.NewLine, violations));
     }
@@ -67,7 +67,7 @@ public class StaleReadPolicyRatchetTests
 
         var stale = StaleReadPolicyAllowlist.Keys.Where(key => !unguardedKeys.Contains(key)).Order(StringComparer.Ordinal).ToList();
         Assert.That(stale, Is.Empty,
-            "Stale allowlist entries: no ApplyProposedChangesAsync call without staleReadPolicy: remains under these keys. "
+            "Stale allowlist entries: no ApplyProposedChangesAsync/WriteChangesAsync call without staleReadPolicy: remains under these keys. "
             + "Remove them so the list only shrinks:"
             + Environment.NewLine + string.Join(Environment.NewLine, stale.Select(key => "  " + key)));
     }
@@ -99,6 +99,11 @@ public class StaleReadPolicyRatchetTests
                     await _manager.ApplyProposedChangesAsync(changes, staleReadPolicy: StaleReadPolicy.Refuse);
                 }
 
+                public async Task MovedReverted(Dictionary<FilePathWrapper, string> changes)
+                {
+                    await _manager.WriteChangesAsync(changes);
+                }
+
                 public void Commented()
                 {
                     // await _manager.ApplyProposedChangesAsync(changes);
@@ -110,12 +115,12 @@ public class StaleReadPolicyRatchetTests
 
         var found = FindUnguardedApplyCalls(snippet);
 
-        Assert.That(found.Select(call => call.Member).ToList(), Is.EqualTo(new[] { "Reverted", "BareReverted" }),
-            "Scanner must report the member-access and bare-identifier calls without staleReadPolicy, and nothing else.");
+        Assert.That(found.Select(call => call.Member).ToList(), Is.EqualTo(new[] { "Reverted", "BareReverted", "MovedReverted" }),
+            "Scanner must report the member-access and bare-identifier calls without staleReadPolicy, under either apply name, and nothing else.");
         Assert.That(found.All(call => call.Line > 0), Is.True, "Every reported call must carry a 1-based line number.");
     }
 
-    // Returns (enclosing member, 1-based line) for each ApplyProposedChangesAsync invocation in the source text that lacks a
+    // Returns (enclosing member, 1-based line) for each ApplyMethodNames invocation in the source text that lacks a
     // named staleReadPolicy: argument. Covers member access, conditional access and bare identifier calls. Invocation nodes only,
     // so comments and string literals never match.
     private static List<(string Member, int Line)> FindUnguardedApplyCalls(string sourceText)
@@ -124,7 +129,7 @@ public class StaleReadPolicyRatchetTests
         var result = new List<(string Member, int Line)>();
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (InvokedMemberName(invocation) != ApplyMethodName || HasStaleReadPolicyArgument(invocation))
+            if (!ApplyMethodNames.Contains(InvokedMemberName(invocation)) || HasStaleReadPolicyArgument(invocation))
             {
                 continue;
             }

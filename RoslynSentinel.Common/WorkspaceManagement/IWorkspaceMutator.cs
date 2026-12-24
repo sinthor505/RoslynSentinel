@@ -33,7 +33,14 @@ public interface IWorkspaceMutator : IEolResolver
     /// <paramref name="verbatim"/> writes the given text byte-exact: it skips only EOL/BOM normalization (a leading U+FEFF in the text is written as the UTF-8 BOM, once); all other guards still apply.
     /// Unlike <paramref name="exactRestore"/> it keeps the concurrent-edit, drift, stale-read, fold-pending and ledger guards. For moving a file whose bytes must not change.
     /// </summary>
+    [Obsolete("Use WriteChangesAsync")]
     Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false); // operationLabel follows exactRestore, not the CancellationToken: the token is already not last here and moving it would break callers. staleReadPolicy follows operationLabel, and verbatim follows staleReadPolicy, for the same reason.
+    /// <summary>
+    /// ApplyProposedChangesAsync (same parameters) for which a returned result means the whole request landed: a failed write throws
+    /// an <see cref="IWriteFailure"/> exception, <see cref="WriteRejectedException"/> or <see cref="PartialWriteException"/>, whose message
+    /// is labelled with <paramref name="operationLabel"/>.
+    /// </summary>
+    Task<ApplyChangesResult> WriteChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false);
     /// <summary>Loads a solution from the given path into the workspace.</summary>
     Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default);
     /// <summary>Loads a solution from the given path, resolving relative paths against baseRepoDir.</summary>
@@ -46,7 +53,13 @@ public interface IWorkspaceMutator : IEolResolver
     /// <summary>Removes a document from the workspace and deletes its backing file.</summary>
     Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default);
     /// <summary>Retries previously failed writes, optionally scoped to specific files.</summary>
+    [Obsolete("Use RetryWriteAsync")]
     Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// RetryFailedChangesAsync for which a failed retry throws an <see cref="IWriteFailure"/> exception, as WriteChangesAsync does.
+    /// <paramref name="operationLabel"/> only labels the message.
+    /// </summary>
+    Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null);
 
     /// <summary>
     /// Read-path fold for one file: when its in-memory text differs from disk, folds the disk text in under the workspace write lock and the

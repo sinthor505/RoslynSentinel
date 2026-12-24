@@ -434,6 +434,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// There is no IWorkspaceManager interface enforcing this, so it is a convention, not a
     /// compiler-checked constraint -> keep it in mind when adding a new write path.
     /// </remarks>
+    [Obsolete("Use WriteChangesAsync")]
     public Task<ApplyChangesResult> ApplyProposedChangesAsync(
         Dictionary<FilePathWrapper, string> changes,
         int retryCount = 3,
@@ -444,6 +445,33 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
         => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim), cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ApplyChangesResult> WriteChangesAsync(
+        Dictionary<FilePathWrapper, string> changes,
+        int retryCount = 3,
+        bool validateChanges = false,
+        bool rollbackOnPartialFailure = false,
+        IProgress<EngineProgress>? progress = default,
+        CancellationToken cancellationToken = default,
+        IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
+        bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
+    {
+        var result = await ApplyProposedChangesAsync(
+            changes: changes,
+            retryCount: retryCount,
+            validateChanges: validateChanges,
+            rollbackOnPartialFailure: rollbackOnPartialFailure,
+            progress: progress,
+            cancellationToken: cancellationToken,
+            deletePaths: deletePaths,
+            exactRestore: exactRestore,
+            operationLabel: operationLabel,
+            staleReadPolicy: staleReadPolicy,
+            verbatim: verbatim);
+        WriteFailureExceptions.ThrowIfFailed(result, operationLabel, WriteRefusal.LedgerOf(EditAttribution));
+        return result;
+    }
 
     /// <inheritdoc/>
     public string ResolveEol(string filePath, string? preImageText)
@@ -479,8 +507,17 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <summary>
     /// Attempts to re-write files that failed in previous attempts using cached content.
     /// </summary>
+    [Obsolete("Use RetryWriteAsync")]
     public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default)
         => _chokepoint.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ApplyChangesResult> RetryWriteAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null)
+    {
+        var result = await RetryFailedChangesAsync(specificFiles: specificFiles, retryCount: retryCount, cancellationToken: cancellationToken);
+        WriteFailureExceptions.ThrowIfFailed(result, operationLabel, WriteRefusal.LedgerOf(EditAttribution));
+        return result;
+    }
 
     public void Dispose()
     {
