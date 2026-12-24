@@ -105,7 +105,7 @@ public class RefactoringStructuralService
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         Action? recordEffects = null) =>
-        _validateAndApply.ValidateAndApplyAsync(
+        _validateAndApply.WriteValidatedAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, changes.Keys.Select(k => (string)k).ToList()),
@@ -163,10 +163,6 @@ public class RefactoringStructuralService
         }
 
         var apply = await ValidateAndApplyAsync(conversion.Changes, description, "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-        {
-            throw WriteRefusal.ToException(apply.Error);
-        }
 
         var summary = AppliedChangeSummary.From(apply, conversion.Changes.Keys.ToList(), description, changedContent: conversion.Changes, validated: true);
         return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, findings) };
@@ -361,8 +357,6 @@ public class RefactoringStructuralService
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s).", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         var description = $"Applied {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s)." + (handledByStaticConversion.Count > 0 ? $" {handledByStaticConversion.Count} add-static edit(s) also rewrote instance-qualified callers." : string.Empty);
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
@@ -548,8 +542,6 @@ public class RefactoringStructuralService
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s).", "ModifyAttribute", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         var description = noEffect.Count == 0
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
@@ -649,8 +641,6 @@ public class RefactoringStructuralService
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         var description = $"Applied {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).";
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
@@ -786,8 +776,6 @@ public class RefactoringStructuralService
 
             var enumReplaceChanges = new DocumentChangeSet { [filePathResolved] = enumReplaced.UpdatedText };
             var enumReplaceApply = await ValidateAndApplyAsync(enumReplaceChanges, $"Replaced '{memberName}' in enum '{replaceEnumName}'.", "Member", dryRun, returnDiff, progress, cancellationToken: cancellationToken);
-            if (enumReplaceApply.Error is not null)
-                throw WriteRefusal.ToException(enumReplaceApply.Error);
             return AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}.");
         }
 
@@ -796,8 +784,6 @@ public class RefactoringStructuralService
             return replaceAlreadyInStateResult;
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Replace member '{memberName}'.", "Member", dryRun, returnDiff, progress, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var replaceAddedClause = AddedMembersClause(result.Message);
         var summary = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}.");
         var replaceNotes = (result.Warnings ?? []).ToList();
@@ -918,8 +904,6 @@ public class RefactoringStructuralService
             var enumRemoveChanges = new DocumentChangeSet { [filePathResolved] = enumRemoved.UpdatedText };
             var enumRemoveEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName ?? removeEnumName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             var enumRemoveApply = await ValidateAndApplyAsync(enumRemoveChanges, $"Removed '{memberName}' from enum '{removeEnumName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: enumRemoveEffect);
-            if (enumRemoveApply.Error is not null)
-                throw WriteRefusal.ToException(enumRemoveApply.Error);
             return AppliedChangeSummary.From(enumRemoveApply, [filePathResolved], $"Removed '{memberName}' from enum '{removeEnumName}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
         }
 
@@ -928,8 +912,6 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var removeEffect = dryRun ? null : await RecordRemovedEffectAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, resolvedPreference);
         var apply = await ValidateAndApplyAsync(changes, $"Remove member '{memberName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: removeEffect);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var removeMessage = $"Removed '{memberName}' from {Path.GetFileName(filePathResolved)}.";
         var engineWarning = result.Warnings is { Count: > 0 } ? string.Join(" ", result.Warnings) : null;
         if (engineWarning != null)
@@ -976,8 +958,6 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"Remove members {listed}.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken,
             recordEffects: effects.Count == 0 ? null : () => effects.ForEach(effect => effect()));
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         return AppliedChangeSummary.From(apply, [filePathResolved], $"Removed {listed} from {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
     }
 
@@ -1091,8 +1071,6 @@ public class RefactoringStructuralService
         var topLevelChanges = new DocumentChangeSet { [filePathResolved] = topLevelResult.UpdatedText };
         var topLevelApply = await ValidateAndApplyAsync(topLevelChanges, topLevelDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, namespaceName, isEnumMember: false), filePathResolved));
-        if (topLevelApply.Error is not null)
-            throw WriteRefusal.ToException(topLevelApply.Error);
         return AppliedChangeSummary.From(topLevelApply, [filePathResolved], topLevelDescription, validated: true);
     }
 
@@ -1144,8 +1122,6 @@ public class RefactoringStructuralService
         var enumAddChanges = new DocumentChangeSet { [filePathResolved] = enumAdded.UpdatedText };
         var enumAddApply = await ValidateAndApplyAsync(enumAddChanges, enumAddDescription, "Member", dryRun, returnDiff || dryRun, cancellationToken: cancellationToken,
             recordEffects: RecordAddedEffect(MemberEditEffectFacts.DescribeAdded(newMemberSource, EditEffectNames.SimpleName(containerName), isEnumMember: true), filePathResolved));
-        if (enumAddApply.Error is not null)
-            throw WriteRefusal.ToException(enumAddApply.Error);
         return AppliedChangeSummary.From(enumAddApply, [filePathResolved], enumAddDescription, validated: true);
     }
 
@@ -1210,8 +1186,6 @@ public class RefactoringStructuralService
         description = WordForRun(description, dryRun);
         var addChanges = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var addApply = await ValidateAndApplyAsync(addChanges, description, operationName, dryRun, returnDiff || dryRun, cancellationToken: cancellationToken, recordEffects: recordEffects);
-        if (addApply.Error is not null)
-            throw WriteRefusal.ToException(addApply.Error);
         return AppliedChangeSummary.From(addApply, [filePathResolved], description);
     }
 
@@ -1318,8 +1292,6 @@ public class RefactoringStructuralService
 
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, description, "ModifyEnum", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the new member list is just the caller-supplied `values` string
         // already passed in verbatim -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes, workspaceVersion: _workspaceManager.WorkspaceVersion));
@@ -1413,8 +1385,6 @@ public class RefactoringStructuralService
 
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} attribute '{existingAttribute}' on '{targetName}'.", "ModifyAttribute", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         var description = $"{(action == AttributeModifyAction.add ? "Added" : action == AttributeModifyAction.replace ? "Replaced" : "Removed")} '{existingAttribute}' attribute on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
         var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
         if (action == AttributeModifyAction.remove)
@@ -1500,8 +1470,6 @@ public class RefactoringStructuralService
 
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} '{modifierText}' modifier on '{targetName}'.", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the single modifier keyword the caller
         // already passed in -> same reasoning as ChangeAccessibilityTool.
         var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{modifierText}' modifier on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
@@ -1574,8 +1542,6 @@ public class RefactoringStructuralService
 
         var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
         var apply = await ValidateAndApplyAsync(changes, $"{action} base type '{baseTypeName}' on '{typeName}'.", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
         // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply: the only "new" text is the base type name the caller already
         // passed in -> same reasoning as ChangeAccessibilityTool/ModifyModifierTool.
         var description = $"{(action == AddRemoveAction.add ? "Added" : "Removed")} '{baseTypeName}' on '{typeName}' in {Path.GetFileName(filePathResolved)}.";
@@ -1608,8 +1574,6 @@ public class RefactoringStructuralService
         var changes = new DocumentChangeSet();
         var deletePaths = TypeFileRename.MoveInto(changes, filePathResolved, newPath, content);
         var apply = await ValidateAndApplyAsync(changes, result.Message ?? $"Rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", "SyncTypeAndFilename", dryRun, returnDiff, cancellationToken: cancellationToken, deletePaths: deletePaths);
-        if (apply.Error is not null)
-            throw WriteRefusal.ToException(apply.Error);
 
         // dryRun: ValidateAndApplyAsync never wrote newPath or deleted filePath. Report the
         // preview as-is.
