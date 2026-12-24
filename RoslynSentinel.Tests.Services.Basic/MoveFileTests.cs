@@ -364,5 +364,10 @@ public sealed class MoveFileTests
 
         AssertRefused(result, FailureCode.InvalidArgument, "not a .cs file", "only 'keep'", handling.ToString());
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+        if (handling == MoveFileNamespaceHandling.copyAndObsolete)
+        {
+            var retry = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+            Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
+        }
     }
 }

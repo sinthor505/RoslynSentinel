@@ -7,7 +7,6 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.NamespaceEdit;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
@@ -50,8 +49,7 @@ public static class CopyAndObsoleteCallerRewrite
         if (check.OldNamespace is null || check.NewNamespace is null)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is.")
-            { Facts = [KeepNamespaceRetry()] });
+                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown."));
         }
 
         return await RewriteAsync(solution, source, check.OldNamespace, check.NewNamespace, check.Types.Select(type => type.Name).ToList(), forcedModes, excludedPaths, cancellationToken);
@@ -72,15 +70,14 @@ public static class CopyAndObsoleteCallerRewrite
     /// the new namespace (the added using would make it ambiguous). Qualify writes <c>&lt;NewNs&gt;.</c> before each simple-name reference and leaves
     /// the usings alone. <paramref name="forcedModes"/> overrides the default per file (keyed by the file's path). Paths in
     /// <paramref name="excludedPaths"/>, the source file, generated files and documents without a path are never changed.
-    /// Refusals (thrown as <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/>, facts and options): empty new namespace; source not a document of the solution; none of the type names declared by the source.
+    /// Refusals (thrown as <see cref="RoslynSentinel.Common.ErrorVocabulary.EditRefusedException"/>, cause only): empty new namespace; source not a document of the solution; none of the type names declared by the source.
     /// </summary>
     public static async Task<CallerRewriteResult> RewriteAsync(Solution solution, FilePathWrapper source, string oldNamespace, string newNamespace, IReadOnlyCollection<string> typeNames, IReadOnlyDictionary<FilePathWrapper, CallerRewriteMode>? forcedModes = null, IReadOnlyCollection<FilePathWrapper>? excludedPaths = null, CancellationToken cancellationToken = default)
     {
         if (newNamespace.Length == 0)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
-                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is.")
-            { Facts = [KeepNamespaceRetry()] });
+                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to."));
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, source);
@@ -94,8 +91,7 @@ public static class CopyAndObsoleteCallerRewrite
         if (symbols.Count == 0)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is.")
-            { Facts = [KeepNamespaceRetry()] });
+                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found."));
         }
 
         var sitesByPath = await FindReferenceSitesAsync(solution, symbols, cancellationToken);
@@ -330,10 +326,6 @@ public static class CopyAndObsoleteCallerRewrite
         var dangling = await SweepDanglingUsingsAsync(solution, symbolsByPair.Keys.Select(pair => pair.Old), results, facts, cancellationToken);
         return new CallerRewriteResult(results.Values.OrderBy(file => file.FilePath).ToList(), facts, dangling);
     }
-
-    // The copyAndObsolete caller can always move the file as it is: the refusals above that are about the namespace switch state that changed input.
-    private static RetryInputsHint KeepNamespaceRetry() =>
-        new(new Dictionary<string, string> { [MoveFileParameterNames.NamespaceHandling] = nameof(MoveFileNamespaceHandling.keep) }, []);
 
     // The names of the top-level types (and delegates) the document declares directly in the namespace.
     private static async Task<List<string>> DeclaredTopLevelTypeNamesAsync(Document document, string ns, CancellationToken cancellationToken)

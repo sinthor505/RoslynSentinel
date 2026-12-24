@@ -21,7 +21,7 @@ internal static class MoveFileSubsetStep
     /// when the request expands to no C# move, so the normal route reports it. The left-behind paths of the result are solution-relative.
     /// </summary>
     internal static async Task<MoveSetSubsetPlan?> PlanAsync(
-        List<FileMovePair> pairs, Solution solution, bool addProjectReferences, MoveFileNamespaceHandling namespaceHandling, string? solutionRoot, CancellationToken cancellationToken)
+        List<FileMovePair> pairs, Solution solution, bool addProjectReferences, string? solutionRoot, CancellationToken cancellationToken)
     {
         var expanded = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(pairs), cancellationToken);
         var plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(expanded, solution, cancellationToken);
@@ -51,14 +51,6 @@ internal static class MoveFileSubsetStep
             throw new InvalidArgumentException($"MoveFile: {MoveFileParameterNames.MovableSubsetOnly} adds the project references the moved files need from '{destinationProject}', which needs {MoveFileParameterNames.AddProjectReferences} true. Nothing was moved.")
             {
                 Facts = [new RetryInputsHint(new Dictionary<string, string> { [MoveFileParameterNames.AddProjectReferences] = "true" }, [])]
-            };
-        }
-
-        if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete)
-        {
-            throw new InvalidArgumentException($"MoveFile: {MoveFileParameterNames.MovableSubsetOnly} does not apply to namespaceHandling '{namespaceHandling}', which moves one file and keeps the original. Nothing was moved.")
-            {
-                Facts = [new RetryInputsHint(new Dictionary<string, string> { [MoveFileParameterNames.NamespaceHandling] = nameof(MoveFileNamespaceHandling.update) }, [])]
             };
         }
 

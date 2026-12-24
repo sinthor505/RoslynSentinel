@@ -12,7 +12,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>
 /// The checks MoveFile's copyAndObsolete handling runs before it writes anything: the copy gets the destination's folder-derived namespace
 /// (<see cref="FolderNamespace.Expected"/>), every top-level type of the old file is copied and later marked [Obsolete]. Each refusal carries
-/// a <see cref="FailureCode"/> and a message of facts and options (the parameter names are MoveFile's: destinationPath, namespaceHandling).
+/// a <see cref="FailureCode"/> and a message that states the cause only (the caller decides which retry to offer).
 /// </summary>
 public static class CopyAndObsoleteChecks
 {
@@ -32,7 +32,7 @@ public static class CopyAndObsoleteChecks
             if (!string.Equals(Path.GetExtension(path.Absolute), ".cs", StringComparison.OrdinalIgnoreCase))
             {
                 return CopyAndObsoleteCheckResult.Refused(FailureCode.InvalidArgument,
-                    $"copyAndObsolete: '{path.Absolute}' is not a .cs file; copying a type and marking the old one [Obsolete] applies to C# files only. Options: use namespaceHandling keep to move the file as it is.");
+                    $"copyAndObsolete: '{path.Absolute}' is not a .cs file; copying a type and marking the old one [Obsolete] applies to C# files only.");
             }
         }
 
@@ -52,7 +52,7 @@ public static class CopyAndObsoleteChecks
                 .Distinct(PathComparison.Comparer)
                 .ToList();
             return CopyAndObsoleteCheckResult.Refused(FailureCode.InvalidArgument,
-                $"copyAndObsolete: the destination '{destination.Absolute}' is inside no loaded project, so the namespace its folder gives cannot be computed. Searched {folders.Count} project folder(s): {string.Join("; ", folders.Take(MaxListed))}{(folders.Count > MaxListed ? "; ..." : string.Empty)}. Options: pass a {MoveFileParameterNames.DestinationPath} under one of those folders, or use namespaceHandling keep, which does not compute a namespace.");
+                $"copyAndObsolete: the destination '{destination.Absolute}' is inside no loaded project, so the namespace its folder gives cannot be computed. Searched {folders.Count} project folder(s): {string.Join("; ", folders.Take(MaxListed))}{(folders.Count > MaxListed ? "; ..." : string.Empty)}.");
         }
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
@@ -60,7 +60,7 @@ public static class CopyAndObsoleteChecks
         if (root is null || model is null)
         {
             return CopyAndObsoleteCheckResult.Refused(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: '{source.Absolute}' has no syntax tree or semantic model in the loaded solution, so its types could not be read. Options: use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' has no syntax tree or semantic model in the loaded solution, so its types could not be read.");
         }
 
         // Top-level types only: the walk enters the compilation unit and namespaces but never a type, so nested types are not listed.
@@ -71,14 +71,14 @@ public static class CopyAndObsoleteChecks
         if (declarations.Count == 0)
         {
             return CopyAndObsoleteCheckResult.Refused(null, newNamespace, types, FailureCode.TargetIneligible,
-                $"copyAndObsolete: '{source.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate), so there is no type to copy and mark [Obsolete]. Options: use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate), so there is no type to copy and mark [Obsolete].");
         }
 
         var namespaces = declarations.Select(DeclaredNamespace).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (namespaces.Count > 1)
         {
             return CopyAndObsoleteCheckResult.Refused(null, newNamespace, types, FailureCode.TargetIneligible,
-                $"copyAndObsolete: '{source.Absolute}' declares top-level types in {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(Describe))}), but the copy gets one namespace, '{newNamespace}'. Options: split the file so each file holds one namespace, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' declares top-level types in {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(Describe))}), but the copy gets one namespace, '{newNamespace}'.");
         }
 
         var oldNamespace = namespaces[0];
@@ -104,13 +104,13 @@ public static class CopyAndObsoleteChecks
         if (partialParts.Count > 0)
         {
             return CopyAndObsoleteCheckResult.Refused(oldNamespace, newNamespace, types, FailureCode.TargetIneligible,
-                $"copyAndObsolete: {(partialParts.Count == 1 ? "the type" : "the types")} {string.Join("; ", partialParts)} in '{source.Absolute}' {(partialParts.Count == 1 ? "is" : "are")} partial with parts outside this file, so a copy of the file would hold only some of the parts. Options: merge the parts into this file first, or use namespaceHandling keep, which moves this file's part unchanged.");
+                $"copyAndObsolete: {(partialParts.Count == 1 ? "the type" : "the types")} {string.Join("; ", partialParts)} in '{source.Absolute}' {(partialParts.Count == 1 ? "is" : "are")} partial with parts outside this file, so a copy of the file would hold only some of the parts.");
         }
 
         if (string.Equals(oldNamespace, newNamespace, StringComparison.Ordinal))
         {
             return CopyAndObsoleteCheckResult.Refused(oldNamespace, newNamespace, types, FailureCode.InvalidArgument,
-                $"copyAndObsolete: the destination '{destination.Absolute}' (project '{destinationProject!.Name}') gives the namespace {Describe(newNamespace)}, which is the namespace {Describe(oldNamespace)} that '{source.Absolute}' already declares, so the copy and the original would declare the same type names in one namespace. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder whose namespace differs, or use namespaceHandling keep to move the file without a copy.");
+                $"copyAndObsolete: the destination '{destination.Absolute}' (project '{destinationProject!.Name}') gives the namespace {Describe(newNamespace)}, which is the namespace {Describe(oldNamespace)} that '{source.Absolute}' already declares, so the copy and the original would declare the same type names in one namespace.");
         }
 
         return new CopyAndObsoleteCheckResult(oldNamespace, newNamespace, types, null);

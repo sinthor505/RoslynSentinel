@@ -21,7 +21,7 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 /// The copyAndObsolete branch of MoveFile for a .cs source: the checks (<see cref="CopyAndObsoleteChecks"/>), the best-effort caller migration
 /// (<see cref="CopyAndObsoleteMigration"/>) and one atomic apply of the result (the copy, the [Obsolete]-marked original and every migrated caller as one
 /// compile-gated change set, one operation blob and one changeId). The caller (MoveFileTool) has already run the generic validations (same path, directory,
-/// missing source, existing destination, binary file, strict UTF-8 decode); a refusal of the checks or of the migration is thrown as the tool error unchanged.
+/// missing source, existing destination, binary file, strict UTF-8 decode); a refusal of the checks or of the migration is thrown as the tool error, completed by the caller's keep decision.
 /// </summary>
 internal static class MoveFileCopyAndObsolete
 {
@@ -42,6 +42,7 @@ internal static class MoveFileCopyAndObsolete
     /// <summary>
     /// Runs the checks and the migration for <paramref name="source"/> to <paramref name="destination"/> against <paramref name="solution"/> (the committed
     /// solution) and applies the result. <paramref name="sourceText"/> is the source file decoded from its bytes, a leading BOM kept as U+FEFF.
+    /// <paramref name="withKeepOutcome"/> completes a refusal of the checks or of the migration with whether namespaceHandling keep works for this move.
     /// </summary>
     internal static async Task<AppliedChangeSummary> RunAsync(
         IWorkspaceManager workspaceManager,
@@ -52,19 +53,20 @@ internal static class MoveFileCopyAndObsolete
         FilePathWrapper source,
         FilePathWrapper destination,
         string sourceText,
+        Func<ResultError, Task<ResultError>> withKeepOutcome,
         CancellationToken cancellationToken,
         ValidateAndApplyService validateAndApply)
     {
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, source, destination, cancellationToken);
         if (check.Refusal is { } checkRefusal)
         {
-            throw WriteRefusal.ToException(checkRefusal);
+            throw WriteRefusal.ToException(await withKeepOutcome(checkRefusal));
         }
 
         var migration = await CopyAndObsoleteMigration.RunAsync(solution, source, destination, sourceText, check, cancellationToken);
         if (migration.Refusal is { } migrationRefusal)
         {
-            throw WriteRefusal.ToException(migrationRefusal);
+            throw WriteRefusal.ToException(await withKeepOutcome(migrationRefusal));
         }
 
         var changes = await WithDiskBomsAsync(migration, cancellationToken);

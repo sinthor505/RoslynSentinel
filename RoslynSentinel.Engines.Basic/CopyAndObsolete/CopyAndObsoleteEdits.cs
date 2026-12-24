@@ -34,7 +34,7 @@ public static class CopyAndObsoleteEdits
         if (check.OldNamespace is null || check.NewNamespace is null)
         {
             return Task.FromResult(CopyAndObsoleteEditResult.Refused(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the copy's namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is."));
+                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the copy's namespace is unknown."));
         }
 
         return BuildAsync(solution, source, sourceText, check.OldNamespace, check.NewNamespace, check.Types, cancellationToken);
@@ -47,7 +47,7 @@ public static class CopyAndObsoleteEdits
     /// global-namespace source gets a file-scoped namespace), plus a using directive for every namespace the code reaches by being inside the old namespace
     /// (the old namespace or one of its ancestors) that the new namespace does not also see, and that is not already imported; the copy carries no [Obsolete].
     /// The original: <c>[System.Obsolete("Use &lt;NewNs&gt;.&lt;Type&gt;")]</c> above the modifiers (below any doc comment) of every top-level type that has no
-    /// Obsolete attribute yet. Refusals (facts and options): empty new namespace; source not a document of the solution; text that does not parse into
+    /// Obsolete attribute yet. Refusals (cause only): empty new namespace; source not a document of the solution; text that does not parse into
     /// top-level types of <paramref name="oldNamespace"/>; namespaces declared by nesting blocks; a global-namespace file with top-level statements or other
     /// non-type members; a partially qualified namespace name or a namespace-qualified own type that the namespace change would break.
     /// </summary>
@@ -56,8 +56,7 @@ public static class CopyAndObsoleteEdits
         if (newNamespace.Length == 0)
         {
             return CopyAndObsoleteEditResult.Refused(FailureCode.InvalidArgument,
-                // TODO: the BuildAsync refusals give prose "Options:" without the namespaceHandling keep retry fact that CopyAndObsoleteCallerRewrite states
-                $"copyAndObsolete: the destination gives the global namespace, so the copy of '{source.Absolute}' would need its namespace declaration removed, which this edit does not do. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: the destination gives the global namespace, so the copy of '{source.Absolute}' would need its namespace declaration removed, which this edit does not do.");
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, source);
@@ -74,7 +73,7 @@ public static class CopyAndObsoleteEdits
         if (await bound.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root || await bound.GetSemanticModelAsync(cancellationToken) is not { } model)
         {
             return CopyAndObsoleteEditResult.Refused(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: '{source.Absolute}' has no syntax tree or semantic model in the loaded solution, so its text could not be edited. Options: use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' has no syntax tree or semantic model in the loaded solution, so its text could not be edited.");
         }
 
         var eol = DetectEol(text);
@@ -135,20 +134,20 @@ public static class CopyAndObsoleteEdits
         if (declarations.Count == 0)
         {
             return CopyAndObsoleteEditResult.Refused(FailureCode.TargetIneligible,
-                $"copyAndObsolete: the text of '{source.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate). Options: use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: the text of '{source.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate).");
         }
 
         var found = declarations.Select(DeclaredNamespace).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (found.Count != 1 || !string.Equals(found[0], oldNamespace, StringComparison.Ordinal))
         {
             return CopyAndObsoleteEditResult.Refused(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: the text of '{source.Absolute}' declares its top-level types in {string.Join(", ", found.Select(Describe))}, but the check read {Describe(oldNamespace)}. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: the text of '{source.Absolute}' declares its top-level types in {string.Join(", ", found.Select(Describe))}, but the check read {Describe(oldNamespace)}.");
         }
 
         if (namespaceDeclarations.Any(ns => ns.Parent is BaseNamespaceDeclarationSyntax))
         {
             return CopyAndObsoleteEditResult.Refused(FailureCode.TargetIneligible,
-                $"copyAndObsolete: '{source.Absolute}' builds the namespace {Describe(oldNamespace)} from nested namespace blocks, and renaming one name would change only part of it. Options: write it as one declaration ('namespace {oldNamespace}' or 'namespace {oldNamespace};') first, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' builds the namespace {Describe(oldNamespace)} from nested namespace blocks, and renaming one name would change only part of it; only a namespace written as one declaration can be renamed.");
         }
 
         if (oldNamespace.Length == 0)
@@ -157,7 +156,7 @@ public static class CopyAndObsoleteEdits
             if (others.Count > 0)
             {
                 return CopyAndObsoleteEditResult.Refused(FailureCode.TargetIneligible,
-                    $"copyAndObsolete: '{source.Absolute}' declares types in the global namespace next to {string.Join(", ", others)}, and a file-scoped namespace around all of that would change what the other members mean. Options: move those members out first, or use namespaceHandling keep to move the file as it is.");
+                    $"copyAndObsolete: '{source.Absolute}' declares types in the global namespace next to {string.Join(", ", others)}, and a file-scoped namespace around all of that would change what the other members mean.");
             }
         }
 
@@ -287,13 +286,13 @@ public static class CopyAndObsoleteEdits
             var partialFacts = $"'{source.Absolute}' names the namespace(s) {string.Join(", ", partial.Select(Describe))} by a partial qualification that resolves from {Describe(oldNamespace)} but not from {Describe(newNamespace)}, and a using directive cannot import a namespace name.";
             refusal = CopyAndObsoleteEditResult.Refused(FailureCode.TargetIneligible,
                 isSetMember is null
-                    ? $"copyAndObsolete: {partialFacts} Options: write those references fully qualified first, or use namespaceHandling keep to move the file as it is."
+                    ? $"copyAndObsolete: {partialFacts}"
                     : $"{partialFacts} Options: write those references fully qualified first, or leave the file out of the namespace change.");
         }
         else if (selfQualified.Count > 0)
         {
             refusal = CopyAndObsoleteEditResult.Refused(FailureCode.TargetIneligible,
-                $"copyAndObsolete: '{source.Absolute}' refers to its own type(s) {string.Join(", ", selfQualified.Select(Describe))} through a namespace qualification, which the namespace change would break. Options: refer to them by simple name first, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: '{source.Absolute}' refers to its own type(s) {string.Join(", ", selfQualified.Select(Describe))} through a namespace qualification, which the namespace change would break.");
         }
 
         return needed.Order(Comparer<string>.Create(CompareNamespaces)).ToList();

@@ -254,7 +254,8 @@ public class CopyAndObsoleteMigrationTests
 
         Assert.That(result.IsRefusal, Is.True);
         Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.Refusal.Message, Does.Contain("CS0101").And.Contain("Options:").And.Contain("namespaceHandling keep"));
+        Assert.That(result.Refusal.Message, Does.Contain("CS0101"));
+        Assert.That(result.Refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty);
         Assert.That(result.Changes, Is.Null);
         Assert.That(result.MigratedCallers, Is.Empty);
         Assert.That(result.RemainingCallers, Is.Empty);

@@ -271,24 +271,20 @@ public class WholeFileWriteService
                 });
             }
 
-            if (namespaceHandling != MoveFileNamespaceHandling.keep)
+            // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
+            var namedNonCs = namespaceHandling == MoveFileNamespaceHandling.keep
+                ? null
+                : resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p));
+            string NotCSharp(string path) => $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{path}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.";
+            if (namedNonCs is not null && namespaceHandling != MoveFileNamespaceHandling.copyAndObsolete)
             {
-                // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
-                if (resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p)) is { } nonCs)
-                {
-                    throw new InvalidArgumentException($"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
-                }
-
-                if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete && dryRun)
-                {
-                    // The copyAndObsolete engine has no dry-run mode, so a dry run would write.
-                    throw new InvalidArgumentException($"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
-                }
+                throw new InvalidArgumentException(NotCSharp(namedNonCs));
             }
 
             // movableSubsetOnly: the step rewrites `resolved` to the files that move; the whole normal route below then runs on them (nothing is written by the step).
-            var leftBehind = movableSubsetOnly
-                ? (await MoveFileSubsetStep.PlanAsync(resolved, solution, addProjectReferences, namespaceHandling, _workspaceManager.GetSolutionRoot(), cancellationToken))?.LeftBehind
+            // copyAndObsolete takes no subset; its branch below refuses the combination through the keep decision.
+            var leftBehind = movableSubsetOnly && namespaceHandling != MoveFileNamespaceHandling.copyAndObsolete
+                ? (await MoveFileSubsetStep.PlanAsync(resolved, solution, addProjectReferences, _workspaceManager.GetSolutionRoot(), cancellationToken))?.LeftBehind
                 : null;
 
             var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
@@ -299,19 +295,46 @@ public class WholeFileWriteService
 
             if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete)
             {
+                // Every refusal from here to the write goes through this, so namespaceHandling keep is offered only for a move that passes with it.
+                async Task<ResultError> WithKeep(ResultError refusal)
+                {
+                    var outcome = await WithCopyKeepOutcomeAsync(refusal, plan, solution, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+                    // The keep check covers the whole set, so with movableSubsetOnly the retry also has to turn it off to be the checked call.
+                    return movableSubsetOnly ? WithMovableSubsetOff(outcome) : outcome;
+                }
+
+                async Task<Exception> RefusalAsync(string message) =>
+                    WriteRefusal.ToException(await WithKeep(new ResultError(FailureCode.InvalidArgument, message)));
+
+                if (movableSubsetOnly)
+                {
+                    throw await RefusalAsync($"MoveFile: {MoveFileParameterNames.MovableSubsetOnly} does not apply to namespaceHandling '{namespaceHandling}', which moves one file and keeps the original. Nothing was moved.");
+                }
+
+                if (namedNonCs is not null)
+                {
+                    throw await RefusalAsync(NotCSharp(namedNonCs));
+                }
+
+                if (dryRun)
+                {
+                    // The copyAndObsolete engine has no dry-run mode, so a dry run would write.
+                    throw await RefusalAsync($"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Nothing was moved.");
+                }
+
                 if (plan.Moves.Count != 1)
                 {
-                    throw new InvalidArgumentException($"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Options: name one .cs file, or use namespaceHandling keep. Nothing was moved.");
+                    throw await RefusalAsync($"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Nothing was moved.");
                 }
 
                 var only = plan.Moves[0];
                 if (!IsCSharpPath(only.Source.Absolute))
                 {
-                    throw new InvalidArgumentException($"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{only.Source.Absolute}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
+                    throw await RefusalAsync(NotCSharp(only.Source.Absolute));
                 }
 
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
-                return new NamespaceChangeView(await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], cancellationToken, _validateAndApply));
+                return new NamespaceChangeView(await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], WithKeep, cancellationToken, _validateAndApply));
             }
 
             plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, solution, cancellationToken);
@@ -593,9 +616,8 @@ public class WholeFileWriteService
         var findings = new List<OtherDataItem>();
         // The planner's kept-namespace facts say the opposite of what this mode does.
         var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();
-        var baseline = gateEdges.Count > 0 ? MoveSetEdgeAnalyzer.AugmentBaseline(committed, gateEdges, addProjectReferences, addInternalsVisibleTo) : committed;
         // This is the compile check of the same move with the namespaces kept: its errors say whether a keep retry can work.
-        var (keptReport, candidate) = await ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, baseline, plan.Changes, plan.DeletePaths, cancellationToken);
+        var (keptReport, candidate) = await CompileKeptMoveAsync(plan, committed, gateEdges, addProjectReferences, addInternalsVisibleTo, cancellationToken);
 
         var moves = new List<NamespaceMove>();
         foreach (var move in plan.Moves.Where(m => IsCSharpPath(m.Destination.Absolute)))
@@ -682,6 +704,65 @@ public class WholeFileWriteService
         var first = kept.Diagnostics.FirstInOrderOrDefault(_ => true);
         var example = first is null ? string.Empty : $" (for example {first.Id} in '{first.FilePath.Absolute}': {first.Message})";
         return refusal with { Message = $"{refusal.Message} namespaceHandling keep is refused for this move too: with the namespaces kept it introduces {kept.Diagnostics.Count} compiler error(s){example}." };
+    }
+
+    private static ResultError WithMovableSubsetOff(ResultError refusal) =>
+    refusal with
+    {
+        Facts = [.. refusal.Facts.Select(fact => fact is RetryInputsHint hint && hint.Set.ContainsKey(MoveFileParameterNames.NamespaceHandling)
+                ? hint with { Set = new Dictionary<string, string>(hint.Set) { [MoveFileParameterNames.MovableSubsetOnly] = "false" } }
+                : fact)]
+    };
+
+    // The compile check of a move with the namespaces kept, against the committed solution plus the edge gate's added references. Nothing is written.
+    private static Task<ValidationCandidateResult> CompileKeptMoveAsync(
+        MoveSetPlanResult plan, Solution committed, IReadOnlyList<NeededProjectEdge> gateEdges, bool addProjectReferences, bool addInternalsVisibleTo, CancellationToken cancellationToken)
+    {
+        var baseline = gateEdges.Count > 0 ? MoveSetEdgeAnalyzer.AugmentBaseline(committed, gateEdges, addProjectReferences, addInternalsVisibleTo) : committed;
+        return ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, baseline, plan.Changes, plan.DeletePaths, cancellationToken);
+    }
+
+    // The one place that decides whether a copyAndObsolete refusal offers namespaceHandling keep. The same move is run through what the keep path refuses on
+    // (project check, project edges under the caller's two toggles, compile) without writing, so the retry is offered only when that call passes them.
+    // Runs on the refusal path only.
+    private async Task<ResultError> WithCopyKeepOutcomeAsync(
+        ResultError refusal, MoveSetPlanResult plan, Solution committed, bool addProjectReferences, bool addInternalsVisibleTo, CancellationToken cancellationToken)
+    {
+        ResultError Refused(string why) => refusal with { Message = $"{refusal.Message} namespaceHandling keep is refused for this move too: {why}" };
+
+        try
+        {
+            var kept = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, committed, cancellationToken);
+            IReadOnlyList<NeededProjectEdge> gateEdges = [];
+            if (addProjectReferences || addInternalsVisibleTo)
+            {
+                var cycles = new List<(NeededProjectEdge Edge, IReadOnlyList<MoveSetReference> Rows)>();
+                var edges = await AnalyzeEdgesAsync(kept, committed, addProjectReferences, addInternalsVisibleTo, [], cycles, cancellationToken);
+                if (addProjectReferences && cycles.Count > 0)
+                {
+                    return Refused($"a project reference it needs, '{cycles[0].Edge.FromProject}' to '{cycles[0].Edge.ToProject}', would close a project cycle.");
+                }
+
+                gateEdges = edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference ? addProjectReferences : addInternalsVisibleTo).ToList();
+                if (FindProjectWithoutFile(committed, gateEdges) is { } fileless)
+                {
+                    return Refused($"project '{fileless}' has no project file on disk, so the needed edge cannot be added to it.");
+                }
+            }
+
+            var compiled = await CompileKeptMoveAsync(kept, committed, gateEdges, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+            return WithKeepOutcome(refusal, compiled.Report);
+        }
+        catch (SentinelException ex)
+        {
+            return Refused(ToolErrorDetail.ToResultError(ex, "MoveFile").Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The refusal still has to reach the caller; only the keep offer is dropped.
+            _logger.LogWarning(ex, "MoveFile could not check namespaceHandling keep for a copyAndObsolete refusal");
+            return refusal with { Message = $"{refusal.Message} Whether namespaceHandling keep works for this move could not be checked ({ex.GetType().Name})." };
+        }
     }
 
     /// <summary>

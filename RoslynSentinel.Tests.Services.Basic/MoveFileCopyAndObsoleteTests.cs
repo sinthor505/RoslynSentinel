@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -114,6 +115,19 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(result.ErrorData.Message, Does.Not.Contain("do not").IgnoreCase);
     }
 
+    private static void AssertKeepOffered(SentinelCallToolResult<NamespaceChangeView> result)
+    {
+        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single(hint => hint.Set.ContainsKey("namespaceHandling"));
+        Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
+    }
+
+    private static void AssertKeepNotOffered(SentinelCallToolResult<NamespaceChangeView> result) =>
+        Assert.That(result.ErrorData!.Facts.OfType<RetryInputsHint>().Where(hint => hint.Set.ContainsKey("namespaceHandling")), Is.Empty);
+
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(
+        WholeFileWriteService tools, (string Source, string Destination)[] pairs, MoveFileNamespaceHandling handling, bool dryRun = false) =>
+        TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList(), namespaceHandling: handling, dryRun: dryRun));
+
     private static string OperationsFolder(TestSolutionFixture fixture) => Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations");
 
     private static int OperationBlobCount(TestSolutionFixture fixture) =>
@@ -167,7 +181,53 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        AssertRefused(result, FailureCode.InvalidArgument, OldNamespace, "namespaceHandling keep");
+        AssertRefused(result, FailureCode.InvalidArgument, OldNamespace);
+        AssertKeepOffered(result);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+
+        // The offered retry is the same call with namespaceHandling keep, and it goes through.
+        var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        // The seeded manager is in memory, so the move is read from its committed solution, not the disk copies.
+        var committed = await seeded.Manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var paths = committed.Projects.SelectMany(project => project.Documents).Select(document => document.FilePath).ToList();
+        Assert.That(paths, Does.Contain(destination).And.Not.Contain(source));
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_WithMovableSubsetOnly_OffersTheKeepRetryWithTheSubsetOffAsync()
+    {
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
+
+        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
+        Assert.That(retry.Set["movableSubsetOnly"], Is.EqualTo("false"));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+
+        var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_WithMovableSubsetOnlyAndKeepWouldBreakTheBuild_OffersNoRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(
+            (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
+            (Path.Combine(CoreFolder, "Consumers", "Good.cs"), CallerText("Good")));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.txt");
+
+        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        Assert.That(result.ErrorData!.Facts.OfType<RetryInputsHint>(), Is.Empty);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -186,6 +246,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, FailureCode.TargetIneligible, "partial", "Split.Other.cs");
+        AssertKeepOffered(result);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -405,6 +466,121 @@ public sealed class MoveFileCopyAndObsoleteTests
         var result = await CopyAsync(tools, source, destination);
 
         AssertRefused(result, FailureCode.ValidationFailed);
+        AssertKeepOffered(result);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
+    // Refusals of the checks (no type, several namespaces) and of the edits (nested blocks, global namespace next to other members, a self-qualified own type),
+    // each for a move that compiles with the namespaces kept.
+    [TestCase("namespace ContosoOrders.Core.Legacy;\r\n", TestName = "NoTopLevelType")]
+    [TestCase("namespace ContosoOrders.Core.Legacy { public class A1 { } }\r\nnamespace ContosoOrders.Core.Other { public class B1 { } }\r\n", TestName = "SeveralNamespaces")]
+    [TestCase("namespace ContosoOrders.Core { namespace Legacy { public class Nest { } } }\r\n", TestName = "NestedNamespaceBlocks")]
+    [TestCase("public class Loose1 { }\r\nnamespace ContosoOrders.Core.Other { }\r\n", TestName = "GlobalNamespaceNextToOtherMembers")]
+    [TestCase("namespace ContosoOrders.Core.Legacy;\r\n\r\npublic class Selfy { public ContosoOrders.Core.Legacy.Selfy Next = null!; }\r\n", TestName = "SelfQualifiedOwnType")]
+    public async Task CopyAndObsolete_IneligibleSource_OffersTheKeepRetryAsync(string text)
+    {
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Odd.cs"), text));
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Odd.cs"), PathIn(seeded, CoreFolder, "Modern", "Odd.cs"));
+
+        AssertRefused(result, FailureCode.TargetIneligible);
+        AssertKeepOffered(result);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_PartiallyQualifiedNamespaceName_OffersTheKeepRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(
+            (Path.Combine(CoreFolder, "Legacy", "Sub", "Thing.cs"), Join("\r\n", $"namespace {OldNamespace}.Sub;", "", "public class Thing", "{", "}")),
+            (Path.Combine(CoreFolder, "Legacy", "Holder.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Holder", "{", "    public Sub.Thing Item = new Sub.Thing();", "}")));
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Holder.cs"), PathIn(seeded, CoreFolder, "Modern", "Holder.cs"));
+
+        AssertRefused(result, FailureCode.TargetIneligible);
+        AssertKeepOffered(result);
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_SourceOutsideTheSolution_OffersTheKeepRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create((Path.Combine("docs", "Stray.cs"), Join("\r\n", "namespace ContosoOrders.Docs;", "", "public class Stray", "{", "}")));
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await CopyAsync(tools, PathIn(seeded, "docs", "Stray.cs"), PathIn(seeded, CoreFolder, "Modern", "Stray.cs"));
+
+        Assert.That(result.IsError, Is.True);
+        AssertKeepOffered(result);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_DryRun_OffersTheKeepRetryAndTheDryRunRetryWritesNothingAsync()
+    {
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
+
+        var result = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.copyAndObsolete, dryRun: true);
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        AssertKeepOffered(result);
+        var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(File.Exists(destination), Is.False);
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_TwoFiles_OffersTheKeepRetryForTheSetAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(
+            (Path.Combine(CoreFolder, "Legacy", "First.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class First", "{", "}")),
+            (Path.Combine(CoreFolder, "Legacy", "Second.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Second", "{", "}")));
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await MoveAsync(tools,
+            [(PathIn(seeded, CoreFolder, "Legacy", "First.cs"), PathIn(seeded, CoreFolder, "Modern", "First.cs")), (PathIn(seeded, CoreFolder, "Legacy", "Second.cs"), PathIn(seeded, CoreFolder, "Modern", "Second.cs"))],
+            MoveFileNamespaceHandling.copyAndObsolete);
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        AssertKeepOffered(result);
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_KeepWouldBreakTheBuild_OffersNoKeepRetryAsync()
+    {
+        // A .txt destination takes the type out of the compilation, so the caller breaks with namespaceHandling keep as well.
+        using var seeded = SeededContosoOrders.Create(
+            (Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()),
+            (Path.Combine(CoreFolder, "Consumers", "Good.cs"), CallerText("Good")));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.txt");
+
+        var result = await CopyAsync(tools, source, destination);
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        AssertKeepNotOffered(result);
+        var kept = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+        Assert.That(kept.IsError, Is.True, "The withheld retry really is refused.");
+    }
+
+    [Test]
+    public async Task CopyAndObsolete_DestinationInNoProject_OffersNoKeepRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Widget.cs"), WidgetText()));
+        var tools = BuildTools(seeded.Manager);
+        var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
+        var destination = PathIn(seeded, "docs", "Widget.cs");
+
+        var result = await CopyAsync(tools, source, destination);
+
+        AssertRefused(result, FailureCode.InvalidArgument);
+        AssertKeepNotOffered(result);
+        var kept = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+        Assert.That(kept.IsError, Is.True, "The withheld retry really is refused.");
     }
 }

@@ -32,7 +32,7 @@ public static class CopyAndObsoleteMigration
     /// a candidate). <paramref name="sourceText"/> is the source file text exactly as it will be written; <paramref name="check"/> an accepted check of the move.
     /// <list type="number">
     /// <item>The copy and the marked original are built; a refusal there is returned as is. That pair alone is compiled; any newly introduced error refuses
-    /// the migration (ValidationFailed, with the first errors as facts and the namespaceHandling keep option).</item>
+    /// the migration (ValidationFailed, with the first errors in the message).</item>
     /// <item>Round 1 rewrites all callers in their default modes and compiles base plus rewrites; no new error ends the run.</item>
     /// <item>For each new error: in a rewritten caller in Using mode, that file is retried in Qualify mode; in a rewritten caller in Qualify mode, that file is
     /// reverted. In an unrewritten file, the rewritten files that declare the symbols the error's member binds to (else the whole file; else every rewritten file of
@@ -58,7 +58,7 @@ public static class CopyAndObsoleteMigration
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return CopyAndObsoleteMigrationResult.Refused(FailureCode.Exception,
-                $"copyAndObsolete: the migration of '{source.Absolute}' stopped on an unexpected {ex.GetType().Name}, and nothing was written. Options: retry the call, or use namespaceHandling keep to move the file as it is.");
+                $"copyAndObsolete: the migration of '{source.Absolute}' stopped on an unexpected {ex.GetType().Name}, and nothing was written.");
         }
     }
 
@@ -362,7 +362,6 @@ public static class CopyAndObsoleteMigration
     {
         var listed = errors.Take(MaxListedErrors).Select(error => $"{error.Id} at '{error.FilePath.Absolute}' line {error.StartLine}: {ShortMessage(error.Message)}");
         var more = errors.Count > MaxListedErrors ? $" (and {errors.Count - MaxListedErrors} more)" : string.Empty;
-        return $"copyAndObsolete: the copy at '{destination.Absolute}' and the marked original '{source.Absolute}' introduce {errors.Count} compile error(s) before any caller is rewritten: {string.Join("; ", listed)}{more}. "
-            + $"Options: pass a {MoveFileParameterNames.DestinationPath} whose folder gives a namespace without these conflicts, or use namespaceHandling keep to move the file as it is.";
+        return $"copyAndObsolete: the copy at '{destination.Absolute}' and the marked original '{source.Absolute}' introduce {errors.Count} compile error(s) before any caller is rewritten: {string.Join("; ", listed)}{more}.";
     }
 }

@@ -30,12 +30,12 @@ public class CopyAndObsoleteChecksTests
         return CopyAndObsoleteChecks.CheckAsync(solution, Abs(sourceRelative), destinationPath);
     }
 
-    // The refusal text carries facts and options, never policy.
+    // A check refusal carries no retry of its own.
     private static void AssertFactsAndOptions(CopyAndObsoleteCheckResult result)
     {
         Assert.That(result.IsRefusal, Is.True);
-        Assert.That(result.Refusal!.Message, Does.Contain("Options:"));
-        Assert.That(result.Refusal.Message, Does.Not.Contain("must").IgnoreCase.And.Not.Contain("stop").IgnoreCase.And.Not.Contain("do not").IgnoreCase);
+        // Engines state the cause; the retry is decided by the caller that can compile-check it.
+        Assert.That(result.Refusal!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty);
     }
 
     [Test]
@@ -165,7 +165,7 @@ public class CopyAndObsoleteChecksTests
         Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.OldNamespace, Is.EqualTo("Demo.Models"));
         Assert.That(result.NewNamespace, Is.EqualTo("Demo.Models"));
-        Assert.That(result.Refusal.Message, Does.Contain("'Demo.Models'").And.Contain(destination).And.Contain("namespaceHandling keep"));
+        Assert.That(result.Refusal.Message, Does.Contain("'Demo.Models'").And.Contain(destination));
     }
 
     [Test]

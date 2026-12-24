@@ -529,8 +529,8 @@ public class CopyAndObsoleteCallerRewriteTests
     private static async Task<EditRefusedException> AssertFactsAndOptions(Func<Task<CallerRewriteResult>> rewrite, string errorCode)
     {
         var refusal = await AssertRefused(rewrite, errorCode);
-        Assert.That(refusal.Message, Does.Contain("Options:"));
-        Assert.That(refusal.Message, Does.Not.Contain("must").IgnoreCase.And.Not.Contain("stop").IgnoreCase.And.Not.Contain("do not").IgnoreCase);
+        // Engines state the cause; the retry is decided by the caller that can compile-check it.
+        Assert.That(refusal.Facts.OfType<RetryInputsHint>(), Is.Empty);
         return refusal;
     }
 
@@ -539,9 +539,7 @@ public class CopyAndObsoleteCallerRewriteTests
     {
         var solution = CreateSolution(FooSource);
 
-        var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]), FailureCode.InvalidArgument);
-
-        AssertKeepNamespaceRetry(refusal);
+        await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]), FailureCode.InvalidArgument);
     }
 
     [Test]
@@ -549,9 +547,7 @@ public class CopyAndObsoleteCallerRewriteTests
     {
         var solution = CreateSolution(FooSource);
 
-        var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]), FailureCode.PreconditionNotMet);
-
-        AssertKeepNamespaceRetry(refusal);
+        await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]), FailureCode.PreconditionNotMet);
     }
 
     [Test]
@@ -573,9 +569,6 @@ public class CopyAndObsoleteCallerRewriteTests
 
         await AssertRefused(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, [new NamespaceMove(Abs(SourceRelative), "Demo.Models", "Demo.Other"), new NamespaceMove(Abs(SourceRelative), "Demo.Models", "Demo.Third")]), FailureCode.InvalidArgument);
     }
-
-    private static void AssertKeepNamespaceRetry(EditRefusedException refusal)
-        => Assert.That(refusal.Facts.OfType<RetryInputsHint>().Single().Set["namespaceHandling"], Is.EqualTo("keep"));
 
     [Test]
     public async Task Refused_SourceNotInTheSolution_PassesTheLookupErrorThrough()

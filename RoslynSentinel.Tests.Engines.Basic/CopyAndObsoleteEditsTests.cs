@@ -59,8 +59,8 @@ public class CopyAndObsoleteEditsTests
         Assert.That(result.NewText, Is.Null);
         Assert.That(result.OldText, Is.Null);
         Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(errorCode));
-        Assert.That(result.Refusal.Message, Does.Contain("Options:"));
-        Assert.That(result.Refusal.Message, Does.Not.Contain("must").IgnoreCase.And.Not.Contain("stop").IgnoreCase.And.Not.Contain("do not").IgnoreCase);
+        // Engines state the cause; the retry is decided by the caller that can compile-check it.
+        Assert.That(result.Refusal.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty);
     }
 
     private static readonly (string Relative, string Content) HelperFile = ("Models/Helper.cs", Lf("namespace Demo.Models;", "public class Helper { }"));
