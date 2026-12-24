@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 
@@ -134,20 +135,47 @@ public sealed class TestCategoryTaggingEngine
         var scoped = new List<ProjectInfo>();
         if (testScope.Count > 0)
         {
+            var loadedNames = infos.Select(i => i.Project.Name).ToList();
+            var unknown = new List<string>();
             foreach (var entry in testScope)
             {
                 var matches = infos.Where(i => Eq(i.Project.Name, entry) || Eq(i.Project.AssemblyName, entry)).ToList();
                 if (matches.Count == 0)
                 {
-                    // The names offered are every C# project of the solution (a test project is any of them with a test framework; the scope entry may also be an assembly name).
-                    // TODO: with a CSV testScope the "Retry with testScope: 'X'" sentence names only the one entry and drops the others.
-                    throw new NotFoundException(
-                        ProjectNotFoundDetail.Build(entry, infos.Select(i => i.Project.Name).ToList(), "testScope"),
-                        MissingTargetKinds.Project,
-                        entry);
+                    if (!unknown.Contains(entry, StringComparer.OrdinalIgnoreCase))
+                    {
+                        unknown.Add(entry);
+                    }
+
+                    continue;
                 }
 
                 scoped.AddRange(matches.Where(m => !scoped.Contains(m)));
+            }
+
+            if (unknown.Count > 0)
+            {
+                // The names offered are every C# project of the solution (a test project is any of them with a test framework; the scope entry may also be an assembly name).
+                // Each unknown entry gets its first ranked candidate. The retry names the whole list with every unknown entry replaced; if one has no candidate it names no retry and states that fact.
+                var firstCandidate = unknown.ToDictionary(
+                    u => u,
+                    u => NameCandidates.Rank(u, loadedNames, n => n) is { Count: > 0 } ranked ? ranked[0].Item : null,
+                    StringComparer.OrdinalIgnoreCase);
+                var wanted = unknown[0];
+                var noCandidate = unknown.Where(u => firstCandidate[u] is null).ToList();
+                var others = noCandidate.Where(u => !string.Equals(u, wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+                Func<string, string?> retryValue = candidate => noCandidate.Count > 0
+                    ? null
+                    : string.Join(",", testScope.Select(e => string.Equals(e, wanted, StringComparison.OrdinalIgnoreCase)
+                        ? candidate
+                        : firstCandidate.TryGetValue(e, out var first) ? first! : e));
+                var detail = ProjectNotFoundDetail.Build(wanted, loadedNames, "testScope", retryValue);
+                if (others.Count > 0)
+                {
+                    detail += $" Also no loaded project matches {string.Join(", ", others.Select(o => $"'{o}'"))}.";
+                }
+
+                throw new NotFoundException(detail, MissingTargetKinds.Project, wanted);
             }
         }
         else

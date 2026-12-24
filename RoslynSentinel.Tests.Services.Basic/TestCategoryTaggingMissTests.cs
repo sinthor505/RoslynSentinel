@@ -146,4 +146,67 @@ targets: "Targets",
         Assert.That(message, Does.Contain("Loaded projects: Fixtures, Targets."));
         AssertFactsAndOptionsOnly(message);
     }
+
+    [Test]
+    public async Task TestScope_CsvWithOneMisspeltEntry_RetryNamesTheWholeCorrectedListAndIsAcceptedAsync()
+    {
+        var solution = BuildSolution();
+        _workspaceManager.SetTestSolution(solution.AddProject("Helpers", "Helpers", LanguageNames.CSharp)
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            .AddMetadataReferences(NoNUnitReferences.Value)
+            .AddDocument("Util.cs", SourceText.From("namespace Helpers { public class Util { } }"), filePath: @"C:\fake\Helpers\Util.cs")
+            .Project.Solution);
+
+        var message = await RunMissAsync("Targets,Helprs,Fixtures");
+
+        Assert.That(message, Does.Contain("among the 3 loaded project(s)"));
+        Assert.That(message, Does.Contain("Did you mean 'Helpers'? Retry with testScope: 'Targets,Helpers,Fixtures'."));
+        AssertFactsAndOptionsOnly(message);
+
+        var retry = await TestCall.Run(() => _tool.TagAsync(
+            targets: "Targets",
+            testScope: "Targets,Helpers,Fixtures",
+            excludedTargets: null,
+            excludedTests: null,
+            maxTestShare: 1.0,
+            classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto,
+            dryRun: true,
+            reportProject: null, applyProjects: null, cancellationToken: default));
+
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+    }
+
+    [Test]
+    public async Task TestScope_TwoMisspeltEntries_RetryReplacesEachWithItsCandidateAndIsAcceptedAsync()
+    {
+        var message = await RunMissAsync("Fixtrs,Targts");
+
+        Assert.That(message, Does.Contain("Did you mean 'Fixtures'? Retry with testScope: 'Fixtures,Targets'."));
+        AssertFactsAndOptionsOnly(message);
+
+        var retry = await TestCall.Run(() => _tool.TagAsync(
+            targets: "Targets",
+            testScope: "Fixtures,Targets",
+            excludedTargets: null,
+            excludedTests: null,
+            maxTestShare: 1.0,
+            classLevelThreshold: 0.5,
+            framework: TestCategoryFramework.Auto,
+            dryRun: true,
+            reportProject: null, applyProjects: null, cancellationToken: default));
+
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+    }
+
+    [Test]
+    public async Task TestScope_MisspeltEntryAndUnmatchedEntry_GivesNoRetryAndNamesTheUnmatchedEntryAsync()
+    {
+        var message = await RunMissAsync("Fixtrs,Zzz.Missing");
+
+        Assert.That(message, Does.Contain("Did you mean 'Fixtures'."));
+        Assert.That(message, Does.Not.Contain("Retry with"));
+        Assert.That(message, Does.Contain("Also no loaded project matches 'Zzz.Missing'."));
+        AssertFactsAndOptionsOnly(message);
+    }
 }

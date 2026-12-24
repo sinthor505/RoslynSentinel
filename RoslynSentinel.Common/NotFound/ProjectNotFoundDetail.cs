@@ -16,8 +16,10 @@ public static class ProjectNotFoundDetail
     /// <summary>
     /// Builds the detail sentences for a project name that did not resolve. Names are de-duplicated (ordinal)
     /// before counting and ranking; the listing puts similar names first, caps at 10 and appends "(+N more)".
+    /// <paramref name="retryValue"/> maps a candidate to the value the retry sentence names; null from it drops the
+    /// retry sentence (the "Did you mean" part stays). Omitted, the retry names the candidate itself.
     /// </summary>
-    public static string Build(string wanted, IReadOnlyList<string> projectNames, string paramName = "projectName")
+    public static string Build(string wanted, IReadOnlyList<string> projectNames, string paramName = "projectName", Func<string, string?>? retryValue = null)
     {
         var names = (projectNames ?? Array.Empty<string>())
             .Where(n => !string.IsNullOrWhiteSpace(n))
@@ -32,7 +34,10 @@ public static class ProjectNotFoundDetail
         var candidates = NameCandidates.Rank(wanted, names, n => n).Select(c => c.Item).ToList();
         foreach (var candidate in candidates)
         {
-            parts.Add($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'.");
+            var retry = retryValue is null ? candidate : retryValue(candidate);
+            parts.Add(retry is null
+                ? $"Did you mean '{candidate}'."
+                : $"Did you mean '{candidate}'? Retry with {paramName}: '{retry}'.");
         }
 
         if (candidates.Count == 0)
