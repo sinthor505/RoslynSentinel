@@ -26,6 +26,8 @@ public class ExceptionFamilyShapeTests
         "OperationBlockedException",
         "MatchedLooserTierException",
         "BuildNotRunException",
+        "BuildFailedException",
+        "TestRunFailedException",
         "TestRunNotRunException",
         "TestInstanceException",
         "ResultErrorException",
