@@ -471,6 +471,49 @@ public sealed class MoveFileSetTests
     }
 
     [Test]
+    public async Task NamespaceHandling_Update_PlannerRefusal_CarriesAKeepRetryThatMovesTheFileAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/NestedNs.cs", "namespace ContosoOrders\r\n{\r\n    namespace Core\r\n    {\r\n        public class NestedNs\r\n        {\r\n        }\r\n    }\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/NestedNs.cs");
+        var destination = seeded.PathOf("ContosoOrders.Core/MovedNested/NestedNs.cs");
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.update);
+
+        AssertRefused(result, FailureCode.TargetIneligible);
+        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["namespaceHandling"], Is.EqualTo(nameof(MoveFileNamespaceHandling.keep)));
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+
+        var retried = await MoveSetAsync(tools, [(source, destination)], Enum.Parse<MoveFileNamespaceHandling>(retry.Set["namespaceHandling"]));
+
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        // The manager is in memory: the move shows in the committed workspace, not on the disk copies.
+        Assert.That(await seeded.Manager.ReadCommittedTextAsync(destination), Is.Not.Null, "The retried call moves the file.");
+    }
+
+    [Test]
+    public async Task NamespaceHandling_Update_PlannerRefusal_WhenKeepBreaksTheBuild_OffersNoKeepRetryAsync()
+    {
+        using var seeded = SeededContosoOrders.Create(
+            ("ContosoOrders.Core/NestedNs.cs", "namespace ContosoOrders\r\n{\r\n    namespace Core\r\n    {\r\n        public class NestedNs\r\n        {\r\n        }\r\n    }\r\n}\r\n"),
+            ("ContosoOrders.Core/NestedUser.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class NestedUser\r\n{\r\n    public NestedNs? Item { get; set; }\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/NestedNs.cs");
+        var destination = seeded.PathOf("ContosoOrders.Tests/MovedNested/NestedNs.cs");
+        var tools = BuildTools(seeded.Manager);
+
+        var result = await MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.update);
+
+        AssertRefused(result, FailureCode.TargetIneligible);
+        Assert.That(result.ErrorData!.Facts.OfType<RetryInputsHint>(), Is.Empty);
+
+        var kept = await MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
+
+        AssertRefused(kept, FailureCode.ValidationFailed);
+        Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
+    }
+
+    [Test]
     public async Task NamespaceHandling_Update_DryRun_PlansWithoutWritingAsync()
     {
         using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/UpdateDry.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateDry\r\n{\r\n}\r\n"));

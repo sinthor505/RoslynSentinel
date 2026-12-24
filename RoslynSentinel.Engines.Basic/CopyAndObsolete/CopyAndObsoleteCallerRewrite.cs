@@ -5,7 +5,10 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Basic.NamespaceEdit;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -47,7 +50,8 @@ public static class CopyAndObsoleteCallerRewrite
         if (check.OldNamespace is null || check.NewNamespace is null)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is."));
+                $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is.")
+            { Facts = [KeepNamespaceRetry()] });
         }
 
         return await RewriteAsync(solution, source, check.OldNamespace, check.NewNamespace, check.Types.Select(type => type.Name).ToList(), forcedModes, excludedPaths, cancellationToken);
@@ -75,7 +79,8 @@ public static class CopyAndObsoleteCallerRewrite
         if (newNamespace.Length == 0)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
-                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is."));
+                $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is.")
+            { Facts = [KeepNamespaceRetry()] });
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, source);
@@ -89,7 +94,8 @@ public static class CopyAndObsoleteCallerRewrite
         if (symbols.Count == 0)
         {
             throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
-                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is."));
+                $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is.")
+            { Facts = [KeepNamespaceRetry()] });
         }
 
         var sitesByPath = await FindReferenceSitesAsync(solution, symbols, cancellationToken);
@@ -149,7 +155,7 @@ public static class CopyAndObsoleteCallerRewrite
             if (move.NewNamespace.Length == 0)
             {
                 throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
-                    $"The new namespace of '{move.FilePath.Absolute}' is the global namespace, so its callers have no namespace to switch to. Options: name a namespace, or leave the file out of the namespace change."));
+                    $"The new namespace of '{move.FilePath.Absolute}' is the global namespace, so its callers have no namespace to switch to: a using directive or a qualified name needs a namespace name. Options: name a namespace, or leave the file out of the namespace change."));
             }
 
             if (string.Equals(move.OldNamespace, move.NewNamespace, StringComparison.Ordinal))
@@ -160,8 +166,14 @@ public static class CopyAndObsoleteCallerRewrite
 
             if (!members.TryAdd(move.FilePath, move))
             {
-                throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
-                    $"'{move.FilePath.Absolute}' is listed in more than one namespace move. Options: list each file once."));
+                var listed = members[move.FilePath];
+                if (listed != move)
+                {
+                    throw WriteRefusal.ToException(new ResultError(FailureCode.InvalidArgument,
+                        $"'{move.FilePath.Absolute}' is listed in two different namespace moves ('{listed.OldNamespace}' to '{listed.NewNamespace}', and '{move.OldNamespace}' to '{move.NewNamespace}'). A file gets one namespace, and the call does not say which of the two is meant."));
+                }
+
+                facts.Add($"'{move.FilePath.Absolute}' is listed more than once with the same namespace move, which was applied once.");
             }
         }
 
@@ -187,8 +199,12 @@ public static class CopyAndObsoleteCallerRewrite
             if (symbols.Count == 0)
             {
                 var described = memberMove.OldNamespace.Length == 0 ? "the global namespace" : $"'{memberMove.OldNamespace}'";
+                var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(memberDocument, cancellationToken);
+                var actual = declared.Count == 0
+                    ? "it declares no top-level type at all"
+                    : $"its top-level types are in {string.Join(", ", declared.Select(ns => ns.Length == 0 ? "the global namespace" : $"'{ns}'"))}";
                 throw WriteRefusal.ToException(new ResultError(FailureCode.PreconditionNotMet,
-                    $"'{memberPath.Absolute}' declares no top-level type in {described}, so there is nothing to move and no callers could be found. Options: run the change again on the current file, or leave the file out of the namespace change."));
+                    $"'{memberPath.Absolute}' declares no top-level type in {described} ({actual}), so there is nothing to move and no callers could be found."));
             }
 
             var pair = (memberMove.OldNamespace, memberMove.NewNamespace);
@@ -314,6 +330,10 @@ public static class CopyAndObsoleteCallerRewrite
         var dangling = await SweepDanglingUsingsAsync(solution, symbolsByPair.Keys.Select(pair => pair.Old), results, facts, cancellationToken);
         return new CallerRewriteResult(results.Values.OrderBy(file => file.FilePath).ToList(), facts, dangling);
     }
+
+    // The copyAndObsolete caller can always move the file as it is: the refusals above that are about the namespace switch state that changed input.
+    private static RetryInputsHint KeepNamespaceRetry() =>
+        new(new Dictionary<string, string> { [MoveFileParameterNames.NamespaceHandling] = nameof(MoveFileNamespaceHandling.keep) }, []);
 
     // The names of the top-level types (and delegates) the document declares directly in the namespace.
     private static async Task<List<string>> DeclaredTopLevelTypeNamesAsync(Document document, string ns, CancellationToken cancellationToken)

@@ -594,7 +594,8 @@ public class WholeFileWriteService
         // The planner's kept-namespace facts say the opposite of what this mode does.
         var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();
         var baseline = gateEdges.Count > 0 ? MoveSetEdgeAnalyzer.AugmentBaseline(committed, gateEdges, addProjectReferences, addInternalsVisibleTo) : committed;
-        var candidate = (await ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, baseline, plan.Changes, plan.DeletePaths, cancellationToken)).Candidate;
+        // This is the compile check of the same move with the namespaces kept: its errors say whether a keep retry can work.
+        var (keptReport, candidate) = await ValidationEngine.ValidateChangesAgainstBaselineAsync(committed, baseline, plan.Changes, plan.DeletePaths, cancellationToken);
 
         var moves = new List<NamespaceMove>();
         foreach (var move in plan.Moves.Where(m => IsCSharpPath(m.Destination.Absolute)))
@@ -614,7 +615,7 @@ public class WholeFileWriteService
 
             if (FolderNamespace.Expected(document.Project, move.Destination) is not { } target)
             {
-                return (null, outsideFiles, findings, null, new ResultError(FailureCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then change the namespace of the moved file. Nothing was moved."));
+                return (null, outsideFiles, findings, null, WithKeepOutcome(new ResultError(FailureCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Nothing was moved."), keptReport));
             }
 
             // A file whose types sit in several namespaces is passed with one that differs from the target, so the planner's own refusal for it fires.
@@ -636,7 +637,8 @@ public class WholeFileWriteService
         catch (SentinelException ex)
         {
             var refusal = ToolErrorDetail.ToResultError(ex, "MoveFile");
-            return (null, outsideFiles, findings, null, refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." });
+            // The planner works on the in-memory candidate only, so every refusal of it is about the namespace change, which keep leaves out.
+            return (null, outsideFiles, findings, null, WithKeepOutcome(refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." }, keptReport));
         }
 
         reportStaleNames(ChangeNamespaceEngine.WithRewrites(candidate, rewrite.Files), rewrite.StaleNames);
@@ -666,6 +668,20 @@ public class WholeFileWriteService
         }
 
         return (plan with { Changes = merged, Facts = factsWithoutKept }, outsideFiles, findings, summary, null);
+    }
+
+    // A refusal of the namespace update names the keep retry only when that move compiles; else it says why keep is refused too.
+    private static ResultError WithKeepOutcome(ResultError refusal, DiagnosticReport kept)
+    {
+        if (!kept.IsError)
+        {
+            var keepRetry = new RetryInputsHint(new Dictionary<string, string> { [MoveFileParameterNames.NamespaceHandling] = nameof(MoveFileNamespaceHandling.keep) }, []);
+            return refusal with { Facts = [.. refusal.Facts, keepRetry] };
+        }
+
+        var first = kept.Diagnostics.FirstInOrderOrDefault(_ => true);
+        var example = first is null ? string.Empty : $" (for example {first.Id} in '{first.FilePath.Absolute}': {first.Message})";
+        return refusal with { Message = $"{refusal.Message} namespaceHandling keep is refused for this move too: with the namespaces kept it introduces {kept.Diagnostics.Count} compiler error(s){example}." };
     }
 
     /// <summary>

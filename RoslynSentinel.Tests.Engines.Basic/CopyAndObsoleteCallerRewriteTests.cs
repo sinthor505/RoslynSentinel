@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -540,7 +541,7 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]), FailureCode.InvalidArgument);
 
-        Assert.That(refusal.Message, Does.Contain("global namespace"));
+        AssertKeepNamespaceRetry(refusal);
     }
 
     [Test]
@@ -550,8 +551,31 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var refusal = await AssertFactsAndOptions(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]), FailureCode.PreconditionNotMet);
 
-        Assert.That(refusal.Message, Does.Contain("'Nope'"));
+        AssertKeepNamespaceRetry(refusal);
     }
+
+    [Test]
+    public async Task SetOverload_TheSameMoveListedTwice_IsAppliedOnce()
+    {
+        var solution = CreateSolution(FooSource);
+        var move = new NamespaceMove(Abs(SourceRelative), "Demo.Models", "Demo.Other");
+
+        var once = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, [move]);
+        var twice = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, [move, move]);
+
+        Assert.That(twice.Files.Select(file => file.NewText), Is.EqualTo(once.Files.Select(file => file.NewText)));
+    }
+
+    [Test]
+    public async Task SetOverload_OneFileWithTwoDifferentMoves_IsInvalidArgument()
+    {
+        var solution = CreateSolution(FooSource);
+
+        await AssertRefused(() => CopyAndObsoleteCallerRewrite.RewriteAsync(solution, [new NamespaceMove(Abs(SourceRelative), "Demo.Models", "Demo.Other"), new NamespaceMove(Abs(SourceRelative), "Demo.Models", "Demo.Third")]), FailureCode.InvalidArgument);
+    }
+
+    private static void AssertKeepNamespaceRetry(EditRefusedException refusal)
+        => Assert.That(refusal.Facts.OfType<RetryInputsHint>().Single().Set["namespaceHandling"], Is.EqualTo("keep"));
 
     [Test]
     public async Task Refused_SourceNotInTheSolution_PassesTheLookupErrorThrough()
