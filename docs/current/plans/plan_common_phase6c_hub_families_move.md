@@ -1,6 +1,6 @@
 # Plan: Phase 6c - move the movable part of the seven Common hub families
 
-**Status:** IN PROGRESS 2026-12-24. Steps 1-4 done (d25d01dc4, 9620bd23a, 78056b922, b04bd6aa3). 59 hub files move out of `Common`; the 52 that stay are listed with what holds each.
+**Status:** IN PROGRESS 2026-12-24. Steps 1-7 done, plan not closed (steps 1-4: d25d01dc4, 9620bd23a, 78056b922, b04bd6aa3; step 5: 506f647829, fix 1a43002184; step 6: 7ae217b394). 59 hub files moved out of `Common`; the 64 that stay are listed with what holds each.
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6c.
 
 ## Problem
@@ -62,6 +62,13 @@
 - **2026-12-23, Readiness (plan-design):** independent review clean at 99425741e.
 - **2026-12-24, re-ground before the run (b63786f16):** the drift and status extraction replaced `IWorkspaceHealthReporter` with
   `IWorkspaceDrift` and `IWorkspaceStatusReporter`; both join the excluded workspace interfaces. 123 hub files, 11 excluded.
+- **2026-12-24, step 5 fix (1a43002184):** `DriftHint.cs` moved from `Services.Basic` to `Engines.Core`: `SharedFactSurfaceCheck` counts only
+  `Common` and `Engines.Core` facts as shared, and two areas emit it. Final split: 53 to `Engines.Core`, 5 to `Services.Basic`, 1 to
+  `Services.Core`.
+- **2026-12-24, step 5 baseline:** 13 pre-existing methods that are newly in the engine layer were added to
+  `docs/known-engine-return-shapes.txt` (232 to 245).
+- **2026-12-24, step 6:** `WorkspaceViewAttribute` also stays (held by the workspace interfaces), so 53 hub-table and attribute files plus
+  the 11 excluded interfaces = 64 stay.
 
 ## Anchors
 

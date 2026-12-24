@@ -112,7 +112,7 @@ does NOT touch the `DriftList`.
 
 **4. The drift list (and the retired latch)**
 - The `DriftList` (`_driftList`) is filled by step 5 of the handler and read only for visibility: `ExternalFileDrift`
-  (`List`, `Status`, through `GetExternalFileChanges()`) and the hint text in `DriftMessages`. The write chokepoint does not consult it. Until
+  (`List`, `Status`, through `GetExternalFileChanges()`) and the hint text in `DriftMessages` (`Services.Basic/WorkspaceManagement/DriftMessages.cs`; `DriftHint` is in `Engines.Core/WorkspaceManagement/DriftHint.cs`). The write chokepoint does not consult it. Until
   2026-11-09 a write or delete target found in it set a session-halt latch and threw `SessionHaltedException`,
   which refused every later write by every agent in the session; that block is deleted, and the latch field
   (`_sessionHalted`) no longer exists in PWM. Drift on a file an agent read or edited is caught per

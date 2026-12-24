@@ -1,6 +1,6 @@
 # Reference: Common family map (which family each RoslynSentinel.Common file belongs to)
 
-**Status:** CURRENT 2026-12-01, updated 2026-12-13. Per-file family assignment for the namespace sweeps ([plan_common_family_namespace_sweep.md](../plans/closed/plan_common_family_namespace_sweep.md) and the hub family sweep that followed, roadmap Phase 4.0b). Paths and namespaces are current as of 2026-12-13; line counts, type lists, tiers and totals are the 2026-12-01 snapshot unless a row says otherwise.
+**Status:** CURRENT 2026-12-01, updated 2026-12-13. Per-file family assignment for the namespace sweeps ([plan_common_family_namespace_sweep.md](../plans/closed/plan_common_family_namespace_sweep.md) and the hub family sweep that followed, roadmap Phase 4.0b). Paths and namespaces are current as of 2026-12-13, and the phase 6c hub moves are applied as of 2026-12-24; line counts, type lists, tiers and totals are the 2026-12-01 snapshot unless a row says otherwise.
 
 ## Purpose
 
@@ -62,6 +62,8 @@ Moved out of `Common` to `RoslynSentinel.Engines.Workspace/` (flat, namespace `R
 
 Moved out of `Common` by roadmap slice 6d on 2026-12-23 ([plan](../plans/closed/plan_common_phase6d_delivery_move.md)), and by the SDK removal before it, so they have no row below (the totals above still count them): the delivery files to `Server.Advanced/Delivery/` and `Paging/`, the envelope types to `Tools.Core/Envelope/`, the tool surface to `Server.Advanced/ToolSurface/` (`HintGaps` to `Rendering`, `IToolCallArgs` and `CallArg` to `Tools.Core/CallArgs/`). Files that lower layers use stay in `Common` until slice 6e and carry a `// TODO:` naming the user.
 
+Moved out of `Common` by roadmap slice 6c on 2026-12-24 ([plan](../plans/plan_common_phase6c_hub_families_move.md)): 59 hub-family files, so they have no row in the full table (the totals above still count them); they are listed under "Files moved by phase 6c". `RoslynSentinel.Common` went from 265 to 206 `.cs` files. The hub-family files that stay in `Common` are listed with what holds each in [known-common-hub-stayers.txt](../../known-common-hub-stayers.txt), which `CommonHubStayerRatchetTests` checks.
+
 By tier (snapshot):
 - EASY: 143 files, 8894 lines
 - HUB-deferred: 80 files, 13908 lines
@@ -71,13 +73,13 @@ By tier (snapshot):
 
 ## (a) Static classes with extension methods (EXT)
 
-- RoslynSentinel.Common/EditApplication/ContextHelper.cs: ContextHelper -> EditApplication
+- RoslynSentinel.Engines.Core/EditApplication/ContextHelper.cs: ContextHelper -> EditApplication
 - RoslynSentinel.Common/BuildModel/DiagnosticReport.cs: DiagnosticReportExtensions, DiagnosticExtensions -> BuildModel
-- RoslynSentinel.Common/EditApplication/EditOutcomeExtensions.cs: EditOutcomeExtensions -> EditApplication
+- RoslynSentinel.Engines.Core/EditApplication/EditOutcomeExtensions.cs: EditOutcomeExtensions -> EditApplication
 - RoslynSentinel.Common/IResultStatus.cs: ResultStatusExtensions -> ResultEnvelope (still at root)
 - RoslynSentinel.Common/McpProgressAdapter.cs: McpProgressExtensions -> ResultDelivery (TOOL-LAYER, still at root)
-- RoslynSentinel.Common/OperationLedger/ObservedContentExtensions.cs: ObservedContentExtensions -> OperationLedger
-- RoslynSentinel.Common/LineEndings/WorkspaceMutatorEolExtensions.cs: WorkspaceMutatorEolExtensions -> LineEndings
+- RoslynSentinel.Engines.Core/OperationLedger/ObservedContentExtensions.cs: ObservedContentExtensions -> OperationLedger
+- RoslynSentinel.Engines.Core/LineEndings/WorkspaceMutatorEolExtensions.cs: WorkspaceMutatorEolExtensions -> LineEndings
 
 ## (b) Files whose namespace does not follow `RoslynSentinel.Common[.<folder>]`
 
@@ -135,24 +137,9 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Data/EngineProgress.cs | 8 | EngineProgress | ~.Data | Data | EASY |  |
 | RoslynSentinel.Common/Data/ReplaceNodesResult.cs | 19 | ReplaceNodesResult | ~.Data | Data | EASY | leaves Common once its users move |
 | RoslynSentinel.Common/Data/SolutionFolderItem.cs | 5 | SolutionFolderItem | ~.Data | Data | EASY |  |
-| RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs | 206 | AppliedChangeSummary | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/AppliedEditSpan.cs | 40 | AppliedEditSpan | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ApplyCancellationTokenToFileResult.cs | 28 | ApplyCancellationTokenToFileResult | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/ApplyChangesResult.cs | 71 | ApplyChangesResult | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ApplyOutcome.cs | 50 | ApplyOutcome | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/CollateralChangeGuard.cs | 154 | CollateralChangeKind, CollateralChangeViolation, CollateralChangeGuard | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ContextHelper.cs | 543 | ContextHelper  [EXT: ContextHelper] | ~.EditApplication | EditApplication | HUB-deferred | EXT |
-| RoslynSentinel.Common/EditApplication/DocumentChangeSet.cs | 48 | DocumentChangeSet | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/DocumentEditResult.cs | 111 | EditOutcome, DocumentEditResult | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/EditOutcomeExtensions.cs | 32 | EditOutcomeExtensions  [EXT: EditOutcomeExtensions] | ~.EditApplication | EditApplication | HUB-deferred | EXT |
-| RoslynSentinel.Common/EditApplication/FileLineChange.cs | 150 | FileLineChange | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/FileMoveMemory.cs | 102 | FileMoveMemory | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ProjectEditResult.cs | 49 | ProjectEditResult | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/RoslynFormattingHelper.cs | 585 | RoslynFormattingHelper | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/UndoLastOnlyGuard.cs | 190 | UndoLastOnlyGuard | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ValidateAndApplyHelper.cs | 227 | ValidateAndApplyHelper | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ValidateAndApplyService.cs | 339 | ValidateAndApplyService | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/EditApplication/ValidationEngine.cs | 324 | ValidationEngine, ValidationCandidateResult | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/WriteRefusal.cs | 105 | WriteRefusal | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs | 245 | WriteEscapeRoute, RejectedContentShape, WriteAdvice, WriteToolAdviceHelper | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/AgentLoop/ErrorPolicyDocument.cs | 160 | ErrorPolicyDocument | ~.AgentLoop | ErrorPolicy | EASY | shared with server (Phase 6) |
@@ -161,7 +148,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyOptions.cs | 194 | ErrorPolicyOptions, ErrorPolicyMode, ErrorPolicyKey, ErrorPolicyKeys | ~.ErrorPolicy | ErrorPolicy | EASY |  |
 | RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs | 359 | SentinelException (the family base), SolutionNotLoadedException, SolutionLoadTimeoutException, NotFoundException, InvalidArgumentException, TimedOutException, NoProjectsException, AmbiguousTargetException, TargetIneligibleException, PreconditionNotMetException, OperationNotImplementedException, EditRefusedException, OperationBlockedException, SessionHaltedException, GlobSyntaxException, MutationBreakerOpenException | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred | type list checked 2026-12-16 (plan_exception_taxonomy). The nine kinds are NotFound, InvalidArgument, AmbiguousTarget, TargetIneligible, PreconditionNotMet, TimedOut, OperationNotImplemented, EditRefused, OperationBlocked. The base members are `ErrorCode` (abstract), `Category`, `StructuredDetail`, `Facts`, an inner-exception constructor, and `AttachedDetail` / `AttachDetail(object)` (typed rows a layer that knows more attaches to the same exception and rethrows; `ToolErrorDetail` appends them to the wire `structuredDetail`). The old name was `ToolException.cs`. |
 | RoslynSentinel.Common/ErrorVocabulary/ResultErrorException.cs | - | ResultErrorException | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred | carries an error passed on from another call's result; interim until roadmap Phase 5. Added 2026-12-16. |
-| RoslynSentinel.Common/EditApplication/BatchEditException.cs | - | BatchEditException | ~.EditApplication | EditApplication | HUB-deferred | derives from `SentinelException`; moved out of `ToolException.cs` (checked 2026-12-16). `BatchEditFailure` is in `EditApplication/BatchEditFailure.cs`. |
 | RoslynSentinel.Common/DataTag.cs | 72 | DataTag | ~ | Hints | TOOL-LAYER |  |
 | RoslynSentinel.Common/FailureRouter.cs | 213 | FailureRouter | ~ | Hints | TOOL-LAYER |  |
 | RoslynSentinel.Common/ItemFailure.cs | 63 | FailureReason, ToolHint, ItemFailure, ItemContext | ~ | Hints | TOOL-LAYER |  |
@@ -179,15 +165,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lifecycle/StoppedByScriptMarker.cs | 10 | StoppedByScriptMarker | ~.Lifecycle | Lifecycle | EASY |  |
 | RoslynSentinel.Common/ResultContract/ResultContract.cs | 249 | FailureCode, ResultError | ~.ResultContract | ErrorVocabulary / ResultEnvelope | MULTI | the neutral contract |
 | RoslynSentinel.Common/Envelope/ServerBuildInfo.cs | 70 | ServerBuildInfo | ~.Envelope | Lifecycle | TOOL-LAYER | stays until 6e (lower-layer users) |
-| RoslynSentinel.Common/LineEndings/EditorConfigEolReader.cs | 88 | EditorConfigEolReader | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolChangeGuard.cs | 106 | EolCounts, EolChangeGuard | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolFileWriter.cs | 54 | EolFileWriter | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolPolicyOptions.cs | 41 | EolPolicyOptions, EolMode | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolResolver.cs | 92 | EolResolver | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolUtilities.cs | 365 | LineEndingDisplay, EolUtilities | ~.LineEndings | LineEndings | MEDIUM |  |
-| RoslynSentinel.Common/LineEndings/EolWritePolicy.cs | 37 | EolWritePolicy | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/IEolResolver.cs | 8 | IEolResolver | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/WorkspaceMutatorEolExtensions.cs | 22 | WorkspaceMutatorEolExtensions  [EXT: WorkspaceMutatorEolExtensions] | ~.LineEndings | LineEndings | MEDIUM | EXT |
 | RoslynSentinel.Common/Llm/ILlmClient.cs | 8 | ILlmClient | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/LlmOptions.cs | 190 | LlmOptions | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/LmStudioClient.cs | 205 | LmStudioClient | ~.Llm | Llm | EASY |  |
@@ -198,9 +176,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lookup/DocumentLookup.cs | - | DocumentLookupStatus, DocumentLookupResult, DocumentScopeKind, DocumentScope, FileCandidate, DocumentLookup | ~.Lookup | Lookup | MEDIUM | split from the old root file in 75dbe876 |
 | RoslynSentinel.Common/Lookup/ISymbolResolver.cs | 13 | ISymbolResolver | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/MissingParameterListResolver.cs | 68 | MissingParameterListResolver | ~.Lookup | Lookup | MEDIUM |  |
-| RoslynSentinel.Common/Lookup/NonProjectFile.cs | 111 | NonProjectFileStatus, NonProjectFile | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/ProjectLookup.cs | 31 | ProjectLookup | ~.Lookup | Lookup | MEDIUM |  |
-| RoslynSentinel.Common/Lookup/SolutionProjectLocator.cs | 44 | SolutionProjectLocator | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolHandle.cs | 22 | SymbolHandle | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolResolution.cs | 20 | SymbolResolution | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolValidator.cs | 79 | SymbolValidationResult, SymbolValidator(i) | ~.Lookup | Lookup | MEDIUM |  |
@@ -224,14 +200,8 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/OperationLedger/IObservedContentLedger.cs | 17 | IObservedContentLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/IScopedOperationLedger.cs | 21 | IScopedOperationLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/LedgerEntryBase.cs | 63 | LedgerEntryBase, CallSiteStatus, CallSiteLedgerEntry | ~.OperationLedger | OperationLedger | HUB-deferred | scoped-operation call-site ledger base (read) |
-| RoslynSentinel.Common/OperationLedger/ObservedContentExtensions.cs | 32 | ObservedContentExtensions  [EXT: ObservedContentExtensions] | ~.OperationLedger | OperationLedger | HUB-deferred | EXT |
-| RoslynSentinel.Common/OperationLedger/OperationBlobHelper.cs | 57 | OperationBlobHelper | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/OperationBlobWriter.cs | 367 | BlobWriteResult, OperationBlobWriter | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/OperationDetailResult.cs | 31 | OperationDetailResult | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/OperationItemRecord.cs | 90 | OperationItemRecord | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/OperationOutcome.cs | 38 | ItemRecordOutcome, ItemOutcome, OperationOutcome | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/OperationSummary.cs | 177 | OperationSummary | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/ScopedOperationLedgerEngine.cs | 182 | ScopedOperationLedgerEngine | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/Paths/DocPathGuard.cs | 110 | DocPathGuard | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/FileIoHelper.cs | 72 | FileIoHelper | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/FilePathWrapper.cs | 219 | FilePathFailureReason, FilePathWrapper, FilePathJsonConverter | ~.Paths | Paths | MEDIUM | widest consumer set (roadmap: 61 Common files use lookup/path identity) |
@@ -257,20 +227,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/ReadEnvelope.cs | 113 | ReadEnvelope, ReadEnvelopeThresholds, ReadEnvelopeBuilder | ~ | ResultEnvelope | HUB-deferred |  |
 | RoslynSentinel.Common/SummarizeListResult.cs | 80 | SummarizeListResult, FileHitCount, ProjectHitCount, ListSummary | ~ | ResultEnvelope | HUB-deferred |  |
 | RoslynSentinel.Common/ToolErrorDetail.cs | 19 | ToolErrorDetail | ~ | ResultEnvelope | HUB-deferred |  |
-| RoslynSentinel.Common/Snippets/BatchFailureMessage.cs | 101 | BatchFailureMessage | ~.Snippets | Snippets | EASY | text rule for failed multi-edit batches; alt ErrorVocabulary |
-| RoslynSentinel.Common/Snippets/BatchSnippetMiss.cs | 33 | SnippetWindowScore, BatchSnippetMiss | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/CandidateScoreAnalyzer.cs | 62 | CandidateScoreAnalyzer | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/DiffEngine.cs | 504 | DiffEngine, DiffApplyResult | ~.Snippets | Snippets | MEDIUM | alternative: EditApplication hub (unified-diff apply) |
-| RoslynSentinel.Common/Snippets/DiffHunkAnalyzer.cs | 165 | DiffHunkAnalyzer | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/DiffHunkFailure.cs | 9 | DiffHunkFailure | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/LineBlockAligner.cs | 79 | LineBlockAligner(i), Alignment(i) | ~.Snippets | Snippets | EASY |  |
 | RoslynSentinel.Common/Snippets/NameCandidates.cs | 103 | NameCandidates | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/NearMissCorrection.cs | 50 | NearMissCorrection | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/NearMissOptions.cs | 78 | NearMissOptions, NearMissNameDisplay | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/NearMissRecorder.cs | 103 | NearMissRecorder | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/NearMissSubstitution.cs | 26 | NearMissSubstitution | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/ReplaceSnippetOptions.cs | 36 | ReplaceSnippetOptions | ~.Snippets | Snippets | EASY |  |
-| RoslynSentinel.Common/Snippets/ReplaceSnippetResult.cs | 17 | ReplaceSnippetResult | ~.Snippets | Snippets | EASY |  |
 | RoslynSentinel.Common/Snippets/SnippetClosestWindow.cs | 13 | SnippetClosestWindow | ~.Snippets | Snippets | EASY |  |
 | RoslynSentinel.Common/Snippets/SnippetFailureDetail.cs | 26 | SnippetFailureDetail | ~.Snippets | Snippets | EASY |  |
 | RoslynSentinel.Common/Snippets/SnippetFilterStep.cs | 11 | SnippetFilterStep | ~.Snippets | Snippets | EASY |  |
@@ -290,8 +247,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Utilities/DelimitedListParser.cs | 50 | DelimitedListParser | ~.Utilities | Utilities | EASY |  |
 | RoslynSentinel.Common/Utilities/SharedJsonOptions.cs | 48 | SharedJsonOptions | ~.Utilities | Utilities | EASY |  |
 | RoslynSentinel.Common/WorkspaceManagement/CompilationWarmupModels.cs | 63 | CompilationWarmupDepth, CompilationWarmupTrigger, CompilationWarmupState, CompilationWarmupResult, CompilationWarmupSnapshot | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/CompilationWarmupOptions.cs | 35 | CompilationWarmupOptions | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/DriftMessages.cs | 123 | DriftMessages | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/EdgeGateLease.cs | 295 | IEdgeGateLeaseSource, EdgeGateWaitResult, EdgeGateLease | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred | implemented by WorkspaceLoadTracker only |
 | RoslynSentinel.Common/WorkspaceManagement/HealthReport.cs | 23 | HealthComponents, WorkspaceStatus | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IBackgroundReloadSource.cs | 14 | IBackgroundReloadSource | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
@@ -308,6 +263,78 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs | 211 | WorkspaceReloadTriggerKind, WorkspaceReloadFailure, WorkspaceReloadCause, WorkspaceStaleText, IWorkspaceReloadFailureProvider, ProjectLoadFailedException(i), ProjectLoadFailureCollector(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 
 Namespace column: ~ = RoslynSentinel.Common, ~.X = RoslynSentinel.Common.X.
+
+## Files moved by phase 6c (2026-12-24)
+
+The folder is still the family name; the namespace is `<project>.<folder>` (for example `RoslynSentinel.Engines.Core.LineEndings`).
+
+To `RoslynSentinel.Engines.Core` (53 files):
+
+- RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs
+- RoslynSentinel.Engines.Core/EditApplication/AppliedEditSpan.cs
+- RoslynSentinel.Engines.Core/EditApplication/ApplyCancellationTokenToFileResult.cs
+- RoslynSentinel.Engines.Core/EditApplication/ApplyOutcome.cs
+- RoslynSentinel.Engines.Core/EditApplication/BatchEditException.cs
+- RoslynSentinel.Engines.Core/EditApplication/BatchEditFailure.cs
+- RoslynSentinel.Engines.Core/EditApplication/CollateralChangeGuard.cs
+- RoslynSentinel.Engines.Core/EditApplication/ContextHelper.cs
+- RoslynSentinel.Engines.Core/EditApplication/DocumentChangeSet.cs
+- RoslynSentinel.Engines.Core/EditApplication/DocumentEditResult.cs
+- RoslynSentinel.Engines.Core/EditApplication/EditOutcomeExtensions.cs
+- RoslynSentinel.Engines.Core/EditApplication/FileLineChange.cs
+- RoslynSentinel.Engines.Core/EditApplication/IValidationRejectionDescriber.cs
+- RoslynSentinel.Engines.Core/EditApplication/ImpactDescription.cs
+- RoslynSentinel.Engines.Core/EditApplication/ProjectEditResult.cs
+- RoslynSentinel.Engines.Core/EditApplication/RejectedContentShape.cs
+- RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyHelper.cs
+- RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs
+- RoslynSentinel.Engines.Core/EditApplication/ValidationEngine.cs
+- RoslynSentinel.Engines.Core/EditApplication/ValidationFailureText.cs
+- RoslynSentinel.Engines.Core/LineEndings/EditorConfigEolReader.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolChangeGuard.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolFileWriter.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolPolicyOptions.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolResolver.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolUtilities.cs
+- RoslynSentinel.Engines.Core/LineEndings/EolWritePolicy.cs
+- RoslynSentinel.Engines.Core/LineEndings/WorkspaceMutatorEolExtensions.cs
+- RoslynSentinel.Engines.Core/Lookup/NonProjectFile.cs
+- RoslynSentinel.Engines.Core/Lookup/SolutionProjectLocator.cs
+- RoslynSentinel.Engines.Core/NotFound/ExistingFileNameHint.cs
+- RoslynSentinel.Engines.Core/NotFound/NameSearchHint.cs
+- RoslynSentinel.Engines.Core/NotFound/ReadTargetHint.cs
+- RoslynSentinel.Engines.Core/NotFound/SolutionSearchHint.cs
+- RoslynSentinel.Engines.Core/OperationLedger/LedgerHint.cs
+- RoslynSentinel.Engines.Core/OperationLedger/ObservedContentExtensions.cs
+- RoslynSentinel.Engines.Core/OperationLedger/OperationBlobHelper.cs
+- RoslynSentinel.Engines.Core/OperationLedger/OperationBlobWriter.cs
+- RoslynSentinel.Engines.Core/OperationLedger/OperationSummary.cs
+- RoslynSentinel.Engines.Core/OperationLedger/ScopedOperationLedgerEngine.cs
+- RoslynSentinel.Engines.Core/Snippets/CandidateScoreAnalyzer.cs
+- RoslynSentinel.Engines.Core/Snippets/DiffApplyException.cs
+- RoslynSentinel.Engines.Core/Snippets/DiffEngine.cs
+- RoslynSentinel.Engines.Core/Snippets/DiffHunkAnalyzer.cs
+- RoslynSentinel.Engines.Core/Snippets/DiffHunkFailure.cs
+- RoslynSentinel.Engines.Core/Snippets/LineBlockAligner.cs
+- RoslynSentinel.Engines.Core/Snippets/NearMissCorrection.cs
+- RoslynSentinel.Engines.Core/Snippets/NearMissOptions.cs
+- RoslynSentinel.Engines.Core/Snippets/NearMissRecorder.cs
+- RoslynSentinel.Engines.Core/Snippets/NearMissSubstitution.cs
+- RoslynSentinel.Engines.Core/Snippets/ReplaceSnippetOptions.cs
+- RoslynSentinel.Engines.Core/WorkspaceManagement/CompilationWarmupOptions.cs
+- RoslynSentinel.Engines.Core/WorkspaceManagement/DriftHint.cs
+
+To `RoslynSentinel.Services.Basic` (5 files):
+
+- RoslynSentinel.Services.Basic/EditApplication/UndoLastOnlyGuard.cs
+- RoslynSentinel.Services.Basic/Snippets/BatchFailureMessage.cs
+- RoslynSentinel.Services.Basic/Snippets/BatchSnippetMiss.cs
+- RoslynSentinel.Services.Basic/Snippets/ReplaceSnippetResult.cs
+- RoslynSentinel.Services.Basic/WorkspaceManagement/DriftMessages.cs
+
+To `RoslynSentinel.Services.Core` (1 file):
+
+- RoslynSentinel.Services.Core/OperationLedger/OperationDetailResult.cs
 
 ## Files from the snapshot that left Common or were deleted
 
