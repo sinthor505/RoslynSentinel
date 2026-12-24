@@ -342,10 +342,7 @@ public class WorkspaceFileEditService
     public async Task<object> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
         int retryCount = 3, CancellationToken cancellationToken = default)
     {
-        var retried = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
-        if (WriteRefusal.TryMap("RetryFailedChanges", retried, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw WriteRefusal.ToException(refusal);
-        return retried;
+        return await _workspaceManager.RetryWriteAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
     }
 
     public async Task<object> UndoChange(ToolCallReason reason, string changeId, CancellationToken cancellationToken = default)
@@ -461,15 +458,16 @@ public class WorkspaceFileEditService
             // EOL-change guard and EOL normalization (a mixed-EOL pre-image over a since-normalized file would
             // otherwise be refused as an EOL change) and writes the captured bytes verbatim.
             // validateChanges: the restored tree (restores plus the removal of created files) is compiled before anything is written, like every other edit tool; deletePaths join the same atomic call.
-            revertResult = await _workspaceManager.ApplyProposedChangesAsync(
-                revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true);
-            // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
-            if (WriteRefusal.TryMap("UndoChange", revertResult, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                throw WriteRefusal.ToException(refusal);
-            if (revertResult.IsError && revertResult.ValidationResult != null)
+            // A failed write throws, which leaves before RecordUndo so the ledger keeps these fixes marked as applied.
+            try
             {
-                // Compile gate refusal: nothing was written; return before RecordUndo/MarkReverted/MarkUndone.
-                throw WriteRefusal.ToException(await ComposeUndoValidationRefusalAsync(changeId, revertChanges, revertResult.ValidationResult, deletePaths, cancellationToken));
+                revertResult = await _workspaceManager.WriteChangesAsync(
+                    revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true, operationLabel: "UndoChange");
+            }
+            catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+            {
+                // Compile gate refusal: nothing was written; leave before RecordUndo/MarkReverted/MarkUndone.
+                throw WriteRefusal.ToException(await ComposeUndoValidationRefusalAsync(changeId, revertChanges, ex.Failure.Diagnostics, deletePaths, cancellationToken));
             }
 
             var noOpSet = new HashSet<string>(revertResult.NoOpFiles ?? [], StringComparer.OrdinalIgnoreCase);
@@ -1139,7 +1137,7 @@ public class WorkspaceFileEditService
     /// uses the model's snippets did not cover (a constructor or self-call elsewhere in an edited file).
     /// </summary>
     private async Task<RenameLiftOutcome?> TryLiftRenameAsync(
-        Dictionary<FilePathWrapper, string> candidateChanges, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, CancellationToken cancellationToken)
+        string toolName, Dictionary<FilePathWrapper, string> candidateChanges, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, CancellationToken cancellationToken)
     {
         if (!LiftRenamesOptions.Enabled)
         {
@@ -1151,7 +1149,7 @@ public class WorkspaceFileEditService
         {
             // H2 R1: a refusal used to be silent, so the model could not tell "the server did not try" from "the server could not". Result == null marks it: the
             // caller keeps the ordinary rejection and prefixes this note. No note when the diff held nothing rename-shaped (refusal is null then).
-            return refusal is null ? null : new RenameLiftOutcome(null, null, $"Not auto-applied as RenameSymbol: {refusal}.", null, null, null);
+            return refusal is null ? null : new RenameLiftOutcome(null, null, null, $"Not auto-applied as RenameSymbol: {refusal}.", null, null, null);
         }
 
         // H3: the old and new text of the lines the rename rewrote in files the model did not edit, for RewrittenLineMemory. Read from the committed solution
@@ -1159,34 +1157,44 @@ public class WorkspaceFileEditService
         var baselineSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var rewrites = await RenameLifter.RewrittenLinePairsAsync(
             baselineSolution, plan.Changes.Where(kv => !candidateChanges.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), cancellationToken);
-        var lifted = await _workspaceManager.ApplyProposedChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        // A compile rejection is kept for the caller to report; any other failed write throws from here.
+        ApplyChangesResult? lifted = null;
+        WriteRejectedException? rejection = null;
+        try
+        {
+            lifted = await _workspaceManager.WriteChangesAsync(plan.Changes, validateChanges: true, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+        {
+            rejection = ex;
+        }
         // TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites
         var rewrittenLines = plan.DescribeRewrittenLines();
         // Batch G R3 T2: the model blamed the rename for errors that came from the other text of its edit. When no remaining error sits in a file the
         // rename rewrote, say plainly that the trial rename was clean; otherwise stay hedged (the rename may share the blame).
-        var errorFiles = lifted.ValidationResult?.Diagnostics.Where(d => d.Severity == "Error").Select(d => Path.GetFileName(d.FilePath.ToString())).ToList() ?? [];
+        var errorFiles = rejection?.Failure.Diagnostics?.Diagnostics.Where(d => d.Severity == "Error").Select(d => Path.GetFileName(d.FilePath.ToString())).ToList() ?? [];
         var errorsInRenamedFiles = errorFiles.Any(f => plan.RenamedFiles.Contains(f, StringComparer.OrdinalIgnoreCase));
         // Batch H4 R1 T7, R2 T7, R3 T6: "tried as a RenameSymbol ... Nothing was changed" was read as "the rename may have persisted". Lead with the
         // rollback and say the rename comes back with the resent edit.
         const string trialRolledBack = "The trial was rolled back: no file was changed, the rename included, so every file still has its old text.";
-        var note = lifted.IsError
+        var note = rejection is not null
             ? errorsInRenamedFiles
                 ? $"{trialRolledBack} Your edit renames {plan.DescribeRenames()}. It was tried as a RenameSymbol ({plan.CallSiteCount} call site(s) in {plan.RenamedFiles.Count} other file(s)) with your own text kept for the file(s) you edited, and errors remain in files the rename rewrote."
                 : $"{trialRolledBack} Your edit renames {plan.DescribeRenames()}. In the trial the rename itself was clean ({plan.CallSiteCount} call site(s) in {plan.RenamedFiles.Count} other file(s)); the errors below come from the other text in your edit, not from the rename. Fix them and resend the whole edit: the rename is applied together with it."
             : $"Applied as RenameSymbol: {plan.Describe()} Files changed: {string.Join(", ", plan.Changes.Keys.Select(k => Path.GetFileName((string)k)))}."
                 + (rewrittenLines.Length == 0 ? "" : "\n" + rewrittenLines);
-        _logger.LogInformation("ReplaceSnippet rename lift of {Renames}: {Outcome}", plan.DescribeRenames(), lifted.IsError ? "still rejected" : "applied");
-        IReadOnlyList<ResponseHint>? hints = lifted.IsError || rewrittenLines.Length == 0
+        _logger.LogInformation("ReplaceSnippet rename lift of {Renames}: {Outcome}", plan.DescribeRenames(), rejection is not null ? "still rejected" : "applied");
+        IReadOnlyList<ResponseHint>? hints = rejection is not null || rewrittenLines.Length == 0
             ? null
             : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)];
-        return new RenameLiftOutcome(lifted, plan.Changes, note, plan.ToVerdicts(lifted.IsError), lifted.IsError ? null : rewrites, hints);
+        return new RenameLiftOutcome(lifted, rejection, plan.Changes, note, plan.ToVerdicts(rejection is not null), rejection is not null ? null : rewrites, hints);
     }
 
     /// <summary>
-    /// What <see cref="TryLiftRenameAsync"/> hands back to <see cref="ApplyEditTailAsync"/>: the apply result, the merged changes, the note,
-    /// the verdicts, the rewritten-line pairs and the response hints. Private; no wire shape.
+    /// What <see cref="TryLiftRenameAsync"/> hands back to <see cref="ApplyEditTailAsync"/>: the apply result or its compile rejection, the merged changes, the note,
+    /// the verdicts, the rewritten-line pairs and the response hints. A refused rename has no changes. Private; no wire shape.
     /// </summary>
-    private sealed record RenameLiftOutcome(ApplyChangesResult? Result, DocumentChangeSet? Changes, string Note, List<ImpactVerdict>? Verdicts, IReadOnlyDictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>? Rewrites, IReadOnlyList<ResponseHint>? Hints);
+    private sealed record RenameLiftOutcome(ApplyChangesResult? Result, WriteRejectedException? Rejection, DocumentChangeSet? Changes, string Note, List<ImpactVerdict>? Verdicts, IReadOnlyDictionary<string, IReadOnlyList<(int Line, string OldText, string NewText)>>? Rewrites, IReadOnlyList<ResponseHint>? Hints);
 
     /// <summary>
     /// The <c>errorData.structuredDetail</c> of a rejected ReplaceSnippet, single and batch alike: one <see cref="EditImpactDetail"/> holding the verdicts
@@ -1389,9 +1397,17 @@ public class WorkspaceFileEditService
     {
         var snippetChanges = initialChanges;
         var liftSpans = editedSpans;
-        var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-        if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw WriteRefusal.ToException(refusal);
+        // Exactly one of result and rejection is set; only a compile rejection is held, any other failed write throws from here.
+        ApplyChangesResult? result = null;
+        WriteRejectedException? rejection = null;
+        try
+        {
+            result = await _workspaceManager.WriteChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+        {
+            rejection = ex;
+        }
         // Experimental rename lifting (--lift-renames, off by default): a rejected edit that is one unambiguous rename is
         // re-validated as RenameSymbol output merged with this edit's own text; see TryLiftRenameAsync.
         string? liftNote = null;
@@ -1402,25 +1418,25 @@ public class WorkspaceFileEditService
         // Batch H5 R5: the model's own text, kept because a lift replaces snippetChanges with the merged set (see RenameLifter.MergedEditedSpansAsync).
         var candidateChanges = snippetChanges;
         IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-        if (enableNearMissCorrection && result.IsError && result.ValidationResult != null
-            && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, snippetChanges, result.ValidationResult, toolName, StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+        if (enableNearMissCorrection && rejection?.Failure.Diagnostics is { } rejectedReport
+            && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, snippetChanges, rejectedReport, toolName, StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
         {
             result = nearMissFix.ApplyResult;
+            rejection = null;
             snippetChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
             nearMissFindings = nearMissFix.Findings;
         }
-        if (enableRenameLift && result.IsError && result.ValidationResult != null && await TryLiftRenameAsync(snippetChanges, liftSpans, cancellationToken) is { } lift)
+        if (enableRenameLift && rejection is not null && await TryLiftRenameAsync(toolName, snippetChanges, liftSpans, cancellationToken) is { } lift)
         {
-            if (lift.Result is null)
+            if (lift.Changes is null)
             {
                 liftRefusalNote = lift.Note; // refused: the ordinary rejection stands, with the reason in front
             }
             else
             {
-                if (WriteRefusal.TryMap(toolName, lift.Result, out var liftRefusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw WriteRefusal.ToException(liftRefusal);
                 result = lift.Result;
-                snippetChanges = lift.Changes!;
+                rejection = lift.Rejection;
+                snippetChanges = lift.Changes;
                 liftNote = lift.Note;
                 liftVerdicts = lift.Verdicts;
                 liftRewrites = lift.Rewrites;
@@ -1428,7 +1444,7 @@ public class WorkspaceFileEditService
             }
         }
         var liftText = liftNote ?? liftRefusalNote;
-        if (result.IsError && result.ValidationResult != null)
+        if (rejection?.Failure.Diagnostics is { } finalReport)
         {
             var isRepeat = false;
             if (editMemory is { } rejectedKeys)
@@ -1439,40 +1455,38 @@ public class WorkspaceFileEditService
             }
             throw await ComposeCompileRejectionAsync(
                 compileRejectionHeadline,
-                isRepeat, liftText, snippetChanges, result.ValidationResult,
+                isRepeat, liftText, snippetChanges, finalReport,
                 // Spans only for the model's own text: a lifted (merged) set was changed outside them.
                 // Batch H5 R5: after a lift the spans are the model's own line ranges mapped onto the merged text, so an error the rename left in the model's file but outside its edit is attributed.
                 liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
                 liftVerdicts, cancellationToken,
                 batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null);
         }
-        if (!result.IsError)
-        {
-            ForgetFileMemories(targetPath);
-            foreach (var keyedEdit in editMemory ?? [])
-                ForgetFileMemories(keyedEdit.Path);
-            // A lifted rename also wrote other files (snippetChanges is the merged set then): an earlier rejected edit of one of them
-            // must not make the "file still has the old text" note fire, because the lift rewrote that file (batch G R3).
-            foreach (var writtenFile in snippetChanges.Keys)
-                ForgetFileMemories((string)writtenFile);
-            // After the forget: the lift's own rewrites of the other files are what a later stale oldContent should be told about.
-            if (liftRewrites is not null)
-                RewrittenLineMemory.Shared.Remember("the rename lift", liftRewrites);
-        }
+        var applied = result!;
+        ForgetFileMemories(targetPath);
+        foreach (var keyedEdit in editMemory ?? [])
+            ForgetFileMemories(keyedEdit.Path);
+        // A lifted rename also wrote other files (snippetChanges is the merged set then): an earlier rejected edit of one of them
+        // must not make the "file still has the old text" note fire, because the lift rewrote that file (batch G R3).
+        foreach (var writtenFile in snippetChanges.Keys)
+            ForgetFileMemories((string)writtenFile);
+        // After the forget: the lift's own rewrites of the other files are what a later stale oldContent should be told about.
+        if (liftRewrites is not null)
+            RewrittenLineMemory.Shared.Remember("the rename lift", liftRewrites);
         var changeId = Guid.NewGuid().ToString("n")[..8];
         // Batch H4 R1: remember the applied edit so an identical second call is a no-op (see AppliedEditMemory). A lifted edit wrote other files too, so it is not remembered.
-        if (editMemory is { } appliedKeys && !result.IsError && liftNote is null && nearMissFindings is null)
+        if (editMemory is { } appliedKeys && liftNote is null && nearMissFindings is null)
             foreach (var appliedKey in appliedKeys.Where(k => k.InsertedText is not null))
                 _appliedEdits.Remember(appliedKey.Path, appliedKey.OldContent, appliedKey.NewContent, changeId, appliedKey.InsertedText!);
-        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, operationKind, result, blobChangeId: changeId, cancellationToken: cancellationToken);
-        var summaryBody = liftNote is null ? result.Summary : $"{liftNote} {result.Summary}";
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, operationKind, applied, blobChangeId: changeId, cancellationToken: cancellationToken);
+        var summaryBody = liftNote is null ? applied.Summary : $"{liftNote} {applied.Summary}";
         var appliedSummary = string.Join(" ", summaryPrefixNotes.Append(summaryBody).Where(part => part is not null));
-        List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(result.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []];
+        List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(applied.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. extraFindings ?? []];
         if (blobWrite.Written)
             envelopeFindings.Add(new OtherDataItem(toolName, "This change can be reverted; pass this result's changeId to revert it.") { Fact = new UndoChangeHint(changeId) });
-        var strippedResult = result with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = appliedSummary };
+        var strippedResult = applied with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = appliedSummary };
         string? diffContent = returnDiff
-            ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, result.PreImages)
+            ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, applied.PreImages)
             : null;
         return new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null) { ResponseHints = liftHints };
     }
@@ -1649,7 +1663,8 @@ public class WorkspaceFileEditService
                         IsError: false,
                         SucceededFiles: new List<string>(),
                         FailedFiles: new Dictionary<FilePathWrapper, string>(),
-                        Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
+                        Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step.",
+                        NoOpFiles: [(string)(document?.FilePath ?? filePathResolved)]),
                     null, null, null);
             }
             catch (NotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
@@ -2112,6 +2127,7 @@ public class WorkspaceFileEditService
         var newContentsByFile = new Dictionary<string, List<(string? OldContent, string NewContent, string InsertedText)>>(StringComparer.OrdinalIgnoreCase);
         // The items an earlier call already applied (changeId each); when that is every item, the whole batch is a no-op.
         var alreadyApplied = new List<string>();
+        var alreadyAppliedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var fileGroup in editsByFile)
         {
             var filePathResolved = fileGroup.Key;
@@ -2192,7 +2208,10 @@ public class WorkspaceFileEditService
                 {
                     var duplicateOf = toolEx is NotFoundException ? _appliedEdits.FindDuplicate((string)canonicalPath, edit.OldContent, edit.NewContent, originalString) : null;
                     if (duplicateOf is not null)
+                    {
                         alreadyApplied.Add(duplicateOf);
+                        alreadyAppliedFiles.Add((string)canonicalPath);
+                    }
                     var rejectedOriginNote = duplicateOf is not null
                         ? $" This item was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}): send the batch again without batchEdits[{index}]."
                         : toolEx is NotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
@@ -2273,7 +2292,8 @@ public class WorkspaceFileEditService
                     IsError: false,
                     SucceededFiles: new List<string>(),
                     FailedFiles: new Dictionary<FilePathWrapper, string>(),
-                    Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent. Do not send it again; continue with the next step."),
+                    Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent. Do not send it again; continue with the next step.",
+                    NoOpFiles: [.. alreadyAppliedFiles]),
                 null, null, null);
         }
 
@@ -2392,14 +2412,17 @@ public class WorkspaceFileEditService
 
         // A .cs file outside every project is written without a compile check; the write chokepoint warns (ValidationEngine.BuildUncheckedFindings).
         var changes = new DocumentChangeSet { [filePathResolved] = body };
-        var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
-        if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            throw WriteRefusal.ToException(refusal);
-        if (result.IsError && result.ValidationResult != null)
+        ApplyChangesResult result;
+        try
         {
-            throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
+            result = await _workspaceManager.WriteChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "CreateFile");
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+        {
+            var report = ex.Failure.Diagnostics;
+            throw WriteRefusal.ToException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, report, "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
                 "[COMPILER ERROR]\n",
-                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
+                renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), renamedAwayNames: renamedAway),
                 cancellationToken));
         }
 

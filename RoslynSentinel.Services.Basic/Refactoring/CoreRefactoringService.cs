@@ -51,6 +51,7 @@ public class CoreRefactoringService
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
     private readonly StructuralRefinementEngine _structuralRefinementEngine;
+    // TODO: unused since the write members throw; remove the field and its constructor parameter
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
     public CoreRefactoringService(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
@@ -1103,12 +1104,14 @@ public class CoreRefactoringService
             {
                 [filePathResolved] = result.UpdatedText
             };
-            var apply = await _workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            if (apply.IsError)
+            ApplyChangesResult apply;
+            try
             {
-                if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    throw WriteRefusal.ToException(refusal);
-                throw new EditRefusedException(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}");
+                apply = await _workspaceManager.WriteChangesAsync(changes, retryCount: 3, validateChanges: true, cancellationToken: cancellationToken, operationLabel: "DeleteUnusedSymbol", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            }
+            catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+            {
+                throw new EditRefusedException(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {ex.Failure.Diagnostics.Diagnostics.ToJson()}");
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
