@@ -616,13 +616,17 @@ public class CodeTransformTools
                         }
 
                         var affectedFiles = changes.Keys.ToList();
-                        var apply = await _validateAndApply.ValidateAndApplyAsync(
-                            _validationEngine, _workspaceManager, _logger, changes, "ApplyMethodCodeTransform",
-                            dryRun: dryRun, cancellationToken: cancellationToken,
-                            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
-                        if (apply.Error is not null)
+                        ApplyOutcome apply;
+                        try
                         {
-                            return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
+                            apply = await _validateAndApply.WriteValidatedAsync(
+                                _validationEngine, _workspaceManager, _logger, changes, "ApplyMethodCodeTransform",
+                                dryRun: dryRun, cancellationToken: cancellationToken,
+                                describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes));
+                        }
+                        catch (Exception ex) when (ex is RoslynSentinel.Common.EditApplication.IWriteFailure)
+                        {
+                            return new SentinelCallToolResult<object> { IsError = true, ErrorData = ToolErrorDetail.ToResultError(ex, "ApplyMethodCodeTransform") };
                         }
 
                         return new SentinelCallToolResult<object>

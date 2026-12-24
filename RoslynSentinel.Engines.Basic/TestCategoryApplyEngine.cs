@@ -158,14 +158,18 @@ public sealed class TestCategoryApplyEngine
             return new TestCategoryProjectApplyResult(project.ProjectName, 0, 0, 0, project.SkippedExisting, skipped.Count, [], null, null, skipped);
         }
 
-        var outcome = await _validateAndApply.ValidateAndApplyAsync(
-            _validationEngine, _workspaceManager, logger, changes, OperationName,
-            dryRun: false, cancellationToken: cancellationToken);
-
-        if (outcome.Error is not null)
+        ApplyOutcome outcome;
+        try
+        {
+            outcome = await _validateAndApply.WriteValidatedAsync(
+                _validationEngine, _workspaceManager, logger, changes, OperationName,
+                dryRun: false, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex) when (ex is RoslynSentinel.Common.EditApplication.IWriteFailure)
         {
             return new TestCategoryProjectApplyResult(
-                project.ProjectName, 0, 0, 0, project.SkippedExisting, project.Edits.Count, [], null, outcome.Error, skipped);
+                project.ProjectName, 0, 0, 0, project.SkippedExisting, project.Edits.Count, [], null,
+                ToolErrorDetail.ToResultError(ex, OperationName), skipped);
         }
 
         return new TestCategoryProjectApplyResult(
