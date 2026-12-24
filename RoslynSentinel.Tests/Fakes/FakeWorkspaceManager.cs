@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -459,7 +459,6 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     }
     // The fake has no disk scan, so the content-checked list is the same as the settable ExternalFileChanges list.
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(GetExternalFileChanges());
-    public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
     public List<string> GetExternalFileChanges() => ExternalFileChanges.Distinct(PathComparison.Comparer).ToList();
     public HealthComponents GetHealthComponents() => WorkspaceStatusBuilder.BuildHealthComponents();
     public List<SolutionFolderItem> GetSolutionFolderItems() => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);

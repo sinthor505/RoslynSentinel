@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### IWorkspaceHealthReporter, GetDiagnostics and the PWM drift/status/candidate forwarders
+- Removed: 2026-12-24
+- Was: `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceHealthReporter.cs`; forwarders in `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; `FakeWorkspaceManager.GetDiagnostics`
+- Did: one interface for drift, status and load errors on the manager; `GetDiagnostics` returned the `MSBuildWorkspace.Diagnostics` messages.
+- Why removed: replaced by the `Drift`, `Status` and `Candidates` role objects (plan_pwm_extract_drift_status_candidates.md); `GetDiagnostics` was `[Obsolete]` with no caller.
+- Bring back if: a caller needs the raw MSBuildWorkspace diagnostics (add it to `IWorkspaceStatusReporter`).
+- Last commit containing it: fa81e2289
+
 ### ActiveToolSurface.DeclaredToolSource and ToolResultMarshaller.SdkContentPredicate (static hooks)
 - Removed: 2026-12-23
 - Was: `RoslynSentinel.Server.Advanced/ToolSurface/ActiveToolSurface.cs`, `Delivery/ToolResultMarshaller.cs`, installed by `ToolSurface/ToolSurfaceHooks.cs`

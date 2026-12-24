@@ -48,7 +48,7 @@ internal sealed class SolutionLoader(
     // The load-error messages of the last load; written by the workspace-failed handler, so access is by this type only.
     private readonly List<string> _workspaceLoadErrors = new();
 
-    // The resolved path of the last load request, kept whether or not the load succeeds; offered again as a candidate (PWM.GetSolutionCandidates reads it).
+    // The resolved path of the last load request, kept whether or not the load succeeds; offered again as a candidate (SolutionCandidateSource reads it).
     private string? _lastRequestedSolutionPath;
 
     internal string? LastRequestedSolutionPath => Volatile.Read(ref _lastRequestedSolutionPath);

@@ -148,11 +148,13 @@ public class SolutionNotLoadedHintRendererTests
     [Test]
     public void WorkspaceManager_IsRegisteredAsTheCandidateSource()
     {
-        var services = new ServiceCollection();
-        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+        var manager = FakeWorkspaceManager.ReadWrite();
+        using var provider = new ServiceCollection().AddWorkspaceRoles(manager).BuildServiceProvider();
 
-        Assert.That(services.Select(d => d.ServiceType), Does.Contain(typeof(ISolutionCandidateSource)));
-        Assert.That(typeof(ISolutionCandidateSource).IsAssignableFrom(typeof(PersistentWorkspaceManager)), Is.True);
+        var source = provider.GetRequiredService<ISolutionCandidateSource>();
+
+        Assert.That(source, Is.SameAs(manager.Candidates));
+        Assert.That((object)source, Is.Not.SameAs(manager));
     }
 
     // The claude-lean registration of the real host, with the fake source registered last so it wins over the workspace role.

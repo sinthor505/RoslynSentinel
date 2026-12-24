@@ -79,6 +79,8 @@ public class PersistentWorkspaceRegistrationTests
         Assert.That(provider.GetService<IWorkspaceDrift>(), Is.SameAs(manager.Drift));
         Assert.That(provider.GetService<IWorkspaceStatusReporter>(), Is.Not.Null);
         Assert.That(provider.GetService<IWorkspaceStatusReporter>(), Is.SameAs(manager.Status));
+        Assert.That(provider.GetService<ISolutionCandidateSource>(), Is.Not.Null);
+        Assert.That(provider.GetService<ISolutionCandidateSource>(), Is.SameAs(manager.Candidates));
     }
 
     [Test]

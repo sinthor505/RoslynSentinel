@@ -28,6 +28,7 @@ public class ServerStatusRoleInjectionTests
         typeof(IBackgroundReloadSource),
         typeof(IWorkspaceDrift),
         typeof(IWorkspaceStatusReporter),
+        typeof(ISolutionCandidateSource),
     };
 
     [Test]

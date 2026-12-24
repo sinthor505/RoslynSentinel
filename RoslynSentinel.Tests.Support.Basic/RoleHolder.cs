@@ -5,9 +5,9 @@ using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Tests.Support.Basic;
 
 /// <summary>
-/// Names the object the container must hand a consumer for each of the seven kernel-dependent roles:
+/// Names the object the container must hand a consumer for each of the eight kernel-dependent roles:
 /// the manager's LoadTracking accessor for the load roles, its EditAttribution accessor for the edit roles,
-/// its Drift and Status accessors for drift and status.
+/// its Drift, Status and Candidates accessors for drift, status and solution candidates.
 /// </summary>
 public static class RoleHolder
 {
@@ -35,6 +35,11 @@ public static class RoleHolder
             return manager.Status;
         }
 
-        throw new ArgumentOutOfRangeException(nameof(role), role, "Not one of the seven kernel-dependent role interfaces.");
+        if (role == typeof(ISolutionCandidateSource))
+        {
+            return manager.Candidates;
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(role), role, "Not one of the eight kernel-dependent role interfaces.");
     }
 }

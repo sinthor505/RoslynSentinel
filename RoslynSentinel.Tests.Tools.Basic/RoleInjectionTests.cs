@@ -37,6 +37,7 @@ public class RoleInjectionTests
         typeof(IBackgroundReloadSource),
         typeof(IWorkspaceDrift),
         typeof(IWorkspaceStatusReporter),
+        typeof(ISolutionCandidateSource),
     };
 
     private static readonly Type[] ConsumerTypes =

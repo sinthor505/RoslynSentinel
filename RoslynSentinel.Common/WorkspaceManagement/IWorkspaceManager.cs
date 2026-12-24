@@ -6,7 +6,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
-/// Full workspace contract: solution access, mutation, health reporting, and breaker/session
+/// Full workspace contract: solution access, mutation, and breaker/session
 /// bookkeeping. Prefer a narrower interface (ISolutionProvider, etc.) where possible.
 /// Implementations: <c>PersistentWorkspaceManager</c> (production, real MSBuild-backed
 /// solution) and <c>RoslynSentinel.Tests.Fakes.FakeWorkspaceManager</c> (test double, throws
@@ -21,7 +21,7 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 [WorkspaceView]
 public interface IWorkspaceManager :
     ISolutionProvider,
-    IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader
+    IWorkspaceMutator, IWorkspaceReader
 {
     /// <summary>Releases workspace resources. DI container owns lifetime; no production caller as of this writing.</summary>
     void Dispose();

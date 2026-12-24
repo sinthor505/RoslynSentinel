@@ -46,7 +46,7 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>IWorkspaceReader</c>, <c>IWorkspaceMutator</c>, <c>IEolResolver</c>. This class only holds, loads,
 /// reads and writes the solution; other work lives in role objects reached through accessors.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IWorkspaceReader, ISolutionCandidateSource
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IWorkspaceReader
 {
 
     private readonly ILogger<IWorkspaceManager> _logger;
@@ -119,10 +119,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     internal int DebounceRetryDelayMs { get => _coordinator.DebounceRetryDelayMs; set => _coordinator.DebounceRetryDelayMs = value; }
 
     public SolutionLoadState LoadState => _loadTracker.LoadState;
-
-    /// <inheritdoc/>
-    public SolutionCandidates GetSolutionCandidates()
-        => _candidates.GetSolutionCandidates();
 
     // Test seam: the load tracker that owns the reload failure and the fold sets.
     internal WorkspaceLoadTracker LoadTrackerForTest => _loadTracker;
@@ -243,10 +239,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    /// <inheritdoc/>
-    [System.Obsolete("Use WorkspaceDriftTracker.GetExternalFileChanges")]
-    public List<string> GetExternalFileChanges() => _drift.GetExternalFileChanges();
-
     // Test-only seam: flags a path as externally drifted so tests can exercise the drift latch, which runs before the stale-read guard in ApplyProposedChangesAsync.
     internal void AddExternalChangeForTest(string path) => _driftList.Add(PathKeys.Of(path));
 
@@ -280,24 +272,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get; set;
     }
 
-    /// <inheritdoc/>
-    [System.Obsolete("Use WorkspaceDriftTracker.ClearExternalFileChanges")]
-    public void ClearExternalFileChanges() => _drift.ClearExternalFileChanges();
-
-    /// <inheritdoc/>
-    [System.Obsolete("Use WorkspaceDriftTracker.ClearExternalFileChanges")]
-    public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => _drift.ClearExternalFileChanges(paths);
-
-    /// <inheritdoc/>
-    [System.Obsolete("Use WorkspaceDriftTracker.RegisterOwnWrites")]
-    public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => _drift.RegisterOwnWrites(paths);
-
     internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
-
-    /// <inheritdoc/>
-    [System.Obsolete("Use WorkspaceDriftTracker.GetContentExternalFileChangesAsync")]
-    public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default)
-        => _drift.GetContentExternalFileChangesAsync(cancellationToken);
 
     public async Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default)
         => await LoadSolutionAsync(solutionPath, baseRepoDir: null, cancellationToken);
@@ -392,14 +367,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     public List<SolutionFolderItem> GetSolutionFolderItems()
         => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
 
-    public IEnumerable<string> GetDiagnostics()
-    {
-        return _kernel.Workspace?.Diagnostics.Select(d => d.Message) ?? Enumerable.Empty<string>();
-    }
-
-    [System.Obsolete("Use WorkspaceStatusReporter.GetWorkspaceLoadErrors")]
-    public List<string> GetWorkspaceLoadErrors() => _status.GetWorkspaceLoadErrors();
-
     /// <summary>Forwards to <see cref="DocumentFolder.RemoveDocumentByPathAsync"/>: drops a document's in-memory tracking after its file was deleted from disk; no-op if untracked.</summary>
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
         => _folder.RemoveDocumentByPathAsync(filePath, cancellationToken);
@@ -448,12 +415,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get => _kernel.WriteLockOptions;
         set => _kernel.WriteLockOptions = value;
     }
-
-    [System.Obsolete("Use WorkspaceStatusReporter.GetHealthComponents")]
-    public HealthComponents GetHealthComponents() => _status.GetHealthComponents();
-
-    [System.Obsolete("Use WorkspaceStatusReporter.GetWorkspaceStatus")]
-    public WorkspaceStatus GetWorkspaceStatus() => _status.GetWorkspaceStatus();
 
     /// <summary>
     /// Writes proposed file changes to disk and updates the in-memory workspace.
