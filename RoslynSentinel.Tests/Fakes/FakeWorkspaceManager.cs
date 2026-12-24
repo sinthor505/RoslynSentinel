@@ -30,7 +30,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
 // solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
 // PersistentWorkspaceManager) instead of this class.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceHealthReporter, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift
 
 {
     private readonly ScopedOperationLedgerEngine _ledger = new();
@@ -213,6 +213,9 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     /// <summary>Load-tracking role; the real WorkspaceLoadTracker over a kernel that never loads.</summary>
     public IWorkspaceLoadTracking LoadTracking => _loadTracker;
+
+    /// <summary>Drift role; the fake implements IWorkspaceDrift itself.</summary>
+    public IWorkspaceDrift Drift => this;
 
     /// <summary>Edit attribution role; the real EditAttributionState.</summary>
     public IEditAttributionState EditAttribution => _editAttribution;

@@ -73,6 +73,12 @@ public interface IWorkspaceManager :
         get;
     }
 
+    /// <summary>Drift role of this manager: external file changes, own-write registration and acknowledgement.</summary>
+    IWorkspaceDrift Drift
+    {
+        get;
+    }
+
     /// <summary>Edit attribution role of this manager: the attribution ledger and the edit effect index.</summary>
     IEditAttributionState EditAttribution
     {

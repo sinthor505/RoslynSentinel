@@ -199,7 +199,7 @@ internal sealed class SolutionLoader(
                 // A full reload re-derives CurrentSolution from disk, so any drift flagged against the
                 // previous in-memory state is stale by construction -> otherwise a flag raised before
                 // the reload permanently blocks writes to that file for the rest of the session, since
-                // a reload does not drain the drift list by itself; the ClearExternalFileChanges call
+                // a reload does not drain the drift list by itself; the _driftList.Clear() call
                 // just below does.
                 _driftList.Clear();
 

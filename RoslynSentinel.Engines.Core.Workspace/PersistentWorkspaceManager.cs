@@ -56,9 +56,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // a watcher path and a caller path that differ only in casing (c:\ vs C:\) are one entry.
     private readonly PendingFoldQueue _pendingFolds = new();
     private readonly DriftList _driftList = new();
+    // Drift role: the drift members and the watcher's accept logic (built in the constructor, over the kernel).
+    private readonly WorkspaceDriftTracker _drift;
     private volatile bool _disposed = false;
     // The expected-write registry (in _fileBaseline) and _driftList are the older path-key + ~5s-freshness-window
-    // self-write-suppression mechanism (see AcceptWatcherEvent). The hash baseline (_fileBaseline, below) is a
+    // self-write-suppression mechanism (see WorkspaceDriftTracker.AcceptWatcherEvent). The hash baseline (_fileBaseline, below) is a
     // newer, content-based check layered IN FRONT of this one, not a replacement -> deliberately,
     // per docs/current/ideas/closed/idea_external_drift_hard_blocker.md's "Decisions" section. The hash check
     // is the authoritative signal for "did this file's content actually change"; these older
@@ -84,10 +86,13 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// <inheritdoc/>
     public IWorkspaceLoadTracking LoadTracking => _loadTracker;
 
+    /// <inheritdoc/>
+    public IWorkspaceDrift Drift => _drift;
+
     // Content-hash baseline: path (normalized via FilePathWrapper's own case-insensitive, separator-
     // canonicalized equality/hashing) -> SHA-256 of the last content RoslynSentinel itself wrote or
     // loaded for that file. Populated wholesale on LoadSolutionAsync, updated per-file on a
-    // successful ApplyProposedChangesAsync write, and consulted first in AcceptWatcherEvent: a
+    // successful ApplyProposedChangesAsync write, and consulted first in WorkspaceDriftTracker.AcceptWatcherEvent: a
     // watcher event whose on-disk hash still matches the recorded hash is provably our own echo or
     // a no-op, regardless of path-key formatting or timing -> see the hard-blocker doc for why this
     // closes a whole class of false positive, not just today's two known bugs.
@@ -212,7 +217,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
         _coordinator = new ReloadCoordinator(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, _pendingFolds, _folder, () => _fileWatcher!, () => _disposed, () => AfterPendingSnapshotForTest, _warmup, logger);
         _chokepoint = new WriteChokepoint(_kernel, _fileBaseline, _observedLedger, _loadTracker, _editAttribution, _eolPrePass, _ledger, _unrecoverableBreaker, _folder, _coordinator, () => AfterWriteLockAcquiredForTest, () => AfterWriteLeaseDisposeForTest, () => PostWriteFoldOverride, logger);
-        _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), AcceptWatcherEvent, _coordinator.OnDebounceElapsedAsync, logger);
+        _drift = new WorkspaceDriftTracker(_kernel, _driftList, _pendingFolds, _fileBaseline, logger);
+        _fileWatcher = new DebouncedFileWatcher(WatcherPathFilters.CreateDefaultOptions(), _drift.AcceptWatcherEvent, _coordinator.OnDebounceElapsedAsync, logger);
 
         lock (MsBuildRegistrationLock)
         {
@@ -226,13 +232,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
     }
 
-    /// <summary>
-    /// Returns a list of files that have been modified externally since the last sync.
-    /// </summary>
-    public List<string> GetExternalFileChanges()
-    {
-        return _driftList.Snapshot();
-    }
+    /// <inheritdoc/>
+    public List<string> GetExternalFileChanges() => _drift.GetExternalFileChanges();
 
     // Test-only seam: flags a path as externally drifted so tests can exercise the drift latch, which runs before the stale-read guard in ApplyProposedChangesAsync.
     internal void AddExternalChangeForTest(string path) => _driftList.Add(PathKeys.Of(path));
@@ -267,133 +268,20 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         get; set;
     }
 
-    /// <summary>
-    /// Clears the drift list, indicating the AI has acknowledged and synced with disk.
-    /// </summary>
-    public void ClearExternalFileChanges()
-    {
-        _driftList.Clear();
-    }
+    /// <inheritdoc/>
+    public void ClearExternalFileChanges() => _drift.ClearExternalFileChanges();
 
-    /// <summary>
-    /// Clears only the specified paths from the external-file-change list; other drift entries remain.
-    /// Paths are matched by their canonical FilePathWrapper form (PathKeys.Of): case-insensitive, and
-    /// "/" and "\" spellings are the same path.
-    /// </summary>
-    public void ClearExternalFileChanges(IReadOnlyCollection<string> paths)
-    {
-        _driftList.Remove(paths.Select(PathKeys.Of).ToList());
-    }
+    /// <inheritdoc/>
+    public void ClearExternalFileChanges(IReadOnlyCollection<string> paths) => _drift.ClearExternalFileChanges(paths);
 
-    /// <summary>
-    /// Records the current on-disk content of files the server itself wrote outside the write chokepoint
-    /// (for example CreateProject's child process) as their hash baseline, then drops them from the drift list.
-    /// With the baseline in place, any later watcher event for these paths hash-matches in AcceptWatcherEvent
-    /// and is suppressed, so there is no timing race with watcher events that arrive after the writer exits.
-    /// Only the listed paths are touched: unrelated drift stays flagged, and the pending-fold queue is left alone so
-    /// the debounced reload still picks up what was written.
-    /// </summary>
-    public void RegisterOwnWrites(IReadOnlyCollection<string> paths)
-    {
-        foreach (var path in paths)
-        {
-            if (!File.Exists(path))
-            {
-                continue;
-            }
-
-            try
-            {
-                var key = new FilePathWrapper(path);
-                _fileBaseline.RecordHash(key, WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
-                if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
-                {
-                    _fileBaseline.RecordBom(key, WorkspaceFileContent.HasUtf8BomAsync(path));
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Locked/unreadable -> leave unbaselined; a watcher event for it will flag as before.
-            }
-        }
-
-        _driftList.Remove(paths.Select(PathKeys.Of).ToList());
-    }
+    /// <inheritdoc/>
+    public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => _drift.RegisterOwnWrites(paths);
 
     internal bool TryGetObservedHash(FilePathWrapper path, out string hash) => _observedLedger.TryGetObservedHash(path, out hash);
 
-    // Watcher-side check for a Changed event on a path with NO recorded baseline hash: true only when
-    // the path is a CurrentSolution document whose ALREADY-MATERIALIZED text equals the file on disk,
-    // i.e. a timestamp-only touch (nothing to reload, nothing to refuse a write over). Every doubt
-    // returns false so the caller falls back to flagging: not a document (.csproj/.slnx), text not
-    // materialized (an unloaded FileTextLoader would just re-read disk and always look equal), file
-    // locked/missing/unreadable.
-    private bool IsTrackedDocumentUnchangedOnDisk(string fullPath)
-    {
-        try
-        {
-            var solution = CurrentSolution;
-            if (solution is null || FilePathLock.IsLocked(fullPath) || !File.Exists(fullPath))
-            {
-                return false;
-            }
-
-            var documentId = solution.GetDocumentIdsWithFilePath(fullPath).FirstOrDefault();
-            if (documentId is null || solution.GetDocument(documentId) is not { } document || !document.TryGetText(out var inMemoryText))
-            {
-                return false;
-            }
-
-            return WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText.ToString(), WorkspaceFileContent.ReadAllTextShared(fullPath));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Compares every tracked document's in-memory text against the bytes currently on disk.
-    /// Unlike <see cref="GetExternalFileChanges"/> (which relies on the FileSystemWatcher and can miss
-    /// events under overflow), this reads disk directly, so it also catches drift the watcher
-    /// never reported.
-    /// </summary>
-    public async Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default)
-    {
-        var solution = CurrentSolution;
-        if (solution is null)
-        {
-            return [];
-        }
-
-        var driftedFiles = new List<string>();
-        foreach (var document in solution.Projects.SelectMany(p => p.Documents))
-        {
-            if (document.FilePath is null || !File.Exists(document.FilePath))
-            {
-                continue;
-            }
-
-            string onDiskText;
-            try
-            {
-                onDiskText = await File.ReadAllTextAsync(document.FilePath, cancellationToken);
-            }
-            catch (IOException)
-            {
-                // File locked/being written concurrently -> skip rather than false-positive.
-                continue;
-            }
-
-            var inMemoryText = (await document.GetTextAsync(cancellationToken)).ToString();
-            if (!WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText, onDiskText))
-            {
-                driftedFiles.Add(document.FilePath);
-            }
-        }
-
-        return driftedFiles;
-    }
+    /// <inheritdoc/>
+    public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default)
+        => _drift.GetContentExternalFileChangesAsync(cancellationToken);
 
     public async Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default)
         => await LoadSolutionAsync(solutionPath, baseRepoDir: null, cancellationToken);
@@ -437,57 +325,6 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     /// </param>
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, TimeSpan timeout, WorkspaceReloadTriggerKind trigger, Task? startAfter, CancellationToken cancellationToken)
         => _loader.LoadSolutionAsync(solutionPath, baseRepoDir, timeout, trigger, startAfter, cancellationToken);
-
-    // The accept predicate the file watcher calls for each event that passed its extension and ignored-directory gates
-    // (runs on the watcher thread). True queues the path for the next fold, flags drift and arms the debounce; false is an
-    // own-write echo. The helper never arms the timer itself for a false.
-    private bool AcceptWatcherEvent(WatchedFileEvent e)
-    {
-        // The old name of a rename is queued like a delete, also when the new name is not watched (Foo.cs -> Foo.txt): the
-        // fold drops its document and baseline, or refolds it if a safe-save re-created the file before the debounce.
-        if (e.Kind == WatchedFileEventKind.RenamedFrom)
-        {
-            QueueExternalChange(PathKeys.Of(e.FullPath));
-            return true;
-        }
-
-        var changeType = e.Kind switch
-        {
-            WatchedFileEventKind.Renamed => WatcherChangeTypes.Renamed,
-            WatchedFileEventKind.Deleted => WatcherChangeTypes.Deleted,
-            WatchedFileEventKind.Created => WatcherChangeTypes.Created,
-            _ => WatcherChangeTypes.Changed,
-        };
-
-        if (_fileBaseline.IsOwnWriteEcho(e.FullPath, changeType, IsTrackedDocumentUnchangedOnDisk, _logger))
-        {
-            return false;
-        }
-
-        if (_logger.IsEnabled(LogLevel.Debug))
-        {
-            _logger.LogDebug(
-                "Flagging external drift for {PathKey} (ChangeType={ChangeType}) - hash gate found no recorded baseline or a mismatch, falling through to path-key/timestamp tracking.",
-                e.FullPath, changeType);
-        }
-
-        QueueExternalChange(PathKeys.Of(e.FullPath));
-        return true;
-    }
-
-    // Queues a watcher-seen change for the next fold and flags it as drift; the file watcher arms the debounce.
-    private void QueueExternalChangeNoArm(FilePathWrapper path)
-    {
-        _pendingFolds.Enqueue(path);
-        _driftList.Add(path);
-    }
-
-    // Queues a watcher-seen change for the next fold and flags it as drift; the file watcher arms the debounce.
-    private void QueueExternalChange(FilePathWrapper path)
-    {
-        _pendingFolds.Enqueue(path);
-        _driftList.Add(path);
-    }
 
     /// <summary>Forwards to <see cref="DocumentFolder.SyncFileFromDiskIfStaleAsync"/>.</summary>
     public Task SyncFileFromDiskIfStaleAsync(FilePathWrapper path, CancellationToken ct)
