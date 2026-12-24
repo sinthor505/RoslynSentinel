@@ -26,17 +26,26 @@ public static class WriteRefusal
             return false;
         }
 
-        var mapped = result.RefusalCode switch
+        error = Map(toolName, WriteFailure.From(result), ledger);
+        return true;
+    }
+
+    /// <summary>
+    /// The error of a failed write that is not a compile rejection, with the failure's facts. Shared by <see cref="TryMap"/> and
+    /// <see cref="WriteFailureExceptions.Create"/> so both word a failure the same way.
+    /// </summary>
+    internal static ResultError Map(string toolName, WriteFailure failure, EditAttributionLedger? ledger)
+    {
+        var mapped = failure.RefusalCode switch
         {
-            null => WriteFailedError(toolName, result),
-            FailureCode.StaleRead => StaleReadError(toolName, result, ledger),
-            FailureCode.FoldPending => FoldPendingError(toolName, result),
-            FailureCode.WriteLockBusy => WriteLockBusyError(toolName, result),
-            _ => new ResultError(result.RefusalCode, $"{toolName}: {result.Summary}"),
+            null => WriteFailedError(toolName, failure),
+            FailureCode.StaleRead => StaleReadError(toolName, failure, ledger),
+            FailureCode.FoldPending => FoldPendingError(toolName, failure),
+            FailureCode.WriteLockBusy => WriteLockBusyError(toolName, failure),
+            _ => new ResultError(failure.RefusalCode, $"{toolName}: {failure.Summary}"),
         };
 
-        error = mapped with { Facts = result.Facts };
-        return true;
+        return mapped with { Facts = failure.Facts };
     }
 
     /// <summary>
@@ -49,9 +58,9 @@ public static class WriteRefusal
     /// <summary>Lists at most this many failed files in the message; the rest go to StructuredDetail.</summary>
     private const int MaxListedFiles = 10;
 
-    private static ResultError StaleReadError(string toolName, ApplyChangesResult result, EditAttributionLedger? ledger = null)
+    private static ResultError StaleReadError(string toolName, WriteFailure failure, EditAttributionLedger? ledger = null)
     {
-        var files = result.FailedFiles;
+        var files = failure.FailedFiles;
         var count = files.Count;
         var writers = LastWritersFor(files, ledger);
         var now = DateTime.UtcNow;
@@ -89,9 +98,9 @@ public static class WriteRefusal
         return EditAttributionWording.LastWriters(ledger, solutionRoot, files.Keys.Select(k => k.ToString()).ToList(), DateTime.UtcNow);
     }
 
-    private static ResultError FoldPendingError(string toolName, ApplyChangesResult result)
+    private static ResultError FoldPendingError(string toolName, WriteFailure failure)
     {
-        var files = result.FailedFiles;
+        var files = failure.FailedFiles;
         var count = files.Count;
         var list = count == 0
             ? "(no file names reported)"
@@ -104,34 +113,44 @@ public static class WriteRefusal
         return new ResultError(FailureCode.FoldPending, message, StructuredDetail: structuredDetail);
     }
 
-    private static ResultError WriteLockBusyError(string toolName, ApplyChangesResult result)
+    private static ResultError WriteLockBusyError(string toolName, WriteFailure failure)
     {
-        return new ResultError(FailureCode.WriteLockBusy, $"{toolName}: {result.Summary}");
+        return new ResultError(FailureCode.WriteLockBusy, $"{toolName}: {failure.Summary}");
+    }
+
+    /// <summary>
+    /// The state each file of a failed write is left in: not written (with its reason), changed and not restored, or written.
+    /// No-op files are not listed.
+    /// </summary>
+    internal static List<WriteFailureFile> FilesOf(WriteFailure failure)
+    {
+        var entries = new List<WriteFailureFile>();
+        foreach (var failed in failure.FailedFiles)
+        {
+            entries.Add(new WriteFailureFile(failed.Key.ToString(), WriteFailureFileState.NotWritten, failed.Value));
+        }
+
+        foreach (var path in failure.RollbackFailedFiles ?? [])
+        {
+            entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, null));
+        }
+
+        var noOp = failure.NoOpFiles ?? [];
+        foreach (var path in (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p)))
+        {
+            entries.Add(new WriteFailureFile(path, WriteFailureFileState.Written, null));
+        }
+
+        return entries;
     }
 
     /// <summary>
     /// Builds the WriteFailed error for a failed write with no refusal code. StructuredDetail lists each file's state:
     /// not written (with its reason), changed and not restored, or written. No-op files are not listed.
     /// </summary>
-    private static ResultError WriteFailedError(string toolName, ApplyChangesResult result)
+    private static ResultError WriteFailedError(string toolName, WriteFailure failure)
     {
-        var entries = new List<WriteFailureFile>();
-        foreach (var failed in result.FailedFiles)
-        {
-            entries.Add(new WriteFailureFile(failed.Key.ToString(), WriteFailureFileState.NotWritten, failed.Value));
-        }
-
-        foreach (var path in result.RollbackFailedFiles ?? [])
-        {
-            entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, null));
-        }
-
-        var noOp = result.NoOpFiles ?? new List<string>();
-        foreach (var path in result.SucceededFiles.Where(p => !noOp.Contains(p)))
-        {
-            entries.Add(new WriteFailureFile(path, WriteFailureFileState.Written, null));
-        }
-
+        var entries = FilesOf(failure);
         var notWritten = entries.Where(e => e.State == WriteFailureFileState.NotWritten).ToList();
         var count = notWritten.Count;
         var list = count == 0

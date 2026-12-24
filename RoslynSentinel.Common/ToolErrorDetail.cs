@@ -4,6 +4,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Common;
 
@@ -51,7 +52,7 @@ public static class ToolErrorDetail
         // exception Detail would put the unsanitised text back on the wire.
         var errorDetail = (ex as SentinelException)?.ErrorDataDetail;
         var facts = (ex as IHasFacts)?.Facts ?? [];
-        var otherData = (ex as EditRefusedException)?.OtherData;
+        var otherData = (ex as EditRefusedException)?.OtherData ?? (ex as PartialWriteException)?.OtherData;
         return new ResultError(code, message, errorDetail, detail is { Count: > 0 } ? detail : null) { Facts = facts, OtherData = otherData };
     }
 

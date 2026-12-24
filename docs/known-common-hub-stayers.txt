@@ -5,6 +5,7 @@
 # Line format: <path> | <holder>   (holder = the type that keeps the file in Common, or the reason "workspace interface (Target state)").
 RoslynSentinel.Common/EditApplication/ApplyChangesResult.cs | WriteRefusal
 RoslynSentinel.Common/EditApplication/FileMoveMemory.cs | DocumentLookup
+RoslynSentinel.Common/EditApplication/WriteFailureExceptions.cs | WriteRefusal
 RoslynSentinel.Common/EditApplication/WriteRefusal.cs | WriteRefusalText, EditAttributionWording
 RoslynSentinel.Common/EditApplication/WriteRefusalText.cs | WriteRefusal
 RoslynSentinel.Common/LineEndings/IEolResolver.cs | workspace interface (Target state)

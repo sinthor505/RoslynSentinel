@@ -32,6 +32,7 @@ public class ExceptionFamilyShapeTests
         "TestInstanceException",
         "ResultErrorException",
         "SubAgentLaunchException",
+        "PartialWriteException",
     };
 
     // (child, parent) rows from the design table of plan_exception_taxonomy.md.
