@@ -20,6 +20,22 @@ public class ToolEnvelopeReturnRatchetTests
     private const string BaselineRelativePath = "docs/known-envelope-returning-tools.txt";
     private const string UpdateEnvVar = "ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE";
 
+    private static readonly BaselineWording Wording = new(
+        "new envelope-returning tool (not in baseline): ",
+        "baseline entry no longer returns an envelope (remove it): ",
+        "Return the plain result (or throw) instead of SentinelCallToolResult<T>; if the envelope is deliberate, add the line to " + BaselineRelativePath + ".",
+        string.Empty,
+        "To remove stale lines: set " + UpdateEnvVar + "=1 and run ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline. The rewrite refuses to add a line.");
+
+    private static readonly string[] BaselineHeader =
+    [
+        "# Envelope-returning tools: ratchet baseline for ToolEnvelopeReturnRatchetTests.",
+        "# A [McpServerTool] method whose return is SentinelCallToolResult<T> (after Task/ValueTask) is listed here.",
+        "# This file may only shrink; migrate a tool to return its plain result and remove its line.",
+        "# Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE=1 and run",
+        "# ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method>",
+    ];
+
     [Test]
     public void Scan_MatchesBaseline()
     {
@@ -30,41 +46,18 @@ public class ToolEnvelopeReturnRatchetTests
 
         TestContext.Out.WriteLine($"scanned {scanned} tool methods; envelope-returning {envelopeTools.Count}");
 
+        var current = envelopeTools
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(line => line, StringComparer.Ordinal)
+            .ToList();
         if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
         {
-            WriteBaseline(baselinePath, envelopeTools);
+            Assert.That(RatchetBaselineFile.TryRewrite(baselinePath, BaselineHeader.Concat(current).ToList()), Is.Null);
             return;
         }
 
-        var baseline = LoadBaseline(baselinePath);
-        var current = envelopeTools.ToHashSet(StringComparer.Ordinal);
-        var drift = DescribeBaselineDrift(current, baseline);
+        var drift = RatchetBaselineFile.Describe(RatchetBaselineFile.Compare(current, RatchetBaselineFile.Load(baselinePath)), Wording);
         Assert.That(drift, Is.Null, drift);
-    }
-
-    // The compare/format half of Scan_MatchesBaseline. Returns null when the sets match, else one line per drifted entry
-    // (new envelope-returning tools first, then stale baseline entries, each group in ordinal order) and how to resolve it.
-    private static string? DescribeBaselineDrift(IReadOnlySet<string> current, IReadOnlySet<string> baseline)
-    {
-        var problems = new List<string>();
-        foreach (var line in current.Where(line => !baseline.Contains(line)).OrderBy(line => line, StringComparer.Ordinal))
-        {
-            problems.Add("new envelope-returning tool (not in baseline): " + line);
-        }
-
-        foreach (var line in baseline.Where(line => !current.Contains(line)).OrderBy(line => line, StringComparer.Ordinal))
-        {
-            problems.Add("baseline entry no longer returns an envelope (remove it): " + line);
-        }
-
-        if (problems.Count == 0)
-        {
-            return null;
-        }
-
-        problems.Add("Return the plain result (or throw) instead of SentinelCallToolResult<T>; if the envelope is deliberate, add the line to " + BaselineRelativePath + ".");
-        problems.Add("To rewrite the baseline from the current scan: set " + UpdateEnvVar + "=1 and run ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline.");
-        return string.Join(Environment.NewLine, problems);
     }
 
     private static IEnumerable<Type> LoadedToolTypes()
@@ -122,42 +115,4 @@ public class ToolEnvelopeReturnRatchetTests
     }
 
     private static string FindRepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
-
-    private static HashSet<string> LoadBaseline(string path)
-    {
-        var result = new HashSet<string>(StringComparer.Ordinal);
-        if (!File.Exists(path))
-        {
-            return result;
-        }
-
-        foreach (var raw in File.ReadAllLines(path))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
-            {
-                continue;
-            }
-
-            result.Add(line);
-        }
-
-        return result;
-    }
-
-    private static void WriteBaseline(string path, List<string> envelopeTools)
-    {
-        var lines = new List<string>
-        {
-            "# Envelope-returning tools: ratchet baseline for ToolEnvelopeReturnRatchetTests.",
-            "# A [McpServerTool] method whose return is SentinelCallToolResult<T> (after Task/ValueTask) is listed here.",
-            "# This file may only shrink; migrate a tool to return its plain result and remove its line.",
-            "# Refresh after a migration: set ROSLYNSENTINEL_UPDATE_TOOL_ENVELOPE_BASELINE=1 and run",
-            "# ToolEnvelopeReturnRatchetTests.Scan_MatchesBaseline. Line format: <DeclaringType>.<Method>",
-        };
-        lines.AddRange(envelopeTools
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(line => line, StringComparer.Ordinal));
-        File.WriteAllLines(path, lines);
-    }
 }

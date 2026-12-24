@@ -422,6 +422,7 @@ public class ToolHintRatchetTests
         return result;
     }
 
+    // TODO: use RatchetBaselineFile for load, compare and rewrite
     private static void WriteBaseline(string path, Dictionary<string, int> hits)
     {
         var lines = new List<string>
