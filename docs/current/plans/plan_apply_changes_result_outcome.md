@@ -558,7 +558,9 @@ Overlap: see "Risks and open decisions".
   attribution findings for `ConcurrentEditRefused`) and throws it, keeping `PartialWriteException` for a partial write.
   Retarget every `.WriteValidatedAsync(` call (production and tests) to `ValidateAndApplyAsync(`, delete
   `WriteValidatedAsync` and the `[Obsolete]`. Remove `Error` and `Validation` from `ApplyOutcome`, the success-side
-  `Error` assertions, and the `ApplyOutcome.Error` allowlist line.
+  `Error` assertions, and the `ApplyOutcome.Error` allowlist line. `ApplyOutcome` then implements `IOperationSuccess`
+  (in place of `IHasFacts` if it has it), and the return-shape baselines are rewritten: this clears the last
+  `named-no-root` line of `Engines.Core` ([plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md), Decision).
 - Done when: `Build` 0 errors; no `WriteValidatedAsync` left (`Search` text, tests included);
   `OperationResultCodeSweepTests`, `ValidateAndApplyServiceTests` and `AppliedChangeSummaryFromTests` pass.
 - Effort: M

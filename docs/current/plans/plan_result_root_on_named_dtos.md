@@ -1,6 +1,6 @@
 # Plan: named result DTOs of the Core and Basic projects implement `IOperationSuccess`
 
-**Status:** APPROVED 2026-12-24. Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
+**Status:** IN PROGRESS 2026-12-24 (approved the same day). Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
 [plan_operation_success_contract](plan_operation_success_contract.md); this plan needs only its
@@ -71,6 +71,12 @@ Confirmed by the owner 2026-12-24.
   `CloseIdNotFound` fact names the cause.
 - 2026-12-24, Readiness (plan-design): independent review clean at e682e9f84. Two step reviewers and one seams
   reviewer (`explore-tier2`, sonnet), two rounds; every finding applied, anchors exit 0.
+- 2026-12-24, decided and reported (re-ground after phase 6c, 17af6f768): 6c moved classes into `Engines.Core` that the
+  ratchet now scans, which added five `named-no-root` lines. `DiffApplyResult` and `ValidationCandidateResult` (an answer about
+  a proposed change, like `WorkspaceHealthReport`) join Step 1 and clear four. The fifth,
+  `ValidateAndApplyService.ValidateAndApplyAsync`, returns `ApplyOutcome`, which carries a failure as data until Step 23 of
+  [plan_apply_changes_result_outcome](plan_apply_changes_result_outcome.md); that step gives it the interface, so Step 10
+  accepts this one line.
 
 ## Current design
 
@@ -109,8 +115,8 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 | --- | --- | --- |
 | type | `RoslynSentinel.Common.ResultContract.IOperationSuccess` | exists |
 | type | `RoslynSentinel.Common.ErrorVocabulary.EditRefusedException` | exists |
-| type | `RoslynSentinel.Common.EditApplication.EditOutcome` | exists |
-| type | `RoslynSentinel.Common.EditApplication.DocumentChangeSet` | exists |
+| type | `RoslynSentinel.Engines.Core.EditApplication.EditOutcome` | exists |
+| type | `RoslynSentinel.Engines.Core.EditApplication.DocumentChangeSet` | exists |
 | type | `RoslynSentinel.Common.EditApplication.WriteRefusal` | exists |
 | type | `RoslynSentinel.Common.ToolErrorDetail` | exists |
 | type | `RoslynSentinel.Tests.Server.LayerReturnShapeRatchetTests` | exists |
@@ -119,7 +125,7 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 | path | `docs/known-service-return-shapes.txt` | exists |
 | path | `RoslynSentinel.Engines.Core/EditApplication/ProposedChange.cs` | absent (new); not git-ignored |
 | path | `RoslynSentinel.Engines.Basic/Docs/DocumentationRefusedException.cs` | absent (new); not git-ignored |
-| path | `RoslynSentinel.Common/Snippets/ReplaceSnippetResult.cs` | exists |
+| path | `RoslynSentinel.Services.Basic/Snippets/ReplaceSnippetResult.cs` | exists |
 | path | `RoslynSentinel.Common/WorkspaceManagement/CompilationWarmupModels.cs` | exists |
 | path | `RoslynSentinel.Engines.Analysis/TypePlacementModels.cs` | exists |
 | path | `RoslynSentinel.Engines.Basic/ChangeSignatureContracts.cs` | exists |
@@ -163,7 +169,7 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 | snippet | `RoslynSentinel.Services.Basic/Docs/DocumentationService.cs`: `catch (Exception ex)` | 1 match |
 | tool | `RenameSymbol.newName` | parameter exists |
 | tool | `RunTest.environment` | parameter exists |
-| slice | Step 1: 16 files, 16 edits, 3 projects, 1 operation | within tier S3 |
+| slice | Step 1: 18 files, 18 edits, 4 projects, 1 operation | within tier S3 |
 | slice | Step 2: 6 files, 8 edits, 3 projects, 2 operations | within tier S3 |
 | slice | Step 3: 6 files, 9 edits, 3 projects, 1 operation | within tier S3 |
 | slice | Step 7: 1 operation, 9 files, 35 call sites, 3 projects | within tier S3 |
@@ -191,13 +197,13 @@ Run mode: Batched - 10 steps over six production and five test projects, five of
   `DocumentEditResult` is one file, `AppliedChangeSummary` is an applied change). `DocumentationRefusedException` is an
   exception, not a DTO.
 - ASCII only in comments, docs and messages.
-- Overlap: `plan_common_phase6c_hub_families_move` (APPROVED) moves `EditApplication` out of `Common`, and
+- Overlap: `plan_common_phase6c_hub_families_move` (done 2026-12-24) moved `EditApplication` out of `Common`, and
   `plan_service_tests_into_service_projects` (APPROVED) moves tests out of `Tests.Server`. Either order works: find a moved
   file by type name with `Search(mode: symbol)`. No baseline is pinned.
 
 | Step | Files | Edits | Projects | Tier limit | Lane |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 16 | 16 | 3 | S3: 200 files, 30 tool calls | implementer-sweep |
+| 1 | 18 | 18 | 4 | S3: 200 files, 30 tool calls | implementer-sweep |
 | 2 | 6 | 8 | 3 | S3 | implementer-sweep |
 | 3 | 6 | 9 | 3 | S3 | implementer-sweep |
 | 4 | 6 | ~17 | 5 | over D2 | implementer-senior |
@@ -212,13 +218,13 @@ File counts are without the two baseline files.
 
 ## Steps
 
-### Step 1 - Sixteen engine-returned types gain the interface
+### Step 1 - Eighteen engine-returned types gain the interface
 
 - **Files and types:**
 
   | File | Type |
   | --- | --- |
-  | `RoslynSentinel.Common/Snippets/ReplaceSnippetResult.cs` | `ReplaceSnippetResult` (replaces `IHasFacts`) |
+  | `RoslynSentinel.Services.Basic/Snippets/ReplaceSnippetResult.cs` | `ReplaceSnippetResult` (replaces `IHasFacts`) |
   | `RoslynSentinel.Common/WorkspaceManagement/CompilationWarmupModels.cs` | `CompilationWarmupResult` |
   | `RoslynSentinel.Engines.Basic/ChangeSignatureContracts.cs` | `ChangeSignatureTarget` |
   | `RoslynSentinel.Engines.Basic/ChangeSignatureTargetShape.cs` | `ChangeSignatureTargetShape` |
@@ -234,6 +240,8 @@ File counts are without the two baseline files.
   | `RoslynSentinel.Engines.Core/Support/BestInsertionResult.cs` | `BestInsertionResult` |
   | `RoslynSentinel.Engines.Core/Support/DiscoveryEngine.cs` | `RenameImpactPreview` |
   | `RoslynSentinel.Engines.Core/Support/StaticConversionEdits.cs` | `StaticConversionResult` |
+  | `RoslynSentinel.Engines.Core/Snippets/DiffEngine.cs` | `DiffApplyResult` |
+  | `RoslynSentinel.Engines.Core/EditApplication/ValidationEngine.cs` | `ValidationCandidateResult` |
 
 - **Depends on:** the precondition. **Effect:** text-neutral (the interface has no serialized member).
 - **Change:** add `IOperationSuccess` to the type's base list; keep every other interface. Add
@@ -455,12 +463,12 @@ File counts are without the two baseline files.
 - **Depends on:** Steps 1 to 9. **Effect:** text-neutral.
 - **Change:**
   - Check that the two baselines hold no `named-no-root` line under the headers `Engines.Core`, `Engines.Basic`,
-    `Services.Core` and `Services.Basic`.
+    `Services.Core` and `Services.Basic`, except `ValidateAndApplyService.ValidateAndApplyAsync` (Decision, re-ground after phase 6c).
   - Design doc: `ProposedChange` exists and where; the stage 3 progress row says this plan is done, and the stage is done only when
     [plan_operation_success_contract](plan_operation_success_contract.md) is too. Stage 6 may start when the Core, Basic, Git and
     BuildTest projects have left both baselines (stages 4 and 5). `dto-conventions`: name `ProposedChange` as the record for a multi-file proposal.
   - `TODO.md`: this plan's line goes.
-- **Done when:** the check finds 0 lines and the docs say so.
+- **Done when:** the check finds only that one line and the docs say so.
 - **Defaults:** a line that is left is not hidden: report the method and why, and keep the plan open.
 - **Lane:** main session. **Effort:** S.
 
