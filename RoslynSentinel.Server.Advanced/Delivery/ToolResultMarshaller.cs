@@ -16,6 +16,8 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Tools.Core.Envelope;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol.Protocol;
 
 namespace RoslynSentinel.Server.Advanced.Delivery;
 
@@ -599,8 +601,8 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     }
 
     /// <summary>
-    /// null, string and the shapes <see cref="SdkContentPredicate"/> accepts (the ones the SDK turns into content itself)
-    /// are returned unchanged; anything else is serialized with <paramref name="serializerOptions"/> via
+    /// null, string and the shapes the SDK turns into content itself (ContentBlock, AIContent, CallToolResult, enumerables
+    /// of those) are returned unchanged; anything else is serialized with <paramref name="serializerOptions"/> via
     /// <c>GetTypeInfo(typeof(object))</c>, the SDK's own default branch.
     /// </summary>
     internal static object? Passthrough(object? result, JsonSerializerOptions serializerOptions)
@@ -610,18 +612,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             return result;
         }
 
-        var predicate = SdkContentPredicate;
-        var isSdkContent = predicate is not null && predicate(result);
+        var isSdkContent = result is ContentBlock or AIContent or CallToolResult or IEnumerable<AIContent> or IEnumerable<ContentBlock>;
         return isSdkContent ? result : EnvelopeWire.Serialize(result, serializerOptions);
-    }
-
-    /// <summary>
-    /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): true when a result is a shape
-    /// the SDK turns into content itself (ContentBlock, AIContent, CallToolResult, enumerables of those). Process-wide
-    /// static. Unset: only null and string pass through <see cref="Passthrough"/>.
-    /// </summary>
-    public static Func<object?, bool>? SdkContentPredicate
-    {
-        get; set;
     }
 }

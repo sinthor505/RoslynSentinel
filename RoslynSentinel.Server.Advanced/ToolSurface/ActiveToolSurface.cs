@@ -111,8 +111,7 @@ public record ActiveToolSurface
     private static IReadOnlyDictionary<string, string> _declaringClassByTool = new Dictionary<string, string>();
 
     /// <summary>Tool name -> declaring class name, reflected once per set of loaded RoslynSentinel assemblies
-    /// (the same discovery McpServerStatus runs); rebuilt only if an assembly loads later. The discovery comes from
-    /// <see cref="DeclaredToolSource"/>.</summary>
+    /// (the same discovery McpServerStatus runs); rebuilt only if an assembly loads later.</summary>
     public static IReadOnlyDictionary<string, string> DeclaringClassByTool()
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
@@ -122,11 +121,13 @@ public record ActiveToolSurface
         {
             if (assemblies.Length != _declaringClassesAssemblyCount)
             {
-                var source = DeclaredToolSource;
-                _declaringClassByTool = source is not null
-                    ? source(assemblies)
-                    : new Dictionary<string, string>();
+                var byTool = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var (toolName, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
+                {
+                    byTool.TryAdd(toolName, className);
+                }
 
+                _declaringClassByTool = byTool;
                 _declaringClassesAssemblyCount = assemblies.Length;
             }
 
@@ -134,7 +135,7 @@ public record ActiveToolSurface
         }
     }
 
-    /// <summary>Test-only: clears the assembly-count cache so the next <see cref="DeclaringClassByTool"/> call re-reads <see cref="DeclaredToolSource"/>.</summary>
+    /// <summary>Test-only: clears the assembly-count cache so the next <see cref="DeclaringClassByTool"/> call reflects the loaded assemblies again.</summary>
     internal static void ResetDeclaringClassCacheForTests()
     {
         lock (DeclaringClassesLock)
@@ -142,16 +143,6 @@ public record ActiveToolSurface
             _declaringClassesAssemblyCount = -1;
             _declaringClassByTool = new Dictionary<string, string>();
         }
-    }
-
-    /// <summary>
-    /// Hook installed at server startup (<c>ToolSurfaceHooks.Install</c> in Server.Advanced): maps tool name to declaring
-    /// class name for the given assemblies, so this type needs no SDK reflection of its own. Process-wide static, like
-    /// <c>ToolCallHint.Current</c>. Unset: the map is empty.
-    /// </summary>
-    public static Func<System.Reflection.Assembly[], IReadOnlyDictionary<string, string>>? DeclaredToolSource
-    {
-        get; set;
     }
 
     public ActiveToolSurface(

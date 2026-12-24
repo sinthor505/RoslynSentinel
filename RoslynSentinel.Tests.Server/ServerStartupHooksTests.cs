@@ -1,4 +1,4 @@
-// T7 of plan_sdk_free_below_tools.md: server composition installs the three tool-surface hooks.
+// T7 of plan_sdk_free_below_tools.md: server composition installs the tool-surface hook.
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -11,9 +11,11 @@ using RoslynSentinel.Services.Core.Hints;
 
 using RoslynSentinel.Tests.Fakes;
 
+using System.Text.Json;
+
 namespace RoslynSentinel.Tests.Server;
 
-// The hooks are process-wide statics, so this fixture must not run beside tests that read them.
+// The hook is a process-wide static, so this fixture must not run beside tests that read it.
 [TestFixture]
 [NonParallelizable]
 public class ServerStartupHooksTests
@@ -43,28 +45,32 @@ public class ServerStartupHooksTests
     [Test]
     public void InstallsToolSurfaceHooks()
     {
-        ActiveToolSurface.DeclaredToolSource = null;
         ToolCallHint.FallbackCatalogFactory = null;
-        ToolResultMarshaller.SdkContentPredicate = null;
 
         using var host = BuildHost();
 
-        Assert.That(ActiveToolSurface.DeclaredToolSource, Is.Not.Null);
         Assert.That(ActiveToolSurface.DeclaringClassByTool(), Is.Not.Empty);
         Assert.That(ToolCallHint.FallbackCatalogFactory, Is.Not.Null);
         Assert.That(ToolCallHint.FallbackCatalogFactory!().ToolNames, Is.Not.Empty);
-        Assert.That(ToolResultMarshaller.SdkContentPredicate, Is.Not.Null);
-        Assert.That(ToolResultMarshaller.SdkContentPredicate!(new CallToolResult()), Is.True);
-        Assert.That(ToolResultMarshaller.SdkContentPredicate!(new object()), Is.False);
+    }
+
+    [Test]
+    public void PassthroughReturnsSdkContentAsSameInstance()
+    {
+        var content = new CallToolResult();
+
+        Assert.That(ToolResultMarshaller.Passthrough(content, new JsonSerializerOptions()), Is.SameAs(content));
     }
 
     [Test]
     public void InstallIsIdempotent()
     {
         ToolSurfaceHooks.Install();
-        var source = ActiveToolSurface.DeclaredToolSource;
+        var factory = ToolCallHint.FallbackCatalogFactory;
         ToolSurfaceHooks.Install();
 
-        Assert.That(ActiveToolSurface.DeclaredToolSource, Is.EqualTo(source));
+        // Cast: NUnit would otherwise invoke the parameterless delegate and compare its result.
+        Assert.That((object?)ToolCallHint.FallbackCatalogFactory, Is.Not.Null);
+        Assert.That((object?)ToolCallHint.FallbackCatalogFactory, Is.EqualTo(factory));
     }
 }

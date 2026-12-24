@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ActiveToolSurface.DeclaredToolSource and ToolResultMarshaller.SdkContentPredicate (static hooks)
+- Removed: 2026-12-23
+- Was: `RoslynSentinel.Server.Advanced/ToolSurface/ActiveToolSurface.cs`, `Delivery/ToolResultMarshaller.cs`, installed by `ToolSurface/ToolSurfaceHooks.cs`
+- Did: let server startup inject the SDK-bearing tool discovery and content-type test, so the two types named no SDK type; unset meant an empty class map and only null and string passing through.
+- Why removed: both types now live in `Server.Advanced`, which references the SDK, so they call it directly (plan_common_phase6d_delivery_move.md, Decision 6d.13).
+- Bring back if: either type moves back below a layer that may not reference the MCP SDK.
+- Last commit containing it: 7eafc0a6c
+
 ### WireShapeSettings (per-call wire shape override)
 - Removed: 2026-12-23
 - Was: `RoslynSentinel.Server.Advanced/WireShapeSettings.cs`, `ToolCallContext.WireShape`, the `wireShape` parameter of `AgentIdentityCapture.Enter`
