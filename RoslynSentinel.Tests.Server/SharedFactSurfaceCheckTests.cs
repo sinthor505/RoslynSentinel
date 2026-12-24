@@ -4,6 +4,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
+using RoslynSentinel.Services.Core.Docs;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -13,12 +14,13 @@ public class SharedFactSurfaceCheckTests
     private sealed record LocalFact : IEngineHint { }
 
     [Test]
-    public void IsSharedFact_CommonAndEnginesCoreOnly()
+    public void IsSharedFact_CommonEnginesCoreAndServices()
     {
         Assert.Multiple(() =>
         {
             Assert.That(SharedFactSurfaceCheck.IsSharedFact(typeof(TargetNotFoundHint)), Is.True);
             Assert.That(SharedFactSurfaceCheck.IsSharedFact(typeof(DeclarationNotFoundHint)), Is.True);
+            Assert.That(SharedFactSurfaceCheck.IsSharedFact(typeof(ProjectDocListHint)), Is.True);
             Assert.That(SharedFactSurfaceCheck.IsSharedFact(typeof(LocalFact)), Is.False);
             Assert.That(SharedFactSurfaceCheck.IsSharedFact(typeof(DocHint)), Is.False);
         });

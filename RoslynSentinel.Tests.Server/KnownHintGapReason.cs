@@ -15,6 +15,9 @@ internal enum KnownHintGapReason
     /// <summary>By design: GetFileOutline and Build, named by SourceOutlineHint and CompileCheckHint, are not on the toolset.</summary>
     OutlineAndBuildToolsNotOnToolset,
 
+    /// <summary>The fact type comes from a Services.* assembly, counted as shared since 2026-12-24; the tool its hint names is not on the toolset. Recorded when the check was widened, not reviewed per tool.</summary>
+    ServicesFactToolNotOnToolset,
+
     /// <summary>A real gap; fix deferred by the owner on 2026-12-20, fixed when it bites.</summary>
     DeferredGapFixWhenItBites,
 }
