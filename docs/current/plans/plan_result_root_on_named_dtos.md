@@ -1,6 +1,6 @@
 # Plan: named result DTOs of the Core and Basic projects implement `IOperationSuccess`
 
-**Status:** APPROVED 2026-12-24. Clears the 47 `named-no-root` methods of the Core and Basic projects; runs after Steps 1 and 4 of the first plan.
+**Status:** APPROVED 2026-12-24. Clears the 47 `named-no-root` methods of the Core and Basic projects; its precondition, Steps 1 and 4 of the first plan, is met (e3fe0f663).
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, second of two plans. The first is
 [plan_operation_success_contract](plan_operation_success_contract.md); this plan needs only its
@@ -107,7 +107,7 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 
 | Kind | Target | Expect |
 | --- | --- | --- |
-| type | `RoslynSentinel.Common.IOperationResult` | exists |
+| type | `RoslynSentinel.Common.ResultContract.IOperationSuccess` | exists |
 | type | `RoslynSentinel.Common.ErrorVocabulary.EditRefusedException` | exists |
 | type | `RoslynSentinel.Common.EditApplication.EditOutcome` | exists |
 | type | `RoslynSentinel.Common.EditApplication.DocumentChangeSet` | exists |
@@ -173,9 +173,7 @@ CallerRewriteResult about 59: ChangeNamespace 38, CopyAndObsoleteCallerRewrite 2
 Run mode: Batched - 10 steps over six production and five test projects, five of them for the senior lane.
 
 - Precondition: Step 1 (the interface) and Step 4 (the ratchets accept it) of
-  [plan_operation_success_contract](plan_operation_success_contract.md) are committed. Its other steps are not needed.
-  First check: `Search(mode: symbol, query: IOperationSuccess)` finds it in `RoslynSentinel.Common.ResultContract`. It has
-  no Anchors row because it does not exist when this plan is approved.
+  [plan_operation_success_contract](plan_operation_success_contract.md) are committed (e3fe0f663). Its other steps are not needed.
 - All C# through the MCP tools. Several edits to one file go in one `batchEdits` call. `.csproj` files with Edit.
 - `Build` 0 errors before every commit. One `Build` or `RunTest` at a time. One commit per step.
 - Tests: `RunTest(scope: project, scopeName: <project>, filter: ...)` with the filter each step names. Never unfiltered.

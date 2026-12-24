@@ -1,6 +1,6 @@
 # Plan: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws
 
-**Status:** APPROVED 2026-12-24. The success contract, the ratchets, red Build and RunTest throwing, and the first 18 types; ready for `/implement-plan`.
+**Status:** APPROVED 2026-12-24. The success contract, the ratchets, red Build and RunTest throwing, and the first 18 types; ready for `/implement-plan`. Steps 1 and 4 are done (e3fe0f663, 2026-12-24, ahead of the run because other plans need the interface); the run starts at Step 2, then Step 3, then Step 5.
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 3, first of two plans. The second is
 [plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md).
@@ -145,7 +145,7 @@ No new test starts a process. The throw from `TestRunEngine` itself is proven by
 | type | `RoslynSentinel.Tests.Server.OperationResultCodeSweepTests` | exists |
 | type | `RoslynSentinel.Tests.Server.ReturnShapeClassifier` | exists |
 | type | `RoslynSentinel.Tests.Server.ReturnShapeClassifierTests` | exists |
-| path | `RoslynSentinel.Common/ResultContract/IOperationSuccess.cs` | absent (new); not git-ignored |
+| type | `RoslynSentinel.Common.ResultContract.IOperationSuccess` | exists |
 | path | `RoslynSentinel.Engines.BuildTest/BuildFailedException.cs` | absent (new); not git-ignored |
 | path | `RoslynSentinel.Engines.BuildTest/TestRunFailedException.cs` | absent (new); not git-ignored |
 | path | `RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildFailedExceptionTests.cs` | absent (new); not git-ignored |
@@ -165,7 +165,7 @@ No new test starts a process. The throw from `TestRunEngine` itself is proven by
 | path | `RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs` | exists |
 | path | `RoslynSentinel.Server.Advanced/ToolSurface/ToolsetModels.cs` | exists |
 | snippet | `RoslynSentinel.Tests.Server/ExceptionFamilyShapeTests.cs`: `"BuildNotRunException",` | 1 match |
-| snippet | `RoslynSentinel.Tests.Server/ReturnShapeClassifier.cs`: `if (typeof(RoslynSentinel.Common.IOperationResult).IsAssignableFrom(type))` | 1 match |
+| snippet | `RoslynSentinel.Tests.Server/ReturnShapeClassifier.cs`: `if (typeof(RoslynSentinel.Common.ResultContract.IOperationSuccess).IsAssignableFrom(type)` | 1 match |
 | snippet | `RoslynSentinel.Tools.Core/ToolCall.cs`: `return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));` | 3 matches |
 | snippet | `RoslynSentinel.Server.Advanced/ToolSurface/SentinelToolBoundary.cs`: `var envelope = SentinelCallToolResult<object>.Fail(mapper.Map(exception, _toolName));` | 1 match |
 | snippet | `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`: `// A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.` | 1 match |
@@ -233,7 +233,10 @@ Run mode: Batched - 13 steps over production and test projects, five of them for
 
 ## Steps
 
-### Step 1 - The success interface and the carried result
+### Step 1 - The success interface and the carried result (done, e3fe0f663)
+
+As built, one addition: `IHasFacts.Facts` is `[JsonIgnore]`, because `NoFactsMemberReachableFromWireSchema` now reaches that
+interface through `CarriedResult`.
 
 - **Files:** `RoslynSentinel.Common/ResultContract/IOperationSuccess.cs` (new),
   `RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs`, `RoslynSentinel.Common/IOperationError.cs`.
@@ -283,7 +286,7 @@ Run mode: Batched - 13 steps over production and test projects, five of them for
 - **Defaults:** `TestRunResult` is built by hand; no process is started.
 - **Lane:** test-writer. **Effort:** S.
 
-### Step 4 - The ratchets know both interfaces
+### Step 4 - The ratchets know both interfaces (done, e3fe0f663; the count is 73 as planned)
 
 - **Files:** `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs`, `RoslynSentinel.Tests.Server/ReturnShapeClassifier.cs`,
   `RoslynSentinel.Tests.Server/ReturnShapeClassifierTests.cs`.

@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | Result taxonomy stage 1: this design doc | done 2026-12-23 | - |
 | Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
-| Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | **next**, approved 2026-12-24: [plan](../plans/plan_operation_success_contract.md) | L |
-| Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | open, after Steps 1 and 4 of stage 3 plan 1; approved 2026-12-24: [plan](../plans/plan_result_root_on_named_dtos.md) | L |
+| Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | in progress, Steps 1 and 4 done (e3fe0f663); approved 2026-12-24: [plan](../plans/plan_operation_success_contract.md) | L |
+| Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | open, no longer waits for stage 3 plan 1; approved 2026-12-24: [plan](../plans/plan_result_root_on_named_dtos.md) | L |
 | Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
