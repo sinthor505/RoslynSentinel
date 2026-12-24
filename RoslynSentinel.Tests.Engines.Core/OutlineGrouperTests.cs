@@ -182,6 +182,43 @@ public class OutlineGrouperTests
             Is.EqualTo(new[] { OutlineKinds.Class, OutlineKinds.Method, OutlineKinds.Property, OutlineKinds.Field }));
     }
 
+    [Test]
+    public void Group_TopLevelDelegate_AddsRowWithNoMembers()
+    {
+        var grouped = GroupCode("""
+            namespace Sample
+            {
+                public delegate void Handler(int value);
+            }
+            """);
+
+        Assert.That(grouped.Types, Has.Count.EqualTo(1));
+        Assert.That(grouped.Types[0].Kind, Is.EqualTo(OutlineKinds.Delegate));
+        Assert.That(grouped.Types[0].Name, Is.EqualTo("Handler"));
+        Assert.That(grouped.Types[0].Members, Is.Empty);
+    }
+
+    [Test]
+    public void Filter_KindDelegate_KeepsTopLevelDelegate()
+    {
+        var grouped = GroupCode("""
+            namespace Sample
+            {
+                public delegate void Handler(int value);
+
+                public class Holder
+                {
+                    public void Run() { }
+                }
+            }
+            """);
+
+        var delegates = OutlineGrouper.Filter(grouped, null, OutlineKinds.Delegate);
+
+        Assert.That(delegates.Types.Select(t => t.Name).ToList(), Is.EqualTo(new[] { "Handler" }));
+        Assert.That(delegates.Types[0].Kind, Is.EqualTo(OutlineKinds.Delegate));
+    }
+
     private static OutlineGroupResult GroupFixture() => GroupCode(FixtureCode);
 
     private static OutlineGroupResult GroupCode(string code) =>

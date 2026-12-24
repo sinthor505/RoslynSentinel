@@ -83,4 +83,27 @@ public sealed class MoveMemberNotFoundTests
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Refactor.cs"));
         Assert.That(result.Facts.OfType<RetryInputsHint>(), Is.Empty, "A retry that keeps the unknown name would be refused again.");
     }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task MoveMember_NotFound_NearMissOfOverloadedName_OffersOneRetryPerSignature()
+    {
+        const string overloaded = "public class Src\r\n{\r\n    public static int CalcDisc(int x) { return x; }\r\n    public static int CalcDisc(int x, int y) { return x; }\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", overloaded));
+        var before = workspace.ReadText("Refactor.cs");
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc"], targetClassName: "Target"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+
+        var hints = result.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(hints, Has.Count.EqualTo(2), "One retry per signature of the overloaded name.");
+        var offered = hints.Select(h => System.Text.Json.JsonSerializer.Deserialize<string[]>(h.Set["memberNames"])!).ToList();
+        Assert.That(offered, Is.EqualTo(new[] { new[] { "CalcDisc(int)" }, new[] { "CalcDisc(int, int)" } }));
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(before), "A refused move must not write the file.");
+
+        // The hinted value must be accepted: repeat the call with it.
+        var retry = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: offered[0], targetClassName: "Target"));
+        Assert.That(retry.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.NotFound));
+        Assert.That(retry.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Ambiguous));
+    }
 }

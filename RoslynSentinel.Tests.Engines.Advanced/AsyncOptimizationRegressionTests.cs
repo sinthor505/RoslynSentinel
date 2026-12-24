@@ -364,4 +364,15 @@ public class FirstService
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.OptimizeIndependentAwaitsAsync("Missing.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
+
+    [Test]
+    public async Task GenerateAsyncOverload_ContainingTypeMatchesNoMethod_ThrowsNotFound()
+    {
+        SetSource("public class FirstService { public int GetData(int id) { return id; } }\npublic class SecondService { public int GetData(int id) { return id; } }", "Services.cs");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await _engine.GenerateAsyncOverloadAsync("Services.cs", "GetData", callerContainingType: "NoSuchType"));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Method));
+    }
 }

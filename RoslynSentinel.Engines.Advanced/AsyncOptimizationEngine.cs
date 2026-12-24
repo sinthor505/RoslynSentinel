@@ -1261,7 +1261,7 @@ public class AsyncOptimizationEngine
         };
     }
 
-    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" or no match keeps the ambiguity refusal.</param>
+    /// <param name="callerContainingType">Optional containing-type display text (as in <c>ObsoleteCallerFinding.CallerType</c>) that picks the method among same-named methods in different classes; null, "&lt;unknown&gt;" keeps the ambiguity refusal; a type that matches none of the same-named methods is refused with NotFound.</param>
     public async Task<DocumentEditResult> AddCancellationTokenToMethodAsync(
         FilePathWrapper filePath,
         string methodName,

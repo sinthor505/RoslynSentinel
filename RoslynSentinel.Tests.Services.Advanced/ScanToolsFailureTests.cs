@@ -63,4 +63,27 @@ public class ScanToolsFailureTests
         Assert.That(result.IsError, Is.True);
         Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
+
+    [Test]
+    public async Task RunScanDetector_FileScopeWithNoFile_ReturnsInvalidArgument()
+    {
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+    }
+
+    [Test]
+    public async Task RunScanDetector_FileScopeWithScopeNameOnly_ScansThatFile()
+    {
+        // Two files, one TODO-style comment each; scopeName alone must limit the scan to Test.cs.
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "// TODO: first marker\npublic class A { }"), ("Other.cs", "// FIXME: second marker\npublic class B { }")]));
+
+        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file, scopeName: "Test.cs"));
+
+        Assert.That(result.IsError, Is.False);
+        var findings = ((ScanDetectorResult)result.SuccessData!).Items.Cast<RoslynSentinel.Engines.Analysis.TodoCommentFinding>().ToList();
+        Assert.That(findings, Is.Not.Empty);
+        Assert.That(findings.Select(f => System.IO.Path.GetFileName(f.FilePath.Absolute)).Distinct(), Is.EqualTo(new[] { "Test.cs" }));
+    }
 }

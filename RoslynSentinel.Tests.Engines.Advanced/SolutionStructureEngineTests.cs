@@ -115,4 +115,19 @@ public class NodeB
         await Assert.ThrowsAsync<NotFoundException>(async () =>
             await scan(_engine));
     }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task FindStructuralSmells_UnknownProject_MessageNamesScopeName()
+    {
+        const string nearMiss = "TestPrj";
+        SetSource("public class Widget { }", "Widget.cs");
+        var expected = RoslynSentinel.Common.NotFound.ProjectNotFoundDetail.Build(nearMiss, new[] { "TestProj" }, "scopeName");
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
+            await _engine.FindStructuralSmellsAsync(projectName: nearMiss));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(ex.Message, Does.Contain(expected));
+    }
 }
