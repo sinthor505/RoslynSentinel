@@ -2,7 +2,7 @@ using System.Text.Json;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.EditApplication;
+namespace RoslynSentinel.Services.Basic.EditApplication;
 
 /// <summary>
 /// Last-only undo guard. An undo of an older change is refused while a newer operation blob still stands on one of the

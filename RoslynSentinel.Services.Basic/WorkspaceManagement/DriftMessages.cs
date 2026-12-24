@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Services.Basic.WorkspaceManagement;
 
 /// <summary>Helper methods for generating human-readable messages about external file drift.</summary>
 public static class DriftMessages

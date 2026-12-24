@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Services.Basic.WorkspaceManagement;
 
 /// <summary>The situation a <see cref="DriftHint"/> reports.</summary>
 public enum DriftHintKey

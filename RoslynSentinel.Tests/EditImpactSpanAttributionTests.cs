@@ -3,9 +3,9 @@
 // edit declares (pattern B: parallel calls) is attributed to that unapplied edit. Runs on InMemoryWorkspace (real compile gate, no disk writes).
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

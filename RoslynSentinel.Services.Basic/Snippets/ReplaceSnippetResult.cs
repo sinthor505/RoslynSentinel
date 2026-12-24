@@ -1,8 +1,9 @@
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.Snippets;
+namespace RoslynSentinel.Services.Basic.Snippets;
 
 /// <summary>
 /// Converging success payload for ReplaceSnippet/ReplaceSnippetBatch. Exactly one of

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Services.Basic.Snippets;
 
 namespace RoslynSentinel.Tests;
 

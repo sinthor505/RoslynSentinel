@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.WorkspaceManagement;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

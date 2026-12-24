@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.OperationLedger;
+
+namespace RoslynSentinel.Services.Core.OperationLedger;
 
 /// <summary>Return type for get_operation_detail -> a filtered slice of an operation blob.</summary>
 public class OperationDetailResult

@@ -25,6 +25,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Core.OperationLedger;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 

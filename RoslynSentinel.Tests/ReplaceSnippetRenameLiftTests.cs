@@ -4,10 +4,10 @@
 // Runs on InMemoryWorkspace (real compile gate, no disk writes). The flag is forced per test through an AsyncLocal override,
 // so these tests are safe under the assembly's parallel-fixtures setting.
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;

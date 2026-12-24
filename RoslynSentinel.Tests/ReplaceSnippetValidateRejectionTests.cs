@@ -4,10 +4,10 @@
 // The rename-lift flag is forced off per test through an AsyncLocal override, so these tests are safe under the assembly's parallel-fixtures setting.
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
