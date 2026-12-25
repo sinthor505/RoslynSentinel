@@ -7,7 +7,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
@@ -60,9 +60,9 @@ public class BulkCommentHostCheckTests
         }
     }
 
-    private CommentingTools ToolsWith(ILlmClient client) =>
+    private CommentingService ToolsWith(ILlmClient client) =>
         new(new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), client),
-            _workspaceManager, NullLogger<CommentingTools>.Instance);
+            _workspaceManager, NullLogger<CommentingService>.Instance);
 
     [TestCase(FailureCode.PreconditionNotMet)]
     [TestCase(FailureCode.NotFound)]

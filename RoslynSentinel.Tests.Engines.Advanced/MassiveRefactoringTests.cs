@@ -10,8 +10,6 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
-using RoslynSentinel.Tools.Advanced;
-using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618
@@ -24,9 +22,7 @@ public class MassiveRefactoringTests
     private IWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _basicRefactoringEngine;
     private AdvancedRefactoringEngine _advancedRefactoringEngine;
-    private RefactoringStructuralTools _refactoringStructuralTools;
-    private RefactoringSignatureTools _refactoringSignatureTools;
-    private AdvancedRefactoringTools _advancedRefactoringTools;
+    private RefactoringSignatureService _refactoringSignatureService;
     private StructuralRefactoringEngine _structuralRefactoringEngine;
     private string _tempDir;
 
@@ -40,7 +36,6 @@ public class MassiveRefactoringTests
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
 
-        var sr = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
         var mapping = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
         var semLib = Support.Advanced.TestEnginesAdvanced.SemanticRefactoringEngine(_workspaceManager);
         var advLogic = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
@@ -54,27 +49,14 @@ public class MassiveRefactoringTests
         _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
         _structuralRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
-        _refactoringStructuralTools =Support.Basic.TestTools.RefactoringStructuralTools(Support.Basic.TestTools.RefactoringStructuralService(
-            _basicRefactoringEngine,
-            Support.Basic.TestEngines.MemberEditEngine(_workspaceManager, config),
-            Support.Basic.TestEngines.AttributeEditEngine(_workspaceManager),
-            Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager),
-            sr,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            _workspaceManager,
-            Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
-            NullLogger<RefactoringStructuralService>.Instance));
-        _refactoringSignatureTools = new RefactoringSignatureTools(new RefactoringSignatureService(
+        _refactoringSignatureService = new RefactoringSignatureService(
             _basicRefactoringEngine,
             Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config),
             _workspaceManager,
             Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance),
             Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
             NullLogger<RefactoringSignatureService>.Instance,
-            new ValidateAndApplyService(null)));
-
-        // ExtractMembersTool / MoveTypeTool moved to AdvancedRefactoringTools in the server split.
-        _advancedRefactoringTools = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
+            new ValidateAndApplyService(null));
     }
 
     [TearDown]
@@ -156,12 +138,12 @@ namespace MyApp.Services
         File.WriteAllText(path, source);
         SetSource(source, path);
 
-        // RenameSymbolTool takes a SymbolHandle (projectName, docCommentId) -> resolve it
+        // RenameSymbol takes a SymbolHandle (projectName, docCommentId) -> resolve it
         // via SymbolNavigationEngine first, as an agent would via LocateSymbolTool.
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
+        var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!,
             newName: $"NewM{id}");
         Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
@@ -182,7 +164,7 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
+        var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ");
 
         Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
@@ -215,7 +197,7 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
 
-        var result = await _refactoringSignatureTools.RenameSymbolTool(
+        var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR");
 
         Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);

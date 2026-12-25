@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Engines.Core.Support;
@@ -15,7 +15,7 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
-// Stale-read guard through CommentingTools.BulkComment (plan_stale_read_guard_followups.md, Steps 5b and 5d, test row H).
+// Stale-read guard through CommentingService.BulkComment (plan_stale_read_guard_followups.md, Steps 5b and 5d, test row H).
 // The seed phase writes through ApplyProposedChangesAsync with RefuseIfObservedStaleQuiet. A target this agent READ
 // and that changed on disk since is refused: the call reports seed_write_refused with the StaleRead summary, and no
 // seed or comment changes are written. An unobserved target is seeded normally. Runs on a real PersistentWorkspaceManager.
@@ -27,7 +27,7 @@ public class StaleReadCommentingTests
     private const long StartSeqAfterEveryWrite = long.MaxValue;
 
     private IWorkspaceManager _workspaceManager;
-    private CommentingTools _commentingTools;
+    private CommentingService _commentingService;
     private string _tempDir;
 
     // A public member with no [ContentHash] stamp gives the seed phase something to write.
@@ -50,7 +50,7 @@ public class StaleReadCommentingTests
 
         var summaryCommentEditor = new SummaryCommentEditor(_workspaceManager);
         var commentingEngine = new CommentingEngine(_workspaceManager, summaryCommentEditor, new FakeLlmClient());
-        _commentingTools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
+        _commentingService = new CommentingService(commentingEngine, _workspaceManager, NullLogger<CommentingService>.Instance);
     }
 
     [TearDown]
@@ -93,7 +93,7 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await _commentingTools.BulkCommentTool(
+        var result = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
         Assert.That(ServiceError.IsError(result), Is.True);
@@ -137,7 +137,7 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await _commentingTools.BulkCommentTool(
+        var result = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
         Assert.That(ServiceError.IsError(result), Is.True);
@@ -188,7 +188,7 @@ public class StaleReadCommentingTests
 
         try
         {
-            var result = await _commentingTools.BulkCommentTool(
+            var result = await _commentingService.BulkCommentTool(
                 reason: "test message", scope: ScopeLevel.solution, dryRun: false);
 
             Assert.That(result.IsError, Is.False);
@@ -230,7 +230,7 @@ public class StaleReadCommentingTests
             _workspaceManager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
-        var result = await ServiceError.ExpectAsync(() => _commentingTools.BulkCommentTool(
+        var result = await ServiceError.ExpectAsync(() => _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.MutationBreakerOpen));
@@ -242,7 +242,7 @@ public class StaleReadCommentingTests
     {
         SetSource(Source.Replace("\r\n", "\n"), "OrderService.cs");
 
-        var result = await _commentingTools.BulkCommentTool(
+        var result = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: PathOf("OrderService.cs"), dryRun: true);
 
         Assert.That(result.IsError, Is.False);
@@ -262,7 +262,7 @@ public class StaleReadCommentingTests
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The internal
         // fold is not reachable from this project (Common has no InternalsVisibleTo for Tests.Engines.Advanced), so the test
         // asserts the refusal, then retries and checks the unobserved target seeds normally.
-        var first = await _commentingTools.BulkCommentTool(
+        var first = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
         Assert.That(ServiceError.IsError(first), Is.True);
@@ -276,7 +276,7 @@ public class StaleReadCommentingTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await _commentingTools.BulkCommentTool(
+        var result = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
         Assert.That(result.IsError, Is.False);
@@ -297,7 +297,7 @@ public class StaleReadCommentingTests
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("OrderService.cs", source, path)]));
 
-        var result = await _commentingTools.BulkCommentTool(
+        var result = await _commentingService.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: "OrderService.cs", dryRun: false);
 
         Assert.That(result.IsError, Is.False);
@@ -330,7 +330,7 @@ public class StaleReadCommentingTests
 
         try
         {
-            var result = await _commentingTools.BulkCommentTool(
+            var result = await _commentingService.BulkCommentTool(
                 reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
             Assert.That(ServiceError.IsError(result), Is.True);
