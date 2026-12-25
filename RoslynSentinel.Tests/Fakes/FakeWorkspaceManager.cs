@@ -229,7 +229,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; private set;
     }
 
-    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
+    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
     {
         LastRollbackOnPartialFailure = rollbackOnPartialFailure;
 
@@ -262,7 +262,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             throw new InvalidOperationException("This FakeWorkspaceManager was created with WorkspaceAccess.ReadOnly, so ApplyProposedChangesAsync was refused. Construct it with WorkspaceAccess.ReadWrite if this test applies edits.");
         }
 
-        var result = await _inner.ApplyProposedChangesAsync(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken, deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim);
+        var result = await _inner.ApplyProposedChangesAsync(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken, deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors);
         return ApplyOtherData is null ? result : result with { OtherData = [.. result.OtherData ?? [], .. ApplyOtherData] };
     }
 

@@ -448,8 +448,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         IProgress<EngineProgress>? progress = default,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
-        => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim), cancellationToken);
+        bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
+        => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors), cancellationToken);
 
     /// <inheritdoc/>
     public string ResolveEol(string filePath, string? preImageText)

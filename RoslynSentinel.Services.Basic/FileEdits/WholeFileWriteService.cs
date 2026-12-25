@@ -99,7 +99,7 @@ public class WholeFileWriteService
         IReadOnlyList<OtherDataItem>? nearMissFindings = null;
         try
         {
-            result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, operationLabel: "WriteFile", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, operationLabel: "WriteFile", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale, reportCompileErrors: !validateOnApply);
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
@@ -1314,7 +1314,7 @@ public class WholeFileWriteService
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                 try
                 {
-                    result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale, reportCompileErrors: !validateOnApply);
                 }
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
@@ -1419,7 +1419,7 @@ public class WholeFileWriteService
                 IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                 try
                 {
-                    result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale, reportCompileErrors: !validateOnApply);
                 }
                 catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
                 {
@@ -1518,7 +1518,7 @@ public class WholeFileWriteService
             IReadOnlyList<OtherDataItem>? nearMissFindings = null;
             try
             {
-                result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyUnifiedDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, operationLabel: "ApplyUnifiedDiff", staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale, reportCompileErrors: !validateOnApply);
             }
             catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
             {

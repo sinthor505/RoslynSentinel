@@ -34,7 +34,7 @@ public static class ToolParams
         "false = return content without writing.";
 
     public const string ValidateOnApply =
-        "true = reject the write if it introduces a new compiler error.";
+        "true = reject the write if it introduces a new compiler error. false = write anyway and return the new errors.";
 
     public const string DryRun =
         "true = validate only, don't write.";

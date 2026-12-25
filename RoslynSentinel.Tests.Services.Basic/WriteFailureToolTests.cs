@@ -15,6 +15,8 @@ using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Snippets;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -377,6 +379,175 @@ public class WriteFailureToolTests
         finally
         {
             ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+}
+// A validateOnApply:false write on a text tool still writes, compiles, and returns the errors it newly introduced.
+// B.cs holds a baseline error (CS0103) that must not be reported. In this file so it shares the real-manager allowance.
+[TestFixture]
+[Category("WholeFileWriteTools")]
+public class ReportModeWriteTests
+{
+    private const string Original = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\r\n}\r\n";
+
+    private const string BaselineBroken = "namespace T;\r\npublic class B\r\n{\r\n    public int Y() => missing;\r\n}\r\n";
+
+    private const string Diff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public Nope X() => null;\n }\n";
+
+    private static string Broken => Original.Replace("public int X() => 1;", "public Nope X() => null;");
+
+    private static string Clean => Original.Replace("=> 1", "=> 2");
+
+    [SetUp]
+    public void ResetIdentity() => OperationContext.Set(null);
+
+    [TearDown]
+    public void ClearIdentity() => OperationContext.Set(null);
+
+    [Test]
+    public async Task WriteFile_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await WholeFile(manager).WriteFileTool(
+                reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: Broken, validateOnApply: false);
+
+            AssertErrorsLeft(Applied(result));
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    [Test]
+    public async Task WriteFile_CleanWrite_ReturnsNoErrorsAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await WholeFile(manager).WriteFileTool(
+                reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: Clean, validateOnApply: false);
+
+            // A report is present (the compile ran) and the baseline CS0103 in B.cs is not in it.
+            var report = Applied(result).ValidationResult;
+            Assert.That(report, Is.Not.Null);
+            Assert.That(report!.Diagnostics, Is.Empty);
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Clean));
+        });
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await Snippets(manager).ReplaceSnippet(
+                reason: "test message", action: ProposedChangeAction.apply, filePath: file,
+                oldContent: "public int X() => 1;", newContent: "public Nope X() => null;", validateOnApply: false);
+
+            AssertErrorsLeft(result.ReplacementResult!);
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    [Test]
+    public async Task ReplaceSnippetBatch_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await Snippets(manager).ReplaceSnippet(
+                reason: "test message", action: ProposedChangeAction.apply,
+                batchEdits: [new SnippetEdit { FilePath = file, OldContent = "public int X() => 1;", NewContent = "public Nope X() => null;" }],
+                validateOnApply: false);
+
+            AssertErrorsLeft(result.ReplacementResult!);
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    [Test]
+    public async Task ApplyDiffFilesFormat_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await WholeFile(manager).ApplyDiffTool(
+                reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
+                changes: new Dictionary<string, string> { [file] = Broken }, validateOnApply: false);
+
+            AssertErrorsLeft(Applied(result));
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    [Test]
+    public async Task ApplyDiffDiffFormat_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await WholeFile(manager).ApplyDiffTool(
+                reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
+                filePath: file, unifiedDiff: Diff, validateOnApply: false);
+
+            AssertErrorsLeft(Applied(result));
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    [Test]
+    public async Task ApplyUnifiedDiff_ErrorsLeft_WritesAndReturnsThemAsync()
+    {
+        await RunAsync(async (manager, file) =>
+        {
+            var result = await WholeFile(manager).ApplyUnifiedDiffTool(
+                reason: "test message", action: ProposedChangeAction.apply, filePath: file, unifiedDiff: Diff, validateOnApply: false);
+
+            AssertErrorsLeft(Applied(result));
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Broken));
+        });
+    }
+
+    private static void AssertErrorsLeft(ApplyChangesResult applied)
+    {
+        Assert.That(applied.ValidationResult!.Diagnostics.Select(d => d.Id), Is.EqualTo(new[] { "CS0246" }));
+    }
+
+    // The payload is an ApplyChangesResult, or a diff branch's wrapper with a 'result' property.
+    private static ApplyChangesResult Applied(object result) =>
+        result as ApplyChangesResult ?? (ApplyChangesResult)result.GetType().GetProperty("result")!.GetValue(result)!;
+
+    private static WholeFileWriteService WholeFile(IWorkspaceManager manager) => TestServices.Create<WholeFileWriteService>(manager);
+
+    private static WorkspaceFileEditService Snippets(PersistentWorkspaceManager manager) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit;
+
+    private static async Task RunAsync(Func<PersistentWorkspaceManager, string, Task> test)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ReportModeWrite", Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var file = Path.Combine(dir, "A.cs");
+            var baselineFile = Path.Combine(dir, "B.cs");
+            await File.WriteAllTextAsync(file, Original);
+            await File.WriteAllTextAsync(baselineFile, BaselineBroken);
+
+            // Framework reference, so predefined types resolve and only the intended errors exist.
+            var project = new AdhocWorkspace().AddProject("ReportModeWrite", LanguageNames.CSharp)
+                .WithCompilationOptions(new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .WithMetadataReferences([MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+            project = project.AddDocument("A.cs", SourceText.From(Original), filePath: file).Project;
+            var solution = project.AddDocument("B.cs", SourceText.From(BaselineBroken), filePath: baselineFile).Project.Solution;
+
+            var compilation = await solution.GetProject(project.Id)!.GetCompilationAsync();
+            Assert.That(
+                compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Id),
+                Is.EqualTo(new[] { "CS0103" }), "the baseline must hold exactly the B.cs error");
+
+            using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            manager.EolModeOverride = EolMode.Crlf;
+            manager.SetTestSolution(solution);
+            await test(manager, file);
+        }
+        finally
+        {
             Directory.Delete(dir, recursive: true);
         }
     }

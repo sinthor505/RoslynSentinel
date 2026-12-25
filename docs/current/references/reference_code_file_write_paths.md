@@ -33,6 +33,10 @@ In order, the method:
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
 6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock. Only introduced errors reject: baseline and candidate errors are
    compared by occurrence count per (id, message, path), so a second identical error is refused and a moved one is not.
+   With `reportCompileErrors` (the text tools' `validateOnApply:false`: `WriteFile`, `ApplyDiff`, `ApplyUnifiedDiff`,
+   `ReplaceSnippet`/`EditSnippets`) the same single compile refuses nothing: the write lands and the introduced errors are
+   returned in `ApplyChangesResult.ValidationResult`. It does not mark the gate passed, so step 7's second compile does not run.
+   Semantic tools are always strict.
 7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `RefuseIfConcurrentEdit` (refuses with
    `ToolErrorCode.ConcurrentEditRefused` when another known agent wrote a target after this call started) and
    `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write

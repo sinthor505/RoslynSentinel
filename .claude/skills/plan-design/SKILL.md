@@ -28,6 +28,9 @@ errors, hints or not-found text, so the implementer brief carries them.
 - Tool error and hint text carries facts and options only, never policy ("stop", "do not create", "MUST",
   "if your task is..."): it serves every caller; policy belongs in prompts. Detail:
   `docs/current/references/reference_tool_error_text_facts_options_policy.md`.
+- Compile gate: `validateOnApply:false` exists on text tools only (the write lands and returns the errors
+  it newly introduced); semantic tools are always strict and get no such flag. One batch call is one
+  atomic set under its tool's gate; an item loop skips the failing item and reports it.
 
 ## Asking the owner
 

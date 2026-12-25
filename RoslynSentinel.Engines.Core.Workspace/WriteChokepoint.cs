@@ -39,7 +39,8 @@ internal sealed record WriteRequest(
     bool ExactRestore,
     string? OperationLabel,
     StaleReadPolicy StaleReadPolicy,
-    bool Verbatim);
+    bool Verbatim,
+    bool ReportCompileErrors = false);
 
 /// <summary>Per-call mutable working state of one chokepoint write (never returned or serialized).</summary>
 internal sealed class WriteAttempt(WriteRequest request)
@@ -47,6 +48,9 @@ internal sealed class WriteAttempt(WriteRequest request)
     internal WriteRequest Request { get; } = request;
 
     internal DiagnosticReport? ValidationReport { get; set; }
+
+    // Errors a report-mode write (ReportCompileErrors) leaves behind; kept apart so no refusal carries them.
+    internal DiagnosticReport? LeftErrorsReport { get; set; }
 
     internal List<FilePathWrapper> UnobservedTargets { get; } = [];
 
@@ -591,7 +595,20 @@ internal sealed class WriteChokepoint(
         var changes = attempt.Request.Changes;
         var deletePaths = attempt.Request.DeletePaths;
         var validateChanges = attempt.Request.ValidateChanges;
-        if (validateChanges && _kernel.Solution != null)
+        if (attempt.Request.ReportCompileErrors && !validateChanges && _kernel.Solution != null)
+        {
+            // Report mode: the same compile, but the errors are returned with the result instead of refusing. The gate is not marked passed.
+            var residue = await ValidationEngine.ValidateChangesAsync(_kernel.Solution, changes, deletePaths.Count > 0 ? deletePaths : null, cancellationToken: cancellationToken);
+            if (residue.IsError)
+            {
+                attempt.LeftErrorsReport = residue;
+            }
+            else
+            {
+                attempt.ValidationReport = residue;
+            }
+        }
+        else if (validateChanges && _kernel.Solution != null)
         {
             // deleted files are dropped from the candidate so a delete that breaks other code is refused before any write
             var validationReport = await ValidationEngine.ValidateChangesAsync(_kernel.Solution, changes, deletePaths.Count > 0 ? deletePaths : null, cancellationToken: cancellationToken);
@@ -1188,8 +1205,13 @@ internal sealed class WriteChokepoint(
                 RefusalReport: attempt.ValidationReport));
         }
 
+        if (attempt.LeftErrorsReport is { } left)
+        {
+            summary += $" The write left {left.Diagnostics.Count} new compiler error(s), listed in validationResult.";
+        }
+
         return new ApplyChangesResult(write.Succeeded, summary,
-            attempt.WorkspaceInSync, _kernel.Version, preImages, attempt.ValidationReport,
+            attempt.WorkspaceInSync, _kernel.Version, preImages, attempt.LeftErrorsReport ?? attempt.ValidationReport,
             write.NoOp.Count > 0 ? write.NoOp : null,
             OtherData: resultFindings is { Count: > 0 } ? resultFindings : null,
             NeedsFullReload: attempt.NeedsFullReload,

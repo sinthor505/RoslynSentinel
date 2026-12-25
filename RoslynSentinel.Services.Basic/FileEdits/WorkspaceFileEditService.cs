@@ -1407,7 +1407,7 @@ public class WorkspaceFileEditService
         WriteRejectedException? rejection = null;
         try
         {
-            result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+            result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, operationLabel: toolName, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale, reportCompileErrors: !validateOnApply);
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {

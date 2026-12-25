@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Compile-gate rule: text tools may leave errors, semantic tools are strict - resolved (2026-12-25)
+
+Compile-gate rule: text tools may leave errors, semantic tools are strict (2026-12-01) - report mode is parked, see its own line; decided 2026-12-23 (owner): state the rule (`validateOnApply:false` on text tools only, semantic tools always strict, one batch call is one atomic set under its tool's gate, item loops skip and report) and make a `validateOnApply:false` write compile and return the errors it left; `Member` gets the flag only if leaf-first ordering still bites; effort S - [idea, Decisions](ideas/idea_compile_gate_report_mode.md)
+
+Evidence: validateOnApply:false writes compile once and return the new errors in validationResult; rule stated in plan-design Tool authoring rules; ReportModeWriteTests (in WriteFailureToolTests.cs); Member got no flag (revisit only if leaf-first ordering still bites); report mode stays parked in the idea doc; commit subject: feat: validateOnApply:false writes return the errors they leave
+
 ## Compile gate misses a repeated identical error - resolved (2026-12-25)
 
 Compile gate misses a repeated identical error (2026-12-23) - `ValidationEngine.cs:262,:373` keeps the baseline as a set of `Id|Message|Path`, so once a file holds an error an identical second one passes the strict gate (also after any `validateOnApply:false` write); decided 2026-12-23 (owner): fix by counting per key; check: a write adding a second identical error is refused; effort S
