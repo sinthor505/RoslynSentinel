@@ -34,7 +34,6 @@ public sealed class ToolHint
     public IReadOnlyDictionary<string, string> PrefilledArgs { get; init; } = new Dictionary<string, string>();
     /// <summary>Required parameter names the substrate could not pre-fill; the model must supply these.</summary>
     public IReadOnlyList<string> RequiresFromModel { get; init; } = Array.Empty<string>();
-    public string Rationale { get; init; } = "";
 }
 
 /// <summary>

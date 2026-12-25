@@ -8,4 +8,4 @@ public record PathDrivenTestCase(
     string ArrangeCode,
     string ActCode,
     string AssertCode,
-    string? Notes = null);
+    [property: System.Text.Json.Serialization.JsonIgnore] string? Notes = null);

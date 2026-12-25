@@ -65,8 +65,7 @@ public record ForeachLinqAnalysis(
     bool IsSafeToConvert,
     string CollectionVariableName,
     int StatementsBeforeForeach,  // # statements between collection decl and foreach that reference the collection
-    string? BlockingReason,
-    string Recommendation) : IHasFacts
+    string? BlockingReason) : IHasFacts
 {
     /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -409,7 +408,7 @@ public class CodeAugmentEngine
         try { snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter); }
         catch (SentinelException ex)
         {
-            return new ForeachLinqAnalysis(false, "", 0, ex.Message, "Cannot analyze.") { Facts = ex.Facts };
+            return new ForeachLinqAnalysis(false, "", 0, ex.Message) { Facts = ex.Facts };
         }
 
         var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
@@ -418,7 +417,7 @@ public class CodeAugmentEngine
         if (forEach == null)
         {
             return new ForeachLinqAnalysis(false, "", 0,
-                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "foreach statement", "starts at the foreach keyword"), "Cannot analyze.");
+                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "foreach statement", "starts at the foreach keyword"));
         }
 
         // Find List.Add() calls in the foreach body to determine the collection variable
@@ -431,8 +430,7 @@ public class CodeAugmentEngine
         if (addCalls.Count == 0)
         {
             return new ForeachLinqAnalysis(false, "", 0,
-                "No .Add() calls found in foreach body - not a LINQ Select/ToList() candidate.",
-                "Manual analysis required - this foreach may not be convertible to LINQ.");
+                "No .Add() calls found in foreach body - not a LINQ Select/ToList() candidate.");
         }
 
         // All Add() calls must target the same collection
@@ -445,8 +443,7 @@ public class CodeAugmentEngine
         {
             return new ForeachLinqAnalysis(false, collectionNames[0], 0,
                 $"Multiple collections targeted by Add(): {string.Join(", ", collectionNames)}. " +
-                "Cannot determine a single conversion target.",
-                "Manual conversion required.");
+                "Cannot determine a single conversion target.");
         }
 
         var collectionName = collectionNames[0];
@@ -454,8 +451,8 @@ public class CodeAugmentEngine
         // Find the containing block to inspect statements between declaration and foreach
         if (forEach.Parent is not BlockSyntax containingBlock)
         {
-            return new ForeachLinqAnalysis(true, collectionName, 0, null,
-                "Use standard convert_foreach_linq tool (no containing block to analyze further).");
+            return new ForeachLinqAnalysis(true, collectionName, 0,
+                "The foreach has no containing block, so the statements before it were not analyzed.");
         }
 
         var stmtList = containingBlock.Statements.ToList();
@@ -475,9 +472,8 @@ public class CodeAugmentEngine
 
         if (declIndex < 0)
         {
-            return new ForeachLinqAnalysis(true, collectionName, 0, null,
-                $"Collection '{collectionName}' is not a local variable in this block. " +
-                "Use standard convert_foreach_linq tool if the preceding code is safe.");
+            return new ForeachLinqAnalysis(true, collectionName, 0,
+                $"Collection '{collectionName}' is not a local variable in this block, so the preceding code was not checked.");
         }
 
         // Count statements between declaration and foreach that reference the collection
@@ -501,16 +497,14 @@ public class CodeAugmentEngine
                     $"Collection '{collectionName}' is modified {statementsBetween.Count} time(s) before the foreach: " +
                     string.Join("; ", examples) +
                     ". The standard convert_foreach_linq tool would silently discard these modifications " +
-                    "by re-initializing the variable with 'new List<T>()'.",
-                Recommendation: "Manual conversion required - preserve pre-foreach modifications.");
+                    "by re-initializing the variable with 'new List<T>()'.");
         }
 
         return new ForeachLinqAnalysis(
             IsSafeToConvert: true,
             CollectionVariableName: collectionName,
             StatementsBeforeForeach: 0,
-            BlockingReason: null,
-            Recommendation: "Use standard convert_foreach_linq tool - collection has no modifications before the foreach.");
+            BlockingReason: null);
     }
 
     // ── 9. PreviewAddMissingUsings ────────────────────────────────────────────

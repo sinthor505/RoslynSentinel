@@ -47,6 +47,7 @@ public record BatchResultSummary : IOperationResult
     }
     /// <summary>"ok" | "caution" | "halt" -> keyed field, never infer from prose.</summary>
     public string Severity { get; init; } = "ok";
+    // TODO: next-call sentences composed into Directive are still text; move them to hints.
     public string Directive { get; init; } = "";
     public DirectiveKind DirectiveKind { get; init; } = DirectiveKind.Proceed;
 

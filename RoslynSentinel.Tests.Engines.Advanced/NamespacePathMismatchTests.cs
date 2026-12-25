@@ -72,7 +72,6 @@ public class NamespacePathMismatchTests
         Assert.That(report.Errors, Is.Empty, "Expected no errors");
         Assert.That(report.Warnings, Is.Empty, "Expected no warnings");
         Assert.That(report.TotalFiles, Is.EqualTo(2));
-        Assert.That(report.Summary, Does.Contain("Clean"));
     }
 
     // ─────────────────────────────────────────────────────────────────────────────

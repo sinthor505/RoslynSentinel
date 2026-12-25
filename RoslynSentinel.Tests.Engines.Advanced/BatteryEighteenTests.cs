@@ -108,7 +108,7 @@ public class BatteryEighteenTests
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try
         {
             var result = await _msEngine.AnalyzeForeachForLinqConversionAsync(path, "foreach (var i in");
-            Assert.That(result.BlockingReason ?? "", Does.Not.Contain("Could not read file")); Assert.That(result.Recommendation, Is.Not.EqualTo("Cannot analyze."));
+            Assert.That(result.BlockingReason ?? "", Does.Not.Contain("Could not read file")); Assert.That(result.CollectionVariableName, Is.EqualTo("items"), "the foreach was found and analyzed");
         }
         finally { System.IO.File.Delete(path); }
     }

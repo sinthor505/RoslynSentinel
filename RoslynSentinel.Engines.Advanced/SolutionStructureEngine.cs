@@ -1388,15 +1388,13 @@ public class SolutionStructureEngine
         }
 
         int mismatchCount = errors.Count + warnings.Count;
-        string summary = mismatchCount == 0 ? $"Clean: all {totalFiles} file(s) have matching namespaces and folder paths." : $"{mismatchCount} mismatch(es) found in {totalFiles} file(s): " + $"{errors.Count} error(s), {warnings.Count} warning(s).";
         return new NamespacePathMismatchReport
         {
             Errors = errors,
             Warnings = warnings,
             TotalFiles = totalFiles,
             MismatchCount = mismatchCount,
-            IsClean = mismatchCount == 0,
-            Summary = summary
+            IsClean = mismatchCount == 0
         };
     }
 

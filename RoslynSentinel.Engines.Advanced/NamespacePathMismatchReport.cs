@@ -18,8 +18,6 @@ public class NamespacePathMismatchReport : IOtherDataResult
     {
         get; set;
     }
-    public string Summary { get; set; } = "";
-
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
 
@@ -31,7 +29,6 @@ public class NamespacePathMismatchReport : IOtherDataResult
         TotalFiles = TotalFiles,
         MismatchCount = MismatchCount,
         IsClean = IsClean,
-        Summary = Summary,
         OtherData = OtherDataItem.Merge(OtherData, items),
     };
 }

@@ -47,7 +47,6 @@ public sealed class FailureRouter
             ToolName = target.Name,
             PrefilledArgs = prefilled,
             RequiresFromModel = requires,
-            Rationale = DescribeReason(reason),
         };
     }
 
@@ -175,38 +174,5 @@ public sealed class FailureRouter
             }
         }
         return residual;
-    }
-
-    // ── Human-readable rationale ───────────────────────────────────────────────
-
-    private static string DescribeReason(FailureReason reason)
-    {
-        switch (reason)
-        {
-            case FailureReason.OverloadAlreadyExists:
-            {
-                return "An async overload already exists but lacks a CancellationToken parameter; add CT to make it compatible with the uplift.";
-            }
-            case FailureReason.SymbolNotResolved:
-            {
-                return "The symbol could not be resolved; locate it via a symbol lookup tool.";
-            }
-            case FailureReason.NoAsyncEquivalent:
-            {
-                return "No async equivalent exists for the synchronous call; manual intervention required.";
-            }
-            case FailureReason.CompilerErrorAfterTransform:
-            {
-                return "The transform produced compiler errors; manual review and correction required.";
-            }
-            case FailureReason.PreconditionMissing:
-            {
-                return "A required precondition was not met; resolve it before retrying.";
-            }
-            default:
-            {
-                return "An unknown failure occurred.";
-            }
-        }
     }
 }

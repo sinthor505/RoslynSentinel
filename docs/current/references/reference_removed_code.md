@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FailureRouter.DescribeReason, StackOverflowEngine.BuildSummary, AsyncifyService.WriteStatusNote
+- Removed: 2026-12-24
+- Was: `RoslynSentinel.Common/FailureRouter.cs`, `RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs`, `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`
+- Did: built `ToolHint.Rationale`, `StackOverflowReport.Summary` and the "written to disk" / "dry run" prefix of `BatchResultSummary.Directive`.
+- Why removed: the text repeated typed fields (plan_otherdata_payload_pruning, Step 4).
+- Bring back if: a result carries these facts without the typed fields.
+- Last commit containing it: 769c3d30e
+
 ### ResidualMentionSummarizer.Note
 - Removed: 2026-12-24
 - Was: `RoslynSentinel.Services.Basic/Refactoring/ResidualMentionSummarizer.cs`

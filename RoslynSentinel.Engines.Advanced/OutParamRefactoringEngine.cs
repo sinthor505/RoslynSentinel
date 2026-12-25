@@ -17,7 +17,7 @@ namespace RoslynSentinel.Engines.Advanced;
 
 public record OutParamConversionResult(
     [property: System.Text.Json.Serialization.JsonIgnore] bool IsError,
-    string Message,
+    string? Message,
     string? OriginalSignature,
     string? NewSignature,
     int CallSitesRewritten,
@@ -271,7 +271,7 @@ public class OutParamRefactoringEngine
         var newSig = $"{tupleType} {methodName}({string.Join(", ", ParameterListOf(methodDecl).Parameters.Where(p => !IsOutParameter(p)))})";
         return new OutParamConversionResult(
             false,
-            $"Converted '{methodName}' to return {tupleType}. {callSitesRewritten} call site(s) rewritten.",
+            null,
             originalSignature,
             newSig,
             callSitesRewritten,

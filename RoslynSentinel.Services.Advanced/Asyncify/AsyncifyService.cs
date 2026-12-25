@@ -824,7 +824,7 @@ public class AsyncifyService
             FailuresTruncated = failed > 10,
             FailuresByReason = failed > 10 ? failures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count()) : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped),
             BreakerOpen = status.Open,
             Facts = result.Facts,
@@ -1084,7 +1084,7 @@ public class AsyncifyService
             FailuresTruncated = failed > 10,
             FailuresByReason = failed > 10 ? failures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count()) : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped: 0),
             BreakerOpen = status.Open,
             Facts = facts.Distinct().ToList(),
@@ -1275,7 +1275,7 @@ public class AsyncifyService
             FailuresTruncated = failed > 10,
             FailuresByReason = failed > 10 ? failures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count()) : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped),
             BreakerOpen = status.Open,
             Facts = facts.Distinct().ToList(),
@@ -1485,7 +1485,7 @@ public class AsyncifyService
                 ? legacyFailures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count())
                 : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             BreakerOpen = status.Open,
             Facts = result.Facts,
         };
@@ -1875,8 +1875,9 @@ public class AsyncifyService
             _workspaceManager.Breakers.Unrecoverable, "flag_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
+        // TODO: the next-call sentences in this Directive are still text; move them to hints.
         var flagDirective = status.Open ? status.Directive
-            : succeeded > 0 ? WriteStatusNote(input.DryRun, succeeded) + status.Directive
+            : succeeded > 0 ? status.Directive
             : skipped > 0
                 ? $"No methods were flagged - {skipped} candidate(s) were skipped (scored below minScore={input.MinScore} or already flagged). " +
                   $"Default minScore is {DefaultMinScore}. Lower minScore or use forceRescan=true to re-evaluate existing flags."
@@ -3090,6 +3091,7 @@ public class AsyncifyService
             _workspaceManager.Breakers.Unrecoverable, "asyncify", changeId, state.Items, _workspaceManager.GetSolutionRoot(), _logger);
         var status2 = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
+        // TODO: the next-call sentences in this Directive are still text; move them to hints.
         string directive;
         // The next steps that go with the directive and the suggestions; rendered beside them.
         var nextSteps = new List<IEngineHint>();
@@ -3143,14 +3145,13 @@ public class AsyncifyService
             {
                 "batch_complete" => "All eligible candidates were processed in this run.",
                 "budget_exhausted" => $"Stopped after maxMethods={input.MaxMethods} limit - {state.BridgeRemainingCandidates} eligible candidate(s) remain; re-run to continue.",
-                "dry_run" => "Dry run complete - no files were written to disk.",
+                "dry_run" => string.Empty,
                 _ when state.BridgeStopReason.Length > 0 => $"Bridge phase ended: {state.BridgeStopReason}.",
                 _ => string.Empty,
             };
-            var writeNote = WriteStatusNote(input.DryRun, state.Succeeded);
             directive = stopDesc.Length > 0
-                ? $"{writeNote}{stopDesc} {status2.Directive}".TrimEnd()
-                : $"{writeNote}{status2.Directive}".TrimEnd();
+                ? $"{stopDesc} {status2.Directive}".TrimEnd()
+                : status2.Directive.TrimEnd();
         }
 
         var suggestions = AsyncMigrationDiagnostic.Analyse(state.Succeeded, state.Failed, changeId, state.Items, nextSteps);
@@ -3353,7 +3354,7 @@ public class AsyncifyService
             FailuresTruncated = failed > 10,
             FailuresByReason = failed > 10 ? failures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count()) : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(dryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, overLimit),
             BreakerOpen = status.Open,
             Facts = facts.Distinct().ToList(),
@@ -3591,19 +3592,12 @@ public class AsyncifyService
             FailuresTruncated = failed > 10,
             FailuresByReason = failed > 10 ? failures.GroupBy(f => f.Reason).ToDictionary(g => g.Key, g => g.Count()) : null,
             Severity = status.Severity,
-            Directive = WriteStatusNote(dryRun, succeeded) + status.Directive,
+            Directive = status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped: 0),
             BreakerOpen = status.Open,
             Facts = facts.Distinct().ToList(),
         };
     }
-
-    // Returns a short prefix for BatchResultSummary.Directive that tells the model whether
-    // source files were actually written to disk or only computed (dry run).
-    private static string WriteStatusNote(bool dryRun, int succeeded) =>
-        dryRun ? "Dry run - no files written to disk. " :
-        succeeded > 0 ? $"{succeeded} change(s) written to disk. " :
-        "";
 
     // Converts an event-handler name to PascalCase by splitting on '_' and capitalising each part.
     // Example: "button1_Click" -> "Button1Click", "Form_Load" -> "FormLoad".

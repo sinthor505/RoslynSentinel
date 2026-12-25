@@ -79,8 +79,7 @@ public sealed class StackOverflowEngine
             DefiniteCount: findings.Count(f => f.Risk == StackOverflowRisk.Definite),
             SuspiciousCount: findings.Count(f => f.Risk == StackOverflowRisk.Suspicious),
             InformationalCount: findings.Count(f => f.Risk == StackOverflowRisk.Informational),
-            Findings: findings,
-            Summary: BuildSummary(findings, filePath));
+            Findings: findings);
     }
 
     // ── Direct unconditional / conditional recursion ──────────────────────────
@@ -1165,38 +1164,4 @@ public sealed class StackOverflowEngine
             AccessorDeclarationSyntax a => (SyntaxNode?)a.Body ?? a.ExpressionBody,
             _ => null
         };
-
-    private static string BuildSummary(List<StackOverflowFinding> findings, FilePathWrapper filePath)
-    {
-        if (findings.Count == 0)
-        {
-            return $"No stack overflow risks found in {Path.GetFileName(filePath)}";
-        }
-
-        var parts = new List<string>();
-        var definite = findings.Count(f => f.Risk == StackOverflowRisk.Definite);
-        var suspicious = findings.Count(f => f.Risk == StackOverflowRisk.Suspicious);
-        var info = findings.Count(f => f.Risk == StackOverflowRisk.Informational);
-
-        if (definite > 0)
-        {
-            parts.Add($"{definite} definite");
-        }
-
-        if (suspicious > 0)
-        {
-            parts.Add($"{suspicious} suspicious");
-        }
-
-        if (info > 0)
-        {
-            parts.Add($"{info} informational");
-        }
-
-        var kindSummary = findings.GroupBy(f => f.Kind)
-            .OrderByDescending(g => g.Count())
-            .Select(g => $"{g.Key}:{g.Count()}");
-
-        return $"{string.Join(", ", parts)} stack overflow risk(s) in {Path.GetFileName(filePath)} [{string.Join(", ", kindSummary)}]";
-    }
 }
