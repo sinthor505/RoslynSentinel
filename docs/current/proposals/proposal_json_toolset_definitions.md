@@ -1,6 +1,6 @@
 # Named JSON toolset files replace mode + include + exclude + hide as the one way to choose a tool surface
 
-**Status:** P4 BUILT 2026-12-25 (plan Steps 1-12; plan not yet closed). Plan: [plan_toolset_legacy_flag_removal.md](../plans/plan_toolset_legacy_flag_removal.md). P3 IMPLEMENTED 2026-12-14. Plan: [plan_toolset_consumers_and_parameters.md](../plans/closed/plan_toolset_consumers_and_parameters.md). Earlier: P1 BUILT 2026-12-01 (plan_json_toolset_definitions Steps 1-13; P2 IMPLEMENTED 2026-12-14, plan [plan_toolset_legacy_deletion.md](../plans/closed/plan_toolset_legacy_deletion.md); P3-P4 not started). Plan: plans/closed/plan_json_toolset_definitions.md (P1 of four, redesigned 2026-11-30: every tool registered and filtered live, the C# runtime groups removed; P2-P4 follow P1). Earlier status: PROPOSED 2026-11-22. Design decisions settled with the owner on 2026-11-22. Prerequisite
+**Status:** P4 IMPLEMENTED 2026-12-25. Plan: [plan_toolset_legacy_flag_removal.md](../plans/closed/plan_toolset_legacy_flag_removal.md). P3 IMPLEMENTED 2026-12-14. Plan: [plan_toolset_consumers_and_parameters.md](../plans/closed/plan_toolset_consumers_and_parameters.md). Earlier: P1 BUILT 2026-12-01 (plan_json_toolset_definitions Steps 1-13; P2 IMPLEMENTED 2026-12-14, plan [plan_toolset_legacy_deletion.md](../plans/closed/plan_toolset_legacy_deletion.md); P3-P4 not started). Plan: plans/closed/plan_json_toolset_definitions.md (P1 of four, redesigned 2026-11-30: every tool registered and filtered live, the C# runtime groups removed; P2-P4 follow P1). Earlier status: PROPOSED 2026-11-22. Design decisions settled with the owner on 2026-11-22. Prerequisite
 [plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md) closed 2026-11-23. Plan: [plan_json_toolset_definitions.md](../plans/closed/plan_json_toolset_definitions.md) (DRAFT 2026-11-23; adds the owner rulings on group shape, HTTP fold and flag removal; the HTTP fold was dropped later the same day in favour of plan_stateless_http_toolset_enablement.md, and the plan is to be reviewed against proposal_tool_surface_controller.md). RESHAPE 2026-11-29: see the plan's Status line ([layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md), APPROVED).
 
 ## Progress
@@ -10,7 +10,7 @@
 | JSON toolsets P1: tool registry, live filter, toolset files | done | L |
 | JSON toolsets P2: delete the legacy toolset code | done, [plan](../plans/closed/plan_toolset_legacy_deletion.md) | L |
 | JSON toolsets P3: consumers and toolset parameters | done, [plan](../plans/closed/plan_toolset_consumers_and_parameters.md) | L |
-| JSON toolsets P4: remove the legacy flags | built, [plan](../plans/plan_toolset_legacy_flag_removal.md) | L |
+| JSON toolsets P4: remove the legacy flags | done, [plan](../plans/closed/plan_toolset_legacy_flag_removal.md) | L |
 
 ## Motivation
 

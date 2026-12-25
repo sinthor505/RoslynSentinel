@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Tool-surface controller stage G, P4: legacy flags removed - resolved (2026-12-25)
+
+Tool-surface controller stage G, P4 (2026-12-01) - remove the legacy tool-surface flags; plan approved 2026-12-23 (12 steps, Batched; not beside the service-tests move plan); effort L - [plan](plans/closed/plan_toolset_legacy_flag_removal.md), [proposal](proposals/proposal_json_toolset_definitions.md)
+
+Evidence: b7bfc5d08, ca62a37d9, 57cfc191d, 4e8d2eaf2, 42c455de7, b1fc36ddc, 35997732d, c1f396e68, a06ec810a, 5af28714b, 5b72d281f, 9ce37aca2; 12 test projects 0 failed at 9ce37aca2
+
 ## Class-split pilot follow-up (metrics) - resolved (2026-12-25)
 
 Class-split pilot follow-up (2026-12-18): owner exports Visual Studio code metrics and compares them with `RoslynSentinel-ScratchDir/CodeMetrics/2026-12-18.csv` (rows named in Step 15), then records the deltas in the finding; steps 1-14 are implemented, effort S - [plan](plans/closed/plan_class_split_pilot_small_engines.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)

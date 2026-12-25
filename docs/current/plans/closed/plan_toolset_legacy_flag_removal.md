@@ -1,8 +1,8 @@
 # Plan: Remove the legacy tool-surface flags (JSON toolsets P4)
 
-**Status:** APPROVED 2026-12-23. Twelve steps remove the five legacy tool-surface flags and the mode table.
+**Status:** IMPLEMENTED 2026-12-25. Commits: b7bfc5d08 (1), ca62a37d9 (2), 57cfc191d (3), 4e8d2eaf2 (4), 42c455de7 (5), local host config, no commit (6), b1fc36ddc (7), 35997732d (8), c1f396e68 (9), a06ec810a and 5af28714b (10), 5b72d281f (11), 9ce37aca2 (12). Deviation, Step 10: the parity case `planstep-default-include` passes its old class list through `--tools=`, because `planstep-runner` serves fewer tools than its golden.
 
-**Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), P4
+**Part of:** [proposal_json_toolset_definitions.md](../../proposals/proposal_json_toolset_definitions.md), P4
 (tool-surface controller stage G).
 
 ## Problem
@@ -36,7 +36,7 @@ tests have 0 failures.
 
 **Why:** one surface source per launch, stated in one file.
 
-**Parent target state:** [proposal](../proposals/proposal_json_toolset_definitions.md): a launch takes
+**Parent target state:** [proposal](../../proposals/proposal_json_toolset_definitions.md): a launch takes
 exactly one surface source and `ModeToToolClasses` is gone.
 
 ## Decision
