@@ -86,13 +86,13 @@ public class SearchSolutionTextIncludeTestsTests
         payload.Matches.Select(m => m.FilePath.Absolute);
 
     // The search notes are in TextSearchResult.OtherData (Source Search, or OrientationBreaker).
-    private static List<OtherDataItem> NoteItems(SentinelCallToolResult<object> result) =>
-        ((TextSearchResult)result.SuccessData!).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
+    private static List<OtherDataItem> NoteItems(object result) =>
+        ((TextSearchResult)result).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
 
-    private static string NotesText(SentinelCallToolResult<object> result) => string.Join(" ", NoteItems(result).Select(i => i.Message));
+    private static string NotesText(object result) => string.Join(" ", NoteItems(result).Select(i => i.Message));
 
     // The retry with includeTests: true is a typed fact on the result (RetryInputsHint), not note text.
-    private static RetryInputsHint? RetryFact(SentinelCallToolResult<object> result) => ((TextSearchResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().SingleOrDefault();
+    private static RetryInputsHint? RetryFact(object result) => ((TextSearchResult)result).Facts.OfType<RetryInputsHint>().SingleOrDefault();
 
     [Test]
     public async Task IncludeTestsFalse_SkipsDocumentsOfTestProjects()
@@ -110,10 +110,10 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsTrue_ScansDocumentsOfTestProjects()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: true));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: true);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"),
@@ -134,9 +134,9 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_WithMatchesElsewhere_StatusMessageNamesTheExclusion()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(NoteItems(result).Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Severity),
             Does.Contain(FindingSeverity.Info), "the hidden-test-project note is a Search item at Info");
         Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
@@ -149,10 +149,10 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ZeroMatchesOnlyBecauseOfExclusion_WarningMentionsExclusion()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker, includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker, includeTests: false);
 
-        Assert.That(result.IsError, Is.False, "zero matches is an empty answer, not a failure");
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False, "zero matches is an empty answer, not a failure");
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(NoteItems(result), Is.Not.Empty, "the zero-hit explanation is an OtherData note");
         Assert.That(NotesText(result), Does.Contain("hidden because includeTests is false"));
         Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
@@ -165,11 +165,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_GlobOnlyMatchingHiddenTestProject_IsNotAnErrorAndNamesIncludeTests()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "UnitTest1.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "UnitTest1.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False, "the glob matched a (hidden) test document, so it is not a glob problem");
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False, "the glob matched a (hidden) test document, so it is not a glob problem");
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(NotesText(result), Does.Contain("TestsProj 1"));
         Assert.That(NotesText(result), Does.Not.Contain("glob problem"));
         var retry = RetryFact(result);
@@ -181,11 +181,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_GlobNamingTestProject_ReturnsTestDocumentWithoutHiddenNote()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "TestsProj/**/*.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "TestsProj/**/*.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "a glob whose first segment names a test project implies includeTests");
         Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"));
@@ -210,11 +210,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_GlobWithWildcardFirstSegment_StillHidesTestProject()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "**/*.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "**/*.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.False,
             "'**' names no project, so it must not switch includeTests on");
@@ -226,27 +226,27 @@ public class SearchSolutionTextIncludeTestsTests
                  "so Search(fileGlob: 'RoslynSentinel.*/**/*.cs', includeTests: false) returned and counted every test project.")]
     public async Task IncludeTestsFalse_WildcardFirstSegmentMatchingTestAndAppProjects_HidesTestProject()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "*Proj/**/*.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "*Proj/**/*.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.False,
             "a wildcard that also matches the non-test project names no test project");
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(1), "the summary must not count the hidden test hit");
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.ByFile.Select(f => f.FilePath), Has.None.Contains("UnitTest1.cs"));
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(1), "the summary must not count the hidden test hit");
+        Assert.That(((TextSearchResult)result).Summary.ByFile.Select(f => f.FilePath), Has.None.Contains("UnitTest1.cs"));
         Assert.That(NotesText(result), Does.Contain("+1 more in test projects (TestsProj 1)"));
     }
 
     [Test]
     public async Task IncludeTestsFalse_WildcardFirstSegmentMatchingOnlyTestProjects_ImpliesIncludeTests()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "Tests*/**/*.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "Tests*/**/*.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "a wildcard that selects only test projects is an explicit request for them");
         Assert.That(NotesText(result), Does.Not.Contain("hidden because includeTests is false"));
@@ -280,11 +280,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ZeroMatchesAnywhere_StatesTestProjectsWereExcludedWithoutRetry()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "NoSuchTextAnywhere_7f3a",
-            includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "NoSuchTextAnywhere_7f3a",
+            includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(NoteItems(result).Select(i => i.Severity), Has.Some.EqualTo(FindingSeverity.Info),
             "the zero-hit explanation is a Search item");
         Assert.That(NotesText(result), Does.Contain("Test projects were excluded"));
@@ -295,11 +295,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ZeroMatchesInExplicitTestFile_DoesNotClaimTestsWereExcluded()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "NoSuchTextAnywhere_7f3a",
-            fileGlob: "TestsProj/UnitTest1.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "NoSuchTextAnywhere_7f3a",
+            fileGlob: "TestsProj/UnitTest1.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(NotesText(result), Does.Not.Contain("Test projects were excluded"),
             "the glob named the test project, so it was searched");
     }
@@ -331,11 +331,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task GlobMatchingNoDocument_IsNotAnErrorAndSamplesPathsFromAllProjects()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "NoSuchFile.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "NoSuchFile.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False, "a glob that matches nothing is an empty answer, not a failure");
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False, "a glob that matches nothing is an empty answer, not a failure");
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
         Assert.That(NotesText(result), Does.Contain("fileGlob 'NoSuchFile.cs' matched 0 documents"));
         Assert.That(NotesText(result), Does.Contain("UnitTest1.cs"), "sample paths must include test-project documents");
         Assert.That(NotesText(result), Does.Contain("App.cs"));

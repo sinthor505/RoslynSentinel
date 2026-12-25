@@ -159,14 +159,14 @@ public class SemanticFindReplaceNullForgivingTests
             ? _memory.ReadText(relativePath)
             : File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
 
-    private Task<SentinelCallToolResult<object>> RunAsync(
+    private Task<object> RunAsync(
         SemanticReplaceMode mode,
         string symbol,
         string? projectFilter = null,
         string? fileFilter = null,
         string? newName = null,
         string? factory = null) =>
-        TestCall.Run(() => _tool.SemanticFindReplaceTool(
+        _tool.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing removeNullForgiving"),
             operation: SemanticReplaceOperation.removeNullForgiving,
             symbol: symbol,
@@ -174,12 +174,12 @@ public class SemanticFindReplaceNullForgivingTests
             newName: newName,
             factory: factory,
             projectFilter: projectFilter,
-            fileFilter: fileFilter));
+            fileFilter: fileFilter);
 
-    private static JsonElement Data(SentinelCallToolResult<object> result)
+    private static JsonElement Data(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return JsonSerializer.SerializeToElement(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return JsonSerializer.SerializeToElement(result);
     }
 
     private static JsonElement FindSite(JsonElement data, string fileName, string before)
@@ -383,11 +383,10 @@ public class SemanticFindReplaceNullForgivingTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.apply, "P:Nf.Person.Nick");
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, "P:Nf.Person.Nick"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData.Message, Does.Contain("Nick"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.Message, Does.Contain("Nick"));
         AssertSeedUnchanged();
     }
 
@@ -397,11 +396,10 @@ public class SemanticFindReplaceNullForgivingTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.apply, "M:Nf.Person.Len");
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, "M:Nf.Person.Len"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("symbol"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("symbol"));
         AssertSeedUnchanged();
     }
 
@@ -411,11 +409,10 @@ public class SemanticFindReplaceNullForgivingTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.preview, "P:Nf.Person.Nope");
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.preview, "P:Nf.Person.Nope"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("symbol"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(error.Message, Does.Contain("symbol"));
         AssertSeedUnchanged();
     }
 
@@ -425,12 +422,11 @@ public class SemanticFindReplaceNullForgivingTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.apply, PersonName, projectFilter: "NoSuchProject");
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, PersonName, projectFilter: "NoSuchProject"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("projectFilter"));
-        Assert.That(result.ErrorData.Message, Does.Contain(CoreProject));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("projectFilter"));
+        Assert.That(error.Message, Does.Contain(CoreProject));
         AssertSeedUnchanged();
     }
 
@@ -440,19 +436,16 @@ public class SemanticFindReplaceNullForgivingTests
     {
         CreateTool(FakeWorkspaceManager.ReadWrite());
 
-        var withNewName = await RunAsync(SemanticReplaceMode.preview, PersonName, newName: "Other");
-        Assert.That(withNewName.IsError, Is.True);
-        Assert.That(withNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(withNewName.ErrorData.Message, Does.Contain("newName"));
+        var withNewName = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.preview, PersonName, newName: "Other"));
+        Assert.That(withNewName.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(withNewName.Message, Does.Contain("newName"));
 
-        var withFactory = await RunAsync(SemanticReplaceMode.preview, PersonName, factory: "M:Nf.Factories.Create");
-        Assert.That(withFactory.IsError, Is.True);
-        Assert.That(withFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(withFactory.ErrorData.Message, Does.Contain("factory"));
+        var withFactory = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.preview, PersonName, factory: "M:Nf.Factories.Create"));
+        Assert.That(withFactory.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(withFactory.Message, Does.Contain("factory"));
 
-        var withoutSymbol = await RunAsync(SemanticReplaceMode.preview, "");
-        Assert.That(withoutSymbol.IsError, Is.True);
-        Assert.That(withoutSymbol.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(withoutSymbol.ErrorData.Message, Does.Contain("symbol"));
+        var withoutSymbol = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.preview, ""));
+        Assert.That(withoutSymbol.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(withoutSymbol.Message, Does.Contain("symbol"));
     }
 }

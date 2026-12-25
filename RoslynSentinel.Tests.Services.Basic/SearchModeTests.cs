@@ -525,15 +525,15 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeIm", "SearchModeProbeImpl", exactMatch: false);
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search symbol substring hint with excluding fileGlob",
             mode: SearchMode.symbol,
             query: "SearchModeProbeIm",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        var hintTexts = (result.Hints ?? []).Select(x => x.Text).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
+        var hintTexts = (((SymbolSearchResult)result).ResponseHints ?? []).Select(x => x.Text).ToList();
         Assert.That(hintTexts, Has.None.Contain("exactMatch=false would match"),
             "the substring match lies outside the glob, so no retry may be offered.");
     }
@@ -579,13 +579,13 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.method, "Target", "SearchModeProbeImpl");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var error = await ServiceError.CaptureAsync(() => h.Tools.Search.Search(
             reason: "search references maxResults is ignored outside text mode",
             mode: SearchMode.references,
             query: "Target",
             maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.InvalidArgument),
+        Assert.That(error?.ErrorCode, Is.Not.EqualTo(FailureCode.InvalidArgument),
             "A text-only maxResults passed to mode references must be ignored, not rejected.");
     }
 

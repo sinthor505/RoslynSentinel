@@ -2,6 +2,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
 
@@ -89,33 +90,26 @@ public sealed class StructuralRefinementMissAdvancedTests
     }
 
     // Runs one refused call over the given files: a NotFound error and every document untouched. Returns the error text and its facts.
-    private static async Task<(string Message, IReadOnlyList<IEngineHint> Facts)> RunMissWithFactsAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)>> call, params (string Name, string Source)[] files)
+    private static async Task<(string Message, IReadOnlyList<IEngineHint> Facts)> RunMissWithFactsAsync(Func<InMemoryWorkspace, Task<ResultError>> call, params (string Name, string Source)[] files)
     {
         using var workspace = InMemoryWorkspace.Create(files);
         var before = files.Select(f => workspace.ReadText(f.Name)).ToList();
-        var (isError, code, message, facts) = await call(workspace);
-        Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
+        var error = await call(workspace);
+        Assert.That(error.ErrorCode, Is.EqualTo(nameof(FailureCode.NotFound)), error.Message);
         Assert.That(files.Select(f => workspace.ReadText(f.Name)).ToList(), Is.EqualTo(before), "A refused lookup must not write any file.");
-        return (message ?? string.Empty, facts);
+        return (error.Message, error.Facts);
     }
 
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)>> call, params (string Name, string Source)[] files) =>
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<ResultError>> call, params (string Name, string Source)[] files) =>
         (await RunMissWithFactsAsync(call, files)).Message;
 
-    private static async Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null)
-    {
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(w.Manager).SyncTypeAndFilename(reason: "test message", filePath: w.PathOf(relativePath), targetTypeName: targetTypeName));
-        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message, r.Facts);
-    }
+    private static Task<ResultError> SyncAsync(InMemoryWorkspace w, string relativePath, string? targetTypeName = null) =>
+        ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(w.Manager).SyncTypeAndFilename(reason: "test message", filePath: w.PathOf(relativePath), targetTypeName: targetTypeName));
 
-    private static async Task<(bool IsError, string? Code, string? Message, IReadOnlyList<IEngineHint> Facts)> DeleteAsync(
-        InMemoryWorkspace w, string relativePath, string? symbolName = null, string? contextSnippet = null, string projectName = "", string docCommentId = "", int line = 0, int column = 0)
-    {
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).CoreRefactoring.DeleteUnusedSymbol(
+    private static Task<ResultError> DeleteAsync(
+        InMemoryWorkspace w, string relativePath, string? symbolName = null, string? contextSnippet = null, string projectName = "", string docCommentId = "", int line = 0, int column = 0) =>
+        ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).CoreRefactoring.DeleteUnusedSymbol(
             reason: "test message", filePath: w.PathOf(relativePath), projectName: projectName, docCommentId: docCommentId, symbolName: symbolName, contextSnippet: contextSnippet, line: line, column: column));
-        return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message, r.Facts);
-    }
 
     // ---- SyncTypeAndFilename: SyncTypeAndFilenameAsync ----
 
@@ -159,10 +153,9 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((Mismatched, MismatchedSource));
         var before = workspace.ReadText(Mismatched);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq"));
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = r.ErrorData?.Message ?? string.Empty;
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq"));
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = r.Message;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(Mismatched));
         Assert.That(message, Does.Contain("Top-level types declared in"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -219,11 +212,10 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource));
         var before = workspace.ReadText(OrderFile);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
             reason: "test message", filePath: workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: "Zzzqqq", contextSnippet: null, line: 0, column: 0));
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = r.ErrorData?.Message ?? string.Empty;
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = r.Message;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(OrderFile));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
@@ -236,10 +228,10 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create(("Twins.cs", TwinsSource));
         var before = workspace.ReadText("Twins.cs");
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
             reason: "test message", filePath: workspace.PathOf("Twins.cs"), projectName: "", docCommentId: "", symbolName: "Run", contextSnippet: "public int Other;", line: 0, column: 0));
 
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var read = r.Facts.OfType<ReadTargetHint>().Single();
         Assert.That(read.FilePath, Is.EqualTo(workspace.PathOf("Twins.cs")));
         Assert.That(read.StartLine, Is.EqualTo(5));
@@ -265,12 +257,11 @@ public sealed class StructuralRefinementMissAdvancedTests
         // Line 12 is "    public int Rate() => 42;": the 4 of 42 sits at column 26 and a numeric literal binds to no symbol.
         using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource));
         var before = workspace.ReadText(OrderFile);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
             reason: "test message", filePath: workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: null, contextSnippet: null, line: 12, column: 26));
 
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = r.ErrorData?.Message ?? string.Empty;
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = r.Message;
         Assert.That(message, Does.Contain("No symbol was found at line 12, column 26 of"));
         Assert.That(message, Does.Contain("Order.cs"));
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(OrderFile));
@@ -297,10 +288,10 @@ public sealed class StructuralRefinementMissAdvancedTests
     {
         using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource), (OtherFile, OtherSource));
         var before = workspace.ReadText(OtherFile);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).CoreRefactoring.DeleteUnusedSymbol(
             reason: "test message", filePath: workspace.PathOf(OtherFile), projectName: "InMemoryProject", docCommentId: "M:TestProj.Order.BuildInternalDebugLabel", symbolName: null, contextSnippet: null, line: 0, column: 0));
 
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var missing = r.Facts.OfType<TargetNotFoundHint>().Single();
         Assert.That(missing.Key, Is.EqualTo(TargetNotFoundHintKey.Symbol));
         Assert.That(missing.MissingTargetName, Is.EqualTo("BuildInternalDebugLabel"));

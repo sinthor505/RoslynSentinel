@@ -99,15 +99,13 @@ public class StaleReadEngineToolsTests
         manager.SetTestSolution(solution.WithDocumentText(documentId, SourceText.From(text)));
     }
 
-    private static void AssertStaleRead<T>(SentinelCallToolResult<T> result, string fileName)
+    private static void AssertStaleRead(ResultError error, string fileName)
     {
-        Assert.That(result.IsError, Is.True, "a stale target must be refused");
-        Assert.That(result.ErrorData, Is.Not.Null, "a refusal must carry a ResultError");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
-        Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
-        Assert.That(result.ErrorData.Message, Does.Contain(fileName));
-        Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));
-        Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Select(f => Path.GetFileName(f.FilePath)),
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead), error.Message);
+        Assert.That(error.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
+        Assert.That(error.Message, Does.Contain(fileName));
+        Assert.That(error.Message, Does.Contain("wait a moment"));
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Select(f => Path.GetFileName(f.FilePath)),
             Does.Contain(fileName));
     }
 
@@ -128,7 +126,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.Member(
+            var result = await ServiceError.ExpectAsync(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
@@ -155,7 +153,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.ModifyModifier(
+            var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
                 reason: "test message", filePath: file, targetName: "X",
                 modifier: NonAccessibilityModifier.@virtual, action: AddRemoveAction.add, autoStage: true));
 
@@ -185,7 +183,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(fileA, External);
             var tools = TestTools.RefactoringSignatureService(manager);
 
-            var result = await TestCall.Run(() => tools.RenameSymbol(
+            var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
                 reason: "test message", projectName: ProjectName, docCommentId: "T:T.A", newName: "Renamed"));
 
             AssertStaleRead(result, Path.GetFileName(fileA));
@@ -243,11 +241,11 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.Member(
+            var error = await ServiceError.CaptureAsync(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
                 memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true, autoStage: true));
 
-            Assert.That(result.ErrorData == null || result.ErrorData.ErrorCode != FailureCode.StaleRead, Is.True,
+            Assert.That(error == null || error.ErrorCode != FailureCode.StaleRead, Is.True,
                 "dryRun never reaches the chokepoint, so it must not be refused as StaleRead");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External), "a dry run must not write");
         }
@@ -272,7 +270,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
-            var refused = await TestCall.Run(() => tools.Member(
+            var refused = await ServiceError.ExpectAsync(() => tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
@@ -409,7 +407,7 @@ public class StaleReadEngineToolsTests
             var impl = ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(
                 provider, manager, NullLogger<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>.Instance);
 
-            var result = await TestCall.Run(() => impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused"));
+            var result = await ServiceError.ExpectAsync(() => impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused"));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(externalWithUnused), "the externally written disk text must be left untouched");

@@ -198,20 +198,20 @@ public class SemanticFindReplaceConstructionTests
     private void AssertNothingApplied() =>
         Assert.That(_memory!.Manager.WorkspaceVersion, Is.Zero, "No apply reached the workspace");
 
-    private Task<SentinelCallToolResult<object>> RunAsync(
+    private Task<object> RunAsync(
         SemanticReplaceMode mode, string symbol, string factory, string? projectFilter = null) =>
-        TestCall.Run(() => _tool.SemanticFindReplaceTool(
+        _tool.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing replaceConstruction"),
             operation: SemanticReplaceOperation.replaceConstruction,
             symbol: symbol,
             mode: mode,
             factory: factory,
-            projectFilter: projectFilter));
+            projectFilter: projectFilter);
 
-    private static JsonElement Data(SentinelCallToolResult<object> result)
+    private static JsonElement Data(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return JsonSerializer.SerializeToElement(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return JsonSerializer.SerializeToElement(result);
     }
 
     private static JsonElement FindSite(JsonElement data, string fileName, string before)
@@ -492,12 +492,11 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory, "NoSuchProject");
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory, "NoSuchProject"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("projectFilter"));
-        Assert.That(result.ErrorData.Message, Does.Contain("ContosoOrders.Core"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("projectFilter"));
+        Assert.That(error.Message, Does.Contain("ContosoOrders.Core"));
         AssertSeedUnchanged();
     }
 
@@ -507,13 +506,12 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateObjectFactory);
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, WidgetType, CreateObjectFactory));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData.Message, Does.Contain("factory:"));
-        Assert.That(result.ErrorData.Message, Does.Contain("not implicitly assignable"));
-        Assert.That(result.ErrorData.Message, Does.Contain(CreateFactory), "The message offers a correct factory id");
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.Message, Does.Contain("factory:"));
+        Assert.That(error.Message, Does.Contain("not implicitly assignable"));
+        Assert.That(error.Message, Does.Contain(CreateFactory), "The message offers a correct factory id");
         AssertSeedUnchanged();
     }
 
@@ -551,11 +549,10 @@ public class SemanticFindReplaceConstructionTests
             "public System.Collections.Generic.List<int> Ints() => new System.Collections.Generic.List<int>();");
         await SeedGizmoFixtureAsync(consumers);
 
-        var result = await RunAsync(SemanticReplaceMode.apply, listType, GizmoCreate);
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.apply, listType, GizmoCreate));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData.Message, Does.Contain("neither"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.Message, Does.Contain("neither"));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
         AssertNothingApplied();
     }
@@ -581,11 +578,10 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedAsync();
 
-        var result = await RunAsync(SemanticReplaceMode.preview, "T:Cf.Nope", CreateFactory);
+        var error = await ServiceError.ExpectAsync(() => RunAsync(SemanticReplaceMode.preview, "T:Cf.Nope", CreateFactory));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("symbol:"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(error.Message, Does.Contain("symbol:"));
     }
 
     [Test]
@@ -689,15 +685,15 @@ public class SemanticFindReplaceConstructionTests
     private static string CallersFile(params string[] members) =>
         "namespace App;\n\npublic class Callers\n{\n    " + string.Join("\n    ", members) + "\n}\n";
 
-    private Task<SentinelCallToolResult<object>> RunInvocationAsync(
+    private Task<object> RunInvocationAsync(
         SemanticReplaceMode mode, string symbol, string? factory, string? projectFilter = null) =>
-        TestCall.Run(() => _tool.SemanticFindReplaceTool(
+        _tool.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing replaceInvocation"),
             operation: SemanticReplaceOperation.replaceInvocation,
             symbol: symbol,
             mode: mode,
             factory: factory,
-            projectFilter: projectFilter));
+            projectFilter: projectFilter);
 
     private static void AssertSkipped(JsonElement data, string before)
     {
@@ -874,10 +870,9 @@ public class SemanticFindReplaceConstructionTests
         var callers = CallersFile("public void Call() => Inv.Lib.Old.Shape(1, 2);");
         await SeedInvocationAsync(callers);
 
-        var result = await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old." + source, "M:Inv.Lib.Mismatch." + target);
+        var error = await ServiceError.ExpectAsync(() => RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old." + source, "M:Inv.Lib.Mismatch." + target));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
         AssertNothingApplied();
     }
@@ -890,9 +885,9 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedInvocationAsync(CallersFile());
 
-        var result = await RunInvocationAsync(SemanticReplaceMode.preview, "M:Inv.Lib.Mismatch." + source, "M:Inv.Lib.Mismatch." + target);
+        var error = await ServiceError.ExpectAsync(() => RunInvocationAsync(SemanticReplaceMode.preview, "M:Inv.Lib.Mismatch." + source, "M:Inv.Lib.Mismatch." + target));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -905,9 +900,9 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedInvocationAsync(CallersFile());
 
-        var result = await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, target);
+        var error = await ServiceError.ExpectAsync(() => RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, target));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(expectedCode));
+        Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));
         AssertNothingApplied();
     }
 
@@ -1001,13 +996,13 @@ public class SemanticFindReplaceConstructionTests
     {
         await SeedInMemoryAsync((ReturnsPath, ReturnsSource));
 
-        var result = await RunInvocationAsync(SemanticReplaceMode.apply, source, target);
+        var error = await ServiceError.ExpectAsync(() => RunInvocationAsync(SemanticReplaceMode.apply, source, target));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var rows = result.ErrorData!.StructuredDetail!.Cast<SemanticReplaceSite>().ToList();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var rows = error.StructuredDetail!.Cast<SemanticReplaceSite>().ToList();
         Assert.That(rows.Where(row => row.UnsupportedReason is null).Select(row => row.Before), Is.EqualTo(compatible));
         Assert.That(rows.Where(row => row.UnsupportedReason is not null).Select(row => row.Before), Is.EqualTo(incompatible));
-        var wire = JsonSerializer.SerializeToElement(result.ErrorData);
+        var wire = JsonSerializer.SerializeToElement(error);
         Assert.That(wire.GetProperty("StructuredDetail")[0].GetProperty("Before").GetString(), Is.EqualTo(rows[0].Before));
         Assert.That(ReadSeeded(ReturnsPath), Is.EqualTo(ReturnsSource));
         AssertNothingApplied();

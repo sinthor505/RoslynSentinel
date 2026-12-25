@@ -129,21 +129,16 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call the tool in apply mode
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing apply mode"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.apply));
+            mode: SemanticReplaceMode.apply);
 
         // Assert apply mode succeeds
-        if (result.IsError)
-        {
-            Assert.Fail($"Apply mode failed with error: {result.ErrorData?.Message ?? "unknown error"}");
-        }
-
-        Assert.That(!result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.Not.Null);
 
         // Verify file content changed on disk
         var diskContent = File.ReadAllText(targetFile);

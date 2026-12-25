@@ -75,15 +75,13 @@ public class StaleReadWriteToolsTests
     private static WholeFileWriteService BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
-    private static void AssertStaleRead<T>(SentinelCallToolResult<T> result, string fileName)
+    private static void AssertStaleRead(ResultError error, string fileName)
     {
-        Assert.That(result.IsError, Is.True, "a stale target must be refused");
-        Assert.That(result.ErrorData, Is.Not.Null, "a refusal must carry a ResultError");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
-        Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
-        Assert.That(result.ErrorData.Message, Does.Contain(fileName));
-        Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));
-        var reread = result.ErrorData.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead), error.Message);
+        Assert.That(error.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
+        Assert.That(error.Message, Does.Contain(fileName));
+        Assert.That(error.Message, Does.Contain("wait a moment"));
+        var reread = error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That(Path.GetFileName(reread.FilePath), Is.EqualTo(fileName));
     }
 
@@ -101,7 +99,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.WriteFileTool(
+            var result = await ServiceError.ExpectAsync(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
                 content: Edited, validateOnApply: false));
 
@@ -156,7 +154,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "test message", filePath: file));
+            var result = await ServiceError.ExpectAsync(() => tools.DeleteFileTool(reason: "test message", filePath: file));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(File.Exists(file), Is.True, "a refused delete must leave the file on disk");
@@ -183,7 +181,7 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             // One line changed, so the size guard (50% line and active-code shrink) does not fire first.
-            var result = await TestCall.Run(() => tools.ApplyDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
                 changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false));
 
@@ -212,7 +210,7 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var diff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var result = await TestCall.Run(() => tools.ApplyDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
                 filePath: file, unifiedDiff: diff, validateOnApply: false));
 
@@ -240,7 +238,7 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var diff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var result = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 unifiedDiff: diff, validateOnApply: false));
 
@@ -379,7 +377,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
@@ -407,7 +405,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, External);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
