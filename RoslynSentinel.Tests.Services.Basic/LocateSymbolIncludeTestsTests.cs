@@ -144,8 +144,8 @@ public class LocateSymbolIncludeTestsTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
-        var retry = ((SymbolSearchResult)result).Facts.OfType<RetryInputsHint>().Single();
-        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["includeTests"] = "true" }));
+        var includeTestsRetries = ((SymbolSearchResult)result).Facts.OfType<RetryInputsHint>().Where(hint => hint.Set.ContainsKey("includeTests")).ToList();
+        Assert.That(includeTestsRetries, Is.Empty, "matches were found, so the include-tests retry is not offered");
     }
 
     [Test]

@@ -146,10 +146,7 @@ public class SymbolNavigationService
 
         return new SymbolSearchResult(result, excluded > 0
             ? [new OtherDataItem(OtherDataItem.Sources.Search, $"{excluded} test project(s) were excluded because includeTests is false.")]
-            : null)
-        {
-            Facts = excluded > 0 ? [NavigationRetries.HiddenTestRetry()] : [],
-        };
+            : null);
     }
 
     public async Task<object> InspectSymbol(
