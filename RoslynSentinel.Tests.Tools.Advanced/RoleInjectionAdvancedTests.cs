@@ -1,5 +1,5 @@
-// Resolves the Tools.Advanced sub-agent tool classes from the production registration (Engines.Advanced + ToolServicesBasic +
-// ToolServicesAdvanced + ToolClassesAdvanced) and walks their private instance fields by TYPE: every role-typed field reached
+// Resolves the Tools.SubAgent tool classes from the production registration (Engines.Advanced + ToolServicesBasic +
+// ToolServicesAdvanced + ToolClassesAdvanced + ToolClassesSubAgent) and walks their private instance fields by TYPE: every role-typed field reached
 // must be the container's PersistentWorkspaceManager, and each sub-agent consumer service must expose at least one role field.
 // Advanced counterpart of RoleInjectionTests in Tests.Tools.Basic.
 
@@ -13,7 +13,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.SubAgent;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -52,6 +52,7 @@ public class RoleInjectionAdvancedTests
         _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolServicesAdvanced();
         _services.AddRoslynSentinelToolClassesAdvanced();
+        _services.AddRoslynSentinelToolClassesSubAgent();
 
         // CommentingEngine depends on ILlmClient, whose real registration needs Microsoft.Extensions.Http (Server project).
         _services.AddSingleton<ILlmClient, RoslynSentinel.Tests.Engines.Advanced.FakeLlmClient>();

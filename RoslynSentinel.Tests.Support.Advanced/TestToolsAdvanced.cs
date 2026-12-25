@@ -23,7 +23,7 @@ public static class TestToolsAdvanced
 
     /// <summary>
     /// Advanced counterpart of TestTools.ToolContainer: the Basic and Advanced engine, tool-service and tool-class
-    /// registrations over the caller's workspace manager. Dispose it; the manager stays the caller's to dispose.
+    /// registrations, plus the SubAgent tool classes, over the caller's workspace manager. Dispose it; the manager stays the caller's to dispose.
     /// ILlmClient is host state: add a fake through <paramref name="configure"/> to resolve a type that needs it.
     /// </summary>
     public static ServiceProvider ToolContainer(IWorkspaceManager workspaceManager, Action<IServiceCollection>? configure = null)
@@ -36,6 +36,7 @@ public static class TestToolsAdvanced
         services.AddRoslynSentinelToolServicesAdvanced();
         services.AddRoslynSentinelToolClassesBasic();
         services.AddRoslynSentinelToolClassesAdvanced();
+        services.AddRoslynSentinelToolClassesSubAgent();
         services.AddWorkspaceRoles(workspaceManager);
         configure?.Invoke(services);
 

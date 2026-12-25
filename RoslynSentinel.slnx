@@ -88,6 +88,9 @@
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
     </Project>
     <Project Path="RoslynSentinel.Tools.Experimental/RoslynSentinel.Tools.Experimental.csproj" />
+    <Project Path="RoslynSentinel.Tools.SubAgent/RoslynSentinel.Tools.SubAgent.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
   </Folder>
   <Folder Name="/Utilities/">
     <Project Path="RoslynSentinel.Utilities.AgentIdentityHook/RoslynSentinel.Utilities.AgentIdentityHook.csproj" />

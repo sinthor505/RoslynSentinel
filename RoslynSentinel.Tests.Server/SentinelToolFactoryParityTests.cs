@@ -32,7 +32,7 @@ namespace RoslynSentinel.Tests.Server;
 public class SentinelToolFactoryParityTests
 {
     private static readonly Assembly[] ToolAssemblies =
-        [typeof(WorkspaceTools).Assembly, typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly, typeof(AdvancedRefactoringTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly];
+        [typeof(WorkspaceTools).Assembly, typeof(RoslynSentinel.Tools.Core.ToolCall).Assembly, typeof(AdvancedRefactoringTools).Assembly, typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly, typeof(RoslynSentinel.Server.Advanced.DeclaredToolCatalog).Assembly];
 
     // ---- Microsoft.Extensions.AI MarshalResult semantics (the plan's later steps depend on them) ----
 

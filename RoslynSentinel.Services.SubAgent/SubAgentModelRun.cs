@@ -62,10 +62,6 @@ public static class SubAgentModelRun
         return null;
     }
 
-    /// <summary>Description of the shared <c>hostAlias</c> tool parameter.</summary>
-    public const string HostAliasDescription = "Optional alias of a model host from eval-hosts.json (for example 112u or 85lms). Omit for the server's own host (--llm-base-url). " +
-        "The host must answer GET <baseUrl>/models within 5 s and list the model, or the call is refused before anything is launched.";
-
     /// <summary>
     /// Waits, bounded by SolutionLoadWait.DefaultTimeout like GetCurrentSolutionAsync, for a queued or running solution load; returns a SolutionLoadTimeout error when it is still running, else null.
     /// </summary>

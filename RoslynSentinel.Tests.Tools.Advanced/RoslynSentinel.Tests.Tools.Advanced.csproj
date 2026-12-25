@@ -64,4 +64,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Tools.SubAgent\RoslynSentinel.Tools.SubAgent.csproj" />
+  </ItemGroup>
 </Project>

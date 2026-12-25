@@ -62,8 +62,6 @@
 | ScanTools | RunScanDetector | Intelligence | - | Dispatches a named scan detector across a file, project, or solution. |
 | ScanTools | ScanBreakingChanges | Intelligence | - | Compares a captured API baseline against current code and reports breaking changes. |
 | ScanTools | ScanDuplicateBlocksInClass | Intelligence | - | Finds duplicate statement sequences within a single class's methods via structural hashing. |
-| SubAgentEvalTools | SubAgentEval | SubAgentEval | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
-| SubAgentTools | SubAgent | SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
 
 ## RoslynSentinel.Tools.Basic
 
@@ -152,4 +150,11 @@
 | CodeTransformTools | ApplyFileCodeTransform | Experimental | - | Applies a file-wide code transformation. |
 | CodeTransformTools | ApplyMethodCodeTransform | Experimental | - | Applies a method-scoped code transformation. convert_method_to_property writes the changed files; the other... |
 | CodeTransformTools | Generate | Experimental | - | Generates new code for a type or method. |
+
+## RoslynSentinel.Tools.SubAgent
+
+| Class | Tool name | Modes | Breaker | Summary |
+|-------|-----------|-------|---------|---------|
+| SubAgentEvalTools | SubAgentEval | SubAgentEval | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
+| SubAgentTools | SubAgent | SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
 

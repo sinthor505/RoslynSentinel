@@ -1,6 +1,6 @@
-// Resolves every Tools.Advanced [McpServerToolType] class from a container built ONLY from Common / Engines.* /
+// Resolves every Tools.Advanced and Tools.SubAgent [McpServerToolType] class from a container built ONLY from Common / Engines.* /
 // Tools.* registration (no Server project). Advanced counterpart of ToolClassRegistrationTests in Tests.Tools.Basic;
-// see proposal_registration_move_down.md. A class missing from AddRoslynSentinelToolClassesAdvanced fails here.
+// see proposal_registration_move_down.md. A class missing from its assembly's AddRoslynSentinelToolClasses* method fails here.
 
 using System.Reflection;
 
@@ -30,6 +30,7 @@ public class ToolClassRegistrationAdvancedTests
         _services.AddRoslynSentinelToolServicesBasic();
         _services.AddRoslynSentinelToolServicesAdvanced();
         _services.AddRoslynSentinelToolClassesAdvanced();
+        _services.AddRoslynSentinelToolClassesSubAgent();
 
         // CommentingEngine depends on ILlmClient, whose real registration needs Microsoft.Extensions.Http (Server project).
         _services.AddSingleton<ILlmClient, RoslynSentinel.Tests.Engines.Advanced.FakeLlmClient>();
@@ -42,6 +43,7 @@ public class ToolClassRegistrationAdvancedTests
 
     private static IReadOnlyList<Type> ToolClasses() =>
         typeof(AsyncifyTools).Assembly.GetTypes()
+            .Concat(typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly.GetTypes())
             .Where(t => t.IsClass && !t.IsAbstract && t.GetCustomAttribute<McpServerToolTypeAttribute>() != null)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
             .ToArray();
@@ -55,7 +57,7 @@ public class ToolClassRegistrationAdvancedTests
     }
 
     [Test]
-    public void EveryToolClass_IsRegisteredByAddRoslynSentinelToolClassesAdvanced()
+    public void EveryToolClass_IsRegisteredByAddRoslynSentinelToolClassesAdvancedOrSubAgent()
     {
         var missing = ToolClasses()
             .Where(t => !_services.Any(d => d.ServiceType == t))
@@ -63,7 +65,7 @@ public class ToolClassRegistrationAdvancedTests
             .ToList();
 
         Assert.That(missing, Is.Empty,
-            "Tools.Advanced tool class(es) not registered by AddRoslynSentinelToolClassesAdvanced: " + string.Join(", ", missing));
+            "Tool class(es) not registered by AddRoslynSentinelToolClassesAdvanced / AddRoslynSentinelToolClassesSubAgent: " + string.Join(", ", missing));
     }
 
     [Test]

@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The SubAgent and SubAgentEval tool classes (plan_subagent_layering_phase6f). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Configurations>Debug;Release;DebugVisualStudio</Configurations>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Services.Core\RoslynSentinel.Services.Core.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.SubAgent.Harness\RoslynSentinel.SubAgent.Harness.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Tools.Core\RoslynSentinel.Tools.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="ModelContextProtocol.Protocol" />
+    <Using Include="ModelContextProtocol.Server" />
+  </ItemGroup>
+
+</Project>

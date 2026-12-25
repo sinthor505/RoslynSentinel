@@ -13,7 +13,7 @@ public class CallArgsCatalogTests
     public void EveryCallArgsType_MatchesCatalog()
     {
         // Load the Tools.* assemblies explicitly so the catalog and the scan below do not depend on earlier tests.
-        foreach (var name in new[] { "RoslynSentinel.Tools.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Server.Advanced" })
+        foreach (var name in new[] { "RoslynSentinel.Tools.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Tools.SubAgent", "RoslynSentinel.Server.Advanced" })
         {
             Assembly.Load(name);
         }

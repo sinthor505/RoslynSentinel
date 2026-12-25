@@ -46,6 +46,7 @@ public class ProjectDirectionRatchetTests
         ["Tools.Basic"] = 4,
         ["Tools.Advanced"] = 4,
         ["Tools.Experimental"] = 4,
+        ["Tools.SubAgent"] = 4,
         ["Rendering"] = 5,
         ["Server.Advanced"] = 6,
         ["Utilities.PlanStepRunner"] = 7,

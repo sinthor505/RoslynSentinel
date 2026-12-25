@@ -4,7 +4,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Harness;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.SubAgent;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
@@ -37,8 +37,8 @@ public class ModelEvalToolSurfacesTests
         var tools = await environment.Client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // Tools.Advanced classes are registered only by AddRoslynSentinelToolsAdvanced, so none of its tools may appear.
-        var advancedOnly = McpToolSchemaPatcher.DiscoverToolMethods([typeof(SubAgentTools).Assembly])
+        // Tools.Advanced and Tools.SubAgent classes are registered only by AddRoslynSentinelToolsAdvanced, so none of their tools may appear.
+        var advancedOnly = McpToolSchemaPatcher.DiscoverToolMethods([typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools).Assembly, typeof(SubAgentTools).Assembly])
             .Select(t => t.ToolName)
             .Where(names.Contains)
             .ToList();
@@ -50,7 +50,7 @@ public class ModelEvalToolSurfacesTests
             Assert.That(names, Is.EquivalentTo(ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean).EnabledToolNames));
             Assert.That(names, Does.Not.Contain("WriteFile"));
             Assert.That(names, Does.Not.Contain("ApplyDiff"));
-            Assert.That(advancedOnly, Is.Empty, "Tools.Advanced tools offered by the Basic surface");
+            Assert.That(advancedOnly, Is.Empty, "Tools.Advanced or Tools.SubAgent tools offered by the Basic surface");
         }
     }
 

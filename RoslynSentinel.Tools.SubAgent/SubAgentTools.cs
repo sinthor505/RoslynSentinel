@@ -10,7 +10,7 @@ using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Tools.SubAgent;
 
 [McpServerToolType]
 public class SubAgentTools
@@ -49,7 +49,7 @@ public class SubAgentTools
         SubAgentResponseFormat responseFormat = SubAgentResponseFormat.Text,
         [Description("Whether to dispose the worktree after the model run.")]
         bool disposeWorktree = true,
-        [Description(SubAgentModelRun.HostAliasDescription)]
+        [Description(SubAgentToolText.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
         => _service.SubAgent(reason, prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes, responseFormat, disposeWorktree, hostAlias, ChildPromptPreamble(), cancellationToken);

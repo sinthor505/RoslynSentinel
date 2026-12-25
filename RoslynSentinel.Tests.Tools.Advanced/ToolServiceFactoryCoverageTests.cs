@@ -1,5 +1,5 @@
 // Coverage for the service factory (RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<T>): every
-// *Service that a Tools.Advanced tool class holds in a field must build. The set is found by reflection, so a new tool
+// *Service that a Tools.Advanced or Tools.SubAgent tool class holds in a field must build. The set is found by reflection, so a new tool
 // field is covered without editing this file. Plan: docs/current/plans/plan_tool_tests_to_services.md, Step 3 and T6.
 
 using System.Reflection;
@@ -26,7 +26,9 @@ public class ToolServiceFactoryCoverageTests
         var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace.Manager, configure);
         Assert.That(scan, Is.Not.Null);
 
-        List<Type> serviceTypes = ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools).Assembly);
+        List<Type> serviceTypes = ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools).Assembly)
+            .Concat(ToolHeldServiceTypes(typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly))
+            .ToList();
         MethodInfo create = typeof(RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced).GetMethod(nameof(RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create))!;
         var failures = new List<string>();
 
@@ -47,7 +49,7 @@ public class ToolServiceFactoryCoverageTests
             }
         }
 
-        Assert.That(serviceTypes, Is.Not.Empty, "No tool-held service types were found in Tools.Advanced.");
+        Assert.That(serviceTypes, Is.Not.Empty, "No tool-held service types were found in Tools.Advanced or Tools.SubAgent.");
         Assert.That(failures, Is.Empty, string.Join(Environment.NewLine, failures));
     }
 

@@ -9,7 +9,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.SubAgent;
 
 namespace RoslynSentinel.Tests.Harness;
 

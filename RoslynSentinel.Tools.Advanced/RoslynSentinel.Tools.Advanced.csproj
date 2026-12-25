@@ -13,7 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RoslynSentinel.AgentLoop\RoslynSentinel.AgentLoop.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Git\RoslynSentinel.Git.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Advanced\RoslynSentinel.Engines.Advanced.csproj" />
@@ -29,9 +28,5 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Engines.Analysis\RoslynSentinel.Engines.Analysis.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
-    <ProjectReference Include="..\RoslynSentinel.SubAgent.Harness\RoslynSentinel.SubAgent.Harness.csproj" />
   </ItemGroup>
 </Project>

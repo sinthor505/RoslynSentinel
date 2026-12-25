@@ -66,6 +66,7 @@ public class IMethodExtractorRegistrationTests
     public void EveryAdvancedToolClass_ShouldBeResolvable()
     {
         var toolClasses = typeof(RoslynSentinel.Tools.Advanced.AsyncifyTools).Assembly.GetTypes()
+            .Concat(typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly.GetTypes())
             .Where(t => t.IsClass && !t.IsAbstract && t.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false))
             .ToArray();
 

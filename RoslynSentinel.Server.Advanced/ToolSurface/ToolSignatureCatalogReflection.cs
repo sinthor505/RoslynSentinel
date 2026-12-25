@@ -27,7 +27,7 @@ public static class ToolSignatureCatalogReflection
 
     private static void LoadToolAssemblies()
     {
-        foreach (var name in new[] { "RoslynSentinel.Tools.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental" })
+        foreach (var name in new[] { "RoslynSentinel.Tools.Core", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Tools.SubAgent" })
         {
             try
             {

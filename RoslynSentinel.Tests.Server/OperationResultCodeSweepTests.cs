@@ -38,6 +38,7 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Tools.Basic",
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Tools.Experimental",
+        "RoslynSentinel.Tools.SubAgent",
         "RoslynSentinel.Rendering",
         "RoslynSentinel.Server.Advanced",
         "RoslynSentinel.AgentLoop",

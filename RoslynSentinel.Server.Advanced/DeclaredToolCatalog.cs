@@ -54,7 +54,7 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
     /// </summary>
     public IReadOnlyList<Type> BasicTypes => _toolClassTypes.Where(IsBasic).ToList();
 
-    /// <summary>Every tool class that is not in <see cref="BasicTypes"/> (the Advanced and Experimental assemblies).</summary>
+    /// <summary>Every tool class that is not in <see cref="BasicTypes"/> (the Advanced, Experimental and SubAgent assemblies).</summary>
     public IReadOnlyList<Type> AdvancedTypes => _toolClassTypes.Where(type => !IsBasic(type)).ToList();
 
     /// <summary>The subset of <see cref="ToolClassTypes"/> declared in <paramref name="assemblies"/>.</summary>
@@ -74,6 +74,7 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
             typeof(WorkspaceTools).Assembly,
             typeof(IntelligenceTools).Assembly,
             typeof(CodeTransformTools).Assembly,
+            typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly,
             typeof(DeclaredToolCatalog).Assembly,
         };
 

@@ -19,6 +19,7 @@ public class UnrecoverableBreakerPolicyTests
         _ = typeof(WorkspaceTools).Assembly;
         _ = typeof(ScanTools).Assembly;   // Tools.Advanced
         _ = typeof(GenerationTools).Assembly; // Tools.Experimental (if present)
+        _ = typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly;
     }
 
     [Test]

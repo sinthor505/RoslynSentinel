@@ -63,7 +63,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         services.AddRoslynSentinelToolServicesAdvanced();
         services.AddRoslynSentinelRoslynFeatures();
 
-        // Every [McpServerToolType] class of the Advanced and Experimental assemblies is registered; the filter carries
+        // Every [McpServerToolType] class of the Advanced, Experimental and SubAgent assemblies is registered; the filter carries
         // today's served names (see the Basic registration).
         var allAdvancedTypes = DeclaredToolCatalog.Instance.AdvancedTypes;
         var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);

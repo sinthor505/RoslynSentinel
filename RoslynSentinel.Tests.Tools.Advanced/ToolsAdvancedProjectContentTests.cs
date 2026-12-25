@@ -12,6 +12,7 @@ public class ToolsAdvancedProjectContentTests
     public void ToolsAdvanced_DeclaresNoTypeNamedService()
     {
         var serviceTypes = typeof(ScanTools).Assembly.GetTypes()
+            .Concat(typeof(RoslynSentinel.Tools.SubAgent.SubAgentTools).Assembly.GetTypes())
             .Where(t => t.Name.EndsWith("Service", StringComparison.Ordinal))
             .Select(t => t.FullName)
             .ToArray();

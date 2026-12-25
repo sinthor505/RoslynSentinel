@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-121 markers in 93 files. Links are relative to this file.
+121 markers in 92 files. Links are relative to this file.
 
 ## RoslynSentinel.Common/CallGuards/BatchResultSummary.cs (1)
 
@@ -26,7 +26,7 @@
 
 ## RoslynSentinel.Common/Envelope/WireKeys.cs (1)
 
-- [8](../../RoslynSentinel.Common/Envelope/WireKeys.cs#L8) `// TODO: stays in Common because Services.Basic (RenameSymbolView, NamedArgumentsResult), Services.Advanced SubAgentChildServerLauncher, AgentLoop and Common readers use it; re-check in 6e`
+- [8](../../RoslynSentinel.Common/Envelope/WireKeys.cs#L8) `// TODO: stays in Common because Services.Basic (RenameSymbolView, NamedArgumentsResult), SubAgent.Harness SubAgentChildServerLauncher, AgentLoop and Common readers use it; re-check in 6e`
 
 ## RoslynSentinel.Common/Envelope/WirePaths.cs (1)
 
@@ -34,7 +34,7 @@
 
 ## RoslynSentinel.Common/Envelope/WireShapeConverter.cs (1)
 
-- [10](../../RoslynSentinel.Common/Envelope/WireShapeConverter.cs#L10) `// TODO: stays in Common because AgentLoop (LoopAssistTracker, SubAgentEvalResult), Utilities.PlanStepRunner RunnerServerLaunch and Common LoopLatchRefusal use it; re-check in 6e`
+- [10](../../RoslynSentinel.Common/Envelope/WireShapeConverter.cs#L10) `// TODO: stays in Common because AgentLoop (LoopAssistTracker), SubAgent.Harness SubAgentSnapshotReader, Utilities.PlanStepRunner RunnerServerLaunch and Common LoopLatchRefusal use it; re-check in 6e`
 
 ## RoslynSentinel.Common/Envelope/WireShapeKeys.cs (1)
 
@@ -60,9 +60,10 @@
 
 - [6](../../RoslynSentinel.Common/Lifecycle/ServerActivityTracker.cs#L6) `// TODO: stays in Common because PersistentWorkspaceManager (Engines.Core.Workspace, references only Common) calls Shared.Touch(); Server.Advanced also uses it. Moves once the workspace manager's Common-only reference is lifted; re-check in 6e.`
 
-## RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs (1)
+## RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs (2)
 
 - [61](../../RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs#L61) `// TODO: stays in Common because PersistentWorkspaceManager (Engines.Core.Workspace, references only Common) sets LoadedSolutionDirectory; Server.Advanced also uses it. Moves once the workspace manager's Common-only reference is lifted; re-check in 6e.`
+- [90](../../RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs#L90) `// TODO: RoslynSentinel.AgentLoop is linked into the server but is in none of the server-source lists, so its changes do not mark a binary stale.`
 
 ## RoslynSentinel.Common/Lifecycle/ServerInstanceIdentity.cs (1)
 
@@ -88,6 +89,10 @@
 
 - [4](../../RoslynSentinel.Common/Paging/SequenceKind.cs#L4) `// TODO: stays in Common because the Common stayer SequenceDescriptor has it as a member; re-check in 6e`
 
+## RoslynSentinel.Common/Paths/ScratchRoot.cs (1)
+
+- [60](../../RoslynSentinel.Common/Paths/ScratchRoot.cs#L60) `// TODO: the example path "C:\scratch" in this error is shortened to "scratch" by the path sanitiser; reword the example`
+
 ## RoslynSentinel.Common/Telemetry/ResponseErrorCode.cs (1)
 
 - [10](../../RoslynSentinel.Common/Telemetry/ResponseErrorCode.cs#L10) `// TODO: Move out of Common when its reader, AgentLoop AgentTranscript, moves; it stays until then because AgentTranscript reads it.`
@@ -110,7 +115,7 @@
 
 ## RoslynSentinel.Common/ToolSurface/ToolSurfaceNames.cs (1)
 
-- [4](../../RoslynSentinel.Common/ToolSurface/ToolSurfaceNames.cs#L4) `// TODO: stays in Common because Engines.BuildTest TestInstanceSurface, Services.Advanced SubAgentChildServerLauncher, Utilities.PlanStepRunner RunnerOptions and Common ErrorPolicyIntentTable use it; re-check in 6e`
+- [4](../../RoslynSentinel.Common/ToolSurface/ToolSurfaceNames.cs#L4) `// TODO: stays in Common because Engines.BuildTest TestInstanceSurface, SubAgent.Harness SubAgentChildServerLauncher, Utilities.PlanStepRunner RunnerOptions and Common ErrorPolicyIntentTable use it; re-check in 6e`
 
 ## RoslynSentinel.Common/ToolSurface/ToolSurfaceSource.cs (1)
 
@@ -191,7 +196,7 @@
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs (1)
 
-- [785](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L785) `// TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.`
+- [786](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L786) `// TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.`
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceModels.cs (1)
 
@@ -296,14 +301,6 @@
 ## RoslynSentinel.Services.Advanced/Refactoring/AdvancedRefactoringService.cs (1)
 
 - [234](../../RoslynSentinel.Services.Advanced/Refactoring/AdvancedRefactoringService.cs#L234) `// TODO: IntroduceSymbol(newType: parameter) adds a parameter to an existing method and records no Added effect.`
-
-## RoslynSentinel.Services.Advanced/SubAgent/SubAgentEvalService.cs (1)
-
-- [104](../../RoslynSentinel.Services.Advanced/SubAgent/SubAgentEvalService.cs#L104) `// TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).`
-
-## RoslynSentinel.Services.Advanced/SubAgent/SubAgentService.cs (1)
-
-- [116](../../RoslynSentinel.Services.Advanced/SubAgent/SubAgentService.cs#L116) `// TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).`
 
 ## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (1)
 

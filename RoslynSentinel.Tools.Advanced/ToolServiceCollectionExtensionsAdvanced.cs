@@ -10,8 +10,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.SubAgent;
-using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Engines.Core.Support;
 
@@ -52,8 +50,6 @@ public static class ToolServiceCollectionExtensionsAdvanced
             sp.GetRequiredService<MigrationLedger>(),
             sp.GetRequiredService<ILogger<AsyncifyTools>>()));
 
-        services.TryAddSingleton<ISubAgentHarness>(sp => new AgentLoopSubAgentHarness(sp.GetRequiredService<ILogger<SubAgentTools>>()));
-
         return services;
     }
 
@@ -71,8 +67,6 @@ public static class ToolServiceCollectionExtensionsAdvanced
         services.TryAddSingleton<IntelligenceTools>();
         services.TryAddSingleton<QualityTools>();
         services.TryAddSingleton<ScanTools>();
-        services.TryAddSingleton<SubAgentEvalTools>();
-        services.TryAddSingleton<SubAgentTools>();
 
         return services;
     }

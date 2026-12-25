@@ -111,6 +111,7 @@ public class OperationResultFactsTests
             "RoslynSentinel.Server.Advanced",
             "RoslynSentinel.Tools.Experimental",
             "RoslynSentinel.Tools.Advanced",
+            "RoslynSentinel.Tools.SubAgent",
             "RoslynSentinel.Rendering",
         });
         var found = new Dictionary<string, Assembly>(StringComparer.Ordinal);

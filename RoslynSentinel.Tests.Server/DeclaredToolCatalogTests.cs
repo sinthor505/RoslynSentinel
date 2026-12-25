@@ -56,7 +56,7 @@ public class DeclaredToolCatalogTests
 
         Assert.That(
             toolsAssemblies.Select(a => a.GetName().Name),
-            Is.SupersetOf(new[] { "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental" }),
+            Is.SupersetOf(new[] { "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental", "RoslynSentinel.Tools.SubAgent" }),
             "The output folder must hold every Tools assembly Server.Advanced references.");
 
         // The server assembly declares the server-control tool classes, so it is checked too.
