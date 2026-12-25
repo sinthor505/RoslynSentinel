@@ -436,7 +436,7 @@ public class RefactoringSignatureService
         if (operation == MethodParameterAction.view)
         {
             var parameters = await _signatureEditEngine.GetMethodParametersAsync(filePathResolved, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new MethodSignatureViewResult(parameters);
+            return writeTarget.WithFinding(new MethodSignatureViewResult(parameters));
         }
 
         var togglesParams = operation is MethodParameterAction.addParams or MethodParameterAction.removeParams;
@@ -562,7 +562,7 @@ public class RefactoringSignatureService
         if (operation == AddRemoveViewAction.view)
         {
             var parameters = await _signatureEditEngine.GetConstructorParametersAsync(filePath: filePathResolved, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new ConstructorParameterViewResult(parameters);
+            return writeTarget.WithFinding(new ConstructorParameterViewResult(parameters));
         }
 
         if (string.IsNullOrEmpty(paramName))

@@ -213,7 +213,6 @@ public class RefactoringStructuralService
     /// <paramref name="payload"/> with the FileResolved finding of <paramref name="target"/> appended when the file name was resolved
     /// from a bare name; unchanged for a payload without an other-data list or a path used as given.
     /// </summary>
-    // TODO: the view results (Member, UsingDirective, SummaryComment, MethodSignature, ConstructorParameter) have no other-data list, so a bare-name view carries no FileResolved finding; adding one is a wire-shape change.
     private static T WithFileFinding<T>(T payload, WriteTargetPath target) where T : class
         => target.Finding is null || payload is not IOtherDataResult other ? payload : (T)other.WithOtherData([target.Finding]);
 

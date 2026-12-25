@@ -92,7 +92,7 @@ public class RefactoringExtractionDocsService
         if (operation == AddRemoveViewAction.view)
         {
             var usings = await _refactoringEngine.GetUsingDirectivesAsync(filePathResolved, cancellationToken);
-            return new UsingDirectiveViewResult(usings);
+            return writeTarget.WithFinding(new UsingDirectiveViewResult(usings));
         }
 
         if (string.IsNullOrEmpty(namespaceName))
@@ -174,7 +174,7 @@ public class RefactoringExtractionDocsService
         if (operation == AddRemoveViewAction.view)
         {
             var (_, message, text) = await _summaryCommentEditor.GetSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget: preferredTarget ?? PreferredTarget.constructor);
-            return new SummaryCommentViewResult(text, message);
+            return writeTarget.WithFinding(new SummaryCommentViewResult(text, message));
         }
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(summaryText))
