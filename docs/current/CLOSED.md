@@ -8,9 +8,15 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 6e: the rest of Common - resolved (2026-12-25)
+
+Phase 6e: the rest of `Common` (2026-12-20) - approved plan, 11 steps, Batched, after `plan_query_kind_result_shapes`; hint types, tool attributes, error policy and telemetry move up, `ToolEnums.cs` is split to its real homes, `FailureRouter` and `ToolGraph` go, no file stays in the root namespace; four interim groups stay in `Common` with reasons; effort L - [plan](plans/closed/plan_common_phase6e_rest_of_common.md), [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
+Evidence: 9f8ad2291..7c6151e13, aef4f0520; 22 test projects with 0 failures after Step 10; 128 tool names unchanged on build 7c6151e13; plan plans/closed/plan_common_phase6e_rest_of_common.md; leftovers in the TODO.md item "Common leftovers after Phase 6"
+
 ## Result taxonomy stage 4: Query kind (Core, Basic, Git and BuildTest projects) - resolved (2026-12-25)
 
-Result taxonomy stage 4: Query kind for engine bare collections, primitives and tuples (2026-12-24) - approved plan for the Core, Basic, Git and BuildTest projects (49 baseline lines), 15 steps, Batched; before stage 5; effort L - [plan](plans/plan_query_kind_result_shapes.md), [design](design/design_result_taxonomy.md)
+Result taxonomy stage 4: Query kind for engine bare collections, primitives and tuples (2026-12-24) - approved plan for the Core, Basic, Git and BuildTest projects (49 baseline lines), 15 steps, Batched; before stage 5; effort L - [plan](plans/closed/plan_query_kind_result_shapes.md), [design](design/design_result_taxonomy.md)
 
 Evidence: 9b506468b..c083eeac5; LayerReturnShapeRatchetTests, no line of these projects left; three output shapes checked live; plans/closed/plan_query_kind_result_shapes.md. The Advanced and Analysis lines stay until an area is touched.
 

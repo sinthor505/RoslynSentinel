@@ -1,8 +1,8 @@
 # Plan: Phase 6e - the rest of Common: hint machinery up, leftovers placed, roadmap Phase 6 closed
 
-**Status:** IN PROGRESS 2026-12-25. Steps 1-5 of 11 done (9f8ad2291, bed55c599, f4cac0c1d, 0c598522a, bfcbe20a5); Batched; about 47 files leave `Common` and Phase 6 closes with four interim groups.
+**Status:** IMPLEMENTED 2026-12-25. 9f8ad2291, bed55c599, f4cac0c1d, 0c598522a, bfcbe20a5, d456670df, 529172084, 23c211704, 21ac2078e, 7c6151e13, aef4f0520; `Common` went from 207 to 160 files and Phase 6 closes with four interim groups (17 files).
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6e (the last slice of Phase 6).
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6e (the last slice of Phase 6).
 
 ## Problem
 
@@ -57,7 +57,7 @@ After slices 6a to 6d and 6f, `RoslynSentinel.Common` still holds tool-layer cod
     `LmStudioClient` (one cref in `LlmOptions.cs`, one test class), `HaltInfo` (one test class), `ErrorPolicyClassifier` with `ErrorPolicyIntentTable`
     (crefs in `SentinelException.cs` and `MissingTargetKinds.cs`, one test class), `FailureRouter`, `ToolGraph` and `ItemFailure` (each other, one test class).
   - `ToolCallHint` and `LargeResultHints` to `Tools.Core`: the reported pins are all in `AppliedChangeSummary.cs`.
-- **2026-12-25, `GitFailedException` (decided):** goes to `RoslynSentinel.Git`, not `Services.Basic`. [plan_query_kind_result_shapes](closed/plan_query_kind_result_shapes.md)
+- **2026-12-25, `GitFailedException` (decided):** goes to `RoslynSentinel.Git`, not `Services.Basic`. [plan_query_kind_result_shapes](plan_query_kind_result_shapes.md)
   (draft), Step 5, adds `GitRootLocator` in `Git`, which throws it. Probe, same settings: `dry_run_ok`, one caller file rewritten.
 - **2026-12-25, question 1 (owner, "as recommended"): tool-layer code plus everything cheap.** About 49 of 207 files leave `Common`. The group that needs a
   redesign (document-lookup text, write refusals, large-result store, child process) stays, each file with a reason.
@@ -334,6 +334,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 6 - Error policy, `HaltInfo`, `LmStudioClient` to `Server.Advanced`
+- Done: d456670df
 - Files: from `RoslynSentinel.Common/`: `ErrorPolicy/ErrorPolicyClassifier.cs`, `ErrorPolicy/ErrorPolicyIntentTable.cs`, `CallGuards/HaltInfo.cs` to `RoslynSentinel.Server.Advanced/Response/`, `Llm/LmStudioClient.cs` to `RoslynSentinel.Server.Advanced/Llm/`;
   to `RoslynSentinel.Tests.Server/`: `RoslynSentinel.Tests.Common/ErrorPolicyClassifierKindTests.cs`, `RoslynSentinel.Tests.Common/LmStudioClientReadinessTests.cs`, `RoslynSentinel.Tests/HaltInfoTests.cs`. Edited: `RoslynSentinel.Common/NotFound/MissingTargetKinds.cs`,
   `RoslynSentinel.Tests.Common/MissingTargetKindsTests.cs`, `RoslynSentinel.Tests.Ratchets/ErrorPolicyKindRatchetTests.cs`, `RoslynSentinel.Tests.Services.Basic/ToolResultErrorMappingTests.cs`.
@@ -350,6 +351,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 7 - The two writers report facts
+- Done: 529172084. `ResidualMentionDetailHintTests` moved to `Tests.Services.Basic` (placement ratchet); row 9 tests use a solution path, so the fallback under the test table was not needed.
 - Files: `RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs`; `RoslynSentinel.Services.Basic/Refactoring/` `ResidualMentionSummarizer.cs`, `StoredMentionsHint.cs` (new), `NamespaceChangeView.cs`, `RenameSymbolView.cs`,
   `CoreRefactoringService.cs`, `RefactoringSignatureService.cs` (comment); `RoslynSentinel.Tools.Basic/RefactoringSignatureTools.cs` (description: "rows via details" becomes "rows via hints"); `RoslynSentinel.Rendering/StoredMentionsHintRenderer.cs` (new); `RoslynSentinel.Tools.Core/CallArgs/GetLargeResultCallArgs.cs` (new); `scripts/roslynsentinel-playbook.ps1`; the test
   files of test table rows 4 to 9; `docs/` `known-engine-tool-names.txt`, `known-services-namespace-users.txt`, `known-long-message-pins.txt`.
@@ -390,6 +392,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 8 - Hint types to `Tools.Core/Hints`
+- Done: 23c211704
 - Files: from `RoslynSentinel.Common/`: `ToolCallHint.cs`, `ToolSignatureCatalog.cs`, `ToolParameterSpec.cs`, `ToolGuidanceCollector.cs`, `LargeResultHints.cs`; the files below that lose an unused using; `RoslynSentinel.Tests.Ratchets/LayeringRatchetTests.cs`; `docs/`
   `known-services-namespace-users.txt`, `known-engine-tool-names.txt`, `known-common-root-namespace-files.txt`, `known-handwritten-tool-hints.txt` (header text).
 - Depends on: Step 7.
@@ -407,6 +410,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 9 - Telemetry to `Server.Advanced`
+- Done: 21ac2078e
 - Files: `RoslynSentinel.Common/Configuration/InstanceIdOptions.cs` (new); from `RoslynSentinel.Common/`: `Telemetry/ToolTelemetry.cs`, `Telemetry/ToolTelemetrySnapshot.cs`, `Lifecycle/StoppedByScriptMarker.cs` to the same folders of `RoslynSentinel.Server.Advanced/`;
   edited: `RoslynSentinel.Engines.BuildTest/BuildIsolation.cs`, `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`, `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsBasic.cs`, `RoslynSentinel.Tools.Core/Hints/ToolGuidanceCollector.cs`,
   and the other users `Search(mode: references)` lists for the two members.
@@ -420,6 +424,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: S
 
 ### Step 10 - Root-namespace leftovers to sub-namespaces
+- Done: 7c6151e13
 - Files in `RoslynSentinel.Common/`: `BatchItemFieldAttribute.cs`, `ToolOptionAttribute.cs` to `Metadata/`; `InlineBudgetAttribute.cs`, `InlineBudgetClass.cs`, `InlineBudgetOptions.cs`, `LargeResultHelper.cs`, `OmittedPart.cs` to `Paging/`; `IOperationError.cs`,
   `IOperationResult.cs`, `IResultStatus.cs` (as `ResultStatus.cs`), `OtherDataItem.cs`, `ResultRecordsAttribute.cs`, `ToolErrorDetail.cs` to `ResultContract/`; `NextStepText.cs` to `CallGuards/`; `ResponseHint.cs` to `EngineHints/`. Edited:
   `RoslynSentinel.Tests.Ratchets/BareFileWriteRatchetTests.cs`, `RoslynSentinel.Tests.Services.Basic/ToolsBasicResultStatusTests.cs`; `docs/known-common-root-namespace-files.txt`.
@@ -432,6 +437,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 11 - Stayers, docs, Phase 6 "Done when"
+- Done: aef4f0520 and the closing commit. Live on build 7c6151e13: the 128 tool names equal the list saved before Step 1, and a single-file `ReplaceSnippet` shows a `ReadFile` call in `hints`.
 - Files: the 18 remaining `re-check in 6e` comments in `RoslynSentinel.Common`; `RoslynSentinel.Server.Advanced/ToolSurface/IToolFailureMapper.cs` (its TODO); `docs/known-common-hub-stayers.txt`; `docs/current/` `TODO.md`, `INBOX.md`; `docs/current/plans/` `plan_roadmap_layering_and_project_splits.md`,
   `plan_tool_boundary_design.md`; `docs/current/references/` `reference_architecture_map.md`, `reference_common_family_map.md`, `reference_server_telemetry.md`, `reference_tool_response_pipeline.md`, `reference_code_file_write_paths.md`,
   `reference_tool_error_text_facts_options_policy.md`, `reference_splitting_functionality_out_of_common.md`; `.claude/hooks/check-build-staleness.ps1` only if its path comment is touched by a move.
