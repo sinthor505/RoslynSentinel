@@ -184,8 +184,9 @@ public class CrossProcessWriteLockChokepointTests
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
             Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
-            // SIGNAL-GAP: a typed holder field on WriteFailure (WriteLockBusy refusal); the holder name is only in the message.
-            Assert.That(ex.Message, Does.Contain("other-agent"));
+            var holder = ex.Failure.Facts.OfType<RoslynSentinel.Common.EngineHints.OtherAgentHint>().Single();
+            Assert.That(holder.Key, Is.EqualTo(RoslynSentinel.Common.EngineHints.OtherAgentHintKey.WriteLockHolder));
+            Assert.That(holder.AgentId, Is.EqualTo("other-agent"));
             Assert.That(ex.Failure.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original),
                 "A busy-lock refusal must not write anything.");

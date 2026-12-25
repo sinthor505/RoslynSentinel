@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Typed writer hint for `ConcurrentEditRefused`, MULTI-AGENT rule into the dispatch brief (2026-12-23) - the writer becomes a typed `IEngineHint` (path, agent id, agent type, tool, time, reason) and the policy sentence ("stop and report to your dispatcher with a line starting MULTI-AGENT: ...") is dropped from every `ConcurrentEditRefused` text copy (the two guards in `WriteChokepoint`, `WorkspaceFileEditService.UndoConcurrentEditConflict`, `OpenerTrackingLedger.OpenerConflict`, and the asserts on it in `ScopedLedgerOperatingModeTests`, `Tests.Common/EditAttributionConflictRefusalTests.cs:77` and `EditAttributionRevalidationTests.cs:102`); the MULTI-AGENT rule extends the existing wording in the brief in `.claude/skills/dispatch-implementer/SKILL.md` (tool-text rule: facts and options only; owner chose option A, P7 Decision Q14); the same typed fact also carries the `WriteLockBusy` holder and the `ScopedLedgerOwnedByOtherAgent` opener, with one renderer, and closes the four SIGNAL-GAP test markers; effort M - [plan](plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
 

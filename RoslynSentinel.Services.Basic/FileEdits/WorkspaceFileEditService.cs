@@ -569,6 +569,7 @@ public class WorkspaceFileEditService
             }
 
             var clauses = new List<string>();
+            var writerFacts = new List<OtherAgentHint>();
             string? firstPath = null;
             foreach (var item in items)
             {
@@ -587,6 +588,7 @@ public class WorkspaceFileEditService
                 }
 
                 clauses.Add($"{item.FilePath} was changed after agent '{applierId}' applied this change; last changed by {EditAttributionWording.Describe(latest, DateTime.UtcNow, OperationContext.Current?.SessionId)}");
+                writerFacts.Add(OtherAgentHint.FromWrite(latest, item.FilePath));
                 firstPath ??= item.FilePath;
             }
 
@@ -597,9 +599,9 @@ public class WorkspaceFileEditService
 
             return new EditRefusedException(FailureCode.ConcurrentEditRefused,
                 $"Undo refused, nothing was reverted: {string.Join("; ", clauses)}. Reverting would overwrite that work. "
-                + $"The change can instead be taken back by hand from the current content of '{firstPath}'. MULTI-AGENT: if you did not expect another agent to touch this file, report it.")
+                + $"The change can instead be taken back by hand from the current content of '{firstPath}'.")
             {
-                Facts = [new ReadTargetHint(firstPath)]
+                Facts = [new ReadTargetHint(firstPath), .. writerFacts.Distinct().Take(3)]
             };
         }
         catch (Exception ex)
@@ -675,7 +677,7 @@ public class WorkspaceFileEditService
                 + "Reverting would overwrite whatever was written there since." + writerPart
                 + $" Options: edit the current content back by hand, starting from '{firstPath}'; the record of operation '{changeId}' holds the before text.")
             {
-                Facts = [new ReadTargetHint(firstPath), new OperationDetailHint(changeId)]
+                Facts = [new ReadTargetHint(firstPath), new OperationDetailHint(changeId), .. writers.Take(3).Select(w => OtherAgentHint.FromWrite(w.Value, w.Key))]
             };
         }
         catch (Exception ex)

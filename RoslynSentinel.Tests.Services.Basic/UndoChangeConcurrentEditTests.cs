@@ -145,7 +145,9 @@ public class UndoChangeConcurrentEditTests
 
         Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(undo.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
-        Assert.That(undo.Message, Does.Contain("agent-b"));
+        var writer = undo.Facts.OfType<RoslynSentinel.Common.EngineHints.OtherAgentHint>().Single();
+        Assert.That(writer.AgentId, Is.EqualTo("agent-b"));
+        Assert.That(writer.Tool, Is.EqualTo("ReplaceSnippet"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
     }
 

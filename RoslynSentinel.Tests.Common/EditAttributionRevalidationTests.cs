@@ -99,10 +99,12 @@ public class EditAttributionRevalidationTests
         var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM }));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        // SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.
-        Assert.That(ex.Failure.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
+        var writer = ex.Failure.Facts.OfType<RoslynSentinel.Common.EngineHints.OtherAgentHint>().Single();
+        Assert.That(writer.Key, Is.EqualTo(RoslynSentinel.Common.EngineHints.OtherAgentHintKey.FileWriter));
+        Assert.That(writer.AgentId, Is.EqualTo("agent-a"));
+        Assert.That(writer.Tool, Is.EqualTo("ReplaceSnippet"));
         Assert.That(ex.Failure.FailedFiles.ContainsKey(_bPath), Is.True);
-        Assert.That(ex.Failure.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(_bPath) }));
+        Assert.That(ex.Failure.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>(), Is.EqualTo(new[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(_bPath) }));
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
     }
 

@@ -264,11 +264,13 @@ internal sealed class WriteChokepoint(
             }
 
             var conflicts = new Dictionary<FilePathWrapper, string>();
+            var writerFacts = new List<IEngineHint>();
             string? firstPath = null;
             foreach (var foreign in _editAttribution.FindForeignWritesSince(targets, ctx.AgentId, ctx.StartSeq))
             {
                 var writer = "Written by " + DescribeWriter(foreign.Writer);
                 conflicts[(FilePathWrapper)foreign.Path] = writer;
+                writerFacts.Add(OtherAgentHint.FromWrite(foreign.Writer, foreign.Path));
                 firstPath ??= foreign.Path;
             }
 
@@ -278,16 +280,14 @@ internal sealed class WriteChokepoint(
             }
 
             var writers = string.Join("; ", conflicts.Values);
-            // TODO: ConcurrentEditRefused text carries dispatcher policy (MULTI-AGENT line); move it to the dispatch brief
             throw new WriteRefusedException(Refuse(
                 FailureCode.ConcurrentEditRefused,
                 $"Refused - {conflicts.Count} target file(s) were changed by another agent after this call started; nothing was written. " +
-                $"{writers}. Next: re-read the changed file(s), check that your change still applies, then retry. " +
-                "If your change conflicts with the other agent's slice, stop and report to your dispatcher with a line starting MULTI-AGENT: and the writer named above.",
+                $"{writers}. Next: re-read the changed file(s), check that your change still applies, then retry.",
                 conflicts,
                 workspaceInSync: true,
                 workspaceVersion: _kernel.Version,
-                facts: RereadFacts(conflicts.Keys)));
+                facts: [.. RereadFacts(conflicts.Keys), .. writerFacts.Take(MaxRereadFacts)]));
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not WriteRefusedException)
         {
@@ -335,18 +335,16 @@ internal sealed class WriteChokepoint(
 
             var first = report.Diagnostics[0];
             var why = $"{DescribeWriter(writer)} wrote while this call was running";
-            // TODO: ConcurrentEditRefused text carries dispatcher policy (MULTI-AGENT line); move it to the dispatch brief
             throw new WriteRefusedException(Refuse(
                 FailureCode.ConcurrentEditRefused,
                 $"Refused - this change passed its compile check, but {why}, and it now introduces {report.Diagnostics.Count} new compiler error(s); nothing was written. " +
                 $"First: {first.Id} in {Path.GetFileName((string)first.FilePath)}:{first.StartLine}: {first.Message} " +
-                "Next: re-read the files involved, update your change, then retry. " +
-                "If your change conflicts with the other agent's slice, stop and report to your dispatcher with a line starting MULTI-AGENT: and the writer named above.",
+                "Next: re-read the files involved, update your change, then retry.",
                 changes.Keys.ToDictionary(path => path, _ => why),
                 workspaceInSync: true,
                 workspaceVersion: _kernel.Version,
                 validationResult: report,
-                facts: RereadFacts(changes.Keys)));
+                facts: [.. RereadFacts(changes.Keys), OtherAgentHint.FromWrite(writer, path: null)]));
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not WriteRefusedException)
         {
@@ -722,12 +720,15 @@ internal sealed class WriteChokepoint(
         var changes = attempt.Request.Changes;
         var deletePaths = attempt.Request.DeletePaths;
         var exactRestore = attempt.Request.ExactRestore;
-        if (!exactRestore && _ledger.OpenerConflict() is { } openerConflict)
+        if (!exactRestore && _ledger.OpenerConflict() is { } opener)
         {
+            var openerType = string.IsNullOrEmpty(opener.AgentType) ? string.Empty : $" ({opener.AgentType})";
+            var openerConflict = $"The scoped operation ledger for '{_ledger.OpenOperationName}' was opened by agent '{opener.AgentId}'{openerType} via {opener.Tool ?? "an unknown tool"}; only that agent may write until it resolves the unresolved call sites.";
             throw new WriteRefusedException(Refuse(
                 FailureCode.ScopedLedgerOwnedByOtherAgent,
-                $"Refused - {openerConflict}",
-                changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => openerConflict)));
+                $"Refused - {openerConflict} Nothing was written. Option: retry this call after that agent has resolved them.",
+                changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => openerConflict),
+                facts: [new LedgerHint(LedgerHintKey.List), opener]));
         }
     }
 
@@ -833,7 +834,10 @@ internal sealed class WriteChokepoint(
             throw new WriteRefusedException(Refuse(
                 FailureCode.WriteLockBusy,
                 $"{FailureCode.WriteLockBusy}: {busy}",
-                changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => busy)));
+                changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => busy),
+                facts: lockAcquired.BusyHolder is { } holder
+                    ? [new OtherAgentHint(OtherAgentHintKey.WriteLockHolder, holder.AgentId, Tool: holder.ToolName, UtcTime: holder.SinceUtc, Reason: holder.Reason)]
+                    : []));
         }
         _afterWriteLockAcquired()?.Invoke();
     }

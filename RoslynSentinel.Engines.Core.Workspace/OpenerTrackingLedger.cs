@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
@@ -20,6 +21,8 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
     private string? _ledgerOpenerAgentId;
     private string? _ledgerOpenerAgentType;
     private string? _ledgerOpenerTool;
+    private string? _ledgerOpenerReason;
+    private DateTime? _ledgerOpenedUtc;
 
     public OpenerTrackingLedger(IScopedOperationLedger inner, ILogger logger)
     {
@@ -28,7 +31,7 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
     }
 
     // Single-agent opener check: while a ledger is open, only the agent that opened it may write.
-    public string? OpenerConflict()
+    public OtherAgentHint? OpenerConflict()
     {
         try
         {
@@ -53,8 +56,7 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
                 return null;
             }
 
-            var openerType = string.IsNullOrEmpty(_ledgerOpenerAgentType) ? string.Empty : $" ({_ledgerOpenerAgentType})";
-            return $"The scoped operation ledger for '{_inner.OpenOperationName}' was opened by agent '{_ledgerOpenerAgentId}'" + openerType + $" via {_ledgerOpenerTool ?? "an unknown tool"}; only that agent may write until it resolves the unresolved call sites. Wait for it, or if you must edit now, stop and report to your dispatcher with a line starting MULTI-AGENT: and the opener named above.";
+            return new OtherAgentHint(OtherAgentHintKey.LedgerOpener, _ledgerOpenerAgentId, _ledgerOpenerAgentType, _ledgerOpenerTool, _ledgerOpenedUtc, _ledgerOpenerReason);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -78,6 +80,8 @@ internal sealed class OpenerTrackingLedger : IScopedOperationLedger
             _ledgerOpenerAgentId = ctx?.AgentId;
             _ledgerOpenerAgentType = ctx?.AgentType;
             _ledgerOpenerTool = ctx?.OperationName;
+            _ledgerOpenerReason = ctx?.Reason;
+            _ledgerOpenedUtc = DateTime.UtcNow;
         }
 
         return opened;

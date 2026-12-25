@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -137,13 +138,14 @@ public class ScopedLedgerOperatingModeTests
         {
             Assert.That(unrelatedRefused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(unrelatedRefused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
-            // SIGNAL-GAP: the opener id 'A' and blocking tool name are only in Failure.Summary text; no typed field carries them.
-            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("'A'"));
-            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MoveMember"));
-            Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MULTI-AGENT:"));
+            var opener = unrelatedRefused.Failure.Facts.OfType<OtherAgentHint>().Single();
+            Assert.That(opener.Key, Is.EqualTo(OtherAgentHintKey.LedgerOpener));
+            Assert.That(opener.AgentId, Is.EqualTo("A"));
+            Assert.That(opener.AgentType, Is.EqualTo("subagent"));
+            Assert.That(opener.Tool, Is.EqualTo("MoveMember"));
             Assert.That(trackedRefused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(trackedRefused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
-            Assert.That(trackedRefused.Failure.Summary, Does.Contain("MULTI-AGENT:"));
+            Assert.That(trackedRefused.Failure.Facts.OfType<OtherAgentHint>().Single().AgentId, Is.EqualTo("A"));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write to the unrelated file must not have reached disk");
@@ -164,10 +166,7 @@ public class ScopedLedgerOperatingModeTests
 
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
-        }
+        Assert.That(result.Facts.OfType<OtherAgentHint>(), Is.Empty);
         Assert.That(await File.ReadAllTextAsync(tracked), Does.Contain("// appended by test"),
             "the opener's write to its own tracked file must reach disk");
     }
@@ -186,7 +185,7 @@ public class ScopedLedgerOperatingModeTests
         CallAs("B");
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"),
+        Assert.That(result.Facts.OfType<OtherAgentHint>(), Is.Empty,
             "a ledger opened with no agent id must not be refused by the opener check");
     }
 
@@ -204,7 +203,7 @@ public class ScopedLedgerOperatingModeTests
         CallAs(null);
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"),
+        Assert.That(result.Facts.OfType<OtherAgentHint>(), Is.Empty,
             "a call with no tool-call context must not be refused by the opener check");
     }
 
@@ -222,9 +221,6 @@ public class ScopedLedgerOperatingModeTests
         CallAs("B");
         var result = await ProposeAppendAsync(tracked, trackedOriginal);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
-        }
+        Assert.That(result.Facts.OfType<OtherAgentHint>(), Is.Empty);
     }
 }

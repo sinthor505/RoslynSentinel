@@ -979,6 +979,7 @@ public class WholeFileWriteService
                 }
                 catch (TimeoutException ex)
                 {
+                    // TODO: this edge-gate WriteLockBusy carries no OtherAgentHint holder fact; EdgeGateLease records only the holder's tool name.
                     var busy = new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment.");
                     throw new WriteRejectedException(busy, new WriteFailure(busy.Message, new Dictionary<FilePathWrapper, string>()));
                 }

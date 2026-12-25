@@ -68,6 +68,10 @@ Tool text: (REQUIRED whenever the slice adds or changes any throw, refusal row, 
 Out of scope: what not to touch (e.g. "do not commit", "items 5-7") - always include "edit nothing
   outside the named symbols/branches; if a test seems to need another change, reply RESCOPE:"
   and "no Write/Edit/shell writes on .cs files"
+Other agents: if a write is refused because of another agent (ConcurrentEditRefused or
+  ScopedLedgerOwnedByOtherAgent), or an Undo is refused over its later write: re-read and retry when your
+  change still applies; if it conflicts with the other agent's slice, or you must edit while its ledger is
+  open, stop and report with a line starting MULTI-AGENT: and the agent named in the refusal
 ```
 
 Each label starts a line and the colon must follow within 20 characters (`Files:`, not `Files - every path the slice touches, with its project:`).
@@ -159,8 +163,9 @@ collided), drop back to one subagent and continue. Do not write a blocker doc or
 
 The server now names the other agent. `ConcurrentEditRefused` means another agent wrote a target file, or wrote elsewhere in a
 way that breaks this change, while the call ran; nothing was written. In a shared file this or `StaleRead` is expected now and
-then: re-read and retry. Tell the agent to re-read and retry; a conflict between
-slices comes back as `MULTI-AGENT:` plus the writer named in the error, and you re-slice. `otherData` items with source
+then: re-read and retry. Refusal texts state facts only, so this rule reaches the agent through the brief's
+`Other agents:` line; a conflict between slices comes back as `MULTI-AGENT:` plus the writer named in the
+refusal, and you re-slice. `otherData` items with source
 `EditAttribution` on `Build`, `GetDiagnostics`, `Git(status)` and not-found errors are evidence about the last writer, not a cause.
 
 ## Briefing an orchestrator

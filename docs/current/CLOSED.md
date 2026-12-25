@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Typed writer hint for ConcurrentEditRefused, MULTI-AGENT rule into the dispatch brief - resolved (2026-12-25)
+
+Typed writer hint for `ConcurrentEditRefused`, MULTI-AGENT rule into the dispatch brief (2026-12-23) - the writer becomes a typed `IEngineHint` (path, agent id, agent type, tool, time, reason) and the policy sentence ("stop and report to your dispatcher with a line starting MULTI-AGENT: ...") is dropped from every `ConcurrentEditRefused` text copy (the two guards in `WriteChokepoint`, `WorkspaceFileEditService.UndoConcurrentEditConflict`, `OpenerTrackingLedger.OpenerConflict`, and the asserts on it in `ScopedLedgerOperatingModeTests`, `Tests.Common/EditAttributionConflictRefusalTests.cs:77` and `EditAttributionRevalidationTests.cs:102`); the MULTI-AGENT rule extends the existing wording in the brief in `.claude/skills/dispatch-implementer/SKILL.md` (tool-text rule: facts and options only; owner chose option A, P7 Decision Q14); the same typed fact also carries the `WriteLockBusy` holder and the `ScopedLedgerOwnedByOtherAgent` opener, with one renderer, and closes the four SIGNAL-GAP test markers; effort M - [plan](plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)
+
+Evidence: overnight batch G slice G3 commit "refactor: typed other-agent fact for concurrent-writer refusals"; Tests.Common, Tests.Services.Basic, Battery.Basic ScopedLedger
+
 ## RetryFailedChanges can overwrite newer edits - resolved (2026-12-25)
 
 `RetryFailedChanges` can overwrite newer edits (2026-12-25) - it writes the cached content again with validation off and `StaleReadPolicy.None`, and records no undo; refuse when the file changed since the failure, and record an undo; `WriteChokepoint.RetryFailedChangesAsync`, `WorkspaceFileEditService`; check: a file edited after the failure is refused and left as is; effort S

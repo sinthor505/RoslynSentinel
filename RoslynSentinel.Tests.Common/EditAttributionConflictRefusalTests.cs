@@ -74,11 +74,15 @@ public class EditAttributionConflictRefusalTests
 
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-            // SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.
-            Assert.That(ex.Failure.Summary, Does.Contain("MULTI-AGENT:"));
-            Assert.That(ex.Failure.Summary, Does.Contain("agent 'B'"));
-            Assert.That(ex.Failure.Summary, Does.Contain("via Member"));
-            Assert.That(ex.Failure.Facts, Is.EqualTo(new RoslynSentinel.Common.EngineHints.IEngineHint[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file) }));
+            Assert.That(ex.Failure.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>(), Is.EqualTo(new[] { new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file) }));
+            var writer = ex.Failure.Facts.OfType<RoslynSentinel.Common.EngineHints.OtherAgentHint>().Single();
+            Assert.That(writer.Key, Is.EqualTo(RoslynSentinel.Common.EngineHints.OtherAgentHintKey.FileWriter));
+            Assert.That(writer.AgentId, Is.EqualTo("B"));
+            Assert.That(writer.AgentType, Is.EqualTo("implementer"));
+            Assert.That(writer.Tool, Is.EqualTo("Member"));
+            Assert.That(writer.Reason, Is.EqualTo("add Foo"));
+            Assert.That(writer.UtcTime, Is.Not.Null);
+            Assert.That(writer.Path, Is.EqualTo(file));
             Assert.That(ex.Failure.FailedFiles.ContainsKey(file), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(bContent));
         }
