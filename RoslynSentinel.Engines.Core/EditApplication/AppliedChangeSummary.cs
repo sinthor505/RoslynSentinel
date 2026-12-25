@@ -159,7 +159,8 @@ public record AppliedChangeSummary(
         get
         {
             var facts = new List<IEngineHint>(ExtraFacts);
-            if (DryRun)
+            // A dry run with no affected files has nothing to apply or to diff, so neither retry would do anything.
+            if (DryRun && AffectedFiles.Count > 0)
             {
                 facts.Add(RetryWith("dryRun", "false"));
 

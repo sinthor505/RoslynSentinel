@@ -296,6 +296,19 @@ public class AppliedChangeSummaryTests
         Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false" }));
     }
 
+    [Test]
+    public void DryRun_NothingToApply_FactsOfferNoRetry()
+    {
+        var summary = new AppliedChangeSummary(
+            ChangeId: null,
+            AffectedFiles: new List<FilePathWrapper>(),
+            Description: "test",
+            DryRun: true,
+            Validated: true);
+
+        Assert.That(RetryInputs(summary), Is.Empty);
+    }
+
     private static string[] RetryInputs(AppliedChangeSummary summary) =>
         summary.Facts.OfType<RetryInputsHint>().SelectMany(hint => hint.Set).Select(input => $"{input.Key}={input.Value}").ToArray();
 

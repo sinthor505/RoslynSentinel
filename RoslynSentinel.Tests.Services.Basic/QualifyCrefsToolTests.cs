@@ -231,6 +231,38 @@ public class QualifyCrefsToolTests
     }
 
     [Test]
+    public async Task Apply_PartialWriteInOneProject_SetsPartialWriteOnThatOutcomeOnly()
+    {
+        _workspaceManager.SetTestSolution(BuildSolution(
+            (OtherProject, GammaPath, GammaSource),
+            (QualifyProject, AlphaPath, AlphaSource)));
+
+        // Projects run in name order, so only the first apply (Other) leaves a file written behind its failure.
+        var failure = new RoslynSentinel.Common.EditApplication.WriteFailure(
+            "partial",
+            new Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, string> { [new(MembersPath)] = "io" },
+            SucceededFiles: [GammaPath]);
+        var applies = 0;
+        _workspaceManager.BeforeApply = () =>
+        {
+            _workspaceManager.ApplyException = ++applies == 1
+                ? RoslynSentinel.Common.EditApplication.WriteFailureExceptions.Create(failure, "QualifyCrefs", null)
+                : null;
+            return Task.CompletedTask;
+        };
+
+        var summary = Summary(await QualifyAsync(ScopeLevel.solution, dryRun: false));
+
+        Assert.That(summary.Status, Is.EqualTo("partially_applied"));
+        var failed = summary.Projects.Single(p => p.Project == OtherProject);
+        Assert.That(failed.IsError, Is.True);
+        Assert.That(failed.PartialWrite, Does.Contain(GammaPath), "the member names the file left changed");
+        var applied = summary.Projects.Single(p => p.Project == QualifyProject);
+        Assert.That(applied.IsError, Is.False);
+        Assert.That(applied.PartialWrite, Is.Null);
+    }
+
+    [Test]
     public async Task Scope_ProjectWithNoDocuments_ReportsNoChangesNotAnError()
     {
         // A project with no documents is valid input: the scope resolves to nothing to qualify.
