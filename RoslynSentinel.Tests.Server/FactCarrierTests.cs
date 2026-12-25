@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text.Json;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
@@ -41,6 +43,32 @@ public class FactCarrierTests
 
         var names = PropertyNames(JsonSerializer.SerializeToElement(rendered, SentinelToolFactory.WireSerializerOptions)).ToList();
         Assert.That(names, Does.Not.Contain("fact"));
+        Assert.That(names, Does.Not.Contain("facts"));
+    }
+
+    [Test]
+    public async Task QualifyCrefsSummaryFacts_RenderAsHint_AndAreNotSerialized()
+    {
+        var summary = new QualifyCrefsSummary(
+            "1a2b3c4d", ["1a2b3c4d"], [], "d", DryRun: false, Validated: true, WorkspaceVersion: 1, 1, 0, 0, 0, 0, 0, [])
+        {
+            Facts = [new UndoChangeHint("1a2b3c4d")],
+        };
+        var result = new SentinelCallToolResult<object> { SuccessData = summary };
+        var marshaller = new RenderingResultMarshaller(
+            new PassThroughMarshaller(),
+            new FactRenderDispatcher(new IFactRenderer[] { new UndoChangeHintRenderer() }),
+            null);
+
+        var rendered = (SentinelCallToolResult<object>)(await marshaller.MarshalAsync(
+            "QualifyCrefs", null!, result, typeof(SentinelCallToolResult<object>), SentinelToolFactory.WireSerializerOptions, CancellationToken.None))!;
+
+        Assert.That(rendered.Hints, Is.Not.Null);
+        var hint = rendered.Hints!.Single();
+        Assert.That(hint.Tool, Is.EqualTo("UndoChange"));
+        Assert.That(hint.Arguments!.Values, Does.Contain("1a2b3c4d"));
+
+        var names = PropertyNames(JsonSerializer.SerializeToElement(rendered, SentinelToolFactory.WireSerializerOptions)).ToList();
         Assert.That(names, Does.Not.Contain("facts"));
     }
 

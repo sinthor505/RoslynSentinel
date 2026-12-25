@@ -216,7 +216,8 @@ namespace Fixtures
     [Description("dryRun: false applies the plan and returns the applied-change summary with per-project counts")]
     public async Task DryRunFalse_AppliesAndReturnsAppliedSummary()
     {
-        var json = ToJson(await CallAsync(dryRun: false));
+        var result = (TestCategoryAppliedSummary)await CallAsync(dryRun: false);
+        var json = ToJson(result);
 
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("applied"));
         Assert.That(json.GetProperty("dryRun").GetBoolean(), Is.False);
@@ -232,7 +233,7 @@ namespace Fixtures
         Assert.That(project.GetProperty("project").GetString(), Is.EqualTo("Fixtures"));
         Assert.That(project.GetProperty("status").GetString(), Is.EqualTo("applied"));
         var changeId = json.GetProperty("changeIds")[0].GetString();
-        Assert.That(json.GetProperty("otherData").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(result.Facts.OfType<UndoChangeHint>().Single().ChangeId, Is.EqualTo(changeId));
         Assert.That(project.GetProperty("methodLevelAdded").GetInt32(), Is.EqualTo(5));
 
         var written = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
@@ -245,12 +246,12 @@ namespace Fixtures
     {
         var first = (TestCategoryAppliedSummary)await CallAsync(dryRun: false);
         Assert.That(
-            first.OtherData!.Select(item => item.Fact).OfType<UndoChangeHint>().Select(fact => fact.ChangeId),
+            first.Facts.OfType<UndoChangeHint>().Select(fact => fact.ChangeId),
             Is.EqualTo(first.ChangeIds),
             "one revert fact per written batch");
 
         var second = await CallAsync(dryRun: false);
-        var retry = ((TestCategoryAppliedSummary)second).OtherData!.Select(item => item.Fact).OfType<RetryInputsHint>().Single();
+        var retry = ((TestCategoryAppliedSummary)second).Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set["dryRun"], Is.EqualTo("true"));
         var json = ToJson(second);
 

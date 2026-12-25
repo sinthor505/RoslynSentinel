@@ -175,8 +175,7 @@ public class RefactoringSignatureService
         if (string.Equals(result.OldName, result.NewName, StringComparison.Ordinal))
         {
             var unchanged = new RenameSymbolView(
-                null, dryRun, null, result.OldName, result.NewName, 0, result.UpdatedHandle, null, docCommentIdNote, null, null, null, null,
-                [new OtherDataItem("RenameSymbol", $"The symbol is already named '{result.NewName}'; nothing was changed.", FindingSeverity.Info)]);
+                null, dryRun, null, result.OldName, result.NewName, 0, result.UpdatedHandle, null, docCommentIdNote, null, null, null, null, null);
             return writeTarget is null ? unchanged : writeTarget.WithFinding(unchanged);
         }
 

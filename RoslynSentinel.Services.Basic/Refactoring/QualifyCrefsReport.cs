@@ -94,6 +94,10 @@ public sealed record QualifyCrefsSummary(
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
+    /// <summary>Next-call facts, rendered into the response hints.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
     /// <summary>
     /// "dry_run_ok", "applied", "partially_applied" (some project failed and not every project failed, also when no file was
     /// written) or "no_changes".

@@ -278,14 +278,16 @@ public class ToolsBasicResultStatusTests
             .Select(p => p.Name)
             .Where(n => n is not ("IsError" or "Code" or "Message"))
             .ToArray();
-        // OtherData was added on purpose: it carries the per-batch UndoChangeHint items.
+        // OtherData and Facts were added on purpose: Facts carries the per-batch UndoChangeHint and is not serialized.
         Assert.That(summaryNonComputed, Is.EquivalentTo(new[]
         {
             "ChangeId", "ChangeIds", "AffectedFiles", "Description", "DryRun", "Validated", "WorkspaceVersion",
             "ClassLevelAdded", "MethodLevelAdded", "RemovedStale", "SkippedExisting", "Failed", "Projects", "Warnings",
             "OtherData",
+            "Facts",
             "Status",
         }));
+        Assert.That(typeof(TestCategoryAppliedSummary).GetProperty("Facts")!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty);
 
         foreach (Type type in new[] { typeof(TestCategoryProjectOutcome), typeof(TestCategoryAppliedSummary) })
         {

@@ -254,6 +254,7 @@ public class TestCategoryTaggingService
             staleToRemove = p.StaleToRemove,
             skippedExisting = p.SkippedExisting,
         }).ToList(),
+        // TODO: next-call advice in this anonymous result is text, not yet a fact in hints.
         next = "Pass reportProject: <project name> to page in one project's fixtures, uncategorized tests, stale attributes and planned edits.",
     };
 
@@ -358,24 +359,18 @@ public class TestCategoryTaggingService
     // One revert per written batch; after a write that had nothing to do, the way to see the plan.
     private static TestCategoryAppliedSummary WithNextSteps(TestCategoryAppliedSummary summary)
     {
-        var items = new List<OtherDataItem>();
+        var facts = new List<IEngineHint>();
         foreach (var project in summary.Projects.Where(p => p.ChangeId is not null))
         {
-            items.Add(new OtherDataItem(ToolName, $"Change {project.ChangeId} ({project.Project}) can be reverted on its own.")
-            {
-                Fact = new UndoChangeHint(project.ChangeId!),
-            });
+            facts.Add(new UndoChangeHint(project.ChangeId!));
         }
 
         if (summary.ChangeIds.Count == 0 && summary.Failed == 0 && !summary.Projects.Any(p => p.IsError))
         {
             // reportProject was ignored by the write and may name nothing, so the dry run drops it.
-            items.Add(new OtherDataItem(ToolName, "A dry run reports the plan without writing.")
-            {
-                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, ["reportProject"]),
-            });
+            facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, ["reportProject"]));
         }
 
-        return items.Count == 0 ? summary : (TestCategoryAppliedSummary)summary.WithOtherData(items);
+        return summary with { Facts = facts };
     }
 }

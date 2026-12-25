@@ -96,7 +96,8 @@ public sealed class RenameSymbolTests
         var view = (RenameSymbolView)result;
         Assert.That(view.FilesChanged, Is.Zero);
         Assert.That(view.ChangeId, Is.Null);
-        Assert.That(view.OtherData?.Select(o => o.Source), Is.EqualTo(new[] { "RenameSymbol" }));
+        Assert.That(view.NewName, Is.EqualTo(view.OldName), "equal names are how the result says nothing was renamed");
+        Assert.That(view.OtherData, Is.Null);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 }

@@ -264,31 +264,22 @@ public class QualifyCrefsService
     // The next steps of a report: apply a plan that has edits, look at the plan after a write that wrote nothing, or revert one batch.
     private static QualifyCrefsSummary WithNextSteps(QualifyCrefsSummary summary)
     {
-        var items = new List<OtherDataItem>();
+        var facts = new List<IEngineHint>();
         if (summary.DryRun && summary.AffectedFiles.Count > 0)
         {
-            items.Add(new OtherDataItem(ToolName, "This plan has not been applied.")
-            {
-                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "false" }, []),
-            });
+            facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "false" }, []));
         }
 
         if (!summary.DryRun && summary.ChangeIds.Count == 0)
         {
-            items.Add(new OtherDataItem(ToolName, "A dry run reports the plan without writing.")
-            {
-                Fact = new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, []),
-            });
+            facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["dryRun"] = "true" }, []));
         }
 
         foreach (var project in summary.Projects.Where(p => p.ChangeId is not null && !summary.DryRun))
         {
-            items.Add(new OtherDataItem(ToolName, $"Change {project.ChangeId} ({project.Project}) can be reverted on its own.")
-            {
-                Fact = new UndoChangeHint(project.ChangeId!),
-            });
+            facts.Add(new UndoChangeHint(project.ChangeId!));
         }
 
-        return items.Count == 0 ? summary : (QualifyCrefsSummary)summary.WithOtherData(items);
+        return summary with { Facts = facts };
     }
 }

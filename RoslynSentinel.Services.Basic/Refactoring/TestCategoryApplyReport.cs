@@ -85,11 +85,15 @@ public sealed record TestCategoryAppliedSummary(
     List<string> Warnings,
     List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
 {
-    /// <summary>Next steps such as one revert per change. Null, and so omitted, when there are none.</summary>
+    /// <summary>Findings on the result. Null, and so omitted, when there are none.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
+    /// <summary>Next-call facts, rendered into the response hints.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
 
     /// <summary>
     /// "applied", "partially_applied" (some project failed and not every project failed, also when no file was written) or
