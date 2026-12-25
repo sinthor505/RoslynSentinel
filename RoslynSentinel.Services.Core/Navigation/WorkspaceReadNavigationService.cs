@@ -865,8 +865,9 @@ public class WorkspaceReadNavigationService
             : $"{totalText} match(es) in test projects ({perProject}) are hidden because includeTests is false.";
     }
 
-    // Fact for the hidden-test note: the caller's own call with includeTests: true. Not verified (the hidden hits were counted, not listed), so no first hit.
-    private static RetryInputsHint HiddenTestRetry() => new(new Dictionary<string, string> { ["includeTests"] = "true" }, []);
+    // The one includeTests retry, shared by the navigation services: the caller's own call with includeTests: true.
+    // Not verified (hidden hits are counted, not listed), so no first hit.
+    public static RetryInputsHint HiddenTestRetry() => new(new Dictionary<string, string> { ["includeTests"] = "true" }, []);
 
     // Spelled as the caller of Search(mode: text) writes it; this method's own parameter is called pattern.
     private const string SearchQueryInput = "query";

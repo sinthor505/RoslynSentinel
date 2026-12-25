@@ -11,6 +11,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -104,6 +105,9 @@ public class FindReferencesIncludeTestsTests
 
     private static bool HasSearchNote(object result) => NotesOf(result).Any(n => n.Source == OtherDataItem.Sources.Search);
 
+    private static bool HasIncludeTestsRetry(object result) =>
+        ((IHasFacts)result).Facts.OfType<RetryInputsHint>().Any(retry => retry.Set.TryGetValue("includeTests", out var value) && value == "true");
+
     // The payload is typed object; read a named list property and its FilePath values by reflection.
     private static List<string> PathsIn(object result, string listProperty)
     {
@@ -127,6 +131,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(paths.Any(IsInAppDoc), Is.True, "the app project caller must be kept");
         Assert.That(paths.Any(IsInTestDoc), Is.False, "the test project caller must be dropped when includeTests is false");
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
+        Assert.That(HasIncludeTestsRetry(result), Is.True);
     }
 
     [Test]
@@ -140,6 +145,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(paths.Any(IsInAppDoc), Is.True);
         Assert.That(paths.Any(IsInTestDoc), Is.True, "includeTests: true must keep the test project caller");
         Assert.That(HasSearchNote(result), Is.False);
+        Assert.That(HasIncludeTestsRetry(result), Is.False);
     }
 
     [Test]
@@ -165,6 +171,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(callerPaths.Any(IsInAppDoc), Is.True);
         Assert.That(callerPaths.Any(IsInTestDoc), Is.False);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
+        Assert.That(HasIncludeTestsRetry(result), Is.True);
     }
 
     [Test]
@@ -203,6 +210,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(PathsIn(result, "callers"), Is.Empty);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
+        Assert.That(HasIncludeTestsRetry(result), Is.True);
     }
 
     [Test]
@@ -216,5 +224,6 @@ public class FindReferencesIncludeTestsTests
         Assert.That(PathsIn(result, "callers"), Is.Empty);
         Assert.That(((CallersSearchResult)result).Summary.TotalCount, Is.Zero);
         Assert.That(HasSearchNote(result), Is.True, "the zero-hit scope note is a Search item on the payload");
+        Assert.That(HasIncludeTestsRetry(result), Is.False, "tests were already included");
     }
 }

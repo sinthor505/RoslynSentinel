@@ -138,14 +138,17 @@ public class SymbolRelationshipService
         // A type that was found with no rows is a final empty result.
         if (results.Count > 0 || (primaryMiss is null && resolvesType))
         {
-            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection };
+            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection, Facts = IncludeTestsFacts(hiddenTestProjects.Count > 0) };
         }
 
         if (primaryMiss is null && !string.IsNullOrWhiteSpace(hasAttribute))
         {
             // Broaden-on-empty cannot honor the hasAttribute filter, so skip it.
             return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info,
-                $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)));
+                $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter." + HiddenTestHitsHint(hiddenTestProjects)))
+            {
+                Facts = [new RetryInputsHint(new Dictionary<string, string>(), ["hasAttribute"]), .. IncludeTestsFacts(hiddenTestProjects.Count > 0)]
+            };
         }
 
         // Broaden-on-empty: the targeted kind came back empty or found no type of that name (and, for
@@ -170,6 +173,8 @@ public class SymbolRelationshipService
             }
         }
 
+        // Including tests widens only a search that no project or file already narrows (naming a test project includes it).
+        var testsExcluded = !includeTests && string.IsNullOrEmpty(projectName) && string.IsNullOrEmpty(filePath);
         if (broadened.Count == 0)
         {
             // A target that did not resolve is an error, never a zero-result success.
@@ -180,18 +185,20 @@ public class SymbolRelationshipService
 
             // Only claim a global miss when the whole solution was searched; a narrowed scope
             // (test projects excluded, or a single project) must say what was actually covered.
-            var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + (includeTests ? string.Empty : "; pass includeTests: true to include test projects") + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
+            var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
             return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
-                $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote));
+                $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote))
+            {
+                Facts = IncludeTestsFacts(testsExcluded)
+            };
         }
 
-        var totalFound = broadened.Sum(kv => kv.Value.Count);
-        var summary = string.Join("; ", broadened.Select(kv => $"{kv.Value.Count} under '{kv.Key}'"));
         // Relationships stays null: the per-kind lists are written as arrays beside it.
         return new SymbolRelationshipsResult(null, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
-            (primaryMiss is null ? $"0 results for '{searchKind}'." : $"No type '{name}' was found for '{searchKind}'.") + " Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
+            (primaryMiss is null ? $"0 results for '{searchKind}'." : $"No type '{name}' was found for '{searchKind}'.") + " Broadened search across all relationship kinds." + HiddenTestHitsHint(hiddenTestProjects)))
         {
-            BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value)
+            BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+            Facts = IncludeTestsFacts(testsExcluded)
         };
     }
 
@@ -282,8 +289,12 @@ public class SymbolRelationshipService
             return string.Empty;
         }
         int projects = droppedProjectNames.Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        return $" {droppedProjectNames.Count} reference(s) in {projects} test project(s) excluded because includeTests is false; pass includeTests: true (needed for blast-radius checks).";
+        return $" {droppedProjectNames.Count} reference(s) in {projects} test project(s) excluded because includeTests is false.";
     }
+
+    // The includeTests retry, only when test hits were dropped.
+    private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> IncludeTestsFacts(bool offer)
+        => offer ? [WorkspaceReadNavigationService.HiddenTestRetry()] : [];
 
     /// <summary>
     /// Zero-hit explanation for FindReferences: names the project scope that was searched.
@@ -312,16 +323,17 @@ public class SymbolRelationshipService
             return string.Empty;
         }
         var perProject = hiddenTestProjects.GroupBy(p => p, StringComparer.OrdinalIgnoreCase).Select(g => $"{g.Key} {g.Count()}");
-        return $" +{hiddenTestProjects.Count} more in test projects ({string.Join(", ", perProject)}), hidden because includeTests is false - rerun with includeTests: true to include them.";
+        return $" +{hiddenTestProjects.Count} more in test projects ({string.Join(", ", perProject)}), hidden because includeTests is false.";
     }
 
     // A zero-result success names the symbol that had no hits, so it cannot read as an unresolved name.
+    // A symbol with a doc-comment id is named by ResolvedTargetDocCommentId; the note covers only one without.
     private static string ResolvedTargetNote(ListSummary summary, UsageTarget target)
-        => summary.TotalCount != 0 || target.Symbol is not { } symbol
+        => summary.TotalCount != 0 || target.Symbol is not { } symbol || symbol.GetDocumentationCommentId() is not null
             ? string.Empty
-            : $"The resolved target is {symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString()}.";
+            : $"The resolved target is {symbol.ToDisplayString()}.";
 
-    // The typed form of ResolvedTargetNote; null when there were hits or the symbol has no doc-comment id.
+    // The resolved target of a zero-result search; null when there were hits or the symbol has no doc-comment id.
     private static string? ZeroResultTargetId(ListSummary summary, UsageTarget target)
         => summary.TotalCount == 0 ? target.Symbol?.GetDocumentationCommentId() : null;
 
@@ -359,7 +371,7 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet),
+                Facts = [.. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits)),
@@ -376,6 +388,7 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
+                Facts = IncludeTestsFacts(droppedProjectNames.Count > 0),
                 OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
             };
         }
@@ -407,7 +420,7 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet),
+                Facts = [.. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits),

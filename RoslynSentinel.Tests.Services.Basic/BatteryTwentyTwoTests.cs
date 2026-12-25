@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Core.Navigation;
@@ -48,6 +49,9 @@ public class BatteryTwentyTwoTests
     private static bool HasRelationshipNote(object? successData) =>
         ((SymbolRelationshipsResult)successData!).OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships);
 
+    private static bool HasIncludeTestsRetry(object? successData) =>
+        ((SymbolRelationshipsResult)successData!).Facts.OfType<RetryInputsHint>().Any(retry => retry.Set.TryGetValue("includeTests", out var value) && value == "true");
+
     // --- includeTests coverage on SymbolRelationshipService ---
 
     [Test]
@@ -81,6 +85,7 @@ public class BatteryTwentyTwoTests
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenSites![0].ProjectName, Is.EqualTo("AppProj"));
             Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasIncludeTestsRetry(hidden), Is.True);
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true);
             Assert.That(ServiceError.IsError(all), Is.False);
@@ -109,6 +114,7 @@ public class BatteryTwentyTwoTests
             Assert.That(hiddenHits, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenHits![0].FilePath, Does.Contain("AppProj"));
             Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasIncludeTestsRetry(hidden), Is.True);
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: true);
             Assert.That(ServiceError.IsError(all), Is.False);
@@ -161,6 +167,8 @@ public class BatteryTwentyTwoTests
             Assert.That(ServiceError.IsError(hidden), Is.False);
             Assert.That(RelationshipRowCount(hidden), Is.EqualTo(0));
             Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasIncludeTestsRetry(hidden), Is.True);
+            Assert.That(((SymbolRelationshipsResult)hidden).Facts.OfType<RetryInputsHint>().SelectMany(retry => retry.Remove), Does.Contain("hasAttribute"));
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true, hasAttribute: "Marker");
             Assert.That(ServiceError.IsError(all), Is.False);
@@ -186,6 +194,7 @@ public class BatteryTwentyTwoTests
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: false);
             Assert.That(ServiceError.IsError(hidden), Is.False);
             Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasIncludeTestsRetry(hidden), Is.True);
             var hiddenBroadened = ((SymbolRelationshipsResult)hidden).BroadenedKinds;
             Assert.That(hiddenBroadened, Is.Not.Null);
             Assert.That(hiddenBroadened!.ContainsKey("attributeUsages"), Is.True);
@@ -220,6 +229,7 @@ public class BatteryTwentyTwoTests
             var hiddenList = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenList, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasIncludeTestsRetry(hidden), Is.True);
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: true);
             Assert.That(ServiceError.IsError(all), Is.False);

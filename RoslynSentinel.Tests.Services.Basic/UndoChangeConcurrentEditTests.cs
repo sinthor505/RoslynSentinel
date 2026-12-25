@@ -224,7 +224,7 @@ public class UndoChangeConcurrentEditTests
 
         Assert.That(ServiceError.IsError(apply), Is.False);
         Assert.That(apply.ChangeId, Is.Not.Null);
-        Assert.That(apply.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.ChangeId!)));
+        Assert.That(apply.Facts, Does.Contain(new UndoChangeHint(apply.ChangeId!)));
         Assert.That(ReadSeeded(ConsumersPath), Does.Contain("new Widget(2, \"b\")"));
 
         var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.ChangeId!);

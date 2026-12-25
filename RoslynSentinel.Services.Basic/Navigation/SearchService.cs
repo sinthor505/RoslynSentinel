@@ -182,7 +182,7 @@ public class SearchService
             RoslynSentinel.Engines.Core.Navigation.SymbolSearchResult symbols => symbols.Matches.Count == 0,
             _ => false,
         };
-        if (!isZeroHit || mode is SearchMode.text or SearchMode.references or SearchMode.callers or SearchMode.implementations or SearchMode.attribute || payload is not IOtherDataResult data)
+        if (!isZeroHit || mode is SearchMode.text or SearchMode.references or SearchMode.callers or SearchMode.implementations or SearchMode.attribute)
         {
             return payload;
         }
@@ -193,10 +193,8 @@ public class SearchService
             return payload;
         }
 
-        var verified = retries.Take(MaxVerifiedRetries).ToList();
-        var notes = verified.Select(retry => new OtherDataItem(OtherDataItem.Sources.Search, $"A retry in mode {SearchRetryProbe.ModeWireName(retry.Request.Mode)} returns >= 1 match (e.g. {retry.FirstHit})")).ToList();
-        var facts = verified.Select(retry => (RoslynSentinel.Common.EngineHints.IEngineHint)SearchRetryProbe.ToHint(retry)).ToList();
-        return data.WithOtherData(notes) switch
+        var facts = retries.Take(MaxVerifiedRetries).Select(retry => (RoslynSentinel.Common.EngineHints.IEngineHint)SearchRetryProbe.ToHint(retry)).ToList();
+        return payload switch
         {
             SymbolListResult list => list with { Facts = [.. list.Facts, .. facts] },
             RoslynSentinel.Engines.Core.Navigation.SymbolSearchResult symbols => symbols with { Facts = [.. symbols.Facts, .. facts] },

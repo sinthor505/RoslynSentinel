@@ -442,7 +442,7 @@ editEffectIndexProvider: manager.EditAttribution,
 
         Assert.That(ServiceError.IsError(apply), Is.False);
         Assert.That(apply.ChangeId, Is.Not.Null);
-        Assert.That(apply.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.ChangeId!)));
+        Assert.That(apply.Facts, Does.Contain(new UndoChangeHint(apply.ChangeId!)));
         Assert.That(ReadDisk(), Does.Contain("New() => 3").And.Not.Contain("Old()"));
 
         var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.ChangeId!);

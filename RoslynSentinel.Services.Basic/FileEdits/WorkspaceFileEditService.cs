@@ -1486,9 +1486,13 @@ public class WorkspaceFileEditService
         var summaryBody = liftNote is null ? applied.Summary : $"{liftNote} {applied.Summary}";
         var appliedSummary = string.Join(" ", summaryPrefixNotes.Append(summaryBody).Where(part => part is not null));
         List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(applied.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. extraFindings ?? []];
-        if (blobWrite.Written)
-            envelopeFindings.Add(new OtherDataItem(toolName, "This change can be reverted; pass this result's changeId to revert it.") { Fact = new UndoChangeHint(changeId) });
-        var strippedResult = applied with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = appliedSummary };
+        var strippedResult = applied with
+        {
+            PreImages = null,
+            OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null,
+            Summary = appliedSummary,
+            Facts = blobWrite.Written ? [.. applied.Facts, new UndoChangeHint(changeId)] : applied.Facts,
+        };
         string? diffContent = returnDiff
             ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, applied.PreImages)
             : null;

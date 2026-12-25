@@ -382,6 +382,7 @@ public class SearchModeTests
         Assert.That(json, Does.Not.Contain("CoFooOnly"));
         var payload = (SymbolRelationshipsResult)result;
         Assert.That(payload.Relationships, Is.Empty, "an empty hasAttribute result is an empty list, not null");
+        Assert.That(payload.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().SelectMany(retry => retry.Remove), Does.Contain("hasAttribute"));
         Assert.That(payload.BroadenedKinds, Is.Null, "an empty hasAttribute result must skip broaden-on-empty, because it cannot honor the filter");
         Assert.That(payload.OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships), Is.True, "the broaden-skipped note is a QuerySymbolRelationships item on the payload");
     }
