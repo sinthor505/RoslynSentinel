@@ -270,16 +270,15 @@ namespace FixturesBad
     {
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
         var tool = Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
-        Task<SentinelCallToolResult<object>> ApplyAsync() => TestCall.Run(() => tool.TagAsync(
+        Task<object> ApplyAsync() => tool.TagAsync(
             targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
-            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default);
         await ApplyAsync(); // tags FixturesGood, so the second run has nothing to change there
 
         var result = await ApplyAsync();
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.ErrorData, Is.Null);
-        var summary = (RoslynSentinel.Services.Basic.Refactoring.TestCategoryAppliedSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (RoslynSentinel.Services.Basic.Refactoring.TestCategoryAppliedSummary)result;
         Assert.That(summary.Status, Is.EqualTo("partially_applied"));
         Assert.That(((IOperationResult)summary).Status, Is.EqualTo(ResultStatus.PartialSuccess));
         var projects = summary.Projects.ToDictionary(p => p.Project);

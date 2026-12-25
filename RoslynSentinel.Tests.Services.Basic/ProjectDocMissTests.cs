@@ -60,22 +60,24 @@ public sealed class ProjectDocMissTests
     private IReadOnlyList<string> DocsTree() =>
         Directory.GetFiles(Path.Combine(_solutionRoot, "docs"), "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToList();
 
-    private SentinelCallToolResult<object> Read(DocType docType, string? name) =>
-        Support.Basic.TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", action: DocAction.read, docType: docType, name: name));
+    private object Read(DocType docType, string? name) =>
+        _tools.ProjectDocTool(reason: "test message", action: DocAction.read, docType: docType, name: name);
 
-    private static void AssertMiss(SentinelCallToolResult<object> result, string listDocType)
+    private ResultError ReadRefused(DocType docType, string? name) =>
+        Support.Basic.ServiceError.Expect(() => Read(docType, name));
+
+    private static void AssertMiss(ResultError error, string listDocType)
     {
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(f => f.DocType), Is.EqualTo(new[] { listDocType }));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(error.Facts.OfType<ProjectDocListHint>().Select(f => f.DocType), Is.EqualTo(new[] { listDocType }));
     }
 
-    private static IReadOnlyList<RetryInputsHint> Retries(SentinelCallToolResult<object> result) =>
-        result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+    private static IReadOnlyList<RetryInputsHint> Retries(ResultError error) =>
+        error.Facts.OfType<RetryInputsHint>().ToList();
 
-    private static void AssertRetry(SentinelCallToolResult<object> result, string docType, string name)
+    private static void AssertRetry(ResultError error, string docType, string name)
     {
-        var retry = Retries(result).Single();
+        var retry = Retries(error).Single();
         Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["docType"] = docType, ["name"] = name }));
         Assert.That(retry.Remove, Is.Empty);
     }
@@ -88,15 +90,15 @@ public sealed class ProjectDocMissTests
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
-        var result = Read(DocType.plan, "order-pricing-plam.md");
+        var result = ReadRefused(DocType.plan, "order-pricing-plam.md");
 
         AssertMiss(result, "plan");
         AssertRetry(result, "plan", "current/plans/order-pricing-plan.md");
         Assert.That(DocsTree(), Is.EqualTo(before), "A refused read must not write.");
 
         var retried = Read(DocType.plan, Retries(result).Single().Set["name"]);
-        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
-        Assert.That(((DocReadResult)retried.SuccessData!).Content, Is.EqualTo("plan content"), "The retry reads the offered doc.");
+        Assert.That(Support.Basic.ServiceError.IsError(retried), Is.False);
+        Assert.That(((DocReadResult)retried).Content, Is.EqualTo("plan content"), "The retry reads the offered doc.");
     }
 
     [Test]
@@ -105,7 +107,7 @@ public sealed class ProjectDocMissTests
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
-        var result = Read(DocType.plan, "zzz-unrelated.md");
+        var result = ReadRefused(DocType.plan, "zzz-unrelated.md");
 
         AssertMiss(result, "plan");
         Assert.That(Retries(result), Is.Empty);
@@ -120,7 +122,7 @@ public sealed class ProjectDocMissTests
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
         var before = DocsTree();
 
-        var result = Read(DocType.plan, "plans/order-pricing-plam.md");
+        var result = ReadRefused(DocType.plan, "plans/order-pricing-plam.md");
 
         AssertMiss(result, "plan");
         AssertRetry(result, "plan", "current/plans/order-pricing-plan.md");
@@ -132,7 +134,7 @@ public sealed class ProjectDocMissTests
     {
         WriteDoc(Path.Combine("current", "plans", "order-pricing-plan.md"), "plan content");
 
-        var result = Read(DocType.plan, "plans/zzz-unrelated.md");
+        var result = ReadRefused(DocType.plan, "plans/zzz-unrelated.md");
 
         AssertMiss(result, "plan");
         Assert.That(Retries(result), Is.Empty);
@@ -146,13 +148,12 @@ public sealed class ProjectDocMissTests
         WriteDoc(Path.Combine("current", "plans", "a", "01-baseline.md"), "content A");
         WriteDoc(Path.Combine("current", "plans", "b", "01-baseline.md"), "content B");
 
-        var result = Read(DocType.plan, "01-baseline");
+        var result = ReadRefused(DocType.plan, "01-baseline");
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var names = Retries(result).Select(r => r.Set["name"]).ToList();
         Assert.That(names, Is.EqualTo(new[] { "a/01-baseline.md", "b/01-baseline.md" }));
-        Assert.That(((DocReadResult)Read(DocType.plan, names[1]).SuccessData!).Content, Is.EqualTo("content B"));
+        Assert.That(((DocReadResult)Read(DocType.plan, names[1])).Content, Is.EqualTo("content B"));
     }
 
     // ---- docType state: the path is fixed, so the miss offers the documentation list (and a near doc when one exists) ----
@@ -163,7 +164,7 @@ public sealed class ProjectDocMissTests
         WriteDoc("migration-state.yml", "state: other");
         var before = DocsTree();
 
-        var result = Read(DocType.state, null);
+        var result = ReadRefused(DocType.state, null);
 
         AssertMiss(result, "documentation");
         AssertRetry(result, "documentation", "migration-state.yml");

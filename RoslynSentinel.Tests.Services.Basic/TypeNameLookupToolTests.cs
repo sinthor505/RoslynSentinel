@@ -67,11 +67,11 @@ public sealed class TypeNameLookupToolTests
     {
         LoadTwoNamespaces();
 
-        var ambiguous = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf));
+        var ambiguous = await ServiceError.ExpectAsync(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf));
         var result = await _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf, containerName: "B");
 
-        Assert.That(ambiguous.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var rows = ambiguous.ErrorData!.StructuredDetail!.OfType<AmbiguousCandidate>().ToList();
+        Assert.That(ambiguous.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var rows = ambiguous.StructuredDetail!.OfType<AmbiguousCandidate>().ToList();
         Assert.That(rows.Select(r => r.Selections![0].ContainerName), Is.EquivalentTo(new[] { "A", "B" }));
         Assert.That(ServiceError.IsError(result), Is.False);
         var implementations = ((SymbolRelationshipsResult)result).Relationships!.Cast<ImplementationInfo>().ToList();

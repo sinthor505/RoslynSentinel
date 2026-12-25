@@ -19,6 +19,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -28,8 +29,6 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [Category("WorkspaceTools")]
 public class WholeFileApplyResultShapeTests
 {
-    private const string ChangedFilesPayloadName = "changedFiles";
-
     private const string LineRelativePath = "ContosoOrders.Core/OrderLine.cs";
     private const string StatusRelativePath = "ContosoOrders.Core/OrderStatus.cs";
 
@@ -101,15 +100,10 @@ public class WholeFileApplyResultShapeTests
     }
 
     // The omission is intentional (see the header comment): the apply tools hand back ApplyChangesResult.SucceededFiles
-    // and the caller already holds the content, so no changedFiles payload is declared on the context or the result.
-    private static void AssertNoChangedFilesDetached(OperationContext context, IReadOnlyList<(string Name, object Payload)> resultDetached)
-    {
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(context.ChangedFiles, Is.Empty, "no changedFiles recorded on the call context (intentional)");
-            Assert.That(resultDetached.Any(d => d.Name == ChangedFilesPayloadName), Is.False, "no changedFiles on the result (intentional)");
-        }
-    }
+    // and the caller already holds the content, so no changedFiles payload is declared on the context.
+    private static void AssertNoChangedFilesDetached(OperationContext context) =>
+        Assert.That(context.ChangedFiles, Is.Empty, "no changedFiles recorded on the call context (intentional)");
+
 
     private static bool SamePath(string left, string right) =>
         string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
@@ -137,15 +131,14 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("ReplaceSnippet");
         var target = workspace.PathOf(LineRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var payload = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "result shape single",
             action: ProposedChangeAction.apply,
             filePath: target,
             oldContent: "public record OrderLine(string Sku, int Quantity);",
-            newContent: "public record OrderLine(string Sku, int Quantity); // shape"));
+            newContent: "public record OrderLine(string Sku, int Quantity); // shape");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var payload = result.SuccessData!;
+        Assert.That(ServiceError.IsError(payload), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(payload, Is.TypeOf<ReplaceSnippetResult>());
@@ -154,7 +147,7 @@ public class WholeFileApplyResultShapeTests
             Assert.That(workspace.ReadText(LineRelativePath), Does.Contain("// shape"), "the edit must have landed");
         }
         AssertSucceededFilesAre(payload.ReplacementResult!, target);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -166,21 +159,20 @@ public class WholeFileApplyResultShapeTests
         var lineFile = workspace.PathOf(LineRelativePath);
         var statusFile = workspace.PathOf(StatusRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var payload = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "result shape batch",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = lineFile, OldContent = "public record OrderLine(string Sku, int Quantity);", NewContent = "public record OrderLine(string Sku, int Quantity); // batch-a" },
                 new SnippetEdit { FilePath = statusFile, OldContent = "    Shipped,", NewContent = "    Shipped, // batch-b" },
-            ]));
+            ]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var payload = result.SuccessData!;
+        Assert.That(ServiceError.IsError(payload), Is.False);
         Assert.That(payload, Is.TypeOf<ReplaceSnippetResult>());
         Assert.That(payload.ValidationReport, Is.Null);
         AssertSucceededFilesAre(payload.ReplacementResult!, lineFile, statusFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -191,13 +183,13 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("CreateFile");
         var newFile = shape.PathOf("ShapeCreated.cs");
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "result shape create", filePath: newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n"));
+        var result = await tools.WorkspaceFileEdit.CreateFile(reason: "result shape create", filePath: newFile, content: "namespace MyApp.Shape;\n\npublic class ShapeCreated\n{\n}\n");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await shape.CommittedTextAsync("ShapeCreated.cs"), Does.Contain("public class ShapeCreated"));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, newFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>());
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, newFile);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -208,15 +200,15 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("WriteFile");
         var existingFile = shape.PathOf("ShapeReplaced.cs");
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(
+        var result = await tools.WriteFileTool(
             reason: "result shape write", operation: WriteFileOperation.ReplaceFile, filePath: existingFile,
-            content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n"));
+            content: "namespace MyApp.Shape;\n\npublic class ShapeReplaced\n{\n    public int Value { get; set; }\n}\n");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await shape.CommittedTextAsync("ShapeReplaced.cs"), Does.Contain("public int Value"));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, existingFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>());
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, existingFile);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -227,15 +219,15 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("WriteFile");
         var newFile = shape.PathOf("ShapeWritten.cs");
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(
+        var result = await tools.WriteFileTool(
             reason: "result shape write create", operation: WriteFileOperation.CreateFile, filePath: newFile,
-            content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n"));
+            content: "namespace MyApp.Shape;\n\npublic class ShapeWritten\n{\n}\n");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await shape.CommittedTextAsync("ShapeWritten.cs"), Does.Contain("public class ShapeWritten"));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, newFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>());
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, newFile);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -247,13 +239,13 @@ public class WholeFileApplyResultShapeTests
         var doomedFile = shape.PathOf("ShapeDoomed.cs");
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(1), "precondition");
 
-        var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "result shape delete", filePath: doomedFile));
+        var result = await tools.DeleteFileTool(reason: "result shape delete", filePath: doomedFile);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(shape.DocumentCount("ShapeDoomed.cs"), Is.EqualTo(0));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>());
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, doomedFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>());
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, doomedFile);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -264,15 +256,15 @@ public class WholeFileApplyResultShapeTests
         var context = StartToolCall("ApplyDiff");
         var targetFile = shape.PathOf("ShapeFilesFormat.cs");
 
-        var result = await TestCall.Run(() => tools.ApplyDiffTool(
+        var result = await tools.ApplyDiffTool(
             reason: "result shape apply diff files", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" }));
+            changes: new Dictionary<string, string> { [targetFile] = "namespace MyApp.Shape;\n\npublic class ShapeFilesFormat\n{\n    public int Value { get; set; }\n}\n" });
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await shape.CommittedTextAsync("ShapeFilesFormat.cs"), Does.Contain("public int Value"));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>(), "returnDiff is off, so the bare ApplyChangesResult");
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, targetFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>(), "returnDiff is off, so the bare ApplyChangesResult");
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, targetFile);
+        AssertNoChangedFilesDetached(context);
     }
 
     [Test]
@@ -284,14 +276,14 @@ public class WholeFileApplyResultShapeTests
         var targetFile = shape.PathOf("ShapeDiffFormat.cs");
         var diff = "--- a/ShapeDiffFormat.cs\n+++ b/ShapeDiffFormat.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Shape;\n-public class ShapeDiffFormat\n+public class ShapeDiffFormat2\n {\n }\n";
 
-        var result = await TestCall.Run(() => tools.ApplyDiffTool(
+        var result = await tools.ApplyDiffTool(
             reason: "result shape apply diff diff", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
-            filePath: targetFile, unifiedDiff: diff));
+            filePath: targetFile, unifiedDiff: diff);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await shape.CommittedTextAsync("ShapeDiffFormat.cs"), Does.Contain("ShapeDiffFormat2"));
-        Assert.That(result.SuccessData, Is.TypeOf<ApplyChangesResult>(), "a clean hunk with returnDiff off is the bare ApplyChangesResult");
-        AssertSucceededFilesAre((ApplyChangesResult)result.SuccessData!, targetFile);
-        AssertNoChangedFilesDetached(context, result.Detached);
+        Assert.That(result, Is.TypeOf<ApplyChangesResult>(), "a clean hunk with returnDiff off is the bare ApplyChangesResult");
+        AssertSucceededFilesAre((ApplyChangesResult)(object)result, targetFile);
+        AssertNoChangedFilesDetached(context);
     }
 }

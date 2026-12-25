@@ -101,15 +101,11 @@ public class WriteFailureToolTests
         Assert.That(opened, Is.True, rejection);
     }
 
-    private static void AssertErrorCode<T>(SentinelCallToolResult<T> result, string code)
-    {
-        Assert.That(result.IsError, Is.True, "a refused or failed write must be an error");
-        Assert.That(result.ErrorData, Is.Not.Null, "an error must carry a ResultError");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(code));
-    }
+    private static void AssertErrorCode(ResultError error, string code) =>
+        Assert.That(error.ErrorCode, Is.EqualTo(code));
 
-    private static List<WriteFailureFile> FailureFiles<T>(SentinelCallToolResult<T> result) =>
-        (result.ErrorData!.StructuredDetail ?? Array.Empty<object>()).Cast<WriteFailureFile>().ToList();
+    private static List<WriteFailureFile> FailureFiles(ResultError error) =>
+        (error.StructuredDetail ?? Array.Empty<object>()).Cast<WriteFailureFile>().ToList();
 
     private static List<string> FileNamesIn(IEnumerable<WriteFailureFile> files, WriteFailureFileState state) =>
         files.Where(f => f.State == state).Select(f => Path.GetFileName(f.FilePath)).ToList();
@@ -125,7 +121,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
 
@@ -149,7 +145,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
-            var result = await TestCall.Run(() => tools.ApplyDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
                 filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false));
 
@@ -173,7 +169,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
-            var result = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 unifiedDiff: UnifiedDiffA, validateOnApply: false));
 
@@ -197,7 +193,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
-            var result = await TestCall.Run(() => tools.WriteFileTool(
+            var result = await ServiceError.ExpectAsync(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
                 content: EditedA, validateOnApply: false));
 
@@ -222,7 +218,7 @@ public class WriteFailureToolTests
             OpenLedgerTrackingOtherFile(manager, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: NewFileContent));
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: NewFileContent));
 
             AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(File.Exists(newFile), Is.False, "a refused create must not leave the new file behind");
@@ -245,7 +241,7 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: validateOnApply));
 
@@ -273,7 +269,7 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply,
                 batchEdits:
                 [
@@ -306,7 +302,7 @@ public class WriteFailureToolTests
             using var manager = NewManager(fileA, fileB);
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
-            var result = await TestCall.Run(() => tools.ApplyDiffTool(
+            var result = await ServiceError.ExpectAsync(() => tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
                 changes: new Dictionary<string, string> { [fileA] = EditedA, [fileB] = EditedB }, validateOnApply: false));
 
@@ -337,10 +333,10 @@ public class WriteFailureToolTests
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(manager);
 
             var result = unifiedDiffTool
-                ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
+                ? await ServiceError.ExpectAsync(() => tools.ApplyUnifiedDiffTool(
                     reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                     unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true))
-                : await TestCall.Run(() => tools.ApplyDiffTool(
+                : await ServiceError.ExpectAsync(() => tools.ApplyDiffTool(
                     reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
                     filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true));
 
@@ -367,12 +363,12 @@ public class WriteFailureToolTests
             var workspaceTools = new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider));
             var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(provider);
 
-            var write = await TestCall.Run(() => tools.WriteFileTool(
+            var write = await ServiceError.ExpectAsync(() => tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
                 content: EditedA, validateOnApply: false));
             AssertErrorCode(write, FailureCode.WriteFailed);
 
-            var retry = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
+            var retry = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
 
             AssertErrorCode(retry, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));

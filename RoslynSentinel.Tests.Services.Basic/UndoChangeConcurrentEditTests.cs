@@ -96,18 +96,18 @@ public class UndoChangeConcurrentEditTests
     private string ReadSeeded(string relativePath) =>
         File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
 
-    private Task<SentinelCallToolResult<object>> RunAsync(SemanticReplaceMode mode, string symbol, string factory) =>
-        TestCall.Run(() => _tool.SemanticFindReplaceTool(
+    private Task<object> RunAsync(SemanticReplaceMode mode, string symbol, string factory) =>
+        _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing undo concurrent edit"),
             SemanticReplaceOperation.replaceConstruction,
             symbol,
             mode,
-            factory: factory));
+            factory: factory);
 
-    private static JsonElement Data(SentinelCallToolResult<object> result)
+    private static JsonElement Data(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return JsonSerializer.SerializeToElement(result.SuccessData);
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
+        return JsonSerializer.SerializeToElement(result);
     }
 
     [Test]

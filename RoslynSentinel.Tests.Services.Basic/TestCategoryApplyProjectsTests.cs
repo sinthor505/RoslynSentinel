@@ -146,13 +146,13 @@ namespace FixturesP
             .AddDocument("Tests.cs", SourceText.From(source), filePath: path)
             .Project.Solution;
 
-    private Task<SentinelCallToolResult<object>> CallAsync(
+    private Task<object> CallAsync(
         string? testScope = null,
         bool dryRun = true,
         string? reportProject = null,
         string? applyProjects = null) =>
-        TestCall.Run(() => _tool.TagAsync(
-targets: "Targets",
+        _tool.TagAsync(
+            targets: "Targets",
             testScope: testScope,
             excludedTargets: null,
             excludedTests: null,
@@ -161,12 +161,12 @@ targets: "Targets",
             framework: TestCategoryFramework.Auto,
             dryRun: dryRun,
             reportProject: reportProject,
-            applyProjects: applyProjects, cancellationToken: default));
+            applyProjects: applyProjects, cancellationToken: default);
 
-    private static JsonElement ToJson(SentinelCallToolResult<object> result)
+    private static JsonElement ToJson(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, WebOptions)).RootElement;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return JsonDocument.Parse(JsonSerializer.Serialize(result, WebOptions)).RootElement;
     }
 
     private async Task<string> TextAsync(string path) =>
@@ -244,13 +244,12 @@ targets: "Targets",
     [Description("An applyProjects name that is not a scanned test project is an InvalidArgument error listing the valid names; nothing is written")]
     public async Task UnknownApplyProjects_ReturnsInvalidArgumentListingValidNames(bool dryRun)
     {
-        var result = await CallAsync(dryRun: dryRun, applyProjects: "FixturesP, NoSuchProject");
+        var error = await ServiceError.ExpectAsync(() => CallAsync(dryRun: dryRun, applyProjects: "FixturesP, NoSuchProject"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("applyProjects 'NoSuchProject'"));
-        Assert.That(result.ErrorData.Message, Does.Contain("FixturesP").And.Contain("FixturesQ"));
-        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("applyProjects 'NoSuchProject'"));
+        Assert.That(error.Message, Does.Contain("FixturesP").And.Contain("FixturesQ"));
+        var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["applyProjects"] = "FixturesP" }), "the retry keeps the names that resolved");
         Assert.That(retry.Remove, Is.Empty);
         Assert.That(await TextAsync(PPath), Is.EqualTo(PSource));
@@ -261,9 +260,9 @@ targets: "Targets",
     [Description("With no resolvable applyProjects name the retry drops the input, and a call that asked to write only plans")]
     public async Task NoKnownApplyProjects_RetryDropsTheInputAndOnlyPlans()
     {
-        var result = await CallAsync(dryRun: false, reportProject: "Nope", applyProjects: "NoSuchProject");
+        var error = await ServiceError.ExpectAsync(() => CallAsync(dryRun: false, reportProject: "Nope", applyProjects: "NoSuchProject"));
 
-        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set, Is.EquivalentTo(new Dictionary<string, string> { ["dryRun"] = "true" }));
         Assert.That(retry.Remove, Is.EquivalentTo(new[] { "applyProjects", "reportProject" }));
     }
@@ -282,12 +281,11 @@ targets: "Targets",
     [Description("reportProject outside applyProjects is a clear InvalidArgument error; inside it works")]
     public async Task ReportProject_MustBeWithinApplyProjects()
     {
-        var outside = await CallAsync(reportProject: "FixturesQ", applyProjects: "FixturesP");
+        var outside = await ServiceError.ExpectAsync(() => CallAsync(reportProject: "FixturesQ", applyProjects: "FixturesP"));
 
-        Assert.That(outside.IsError, Is.True);
-        Assert.That(outside.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(outside.ErrorData.Message, Does.Contain("outside applyProjects").And.Contain("FixturesP"));
-        Assert.That(outside.ErrorData.Facts.OfType<RetryInputsHint>().Single().Remove, Is.EqualTo(new[] { "reportProject" }));
+        Assert.That(outside.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(outside.Message, Does.Contain("outside applyProjects").And.Contain("FixturesP"));
+        Assert.That(outside.Facts.OfType<RetryInputsHint>().Single().Remove, Is.EqualTo(new[] { "reportProject" }));
 
         var inside = ToJson(await CallAsync(reportProject: "fixturesp", applyProjects: "FixturesP"));
         Assert.That(inside.GetProperty("project").GetString(), Is.EqualTo("FixturesP"));
