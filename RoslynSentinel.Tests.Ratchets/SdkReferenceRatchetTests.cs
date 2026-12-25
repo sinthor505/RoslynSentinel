@@ -10,15 +10,14 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Ratchets;
 
-// SDK-free-below-Tools ratchet (plan_sdk_free_below_tools.md, Step 7; R1 and R2). Common, Git, Engines.*, Services.*, AgentLoop and
+// SDK-free-below-Tools ratchet (plan_sdk_free_below_tools.md, Step 7; R1 and R2). Common, Git, Engines.*, Services.* and
 // Rendering use no ModelContextProtocol namespace, except the files in docs/known-sdk-references-below-tools.txt, and Common.csproj
-// has no ModelContextProtocol PackageReference.
+// has no ModelContextProtocol PackageReference. AgentLoop and SubAgent.Harness are MCP clients and are not scanned.
 // The scan is syntactic and per file: a file is an offender when a using (plain, global, static, alias target) or an outermost
 // qualified name starts with ModelContextProtocol. Comments and string literals are ignored.
 // Known limit: an expression-level member access chain (ModelContextProtocol.X.Member()) is not a qualified name node and is invisible.
 // Baseline: one "<repo-relative path> | <reason>" line per file. The set must equal the baseline; a stale entry fails too.
-// Growth rule: a new offender is fixed (move the SDK use up to Tools.* or Server.Advanced), not baselined, unless it is an AgentLoop
-// or SubAgent client file (the Q1 allowlist). Refresh: SetBaseline.
+// Growth rule: a new offender is fixed (move the SDK use up to Tools.* or Server.Advanced), not baselined. Refresh: SetBaseline.
 [TestFixture]
 [Category("Ratchet")]
 public class SdkReferenceRatchetTests
@@ -28,9 +27,9 @@ public class SdkReferenceRatchetTests
 
     private static readonly string[] BaselineHeader =
     {
-        "# Source files below the Tools layer (Common, Git, Engines.*, Services.*, AgentLoop, Rendering) that use a ModelContextProtocol namespace.",
+        "# Source files below the Tools layer (Common, Git, Engines.*, Services.*, Rendering) that use a ModelContextProtocol namespace.",
         "# Checked by SdkReferenceRatchetTests.NoSdkNamespaceUseBelowTools: the measured set must equal this list; a stale line fails too.",
-        "# Growth fails: move the SDK use to Tools.* or Server.Advanced. Only AgentLoop and SubAgent client files are allowed (plan Q1).",
+        "# Growth fails: move the SDK use to Tools.* or Server.Advanced.",
         "# Refresh after a deliberate change: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test; it keeps existing reasons.",
         "# Line format: <repo-relative path> | <reason>",
     };
@@ -52,7 +51,7 @@ public class SdkReferenceRatchetTests
             BaselineRelativePath,
             offenders,
             BaselineHeader,
-            "Fix: move the ModelContextProtocol use up to a Tools.* project or Server.Advanced. Only AgentLoop and SubAgent client files may stay in the baseline.");
+            "Fix: move the ModelContextProtocol use up to a Tools.* project or Server.Advanced.");
     }
 
     [Test]
@@ -106,9 +105,9 @@ public class SdkReferenceRatchetTests
         }
     }
 
-    // Common, Git, Engines.*, Services.*, AgentLoop and Rendering (a top-level directory name; Tests.* never matches).
+    // Common, Git, Engines.*, Services.* and Rendering (a top-level directory name; Tests.* never matches).
     private static bool IsScannedProject(string directoryName) =>
-        directoryName is "RoslynSentinel.Common" or "RoslynSentinel.Git" or "RoslynSentinel.AgentLoop" or "RoslynSentinel.Rendering"
+        directoryName is "RoslynSentinel.Common" or "RoslynSentinel.Git" or "RoslynSentinel.Rendering"
         || directoryName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
         || directoryName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal);
 

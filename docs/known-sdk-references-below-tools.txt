@@ -1,8 +1,5 @@
-# Source files below the Tools layer (Common, Git, Engines.*, Services.*, AgentLoop, Rendering) that use a ModelContextProtocol namespace.
+# Source files below the Tools layer (Common, Git, Engines.*, Services.*, Rendering) that use a ModelContextProtocol namespace.
 # Checked by SdkReferenceRatchetTests.NoSdkNamespaceUseBelowTools: the measured set must equal this list; a stale line fails too.
-# Growth fails: move the SDK use to Tools.* or Server.Advanced. Only AgentLoop and SubAgent client files are allowed (plan Q1).
+# Growth fails: move the SDK use to Tools.* or Server.Advanced.
 # Refresh after a deliberate change: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test; it keeps existing reasons.
 # Line format: <repo-relative path> | <reason>
-RoslynSentinel.AgentLoop/IAgentToolHost.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move
-RoslynSentinel.AgentLoop/McpClientToolHost.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move
-RoslynSentinel.AgentLoop/ModelAgentRunner.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move

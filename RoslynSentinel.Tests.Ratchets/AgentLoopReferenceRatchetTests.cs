@@ -8,7 +8,7 @@ namespace RoslynSentinel.Tests.Ratchets;
 
 // AgentLoop reference ratchet (plan_sdk_free_below_tools.md, Step 7; R3). AgentLoop is the MCP client loop and uses the SDK, so
 // nothing below the Tools layer (Common, Git, Engines.*, Services.*) may have a ProjectReference to it, except the projects in
-// docs/known-agentloop-references.txt (the SubAgent feature code in Services.Advanced, until plan 6f moves it up).
+// docs/known-agentloop-references.txt (empty since plan 6f moved the SubAgent loop into SubAgent.Harness).
 // Baseline: one "<project> | <reason>" line per referencing project; the set must equal the baseline and a stale line fails.
 // Growth rule: a new referencing project fails until the reference is removed. Refresh: SetBaseline.
 [TestFixture]

@@ -1,6 +1,6 @@
-# The server depends on the eval harness through the SubAgent tools - OPEN
+# The server depends on the eval harness through the SubAgent tools - FIXED
 
-**Status:** APPROVED 2026-12-24. Plan: [plan_subagent_layering_phase6f](../plans/plan_subagent_layering_phase6f.md). Opened 2026-12-14; decided 2026-12-20 (slice 6f): the interface is owned by the sub-agent logic in `Services.SubAgent` - see [the roadmap](../plans/plan_roadmap_layering_and_project_splits.md).
+**Status:** FIXED 2026-12-25. Resolved by [plan_subagent_layering_phase6f](../plans/plan_subagent_layering_phase6f.md) (89f808886, a3f4eeea5, e155be210, 89af30375, 2abfa9584, ef3a6be30, 8ee6a1fc2, 4de0ace6b and the step 7 docs commit): the sub-agent logic is in `Services.SubAgent`, `SubAgent.Harness` and `Tools.SubAgent`, nothing at or below `Services.*` references `AgentLoop`, and the namespace is `RoslynSentinel.AgentLoop`. The server still ships `AgentLoop` (non-goal). The text below is the state as opened.
 
 ## Summary
 
