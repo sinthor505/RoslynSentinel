@@ -50,7 +50,6 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string ModifyAttribute = nameof(ModifyAttribute);
         public const string LargeRemoval = nameof(LargeRemoval);
         public const string MoveMemberRetarget = nameof(MoveMemberRetarget);
-        public const string MoveMemberRetargetChangeId = nameof(MoveMemberRetargetChangeId);
         public const string NearMissAutoCorrect = nameof(NearMissAutoCorrect);
     }
 }

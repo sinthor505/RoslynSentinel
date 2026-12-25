@@ -123,10 +123,11 @@ public sealed class MoveMemberUnresolvedSitesTests
         Assert.That(callerText, Does.Contain("new New(new Ws())"), "The introduced receiver copies the holder's creation shape with the type swapped.");
         Assert.That(callerText, Does.Contain(".M(1)").And.Not.Contain("_old.M(1)"), "The call site is rewritten to the introduced receiver.");
         Assert.That(workspace.ReadText(FileName), Does.Not.Contain("Obsolete"), "Every reference was retargeted, so the forwarders are removed.");
-        var changeIdItem = summary.OtherData.Single(item => item.Source == OtherDataItem.Sources.MoveMemberRetargetChangeId);
-        Assert.That(changeIdItem.Message, Is.Not.Empty.And.Not.EqualTo(summary.ChangeId), "The second change id is reported as its own item.");
-        var undone = summary.OtherData.Select(item => item.Fact).OfType<UndoChangeHint>().Select(fact => fact.ChangeId).ToList();
-        Assert.That(undone, Is.EqualTo(new[] { changeIdItem.Message, summary.ChangeId }), "One undo fact per change, the retarget first.");
+        // The renderer reads the facts of the returned DTO only, so they are asserted there.
+        var undone = ((IHasFacts)summary).Facts.OfType<UndoChangeHint>().Select(fact => fact.ChangeId).ToList();
+        Assert.That(undone, Has.Count.EqualTo(2), "One undo fact per change.");
+        Assert.That(undone[0], Is.Not.Empty.And.Not.EqualTo(summary.ChangeId), "The second change (the retarget) is offered first.");
+        Assert.That(undone[1], Is.EqualTo(summary.ChangeId), "The move's own undo follows.");
     }
 
     [Test]
@@ -228,7 +229,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The new target's forwarder is not recognised by the retarget, so the caller stays on it.");
         Assert.That(result.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
-        Assert.That(result.OtherData.Select(item => item.Fact).OfType<ForwarderRetargetHint>(), Is.Empty, "A retarget that would be refused again is not offered.");
+        Assert.That(((IHasFacts)result).Facts.OfType<ForwarderRetargetHint>(), Is.Empty, "A retarget that would be refused again is not offered.");
     }
 
     [Test]
@@ -377,7 +378,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The retarget phase is refused as a whole; the caller is unchanged.");
         Assert.That(summary.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget && item.Severity == FindingSeverity.Warning), Is.True,
             "The refused retarget phase is reported as a Warning through the MoveMemberRetarget source.");
-        var later = summary.OtherData.Select(item => item.Fact).OfType<ForwarderRetargetHint>().Single();
+        var later = ((IHasFacts)summary).Facts.OfType<ForwarderRetargetHint>().Single();
         Assert.That(later.ClassName, Is.EqualTo("Old"));
 
         var replayed = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: later.FilePath, className: later.ClassName, removeForwarders: true);

@@ -820,13 +820,14 @@ public class CoreRefactoringService
         // MoveInstanceMembersAsync, since IsBlocked would otherwise refuse that same apply's
         // own source/target file write (neither necessarily has an unresolved ledger entry for
         // itself). dryRun never opens a ledger: nothing was written, so there is nothing to track.
+        IReadOnlyList<IEngineHint> ledgerFacts = [];
         if (!dryRun && result.PendingLedgerEntries is { Count: > 0 } pendingEntries)
         {
             var opened = _workspaceManager.OperationLedger.TryOpen(result.PendingLedgerOperationName ?? "MoveMember", pendingEntries, out var rejectionReason, apply.ChangeId);
             summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s). While the ledger is open, writes to files with no unresolved entry are refused." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
             if (!opened)
             {
-                conversionFindings.Add(new OtherDataItem("MoveMember", $"{pendingEntries.Count} call site(s) are not tracked because another scoped operation ledger is already open.", FindingSeverity.Caution) { Fact = new LedgerHint(LedgerHintKey.List) });
+                ledgerFacts = [new LedgerHint(LedgerHintKey.List)];
             }
         }
 
@@ -838,7 +839,7 @@ public class CoreRefactoringService
         // returnDiff defaults to false and AppliedChangeSummary drops ChangedContent unless
         // InlineOnApply is on. Fetch it via the largeResult handle (apply), or pass returnDiff: true.
         var moveSummary = WithMoveFindings(AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null), sourceWriteTarget, targetWriteTarget);
-        return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings) };
+        return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings), ExtraFacts = [.. moveSummary.ExtraFacts, .. ledgerFacts] };
     }
 
     /// <summary>
@@ -926,26 +927,18 @@ public class CoreRefactoringService
             {
                 new(OtherDataItem.Sources.MoveMemberRetarget, $"Retarget phase refused ({refusal.ErrorCode}): {refusalMessage} The move stays applied{applied} and the forwarders remain [Obsolete], so callers still compile. {next}", FindingSeverity.Warning) { Fact = refusal.Facts.Where(fact => fact is not RetryInputsHint).FirstInOrderOrDefault() }
             };
+            IReadOnlyList<IEngineHint> retargetFacts = [];
             if (canRunLater)
             {
                 var source = await WriteTargetResolver.ResolveAsync(_workspaceManager, sourceFilePath, cancellationToken);
-                warnings.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "The forwarders' callers are not retargeted yet.", FindingSeverity.Info) { Fact = new ForwarderRetargetHint(source.Path.Absolute, sourceClassName) });
+                retargetFacts = [new ForwarderRetargetHint(source.Path.Absolute, sourceClassName)];
             }
 
-            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, warnings) };
+            return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, warnings), ExtraFacts = [.. moveSummary.ExtraFacts, .. retargetFacts] };
         }
 
         var removedForwarders = retarget.Forwarders.Where(f => f.Kind == ForwarderDispositionKind.Removed).ToList();
         var items = new List<OtherDataItem>();
-        if (retarget.Applied.ChangeId is { } secondChangeId)
-        {
-            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetargetChangeId, secondChangeId, FindingSeverity.Info) { Fact = new UndoChangeHint(secondChangeId) });
-            if (moveSummary.ChangeId is { } moveChangeId)
-            {
-                items.Add(new OtherDataItem("MoveMember", $"The move itself is change {moveChangeId}.", FindingSeverity.Info) { Fact = new UndoChangeHint(moveChangeId) });
-            }
-        }
-
         var undoOrder = retarget.Applied.ChangeId is { } second && moveSummary.ChangeId is { } first ? $" Undo change {second} first, then change {first}." : string.Empty;
         items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Retargeted {retarget.Retargeted.Count} call site(s), introduced {retarget.IntroducedFields.Count} receiver field(s), removed {removedForwarders.Count} forwarder(s).{undoOrder}", FindingSeverity.Info));
         foreach (var group in UnresolvedCallSiteGroups.FromRetarget(retarget.Unresolved, "The site keeps calling the [Obsolete] forwarder until it is edited."))
@@ -971,7 +964,9 @@ public class CoreRefactoringService
         }
 
         var affectedFiles = moveSummary.AffectedFiles.Concat(retarget.Applied.AffectedFiles).Distinct().ToList();
-        return moveSummary with { AffectedFiles = affectedFiles, OtherData = OtherDataItem.Merge(moveSummary.OtherData, items) };
+        // The retarget is the second change, so its undo is listed before the move's own (the summary derives that one).
+        IReadOnlyList<IEngineHint> secondUndo = retarget.Applied.ChangeId is { } secondChangeId ? [new UndoChangeHint(secondChangeId)] : [];
+        return moveSummary with { AffectedFiles = affectedFiles, OtherData = OtherDataItem.Merge(moveSummary.OtherData, items), ExtraFacts = [.. moveSummary.ExtraFacts, .. secondUndo] };
     }
 
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).

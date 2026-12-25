@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -359,6 +360,7 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(ServiceError.IsError(result), Is.False);
         var summary = (AppliedChangeSummary)result;
         Assert.That(summary.Description, Does.Contain("WARNING:").And.Contain("a ledger could not be opened"));
+        Assert.That(((IHasFacts)summary).Facts, Does.Contain(new LedgerHint(LedgerHintKey.List)), "The result must offer the call that lists the open ledger");
         Assert.That(ledger.GetOpenEntries().Single().FilePath, Is.EqualTo(FileName), "The pre-existing ledger must stay the open one");
     }
 
