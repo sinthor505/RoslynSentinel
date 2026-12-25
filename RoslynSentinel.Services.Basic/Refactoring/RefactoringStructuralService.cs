@@ -850,8 +850,9 @@ public class RefactoringStructuralService
         {
             // The precheck searches the symbols of the declaration resolved above, never the name again.
             // NOTE: for an interface member the caller list may include implementing members' callers; it refuses on the implementations anyway.
-            var callers = await _symbolNavigationEngine.FindCallersOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
-            var implementations = await _symbolNavigationEngine.FindImplementationsOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
+            var usages = await _symbolNavigationEngine.FindDeclarationUsagesAsync(filePathResolved, removalNode.Span, cancellationToken: cancellationToken);
+            var callers = usages.Callers!; // searched: includeCallers defaults to true
+            var implementations = usages.Implementations;
             if (callers.Count > 0 || implementations.Count > 0)
             {
                 var parts = new List<string>();
@@ -944,7 +945,7 @@ public class RefactoringStructuralService
         var names = memberNames.Distinct(StringComparer.Ordinal).ToList();
         var result = await _memberEditEngine.RemoveMemberSetAsync(
             filePathResolved, names, containerName,
-            skipPrecheck ? null : span => _symbolNavigationEngine.FindImplementationsOfDeclarationAsync(filePathResolved, span, cancellationToken),
+            skipPrecheck ? null : async span => (await _symbolNavigationEngine.FindDeclarationUsagesAsync(filePathResolved, span, includeCallers: false, cancellationToken)).Implementations,
             cancellationToken);
 
         var effects = new List<Action>();

@@ -1081,7 +1081,7 @@ public class MemberEditEngine
     /// call with <see cref="MemberRemovalBlocker"/> rows in StructuredDetail.
     /// </summary>
     /// <param name="findImplementations">The implementations of the declaration at a span of this file; null skips that check.</param>
-    public async Task<DocumentEditResult> RemoveMemberSetAsync(FilePathWrapper filePath, IReadOnlyList<string> memberNames, string? containerName, Func<TextSpan, Task<List<ImplementationInfo>>>? findImplementations = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentEditResult> RemoveMemberSetAsync(FilePathWrapper filePath, IReadOnlyList<string> memberNames, string? containerName, Func<TextSpan, Task<IReadOnlyList<ImplementationInfo>>>? findImplementations = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);

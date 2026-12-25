@@ -102,4 +102,22 @@ public class SymbolNavigationEngineTests
         Assert.That(results.Count, Is.EqualTo(1), "A scoped partial type must yield exactly one candidate");
         Assert.That(results[0].FilePath, Is.EqualTo(Path.Combine(root, "Mid.cs")), "The candidate must be the scoped part file");
     }
+
+    [Test]
+    public async Task FindDeclarationUsages_WithoutCallers_LeavesCallersNull()
+    {
+        // "Not searched" (null) must stay distinct from "searched, none found" (empty).
+        const string source = "public class Service { public void Run() { } public void Use() { Run(); } }";
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", source)]);
+        _workspaceManager.SetTestSolution(solution);
+        var declarationSpan = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(source).GetRoot()
+            .DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>()
+            .Single(m => m.Identifier.Text == "Run").Span;
+
+        var notSearched = await _engine.FindDeclarationUsagesAsync("Service.cs", declarationSpan, includeCallers: false);
+        var searched = await _engine.FindDeclarationUsagesAsync("Service.cs", declarationSpan);
+
+        Assert.That(notSearched.Callers, Is.Null, "Callers must be null when they were not searched");
+        Assert.That(searched.Callers, Has.Count.EqualTo(1), "The default searches callers and finds the one call");
+    }
 }

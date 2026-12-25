@@ -1594,39 +1594,33 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// The call sites, across the whole override/implementation family, of every symbol the declaration at declarationSpan
-    /// declares. For a caller that has already resolved the declaration and asks whether it is in use.
+    /// The usages of every symbol the declaration at declarationSpan declares, for a caller that has already resolved the
+    /// declaration and asks whether it is in use. Callers are the call sites across the whole override/implementation family
+    /// (null when includeCallers is false); implementations are empty for a symbol that cannot be implemented or overridden.
     /// </summary>
-    public async Task<List<CallerInfo>> FindCallersOfDeclarationAsync(
-        FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken = default)
+    public async Task<DeclarationUsagesResult> FindDeclarationUsagesAsync(
+        FilePathWrapper filePath, TextSpan declarationSpan, bool includeCallers = true, CancellationToken cancellationToken = default)
     {
         var (solution, symbols) = await _resolver.ResolveDeclaredSymbolsAsync(filePath, declarationSpan, cancellationToken);
-        var results = new List<CallerInfo>();
-        var seen = new HashSet<string>();
-        foreach (var symbol in symbols)
+        List<CallerInfo>? callers = null;
+        if (includeCallers)
         {
-            var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-            await AddCallerRowsAsync(references, solution, seen, results, cancellationToken);
+            callers = [];
+            var seen = new HashSet<string>();
+            foreach (var symbol in symbols)
+            {
+                var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+                await AddCallerRowsAsync(references, solution, seen, callers, cancellationToken);
+            }
         }
 
-        return results;
-    }
-
-    /// <summary>
-    /// The implementations of every symbol the declaration at declarationSpan declares; empty for a symbol that cannot be
-    /// implemented or overridden.
-    /// </summary>
-    public async Task<List<ImplementationInfo>> FindImplementationsOfDeclarationAsync(
-        FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken = default)
-    {
-        var (solution, symbols) = await _resolver.ResolveDeclaredSymbolsAsync(filePath, declarationSpan, cancellationToken);
-        var results = new List<ImplementationInfo>();
+        var implementations = new List<ImplementationInfo>();
         foreach (var symbol in symbols.Where(CanHaveImplementations))
         {
-            results.AddRange(await CollectImplementationsAsync(symbol, solution, cancellationToken));
+            implementations.AddRange(await CollectImplementationsAsync(symbol, solution, cancellationToken));
         }
 
-        return results.Distinct().ToList();
+        return new DeclarationUsagesResult(callers, implementations.Distinct().ToList());
     }
 
     // A type is implementable when something can derive from / implement it: an interface, an abstract class or any
