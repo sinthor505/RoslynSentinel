@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
-using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Common.Envelope;
@@ -17,6 +16,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 

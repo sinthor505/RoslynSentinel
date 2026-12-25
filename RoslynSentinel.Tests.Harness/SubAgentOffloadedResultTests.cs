@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using RoslynSentinel.AgentLoop;
+using RoslynSentinel.Services.Advanced.SubAgent;
 
 namespace RoslynSentinel.Tests.Harness;
 
@@ -41,7 +42,7 @@ public class SubAgentOffloadedResultTests
         File.WriteAllText(file, """{"Type":"Raw","Data":{"Outcome":"Succeeded","ErrorCount":0,"WarningCount":110}}""");
 
         var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("9ec8361b2614411fa7c69d895dd5e5eb"), _worktree);
-        var result = SubAgentEvalResult.Build(AgentRun(), resolved, null, []);
+        var result = SubAgentEvalFromRun.Build(AgentRun(), resolved, null, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -59,7 +60,7 @@ public class SubAgentOffloadedResultTests
         var pointer = """{"offloaded":true,"resultId":"4c74d82908f845e4a294755f2c044019","sizeBytes":31231,"isError":false}""";
 
         var resolved = SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree);
-        var result = SubAgentEvalResult.Build(AgentRun(), """{"successData":{"outcome":"Succeeded","errorCount":0}}""", resolved, []);
+        var result = SubAgentEvalFromRun.Build(AgentRun(), """{"successData":{"outcome":"Succeeded","errorCount":0}}""", resolved, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -90,7 +91,7 @@ public class SubAgentOffloadedResultTests
 
         var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("abc123", solutionRoot), _worktree);
 
-        Assert.That(SubAgentEvalResult.Build(AgentRun(), resolved, null, []).BuildSucceeded, Is.True);
+        Assert.That(SubAgentEvalFromRun.Build(AgentRun(), resolved, null, []).BuildSucceeded, Is.True);
     }
 
     [Test]

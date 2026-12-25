@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Llm;
@@ -15,28 +14,8 @@ namespace RoslynSentinel.Services.Advanced.SubAgent;
 /// real model (on a model host chosen per call) in a throwaway worktree and returns what the model said. Unlike
 /// <see cref="SubAgentEvalService"/> it has no build/test opinion.
 /// </summary>
-public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
+public sealed class SubAgentService(IWorkspaceManager workspaceManager, ISubAgentHarness harness, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
 {
-    /// <summary>
-    /// System prompt for the dispatched model. Not the coding-agent prompt: that one tells the model to
-    /// make the smallest change and verify it with a build, which is wrong for a general question.
-    /// </summary>
-    public const string SystemPrompt = """
-        You are a sub-agent, dispatched by another agent to complete one task and report back. You work
-        inside a real C#/.NET repository through the RoslynSentinel MCP tool server. You have NO shell,
-        terminal, or filesystem access outside these tools.
-
-        - Do what the task asks, and only that. Make no edits unless the task asks for them.
-        - Never invent a tool name, parameter, or symbol you have not seen in this session. If you are
-          unsure something exists, look it up first.
-        - If a tool call fails, read the error and adjust; do not repeat the same failing call.
-        - Your final message is the only thing returned to the agent that dispatched you. Put the
-          complete answer in it. Any edits you make happen in a throwaway copy of the repository that
-          is deleted when you finish, so they are not returned.
-        - If you are blocked or cannot complete the task as described, say so explicitly rather than
-          guessing.
-        """;
-
     /// <summary>Appended to the prompt when <see cref="SubAgentResponseFormat.Json"/> is requested.</summary>
     public const string JsonInstruction =
         "\n\nYour final message must be a single JSON value and nothing else: no prose before or after it, " +
@@ -69,7 +48,7 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
         }
 
         // Before the worktree/child launch, so an unknown alias, a down host or a missing model costs nothing.
-        var (baseUrl, hostError) = await SubAgentModelRun.ResolveAndCheckHostAsync(hostAlias, model, cancellationToken);
+        var (baseUrl, hostError) = await harness.CheckHostAsync(hostAlias, model, cancellationToken);
         if (hostError is not null)
         {
             throw WriteRefusal.ToException(hostError);
@@ -81,24 +60,28 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
 
         try
         {
-            await using var child = await new SubAgentChildServerLauncher(logger)
-                .LaunchAsync(solutionPath, runId, "HEAD", model, disposeWorktree, cancellationToken);
-            logDirectory = child.LogDirectory;
+            await using var session = await harness.LaunchAsync(
+                new SubAgentLaunchRequest(solutionPath, runId, "HEAD", model, disposeWorktree), cancellationToken);
+            logDirectory = session.LogDirectory;
 
-            var run = await SubAgentModelRun.RunAsync(
-                child, SystemPrompt, promptPreamble, ApplyResponseFormat(prompt, responseFormat), model, baseUrl, maxTokensPerTurn,
-                turnCap, wallClockCapMinutes, cancellationToken);
+            // Mirrors PlanStepRunner: the task is inlined by value so the model has no reason to go
+            // looking for it on disk.
+            var run = await session.RunModelAsync(
+                new SubAgentModelRequest(
+                    SubAgentPromptKind.GeneralTask, promptPreamble + ApplyResponseFormat(prompt, responseFormat), model, baseUrl, maxTokensPerTurn,
+                    turnCap ?? SubAgentModelRun.DefaultTurnCap, wallClockCapMinutes ?? SubAgentModelRun.DefaultWallClockCapMinutes),
+                cancellationToken);
 
-            var output = run.Transcript.FinalMessage();
+            var output = run.FinalMessage;
 
             return new SubAgentResult
             {
                 Output = output,
                 Converged = run.Converged,
-                StopReason = run.StopReason.ToString(),
+                StopReason = run.StopReason,
                 TurnCount = run.TurnCount,
                 TranscriptPath = run.TranscriptPath,
-                OtherData = OtherDataItem.Merge(null, BuildOutputFindings(run.Transcript, output)),
+                OtherData = OtherDataItem.Merge(null, BuildOutputFindings(run)),
             };
         }
         catch (SubAgentLaunchException ex)
@@ -127,14 +110,14 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
     }
 
     /// <summary>Says when Output is not the model's final message, so a caller does not read reasoning as an answer or "" as success.</summary>
-    private static IReadOnlyList<OtherDataItem> BuildOutputFindings(AgentTranscript transcript, string output)
+    private static IReadOnlyList<OtherDataItem> BuildOutputFindings(SubAgentRunOutcome run)
     {
-        if (transcript.FinalMessageIsFromReasoning())
+        if (run.FinalMessageIsFromReasoning)
         {
             return [new OtherDataItem("SubAgent", "The model's final message had no content; Output is its last reasoning text.", FindingSeverity.Caution)];
         }
 
-        return string.IsNullOrWhiteSpace(output)
+        return string.IsNullOrWhiteSpace(run.FinalMessage)
             ? [new OtherDataItem("SubAgent", "The model's final message was empty, so Output is empty; see TranscriptPath for what it did.", FindingSeverity.Caution)]
             : [];
     }

@@ -2,7 +2,6 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -20,7 +19,7 @@ public class SubAgentEvalTools
     public SubAgentEvalTools(IWorkspaceManager workspaceManager, ILogger<SubAgentEvalTools> logger, IBackgroundReloadSource? backgroundReloadSource = null)
     {
         _logger = logger;
-        _service = new SubAgentEvalService(workspaceManager, logger, backgroundReloadSource);
+        _service = new SubAgentEvalService(workspaceManager, new AgentLoopSubAgentHarness(logger), logger, backgroundReloadSource);
     }
 
     [McpServerTool(Name = "SubAgentEval")]

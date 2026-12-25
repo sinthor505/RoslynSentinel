@@ -1,10 +1,10 @@
-using System.Text.Json;
-
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.AgentLoop;
+using System.Text.Json;
+using RoslynSentinel.Common.Envelope;
+
+namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
 /// Structured outcome of one SubAgentEval call: did the dispatched model converge, and does what it
@@ -17,7 +17,7 @@ public sealed record SubAgentEvalResult : IOperationResult
     /// <summary>True only when the model stopped on its own within the caps. Says nothing about whether the task was done correctly.</summary>
     public required bool Converged { get; init; }
 
-    /// <summary>The <see cref="AgentStopReason"/> the loop ended with, as text.</summary>
+    /// <summary>The <c>AgentStopReason</c> the loop ended with, as text.</summary>
     public required string StopReason { get; init; }
 
     public required int TurnCount { get; init; }
@@ -77,58 +77,18 @@ public sealed record SubAgentEvalResult : IOperationResult
         : null;
 
     /// <summary>
-    /// Assembles the result from the agent run and the child server's post-run snapshots.
+    /// Assembles the result from the model run, the worktree's verification and the paths the run changed.
     /// </summary>
-    /// <param name="run">The finished agent run.</param>
-    /// <param name="buildResultJson">Raw text of the child server's <c>Build</c> tool result, or null if it was not obtained.</param>
-    /// <param name="testResultJson">Raw text of the child server's <c>RunTest</c> tool result, or null when tests were not run.</param>
-    /// <param name="touchedPaths">The worktree's dirty paths (<c>GitWorktreeManager.GetDirtyPaths</c>).</param>
-    public static SubAgentEvalResult Build(
-        AgentRunResult run, string? buildResultJson, string? testResultJson, IReadOnlyList<string> touchedPaths)
+    /// <param name="outcome">The finished model run.</param>
+    /// <param name="verification">Build and test outcome of the run's worktree.</param>
+    /// <param name="touchedPaths">The worktree's dirty paths, read before the verification ran.</param>
+    public static SubAgentEvalResult From(
+        SubAgentRunOutcome outcome, SubAgentVerification verification, IReadOnlyList<string> touchedPaths)
     {
-        var notes = new List<string>();
-
-        var buildSucceeded = false;
-        var buildErrorCount = 0;
-        if (buildResultJson is null)
-        {
-            notes.Add("The post-run build was not obtained from the child server; BuildSucceeded is false by default.");
-        }
-        else if (TryReadSuccessData(buildResultJson, out var buildData))
-        {
-            var outcome = ReadString(buildData, "outcome");
-            buildSucceeded = string.Equals(outcome, "Succeeded", StringComparison.OrdinalIgnoreCase);
-            buildErrorCount = ReadInt(buildData, "errorCount") ?? (buildSucceeded ? 0 : 1);
-        }
-        else
-        {
-            notes.Add(
-                "The post-run build result could not be read (it was an error or was too large to return inline); " +
-                "BuildSucceeded is false by default. See the child server's agent.log beside the transcript.");
-        }
-
-        var testsPassed = 0;
-        var testsFailed = 0;
-        string? firstFailedTestName = null;
-        if (testResultJson is null)
-        {
-            notes.Add("Tests were not run" + (buildSucceeded ? "." : " because the build did not succeed."));
-        }
-        else if (TryReadSuccessData(testResultJson, out var testData))
-        {
-            testsPassed = ReadInt(testData, "passedCount") ?? 0;
-            testsFailed = ReadInt(testData, "failedCount") ?? 0;
-            firstFailedTestName = testsFailed > 0 ? ReadFirstFailedTestName(testData) : null;
-        }
-        else
-        {
-            notes.Add("The post-run test result could not be read (it was an error or timed out); test counts are zero.");
-        }
-
         string? failureExcerpt = null;
-        if (!run.Converged)
+        if (!outcome.Converged)
         {
-            var lastContent = run.Transcript.FinalMessage();
+            var lastContent = outcome.FinalMessage;
             failureExcerpt = lastContent.Length <= MaxFailureExcerptChars
                 ? lastContent
                 : lastContent[..MaxFailureExcerptChars] + "...";
@@ -136,28 +96,29 @@ public sealed record SubAgentEvalResult : IOperationResult
 
         return new SubAgentEvalResult
         {
-            Converged = run.Converged,
-            StopReason = run.StopReason.ToString(),
-            TurnCount = run.TurnCount,
-            BuildSucceeded = buildSucceeded,
-            BuildErrorCount = buildErrorCount,
-            TestPassedCount = testsPassed,
-            TestFailedCount = testsFailed,
-            FirstFailedTestName = firstFailedTestName,
+            Converged = outcome.Converged,
+            StopReason = outcome.StopReason,
+            TurnCount = outcome.TurnCount,
+            BuildSucceeded = verification.BuildSucceeded,
+            BuildErrorCount = verification.BuildErrorCount,
+            TestPassedCount = verification.TestPassedCount,
+            TestFailedCount = verification.TestFailedCount,
+            FirstFailedTestName = verification.FirstFailedTestName,
             TouchedPaths = touchedPaths,
             FailureExcerpt = failureExcerpt,
-            TranscriptPath = run.TranscriptPath,
-            RepeatedFailureSignature = run.RepeatedFailure?.Signature,
-            Notes = notes,
+            TranscriptPath = outcome.TranscriptPath,
+            RepeatedFailureSignature = outcome.RepeatedFailureSignature,
+            Notes = verification.Notes,
         };
     }
 
+    // TODO: move ResolveOffloadedResult to SubAgentSnapshotReader when the reader leaves Services.* (phase 6f step 5)
     /// <summary>
     /// A child tool result over the inline-size threshold (a full-solution Build or RunTest easily
     /// is) arrives as a pointer, not data: either <c>largeResult.resultId</c> (a typed result) or
     /// <c>offloaded</c> + <c>resultId</c> (the generic backstop). The child wrote the payload to a
     /// <c>.roslynsentinel/largeresults</c> file under its solution root; this finds that file by id and
-    /// returns an envelope text with an inline <c>successData</c>, so <see cref="Build"/> can parse it
+    /// returns an envelope text with an inline <c>successData</c>, so <see cref="SubAgentSnapshotReader.Read"/> can parse it
     /// exactly as it parses an inline result. Returns <paramref name="toolText"/> unchanged when it is
     /// not a pointer, or when the file is missing or unreadable - the caller then reports the result as
     /// unreadable rather than guessing.
@@ -246,59 +207,10 @@ public sealed record SubAgentEvalResult : IOperationResult
         return full.StartsWith(allowed + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? full : allowedRoot;
     }
 
-    /// <summary>
-    /// Finds the envelope's inline <c>successData</c>. False for a non-envelope, an envelope with no
-    /// inline data (an offloaded <c>largeResult</c>), or an envelope reporting failure with no data.
-    /// </summary>
-    private static bool TryReadSuccessData(string envelopeJson, out JsonElement successData)
-    {
-        successData = default;
-        try
-        {
-            using var document = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(envelopeJson));
-            if (document.RootElement.ValueKind == JsonValueKind.Object
-                && TryGetPropertyIgnoreCase(document.RootElement, WireKeys.SuccessData, out var data)
-                && data.ValueKind == JsonValueKind.Object)
-            {
-                // The document is disposed on return; clone so the caller can keep reading it.
-                successData = data.Clone();
-                return true;
-            }
-        }
-        catch (JsonException)
-        {
-            // Not JSON at all; falls through to false.
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Reads <c>results[0].testName</c> from a RunTest success payload. Null when <c>results</c> is absent,
-    /// empty, or its first row has no string <c>testName</c>.
-    /// </summary>
-    private static string? ReadFirstFailedTestName(JsonElement testData)
-    {
-        if (!TryGetPropertyIgnoreCase(testData, "results", out var results)
-            || results.ValueKind != JsonValueKind.Array
-            || results.GetArrayLength() == 0)
-        {
-            return null;
-        }
-
-        var first = results[0];
-        return first.ValueKind == JsonValueKind.Object ? ReadString(first, "testName") : null;
-    }
-
     private static string? ReadString(JsonElement element, string name) =>
-        TryGetPropertyIgnoreCase(element, name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()
-            : null;
-
-    private static int? ReadInt(JsonElement element, string name) =>
-        TryGetPropertyIgnoreCase(element, name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
-            ? number
-            : null;
+    TryGetPropertyIgnoreCase(element, name, out var value) && value.ValueKind == JsonValueKind.String
+        ? value.GetString()
+        : null;
 
     private static bool TryGetPropertyIgnoreCase(JsonElement element, string name, out JsonElement value)
     {

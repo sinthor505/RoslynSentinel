@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Logging;
 
-using ModelContextProtocol.Client;
-
-using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
@@ -16,7 +13,7 @@ namespace RoslynSentinel.Services.Advanced.SubAgent;
 /// Plain DI-constructed implementation backing <see cref="SubAgentEvalTools"/>: runs a prompt against
 /// a real model (on a model host chosen per call) in a throwaway worktree, then builds and tests whatever the model left.
 /// </summary>
-public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
+public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ISubAgentHarness harness, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
 {
     public async Task<SubAgentEvalResult> SubAgentEval(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,
@@ -41,7 +38,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         }
 
         // Before the worktree/child launch, so an unknown alias, a down host or a missing model costs nothing.
-        var (baseUrl, hostError) = await SubAgentModelRun.ResolveAndCheckHostAsync(hostAlias, model, cancellationToken);
+        var (baseUrl, hostError) = await harness.CheckHostAsync(hostAlias, model, cancellationToken);
         if (hostError is not null)
         {
             throw WriteRefusal.ToException(hostError);
@@ -53,42 +50,24 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
 
         try
         {
-            await using var child = await new SubAgentChildServerLauncher(logger)
-                .LaunchAsync(solutionPath, runId, string.IsNullOrWhiteSpace(baseBranch) ? "HEAD" : baseBranch, model, disposeWorktree, cancellationToken);
-            logDirectory = child.LogDirectory;
+            await using var session = await harness.LaunchAsync(
+                new SubAgentLaunchRequest(solutionPath, runId, string.IsNullOrWhiteSpace(baseBranch) ? "HEAD" : baseBranch, model, disposeWorktree),
+                cancellationToken);
+            logDirectory = session.LogDirectory;
 
-            var run = await SubAgentModelRun.RunAsync(
-                child, AgentSystemPrompts.CodingAgent, promptPreamble, prompt, model, baseUrl, maxTokensPerTurn, turnCap, wallClockCapMinutes, cancellationToken);
+            var run = await session.RunModelAsync(
+                new SubAgentModelRequest(
+                    SubAgentPromptKind.Coding, promptPreamble + prompt, model, baseUrl, maxTokensPerTurn,
+                    turnCap ?? SubAgentModelRun.DefaultTurnCap, wallClockCapMinutes ?? SubAgentModelRun.DefaultWallClockCapMinutes),
+                cancellationToken);
 
             // Read what the model touched before the post-run Build/RunTest snapshots, so the
             // snapshots' own side effects can never be mistaken for the model's edits.
-            var touchedPaths = child.GitWorktreeManager.GetDirtyPaths(child.WorktreePath);
+            var touchedPaths = session.GetTouchedPaths();
 
-            var buildText = await TryCallAsync(child.McpClient, "Build", new Dictionary<string, object?>
-            {
-                ["reason"] = "SubAgentEval: post-run build snapshot.",
-                ["level"] = "fullBuild",
-                // The counts are all that is read. A full-solution build's stdout/warnings still
-                // push the result over the inline-size threshold, in which case the child returns a
-                // pointer to a file in its worktree; ResolveOffloadedResult reads it back.
-                ["maxDetails"] = 1,
-            }, cancellationToken);
-            buildText = SubAgentEvalResult.ResolveOffloadedResult(buildText, child.WorktreePath);
+            var verification = await session.VerifyAsync(cancellationToken);
 
-            var result = SubAgentEvalResult.Build(run, buildText, testResultJson: null, touchedPaths);
-            if (result.BuildSucceeded)
-            {
-                var testText = await TryCallAsync(child.McpClient, "RunTest", new Dictionary<string, object?>
-                {
-                    ["reason"] = "SubAgentEval: post-run test snapshot.",
-                    ["summary"] = false, // Must stay false: SubAgentEvalResult.Build reads results[0] for FirstFailedTestName, which summary=true omits.
-                    ["maxDetails"] = 1,
-                }, cancellationToken);
-                testText = SubAgentEvalResult.ResolveOffloadedResult(testText, child.WorktreePath);
-                result = SubAgentEvalResult.Build(run, buildText, testText, touchedPaths);
-            }
-
-            return result;
+            return SubAgentEvalResult.From(run, verification, touchedPaths);
         }
         catch (SubAgentLaunchException ex)
         {
@@ -114,24 +93,4 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         }
     }
 
-    /// <summary>
-    /// Calls a tool on the child server and returns its text, or null when the call itself failed
-    /// (a dead child process, a protocol error). A missing snapshot is reported as a note on the
-    /// result rather than failing a run whose model work already finished.
-    /// </summary>
-    private async Task<string?> TryCallAsync(
-        McpClient client, string toolName, Dictionary<string, object?> arguments, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var result = await client.CallToolAsync(
-                toolName, arguments, progress: null, options: null, cancellationToken: cancellationToken);
-            return ChildToolResult.Text(result);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "SubAgentEval: the child server's {Tool} call failed.", toolName);
-            return null;
-        }
-    }
 }

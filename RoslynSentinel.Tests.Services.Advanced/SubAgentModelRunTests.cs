@@ -53,7 +53,7 @@ public class SubAgentModelRunTests
     {
         using var table = TempHostTable.With("http://127.0.0.1:1/v1");
 
-        var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("nope", "any-model", CancellationToken.None, table.FilePath);
+        var (_, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("nope", "any-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -65,7 +65,7 @@ public class SubAgentModelRunTests
     {
         var missing = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "RoslynSentinelTests_" + Guid.NewGuid().ToString("N"), "eval-hosts.json");
 
-        var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, missing);
+        var (_, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, missing);
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.Message, Does.Contain("Known aliases: none"));
@@ -79,7 +79,7 @@ public class SubAgentModelRunTests
         var baseUrl = $"http://127.0.0.1:{ModelsServer.FreePort()}/v1";
         using var table = TempHostTable.With(baseUrl);
 
-        var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, table.FilePath);
+        var (_, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
@@ -93,7 +93,7 @@ public class SubAgentModelRunTests
         using var server = new ModelsServer(HttpStatusCode.ServiceUnavailable, "{}");
         using var table = TempHostTable.With(server.BaseUrl);
 
-        var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, table.FilePath);
+        var (_, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("testhost", "any-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.Message, Does.Contain("503"));
@@ -105,7 +105,7 @@ public class SubAgentModelRunTests
         using var server = new ModelsServer(HttpStatusCode.OK, "{\"data\":[{\"id\":\"alpha-model\"},{\"id\":\"vendor/beta-model\"}]}");
         using var table = TempHostTable.With(server.BaseUrl);
 
-        var (_, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("testhost", "gamma-model", CancellationToken.None, table.FilePath);
+        var (_, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("testhost", "gamma-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Not.Null);
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -119,7 +119,7 @@ public class SubAgentModelRunTests
         using var table = TempHostTable.With(server.BaseUrl);
 
         // The id match ignores the vendor prefix and case, as LlamaServerModels.IdsMatch does.
-        var (baseUrl, error) = await SubAgentModelRun.ResolveAndCheckHostAsync("TESTHOST", "BETA-model", CancellationToken.None, table.FilePath);
+        var (baseUrl, error) = await AgentLoopSubAgentHarness.ResolveAndCheckHostAsync("TESTHOST", "BETA-model", CancellationToken.None, table.FilePath);
 
         Assert.That(error, Is.Null);
         Assert.That(baseUrl, Is.EqualTo(server.BaseUrl));

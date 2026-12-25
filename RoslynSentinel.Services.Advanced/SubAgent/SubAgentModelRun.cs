@@ -1,7 +1,3 @@
-using Microsoft.Extensions.Logging;
-
-using RoslynSentinel.AgentLoop;
-using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -9,15 +5,15 @@ using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
-/// The agent-loop half of a SubAgentTool/SubAgentEvalTool call, shared by both: argument validation, and
-/// running the dispatched model against a launched <see cref="SubAgentChildServer"/>.
+/// What both SubAgentTool and SubAgentEvalTool calls share before a model runs: argument validation,
+/// run defaults and the solution load wait.
 /// </summary>
 public static class SubAgentModelRun
 {
-    /// <summary>Same defaults <see cref="ModelAgentRunner"/> applies when a caller does not choose.</summary>
+    /// <summary>Same defaults <c>ModelAgentRunner</c> applies when a caller does not choose.</summary>
     public const int DefaultTurnCap = 25;
 
-    /// <summary>Same default <see cref="ModelAgentRunner"/> applies when a caller does not choose.</summary>
+    /// <summary>Same default <c>ModelAgentRunner</c> applies when a caller does not choose.</summary>
     public const int DefaultWallClockCapMinutes = 10;
 
     /// <summary>
@@ -70,55 +66,6 @@ public static class SubAgentModelRun
     public const string HostAliasDescription = "Optional alias of a model host from eval-hosts.json (for example 112u or 85lms). Omit for the server's own host (--llm-base-url). " +
         "The host must answer GET <baseUrl>/models within 5 s and list the model, or the call is refused before anything is launched.";
 
-    /// <summary>How long the pre-run <c>GET &lt;baseUrl&gt;/models</c> may take before the host counts as unreachable.</summary>
-    public static readonly TimeSpan HostCheckTimeout = LlmHostCheck.Timeout;
-
-    /// <summary>
-    /// Resolves the model host for one call and checks it before anything is launched, so a refusal costs
-    /// no worktree or child server. A blank <paramref name="hostAlias"/> selects the process-wide
-    /// <see cref="LlmOptions.BaseUrl"/>; an alias is looked up in eval-hosts.json (<paramref name="hostTablePath"/>,
-    /// default <see cref="EvalHostTable.DefaultPath"/>). The check is one <c>GET &lt;baseUrl&gt;/models</c> (OpenAI-compatible,
-    /// served by both llama-server and LM Studio) that must answer within <see cref="HostCheckTimeout"/> and list
-    /// <paramref name="model"/>. Returns the base URL to use, or an error naming what was found.
-    /// </summary>
-    public static async Task<(string BaseUrl, ResultError? Error)> ResolveAndCheckHostAsync(
-        string? hostAlias, string model, CancellationToken cancellationToken, string? hostTablePath = null)
-    {
-        var baseUrl = LlmOptions.BaseUrl;
-        if (!string.IsNullOrWhiteSpace(hostAlias))
-        {
-            IReadOnlyList<EvalHost> table;
-            try
-            {
-                table = EvalHostTable.Load(hostTablePath);
-            }
-            catch (InvalidOperationException)
-            {
-                // The exception text names the file's full path; keep it out of the tool result.
-                return (baseUrl, new ResultError(FailureCode.PreconditionNotMet,
-                    $"hostAlias '{hostAlias.Trim()}' could not be resolved: {EvalHostTable.FileName} is present but failed validation. " +
-                    "The alias table is read from the file beside the server binary; omit hostAlias to use the process-wide host."));
-            }
-
-            var host = EvalHostTable.FindByAlias(table, hostAlias);
-            if (host is null)
-            {
-                var known = table.Count == 0
-                    ? $"none ({EvalHostTable.FileName} was not found beside the server binary, or lists no hosts)"
-                    : string.Join(", ", table.Select(h => h.Alias));
-                return (baseUrl, new ResultError(FailureCode.InvalidArgument,
-                    $"hostAlias '{hostAlias.Trim()}' is not in {EvalHostTable.FileName}. Known aliases: {known}. " +
-                    $"Omitting hostAlias uses the process-wide host {LlmOptions.BaseUrl}."));
-            }
-
-            baseUrl = host.BaseUrl;
-        }
-
-        // The check applies to the process-wide host as well as to an alias: a down host or a missing model
-        // is the same wasted worktree build either way, and no existing test drives SubAgent through a host.
-        return (baseUrl, await LlmHostCheck.CheckAsync(baseUrl, model, "Nothing was launched.", cancellationToken));
-    }
-
     /// <summary>
     /// Waits, bounded by SolutionLoadWait.DefaultTimeout like GetCurrentSolutionAsync, for a queued or running solution load; returns a SolutionLoadTimeout error when it is still running, else null.
     /// </summary>
@@ -134,46 +81,5 @@ public static class SubAgentModelRun
         return status == SolutionLoadStatus.Loading
             ? new ResultError(FailureCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout)) { Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.WaitTimedOut)] }
             : null;
-    }
-
-    /// <summary>
-    /// Runs <paramref name="prompt"/> against the child server with the dispatched <paramref name="model"/>.
-    /// Writes agent.log and transcript.json under <see cref="SubAgentChildServer.LogDirectory"/>.
-    /// </summary>
-    /// <param name="systemPrompt">System prompt for the dispatched model.</param>
-    /// <param name="promptPreamble">Text the caller puts in front of <paramref name="prompt"/>, including its own separator.</param>
-    /// <param name="baseUrl">Model host /v1 root for this call, as returned by <see cref="ResolveAndCheckHostAsync"/>.</param>
-    public static async Task<AgentRunResult> RunAsync(
-        SubAgentChildServer child, string systemPrompt, string promptPreamble, string prompt, string model, string baseUrl, int maxTokensPerTurn,
-        int? turnCap, int? wallClockCapMinutes, CancellationToken cancellationToken)
-    {
-        // A fresh HttpClient and LmStudioAgentClient per call: nothing about the model is shared
-        // between two calls in flight in this process, which is the whole reason the model is an
-        // explicit constructor argument rather than the process-wide LlmOptions.Model.
-        // NOTE: SubAgent/SubAgentEval do not coordinate with roslynsentinel-evalqueue.ps1, so a call can still land on a host that is mid-queue (the pre-run check only proves the host answers and lists the model)
-        using var httpClient = new HttpClient
-        {
-            BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/"),
-            Timeout = TimeSpan.FromSeconds(Math.Max(LlmOptions.TimeoutSeconds * 4, 600)),
-        };
-
-        using var loggerFactory = LoggerFactory.Create(builder =>
-            builder.AddProvider(new FlushingFileLoggerProvider(Path.Combine(child.LogDirectory, "agent.log"))));
-
-        var agentClient = new LmStudioAgentClient(httpClient, model, loggerFactory.CreateLogger<LmStudioAgentClient>());
-        var runner = new ModelAgentRunner(
-            agentClient,
-            child.McpClient,
-            repeatedFailureLimit: RepeatedFailureLimit,
-            maxTokensPerTurn: maxTokensPerTurn,
-            turnCap: turnCap ?? DefaultTurnCap,
-            wallClockCap: TimeSpan.FromMinutes(wallClockCapMinutes ?? DefaultWallClockCapMinutes),
-            logger: loggerFactory.CreateLogger<ModelAgentRunner>());
-
-        // Mirrors PlanStepRunner: the task is inlined by value so the model has no reason to go
-        // looking for it on disk.
-        var userPrompt = promptPreamble + prompt;
-
-        return await runner.RunAsync(systemPrompt, userPrompt, child.LogDirectory, cancellationToken, runId: child.RunId);
     }
 }

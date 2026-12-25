@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
+using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Engines.Core.Support;
@@ -49,6 +50,8 @@ public static class ToolServiceCollectionExtensionsAdvanced
             sp.GetRequiredService<FailureRouter>(),
             sp.GetRequiredService<MigrationLedger>(),
             sp.GetRequiredService<ILogger<AsyncifyTools>>()));
+
+        services.TryAddSingleton<ISubAgentHarness>(sp => new AgentLoopSubAgentHarness(sp.GetRequiredService<ILogger<SubAgentTools>>()));
 
         return services;
     }

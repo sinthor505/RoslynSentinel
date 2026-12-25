@@ -1,9 +1,10 @@
 using RoslynSentinel.AgentLoop;
+using RoslynSentinel.Services.Advanced.SubAgent;
 
 namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
-/// <see cref="SubAgentEvalResult.Build"/> against synthetic agent runs and child-server tool results.
+/// <see cref="SubAgentEvalFromRun.Build"/> against synthetic agent runs and child-server tool results.
 /// Pure unit tests: no process, no model.
 /// </summary>
 [TestFixture]
@@ -55,7 +56,7 @@ public class SubAgentEvalResultTests
     [Test]
     public void CleanRun_ReportsCountsAndNoExcerpt()
     {
-        var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
+        var result = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
 
         using (Assert.EnterMultipleScope())
         {
@@ -77,7 +78,7 @@ public class SubAgentEvalResultTests
     [Test]
     public void FailedBuild_ReportsErrorCount()
     {
-        var result = SubAgentEvalResult.Build(Run(), BuildFailedJson, testResultJson: null, []);
+        var result = SubAgentEvalFromRun.Build(Run(), BuildFailedJson, testResultJson: null, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -91,7 +92,7 @@ public class SubAgentEvalResultTests
     public void NonConvergedRun_KeepsLastMessageAsExcerpt_TruncatedToTheCap()
     {
         var longMessage = new string('x', SubAgentEvalResult.MaxFailureExcerptChars + 500);
-        var result = SubAgentEvalResult.Build(
+        var result = SubAgentEvalFromRun.Build(
             Run(AgentStopReason.TurnCapExceeded, longMessage), BuildSucceededJson, TestsJson, []);
 
         using (Assert.EnterMultipleScope())
@@ -107,7 +108,7 @@ public class SubAgentEvalResultTests
     [Test]
     public void NonConvergedRunWithNoTurns_HasEmptyExcerpt_NotNull()
     {
-        var result = SubAgentEvalResult.Build(
+        var result = SubAgentEvalFromRun.Build(
             Run(AgentStopReason.WallClockCapExceeded, lastContent: null), BuildSucceededJson, TestsJson, []);
 
         Assert.That(result.FailureExcerpt, Is.EqualTo(""));
@@ -117,7 +118,7 @@ public class SubAgentEvalResultTests
     public void RepeatedFailure_SurfacesItsSignature()
     {
         var detail = new RepeatedFailureDetail("ReplaceSnippet", "ReplaceSnippet|NoMatches|a.cs", 3, 4, 6, "{}", "{}");
-        var result = SubAgentEvalResult.Build(
+        var result = SubAgentEvalFromRun.Build(
             Run(AgentStopReason.RepeatedToolFailure, "stuck", detail), BuildSucceededJson, TestsJson, []);
 
         Assert.That(result.RepeatedFailureSignature, Is.EqualTo("ReplaceSnippet|NoMatches|a.cs"));
@@ -127,7 +128,7 @@ public class SubAgentEvalResultTests
     public void OffloadedBuildResult_IsUnreadable_AndSaysSo()
     {
         const string offloaded = """{"isError":false,"largeResult":{"resultId":"abc","writtenToFile":true}}""";
-        var result = SubAgentEvalResult.Build(Run(), offloaded, testResultJson: null, []);
+        var result = SubAgentEvalFromRun.Build(Run(), offloaded, testResultJson: null, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -139,7 +140,7 @@ public class SubAgentEvalResultTests
     [Test]
     public void MissingBuildResult_IsNoted()
     {
-        var result = SubAgentEvalResult.Build(Run(), buildResultJson: null, testResultJson: null, []);
+        var result = SubAgentEvalFromRun.Build(Run(), buildResultJson: null, testResultJson: null, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -152,7 +153,7 @@ public class SubAgentEvalResultTests
     public void ErrorEnvelopeForTests_IsNotedAndCountsStayZero()
     {
         const string errorEnvelope = """{"isError":true,"errorData":{"errorCode":"TestRunFailed","message":"x"}}""";
-        var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, errorEnvelope, []);
+        var result = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, errorEnvelope, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -166,13 +167,13 @@ public class SubAgentEvalResultTests
     public void NonJsonText_DoesNotThrow()
     {
         Assert.DoesNotThrow(() =>
-            SubAgentEvalResult.Build(Run(), "not json at all", "also not json", []));
+            SubAgentEvalFromRun.Build(Run(), "not json at all", "also not json", []));
     }
 
     [Test]
     public void FailedTests_ReportFirstFailedTestName()
     {
-        var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsWithFailureJson, []);
+        var result = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, TestsWithFailureJson, []);
 
         Assert.That(result.FirstFailedTestName, Is.EqualTo("Ns.Suite.Adds_Fails"));
     }
@@ -180,7 +181,7 @@ public class SubAgentEvalResultTests
     [Test]
     public void CleanRun_HasNoFirstFailedTestName()
     {
-        var result = SubAgentEvalResult.Build(Run(), BuildSucceededJson, CleanTestsJson, []);
+        var result = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, CleanTestsJson, []);
 
         Assert.That(result.FirstFailedTestName, Is.Null);
     }
@@ -193,10 +194,10 @@ public class SubAgentEvalResultTests
         const string shapedBuildFailed = """{"isError":false,"data":{"outcome":"Failed","errorCount":4,"warningCount":0}}""";
         const string shapedTests = """{"isError":false,"data":{"outcome":"TestsFailed","totalCount":12,"passedCount":10,"failedCount":2,"skippedCount":0}}""";
 
-        var fromDefault = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
-        var fromShaped = SubAgentEvalResult.Build(Run(), shapedBuildSucceeded, shapedTests, ["a/b.cs"]);
-        var failedDefault = SubAgentEvalResult.Build(Run(), BuildFailedJson, testResultJson: null, []);
-        var failedShaped = SubAgentEvalResult.Build(Run(), shapedBuildFailed, testResultJson: null, []);
+        var fromDefault = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
+        var fromShaped = SubAgentEvalFromRun.Build(Run(), shapedBuildSucceeded, shapedTests, ["a/b.cs"]);
+        var failedDefault = SubAgentEvalFromRun.Build(Run(), BuildFailedJson, testResultJson: null, []);
+        var failedShaped = SubAgentEvalFromRun.Build(Run(), shapedBuildFailed, testResultJson: null, []);
 
         using (Assert.EnterMultipleScope())
         {
@@ -218,8 +219,8 @@ public class SubAgentEvalResultTests
     {
         const string shapedTestsWithFailure = """{"isError":false,"data":{"outcome":"TestsFailed","totalCount":12,"passedCount":11,"failedCount":1,"skippedCount":0,"results":[{"testName":"Ns.Suite.Adds_Fails","outcome":"Failed","duration":"00:00:00.1","errorMessage":"boom"}]}}""";
 
-        var fromDefault = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsWithFailureJson, []);
-        var fromShaped = SubAgentEvalResult.Build(Run(), BuildSucceededJson, shapedTestsWithFailure, []);
+        var fromDefault = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, TestsWithFailureJson, []);
+        var fromShaped = SubAgentEvalFromRun.Build(Run(), BuildSucceededJson, shapedTestsWithFailure, []);
 
         using (Assert.EnterMultipleScope())
         {

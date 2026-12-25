@@ -21,7 +21,7 @@ public class SubAgentTools
     public SubAgentTools(IWorkspaceManager workspaceManager, ILogger<SubAgentTools> logger, IBackgroundReloadSource? backgroundReloadSource = null)
     {
         _logger = logger;
-        _service = new SubAgentService(workspaceManager, logger, backgroundReloadSource);
+        _service = new SubAgentService(workspaceManager, new AgentLoopSubAgentHarness(logger), logger, backgroundReloadSource);
     }
 
     [McpServerTool(Name = "SubAgent")]
