@@ -95,7 +95,8 @@ internal sealed class DiskWriteResult
 /// <summary>
 /// Control flow inside <see cref="WriteChokepoint"/> only: a guard throws it to refuse the write. It is caught in
 /// <c>ApplyCoreAsync</c> and never thrown past it; deliberately not a <c>SentinelException</c>. The guard catch blocks that
-/// fail open let it through by type, so a guard must throw this and never an <see cref="IWriteFailure"/> exception.
+/// turn a failed check into a refusal let it through by type, so a guard must throw this and never an
+/// <see cref="IWriteFailure"/> exception.
 /// </summary>
 internal sealed class WriteRefusedException(WriteFailure failure) : Exception("The write chokepoint refused the change; the refusal is in Failure.")
 {
@@ -168,8 +169,8 @@ internal sealed class WriteChokepoint(
         };
     }
 
-    // The exception every failed write of the chokepoint ends with. Never call it from inside a guard's try: the fail-open
-    // catch there would swallow it and let the write proceed.
+    // The exception every failed write of the chokepoint ends with. Never call it from inside a guard's try: the catch-all
+    // there would report it as a failure of the guard itself.
     private SentinelException Failed(WriteAttempt attempt, WriteFailure failure)
     {
         if (attempt.LeaseWait is { } wait)
@@ -226,8 +227,8 @@ internal sealed class WriteChokepoint(
 
     /// <summary>
     /// Refuses a batch (throws <see cref="WriteRefusedException"/>) when a different agent wrote one of its targets after the current call started (see
-    /// <see cref="EditAttributionLedger"/>). Returns normally when the write may proceed. A check failure is logged and the
-    /// write proceeds, so this check never blocks a write on its own.
+    /// <see cref="EditAttributionLedger"/>). Returns normally when the write may proceed. A check that itself throws also refuses
+    /// (<see cref="FailureCode.WriteGuardFailed"/>); cancellation propagates.
     /// </summary>
     private void RefuseIfConcurrentEdit(WorkspaceWriteScope scope, WriteAttempt attempt)
     {
@@ -273,27 +274,30 @@ internal sealed class WriteChokepoint(
                 workspaceVersion: _kernel.Version,
                 facts: RereadFacts(conflicts.Keys)));
         }
-        // TODO: fails open on any bug (logs and lets the write through); decide fail-closed
         catch (Exception ex) when (ex is not OperationCanceledException and not WriteRefusedException)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Concurrent edit check failed; the write proceeds.");
-            }
+            throw RefuseForGuardFailure(
+                attempt,
+                "concurrent edit check",
+                ex,
+                "It could not be verified that no other agent changed the target file(s) during this call. " +
+                "This is a server-side failure, not a fault in the submitted change; the check reads the server's in-memory edit attribution ledger, " +
+                "so a repeat of this call can fail the same way while that server process is running.");
         }
     }
 
     /// <summary>
     /// A call's compile gate ran against the solution as it stood then. When a different known agent has written since the call
     /// started, this re-runs the gate against the current solution. It runs inside the lock, so the compile holds up other writers, and
-    /// only when such a write exists. Throws <see cref="WriteRefusedException"/> to refuse; returns normally when the write may proceed. A check failure is logged and the write proceeds,
-    /// so this check never blocks a write on its own.
+    /// only when such a write exists. Throws <see cref="WriteRefusedException"/> to refuse; returns normally when the write may proceed.
+    /// A check that itself throws also refuses (<see cref="FailureCode.WriteGuardFailed"/>); cancellation propagates.
     /// </summary>
     private async Task RefuseIfForeignWriteBreaksBuildAsync(WorkspaceWriteScope scope, WriteAttempt attempt, CancellationToken cancellationToken)
     {
         var changes = attempt.Request.Changes;
         var deletePaths = attempt.Request.DeletePaths;
         var exactRestore = attempt.Request.ExactRestore;
+        EditAttribution? writer = null;
         try
         {
             var ctx = OperationContext.Current;
@@ -302,7 +306,7 @@ internal sealed class WriteChokepoint(
                 return;
             }
 
-            var writer = _editAttribution.EditAttributions.LatestForeignSince(ctx.StartSeq, agentId);
+            writer = _editAttribution.EditAttributions.LatestForeignSince(ctx.StartSeq, agentId);
             if (writer is null)
             {
                 return;
@@ -329,14 +333,40 @@ internal sealed class WriteChokepoint(
                 validationResult: report,
                 facts: RereadFacts(changes.Keys)));
         }
-        // TODO: fails open on any bug (logs and lets the write through); decide fail-closed
         catch (Exception ex) when (ex is not OperationCanceledException and not WriteRefusedException)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Re-validation after another agent's write failed; the write proceeds.");
-            }
+            // With the writer known, the failure came after the lookup: a new call starts after that write and skips this re-check.
+            throw RefuseForGuardFailure(
+                attempt,
+                "re-validation after another agent's write",
+                ex,
+                writer is null
+                    ? "It could not be determined whether another agent wrote during this call. " +
+                      "This is a server-side failure, not a fault in the submitted change; the check reads the server's in-memory edit attribution ledger, " +
+                      "so a repeat of this call can fail the same way while that server process is running."
+                    : "It could not be verified that the change still compiles after the other agent's write. " +
+                      "A repeat of this call starts after that write and runs this re-check only if another agent writes again; the ordinary compile check applies to it.");
         }
+    }
+
+    /// <summary>
+    /// The refusal of a guard that threw: the write is not let through unchecked. Logs the exception and returns the
+    /// <see cref="WriteRefusedException"/> for the caller to throw.
+    /// </summary>
+    private WriteRefusedException RefuseForGuardFailure(WriteAttempt attempt, string guardName, Exception ex, string consequence)
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(ex, "The {Guard} failed; the write is refused.", guardName);
+        }
+
+        var cause = $"the {guardName} failed with {ex.GetType().Name}: {ex.Message.TrimEnd('.')}";
+        return new WriteRefusedException(Refuse(
+            FailureCode.WriteGuardFailed,
+            $"Refused - {cause}. Nothing was written. {consequence}",
+            attempt.Request.Changes.Keys.Concat(attempt.Request.DeletePaths).Distinct().ToDictionary(path => path, _ => cause),
+            workspaceInSync: true,
+            workspaceVersion: _kernel.Version));
     }
 
     // Fold-pending guard (non-latching). Runs only under the held workspace write lock. A target whose in-memory text differs from its
@@ -766,6 +796,7 @@ internal sealed class WriteChokepoint(
             {
                 // Cannot read pre-image -> log and record null so the caller knows undo
                 // for this specific file is unavailable, but do not abort the whole batch.
+                // TODO: an unreadable target stays writable and the guards reading a null pre-image (FoldPending, EOL) skip it; decide fail-closed
                 preImages[key] = null;
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {

@@ -206,6 +206,101 @@ public class EditAttributionRevalidationTests
         Assert.That(OperationContext.Current?.GatePassed, Is.False);
     }
 
+    // Throws from the ledger read a chokepoint guard makes, to fault that guard.
+    private sealed class FaultingLedger : EditAttributionLedger
+    {
+        public Exception? OnGetLatest
+        {
+            get; set;
+        }
+
+        public Exception? OnLatestForeignSince
+        {
+            get; set;
+        }
+
+        public override EditAttribution? GetLatest(string path) =>
+            OnGetLatest is { } fault ? throw fault : base.GetLatest(path);
+
+        public override EditAttribution? LatestForeignSince(long afterSeq, string agentId) =>
+            OnLatestForeignSince is { } fault ? throw fault : base.LatestForeignSince(afterSeq, agentId);
+    }
+
+    private FaultingLedger InstallFaultingLedger()
+    {
+        var ledger = new FaultingLedger();
+        Manager.SetTestEditAttributionLedger(ledger);
+        return ledger;
+    }
+
+    // Agent A writes A.cs after agent B's call started, so B's write reaches the re-validation compile.
+    private async Task<OperationContext> CallerWithForeignWriteAsync()
+    {
+        var caller = Context("agent-b", true);
+        OperationContext.Set(Context("agent-a", false));
+        await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        return caller;
+    }
+
+    [Test]
+    public async Task ConcurrentEditCheckThrows_IsRefusedAndNothingWritten()
+    {
+        var ledger = InstallFaultingLedger();
+        ledger.OnGetLatest = new InvalidOperationException("injected fault");
+        OperationContext.Set(Context("agent-b", false));
+
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }));
+
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteGuardFailed));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WriteGuardFailed));
+        // SIGNAL-GAP: a typed guard name on the guard-failure WriteFailure; it is only in the summary text.
+        Assert.That(ex.Failure.FailedFiles.ContainsKey(_bPath), Is.True);
+        Assert.That(ex.Failure.SucceededFiles, Is.Empty);
+        Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
+    }
+
+    [Test]
+    public async Task RevalidationThrows_IsRefusedAndNothingWritten()
+    {
+        var ledger = InstallFaultingLedger();
+        var caller = await CallerWithForeignWriteAsync();
+        ledger.OnLatestForeignSince = new InvalidOperationException("injected fault");
+        OperationContext.Set(caller);
+
+        var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }));
+
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.WriteGuardFailed));
+        Assert.That(ex.Failure.RefusalCode, Is.EqualTo(FailureCode.WriteGuardFailed));
+        Assert.That(ex.Failure.FailedFiles.ContainsKey(_bPath), Is.True);
+        Assert.That(ex.Failure.SucceededFiles, Is.Empty);
+        Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
+    }
+
+    [Test]
+    public async Task ConcurrentEditCheckCancelled_PropagatesAndNothingWritten()
+    {
+        var ledger = InstallFaultingLedger();
+        ledger.OnGetLatest = new OperationCanceledException();
+        OperationContext.Set(Context("agent-b", false));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }));
+
+        Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
+    }
+
+    [Test]
+    public async Task RevalidationCancelled_PropagatesAndNothingWritten()
+    {
+        var ledger = InstallFaultingLedger();
+        var caller = await CallerWithForeignWriteAsync();
+        ledger.OnLatestForeignSince = new OperationCanceledException();
+        OperationContext.Set(caller);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }));
+
+        Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
+    }
+
     [Test]
     public void LatestForeignSince_PicksNewestForeignAndSkipsOthers()
     {

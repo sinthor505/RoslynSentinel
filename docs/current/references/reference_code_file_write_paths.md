@@ -40,7 +40,9 @@ In order, the method:
    Semantic tools are always strict.
 7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `RefuseIfConcurrentEdit` (refuses with
    `ToolErrorCode.ConcurrentEditRefused` when another known agent wrote a target after this call started) and
-   `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
+   `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere). Both fail closed: if the
+   check itself throws (cancellation excepted, which propagates) the whole batch is refused with the non-latching `ToolErrorCode.WriteGuardFailed`,
+   the summary naming the failed check, nothing written. Then the cross-process write
    lock (7a, `AcquireOsLockOrRefuseAsync`), then captures a **pre-image** of every target (null = file did not exist), used for
    `OperationItemRecord.BeforeSource` and `UndoChange`.
 7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Core.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on

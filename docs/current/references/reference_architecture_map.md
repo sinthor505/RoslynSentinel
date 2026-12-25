@@ -250,9 +250,10 @@ one-line forwarder to `WriteChokepoint.ApplyAsync` (`Engines.Core.Workspace/Writ
 `.cs` write must go through it, directly or via a caller that does. `ApplyCoreAsync` reads as the ordered guard list; each
 guard is a named method that refuses by throwing an internal `WriteRefusedException`, caught once in `ApplyCoreAsync` and
 rethrown as an `IWriteFailure` exception (`WriteRejectedException`); `BuildResult` throws the same way for a failed or
-partial disk write, so a returned `ApplyChangesResult` means success. The guard catch blocks that fail open let only
-`WriteRefusedException` through, so nothing inside a guard may throw an `IWriteFailure` exception (the halt throws
-`SessionHaltedException`, which escapes). Order, by lock phase
+partial disk write, so a returned `ApplyChangesResult` means success. `RefuseIfConcurrentEdit` and
+`RefuseIfForeignWriteBreaksBuildAsync` fail closed: a check that throws (other than cancellation) refuses with
+`FailureCode.WriteGuardFailed` (`RefuseForGuardFailure`). Their catch blocks let `WriteRefusedException` through, so nothing inside
+a guard may throw an `IWriteFailure` exception (the halt throws `SessionHaltedException`, which escapes). Order, by lock phase
 (pinned by `WriteChokepointGuardOrderTests`):
 - pre-lock: `ThrowIfHalted` (unrecoverable breaker, the only session halt; the old `_sessionHalted` latch no longer
   exists) -> `RefuseIfWorkspaceStale` (failed-reload refusal) -> `RefuseIfOpenerConflict` (`ScopedLedgerOwnedByOtherAgent`)

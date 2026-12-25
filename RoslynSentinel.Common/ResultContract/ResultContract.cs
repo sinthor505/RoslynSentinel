@@ -174,6 +174,14 @@ public static class FailureCode
     public const string WriteFailed = "WriteFailed";
 
     /// <summary>
+    /// The write chokepoint refused a batch because one of its write checks itself threw, so the write could not be
+    /// verified. Nothing was written; the session is NOT halted. The message names the check and the exception. Distinct
+    /// from <see cref="ConcurrentEditRefused"/> and <see cref="ValidationFailed"/> (the check ran and said no),
+    /// <see cref="WriteFailed"/> (the operating system refused the write) and <see cref="Exception"/> (no specific code).
+    /// </summary>
+    public const string WriteGuardFailed = "WriteGuardFailed";
+
+    /// <summary>
     /// The write was refused because the last solution reload failed, so the loaded workspace may be out of sync with
     /// disk. Nothing was written; the session is NOT halted. Fix the cause (for example a broken .csproj or .sln; edits
     /// to .csproj, .sln, .slnx, .props and .targets files stay allowed), then call LoadSolution with forceReload true,

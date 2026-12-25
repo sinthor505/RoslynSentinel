@@ -64,8 +64,11 @@ public class EditAttributionLedger
         }
     }
 
-    /// <summary>Last recorded write for the path in this edit attribution ledger, or null when the path is unknown.</summary>
-    public EditAttribution? GetLatest(string path)
+    /// <summary>
+    /// Last recorded write for the path in this edit attribution ledger, or null when the path is unknown. Virtual as a test seam,
+    /// so a test can make the concurrent edit check throw.
+    /// </summary>
+    public virtual EditAttribution? GetLatest(string path)
     {
         lock (_gate)
         {
@@ -89,9 +92,10 @@ public class EditAttributionLedger
 
     /// <summary>
     /// Most recent write recorded after <paramref name="afterSeq"/> by a known agent other than <paramref name="agentId"/>, across all
-    /// files in this edit attribution ledger; null when there is none. An anonymous writer does not count.
+    /// files in this edit attribution ledger; null when there is none. An anonymous writer does not count. Virtual as a test seam,
+    /// so a test can make the re-validation check throw.
     /// </summary>
-    public EditAttribution? LatestForeignSince(long afterSeq, string agentId)
+    public virtual EditAttribution? LatestForeignSince(long afterSeq, string agentId)
     {
         lock (_gate)
         {

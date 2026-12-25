@@ -9,10 +9,11 @@ namespace RoslynSentinel.Tests.Services.Basic;
 public class BatteryTwentyFourTests
 {
     [Test]
-    public void IsRefusalThatMustNotBeMasked_SelectsCollateralAndEolRefusalsOnly()
+    public void IsRefusalThatMustNotBeMasked_SelectsCollateralEolAndGuardFailureRefusalsOnly()
     {
         Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.CollateralChangeRefused), Is.True);
         Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.EolChangeRefused), Is.True);
+        Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.WriteGuardFailed), Is.True);
         Assert.That(CoreRefactoringService.IsRefusalThatMustNotBeMasked(FailureCode.UnresolvedCallSites), Is.False);
     }
 }

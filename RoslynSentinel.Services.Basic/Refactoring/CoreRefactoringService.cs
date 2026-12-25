@@ -113,7 +113,7 @@ public class CoreRefactoringService
     /// hints mask them. Public static (not internal) so tests can call it directly (kept public as when it lived in Tools.Advanced, which had no InternalsVisibleTo for its tests).
     /// </summary>
     internal static bool IsRefusalThatMustNotBeMasked(string errorCode) =>
-        errorCode is FailureCode.CollateralChangeRefused or FailureCode.EolChangeRefused;
+        errorCode is FailureCode.CollateralChangeRefused or FailureCode.EolChangeRefused or FailureCode.WriteGuardFailed;
 
     // The one statement every UnresolvedCallSites refusal and group carries; the ready retries are facts.
     private const string UnresolvedCallSitesStatement = "Methods only can keep a forwarder; a new target class leaves callers on forwarders; callSiteFixups keys are \"FilePath:Line\" with the literal path listed.";
@@ -771,8 +771,8 @@ public class CoreRefactoringService
         catch (WriteRejectedException ex)
         {
             var error = ToolErrorDetail.ToResultError(ex, "MoveMember");
-            // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
-            // rewrote text they did not touch, or the write would flip line endings), so return it as-is rather than
+            // A collateral-change, EOL-change or failed-write-check refusal is the real cause on its own (a step after
+            // the engine's edits rewrote text they did not touch, the write would flip line endings, or a check threw), so return it as-is rather than
             // let the unresolved-call-site hints below mask it.
             if (IsRefusalThatMustNotBeMasked(error.ErrorCode))
             {

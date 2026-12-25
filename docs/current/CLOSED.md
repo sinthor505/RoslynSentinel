@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Write guards fail closed - resolved (2026-12-25)
+
+Write guards fail closed (2026-12-23) - `WriteChokepoint.RefuseIfConcurrentEdit` and `RefuseIfForeignWriteBreaksBuildAsync` log and let the write through when the guard itself throws; decided 2026-12-23 (owner): refuse and name the guard failure; check: a test where the guard throws writes nothing; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: RefuseIfConcurrentEdit and RefuseIfForeignWriteBreaksBuildAsync refuse with WriteGuardFailed when the check throws, cancellation propagates; EditAttributionRevalidationTests (both guards, nothing written); commit subject: fix: write guards fail closed
+
 ## DeleteFile and MoveFile successes hint a ReadFile of a path just removed - resolved (2026-12-25)
 
 DeleteFile and MoveFile successes hint a ReadFile of a path just removed (2026-12-21) - `WriteChokepoint.BuildUnobservedTargetFinding`: no `ReadTargetHint` for a deleted path; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
