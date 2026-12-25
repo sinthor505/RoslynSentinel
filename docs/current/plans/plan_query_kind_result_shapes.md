@@ -1,6 +1,6 @@
 # Plan: engine methods of the Core, Basic, Git and BuildTest projects stop returning bare collections, primitives and tuples
 
-**Status:** APPROVED 2026-12-25. 15 steps clear the 49 collection, primitive and tuple lines of the Core, Basic, Git and BuildTest projects from the two return-shape baselines.
+**Status:** IN PROGRESS 2026-12-25. Steps 1-7 done (9b506468b, 11025ad10, f71f24397, 407e847ce, 21603daac, 57b4a3e83, 00d680c4c); Step 6 took its fallback. 15 steps clear the 49 collection, primitive and tuple lines of the Core, Basic, Git and BuildTest projects from the two return-shape baselines.
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 4 (Query kind).
 
@@ -64,6 +64,9 @@ Confirmed by the owner 2026-12-25.
 - 2026-12-25, Readiness (plan-design): independent review in two rounds, the second a delta review of Steps 1-15 without the seams
   reviewer; its four findings (all in the later steps: tests 8 and 8a, a test filter, a live call) were applied and not reviewed
   again. Anchors verified at b1fc36ddc: 43 MATCH, 2 SKIP. No question is open.
+- 2026-12-25, as built, Step 6 (its fallback): `ChangeSignature` refused all three `GitEngine` constructors (the internal one: 37 broken
+  uses in 13 files, target-typed `new(...)` not migrated; the public ones: TargetIneligible). The unused field is gone, the parameters stay
+  with a `// TODO:`, and the tool gap is a TODO.md entry.
 
 ## Current design
 | Fix | Lines | Methods |
