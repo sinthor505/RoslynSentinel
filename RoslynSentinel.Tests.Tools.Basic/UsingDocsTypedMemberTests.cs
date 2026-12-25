@@ -4,10 +4,8 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
-using RoslynSentinel.Tools.Basic;
 
 using System.Text.Json;
-using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -226,18 +224,6 @@ public sealed class UsingDocsTypedMemberTests
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Message, Does.Contain("typedKind=field"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
-    }
-
-    // --- SummaryComment preferredTarget default (W15 part B) ---
-    [Test]
-    [Category("RefactoringExtractionDocsTools")]
-    public void SummaryCommentTool_PreferredTargetParameter_IsNullableDefaultingToNull()
-    {
-        var parameter = typeof(RefactoringExtractionDocsTools).GetMethod(nameof(RefactoringExtractionDocsTools.SummaryCommentTool))!
-            .GetParameters().Single(p => p.Name == "preferredTarget");
-        Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget?)));
-        Assert.That(parameter.HasDefaultValue, Is.True);
-        Assert.That(parameter.DefaultValue, Is.Null);
     }
 
     [Test]

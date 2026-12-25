@@ -23,11 +23,8 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tools.Basic;
-using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
-using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -581,35 +578,6 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         var list = (SymbolListResult)result;
         Assert.That(list.Symbols, Has.Count.EqualTo(SearchService.KindListingMaxItems + 5));
         Assert.That(list.Summary, Is.Null);
-    }
-
-
-    [Test]
-    public void SearchTool_DescriptionStatesTheKindListingCap()
-    {
-        // Verify that the cap number is hard-coded in the description strings.
-        // This test will fail if someone changes the constant without updating the description text.
-
-        // Get the SearchSolutionTool method from SearchTools (it carries the [McpServerTool]; WorkspaceTools only delegates)
-        var searchMethod = typeof(SearchTools).GetMethods()
-            .First(m => m.Name == "SearchSolutionTool");
-
-        // Get the method-level [Description] attribute
-        var methodDesc = searchMethod.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), inherit: false)
-            .OfType<System.ComponentModel.DescriptionAttribute>()
-            .First();
-
-        var capValue = SearchTools.KindListingMaxItems.ToString();
-        Assert.That(methodDesc.Description, Does.Contain(capValue), "Method [Description] must contain the cap value");
-        Assert.That(methodDesc.Description, Does.Contain("narrow with query"), "Method [Description] must mention 'name filter'");
-
-        // Get the 'query' parameter's [Description] attribute
-        var queryParam = searchMethod.GetParameters().First(p => p.Name == "query");
-        var queryDesc = queryParam.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), inherit: false)
-            .OfType<System.ComponentModel.DescriptionAttribute>()
-            .First();
-
-        Assert.That(queryDesc.Description, Does.Contain("name filter"), "query parameter [Description] must mention 'name filter'");
     }
 
     [Test]

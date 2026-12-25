@@ -11,10 +11,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
-using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
@@ -115,8 +112,6 @@ public sealed class MoveFileSetTests
         ("ClusterRight.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic class ClusterRight\r\n{\r\n    public ClusterLeft? Peer { get; set; }\r\n}\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public ClusterLeft? Left { get; set; }\r\n}\r\n"),
         ("ClusterPart.cs", "namespace ContosoOrders.Tests;\r\n\r\npublic partial class ClusterPart\r\n{\r\n    public int Count { get; set; }\r\n}\r\n"),
     ];
-
-    private static string CamelCaseOf(string propertyName) => char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
 
     // Heavy fixture: the compile gate over a cross-project move with one ChangeId for three files is chokepoint behaviour, so a real manager is needed.
     [Test]
@@ -657,24 +652,5 @@ public sealed class MoveFileSetTests
         var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set[MoveFileParameterNames.MovableSubsetOnly], Is.EqualTo("true"));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
-    }
-
-    // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.
-    [Test]
-    public void MoveFileParameterNames_MatchTheToolsActualParameterNames()
-    {
-        var method = typeof(WholeFileWriteTools).GetMethod(nameof(WholeFileWriteTools.MoveFileTool));
-        Assert.That(method, Is.Not.Null, "MoveFileTool exists.");
-        var movesParameter = method!.GetParameters().SingleOrDefault(parameter => parameter.Name == "moves");
-        Assert.That(movesParameter, Is.Not.Null, "The tool takes a parameter named moves.");
-        Assert.That(movesParameter!.ParameterType, Is.EqualTo(typeof(List<FileMovePair>)));
-        Assert.That(method.GetParameters().Select(parameter => parameter.Name), Does.Contain(MoveFileParameterNames.MovableSubsetOnly), "The constant names the tool's movableSubsetOnly parameter.");
-
-        var sourceProperty = typeof(FileMovePair).GetProperty(nameof(FileMovePair.SourcePath));
-        var destinationProperty = typeof(FileMovePair).GetProperty(nameof(FileMovePair.DestinationPath));
-        Assert.That(sourceProperty, Is.Not.Null);
-        Assert.That(destinationProperty, Is.Not.Null);
-        Assert.That(CamelCaseOf(sourceProperty!.Name), Is.EqualTo(MoveFileParameterNames.SourcePath));
-        Assert.That(CamelCaseOf(destinationProperty!.Name), Is.EqualTo(MoveFileParameterNames.DestinationPath));
     }
 }

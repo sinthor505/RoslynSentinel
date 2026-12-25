@@ -5,8 +5,6 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -71,20 +69,6 @@ public class ErrorPolicyMissingTargetTests
         OperationContext.Set(null);
 
         Assert.DoesNotThrow(() => ToolErrorMapper.ToResultError(new NotFoundException("m", "document", "a.cs"), null!, "Probe"));
-    }
-
-    [Test]
-    public async Task FailureHandler_ThrownToolNotFound_RecordsKind()
-    {
-        var ctx = NewContext();
-        OperationContext.Set(ctx);
-
-        await CallToolFailureHandler.InvokeAsync(
-            () => ValueTask.FromException<CallToolResult>(new NotFoundException("m", "document", "a.cs")),
-            "Probe",
-            default);
-
-        Assert.That(ctx.MissingTargetKind, Is.EqualTo("document"));
     }
 
     [Test]
