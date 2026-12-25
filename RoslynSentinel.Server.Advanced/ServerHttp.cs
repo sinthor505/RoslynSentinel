@@ -25,7 +25,7 @@ public class ServerHttp
     public static async Task Startup(string[] args)
     {
         // ── Arg parsing ──────────────────────────────────────────────────────
-        ServerStartupHelpers.ParseArgs(args, AllModes, out var modeArg, out var activeModes, out var solutionPath, out var baseRepoDirectory, out var includeTools, out var excludeTools, out var operatingMode);
+        ServerStartupHelpers.ParseArgs(args, AllModes, out _, out _, out var solutionPath, out var baseRepoDirectory, out _, out _, out var operatingMode);
         var port = ServerStartupHelpers.ParsePort(args, defaultPort: 5100);
         var bind = ServerStartupHelpers.ParseBind(args);
         var respawn = ServerStartupHelpers.ParseRespawn(args, "http");
@@ -100,15 +100,13 @@ public class ServerHttp
             }
         }
 
-        PostStartupActions.Schedule(app.Services, solutionPath, baseRepoDirectory, modeArg, logger);
+        PostStartupActions.Schedule(app.Services, solutionPath, baseRepoDirectory, logger);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
-                "RoslynSentinel Advanced HTTP Host starting. Port={Port} | Bind={Bind} | Respawn={Respawn} | Modes={Modes} | IncludeTools={IncludeTools} | ExcludeTools={ExcludeTools} | Log={Log}",
-                port, bind, respawn, string.Join(", ", activeModes),
-                includeTools.Count > 0 ? string.Join(", ", includeTools) : "(none)",
-                excludeTools.Count > 0 ? string.Join(", ", excludeTools) : "(none)",
+                "RoslynSentinel Advanced HTTP Host starting. Port={Port} | Bind={Bind} | Respawn={Respawn} | Toolset={Toolset} | Source={Source} | Log={Log}",
+                port, bind, respawn, surface.ToolsetName, surface.Source,
                 logPath);
         }
 

@@ -94,9 +94,8 @@ public class HaltStampFilterTests
             mcpBuilder.WithTools<ResetMutationBreakerProbeTool>();
 
             // Callability follows the declaring class, so the probe and the real tool's class are both made active.
-            var none = new HashSet<string>();
             var classes = new HashSet<string> { nameof(ResetMutationBreakerProbeTool), "AsyncifyTools" };
-            services.AddSingleton(new ActiveToolSurface("test", ActiveModes, none, none, classes));
+            services.AddSingleton(new ActiveToolSurface(classes));
         }
 
         var hostBuilder = Host.CreateApplicationBuilder();

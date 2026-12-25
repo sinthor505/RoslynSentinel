@@ -44,8 +44,7 @@ public class McpServerStatusFieldTests
 
     private static ActiveToolSurface Surface(params string[] activeClasses)
     {
-        var none = new HashSet<string>();
-        return new ActiveToolSurface("test", none, none, none, new HashSet<string>(activeClasses));
+        return new ActiveToolSurface(new HashSet<string>(activeClasses));
     }
 
     [Test]
@@ -99,8 +98,7 @@ public class McpServerStatusFieldTests
     public void Status_ToolsetLaunch_ReportsNameAndSource()
     {
         var none = new HashSet<string>();
-        var surface = new ActiveToolSurface(string.Empty, none, none, none, none,
-            toolsetName: ToolSurfaceNames.SubAgentChild, source: ToolSurfaceSource.Shipped);
+        var surface = new ActiveToolSurface(none, toolsetName: ToolSurfaceNames.SubAgentChild, source: ToolSurfaceSource.Shipped);
 
         var status = Call(surface);
 

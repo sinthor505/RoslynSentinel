@@ -23,14 +23,8 @@ public class McpToolSearchToolTests
 {
     private static readonly string[] ActiveClasses = ["WorkspaceTools"];
 
-    private static ActiveToolSurface Surface(
-        IEnumerable<string>? activeClasses = null,
-        IReadOnlyDictionary<string, IReadOnlyList<string>>? classModes = null,
-        IEnumerable<string>? excluded = null)
-    {
-        var none = new HashSet<string>();
-        return new ActiveToolSurface("test", none, none, new HashSet<string>(excluded ?? []), new HashSet<string>(activeClasses ?? ActiveClasses), classModes);
-    }
+    private static ActiveToolSurface Surface(IEnumerable<string>? activeClasses = null) =>
+        new(new HashSet<string>(activeClasses ?? ActiveClasses));
 
     private static ActiveToolSurface NoActiveClasses() => Surface([]);
 
@@ -122,64 +116,41 @@ public class McpToolSearchToolTests
     [Test]
     public void ShowList_EveryInactiveRow_AndOnlyThose_ExplainsHowToEnableIt()
     {
-        var modes = new Dictionary<string, IReadOnlyList<string>> { ["GitTools"] = ["Workspace", "Claude"] };
-        var tools = Rows(Surface(classModes: modes));
+        var tools = Rows(Surface());
 
         var inactive = tools.Where(t => !t.ActiveForThisMode).ToList();
         Assert.That(inactive, Is.Not.Empty);
         Assert.That(inactive, Has.All.Matches<McpDeclaredTool>(t => !string.IsNullOrEmpty(t.EnabledBy)));
         Assert.That(tools.Where(t => t.ActiveForThisMode), Has.All.Matches<McpDeclaredTool>(t => t.EnabledBy is null));
-        Assert.That(tools.Single(t => t.Name == "Git").EnabledBy, Is.EqualTo("--mode Workspace or Claude, or --include-tools GitTools"));
-    }
-
-    [Test]
-    public void ExcludedClass_SaysToRemoveItFromExcludeTools()
-    {
-        var tools = Rows(Surface([], excluded: ["GitTools"]), nameFilter: "Git");
-
-        Assert.That(tools.Single(t => t.Name == "Git").EnabledBy, Does.Contain("--exclude-tools GitTools"));
+        Assert.That(tools.Single(t => t.Name == "Git").EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("Git", locked: false)));
     }
 
     [Test]
     public void GitRemote_IsDeclaredByItsOwnClass_AndExplainsHowToEnableIt()
     {
-        var modes = new Dictionary<string, IReadOnlyList<string>> { ["GitRemoteTools"] = ["Workspace", "Claude"] };
-        var gitRemote = Rows(Surface(["GitTools"], modes), nameFilter: "GitRemote").Single(t => t.Name == "GitRemote");
+        var gitRemote = Rows(Surface(["GitTools"]), nameFilter: "GitRemote").Single(t => t.Name == "GitRemote");
 
         Assert.That(gitRemote.ClassName, Is.EqualTo("GitRemoteTools"));
         Assert.That(gitRemote.ActiveForThisMode, Is.False);
-        Assert.That(gitRemote.EnabledBy, Is.EqualTo("--mode Workspace or Claude, or --include-tools GitRemoteTools"));
+        Assert.That(gitRemote.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("GitRemote", locked: false)));
     }
 
     [Test]
     public void TypedMember_IsDeclaredByItsOwnClass_AndExplainsHowToEnableIt()
     {
-        var modes = new Dictionary<string, IReadOnlyList<string>> { ["TypedMemberTools"] = ["Refactor", "Claude"] };
-        var typedMember = Rows(Surface(["RefactoringStructuralTools"], modes), nameFilter: "TypedMember").Single(t => t.Name == "TypedMember");
+        var typedMember = Rows(Surface(["RefactoringStructuralTools"]), nameFilter: "TypedMember").Single(t => t.Name == "TypedMember");
 
         Assert.That(typedMember.ClassName, Is.EqualTo("TypedMemberTools"));
         Assert.That(typedMember.ActiveForThisMode, Is.False);
-        Assert.That(typedMember.EnabledBy, Is.EqualTo("--mode Refactor or Claude, or --include-tools TypedMemberTools"));
+        Assert.That(typedMember.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("TypedMember", locked: false)));
     }
 
     [Test]
-    public void ClaudeLeanAllowList_MarksToolsOutsideItInactive_AndHintsAtWiderModes()
+    public void AllowList_MarksToolsOutsideItInactive_AndHintsAdditionalTools()
     {
-        // claude-lean activates WorkspaceTools/GitTools/... as classes, but only the allow-listed tools.
-        var modes = new Dictionary<string, IReadOnlyList<string>>
-        {
-            ["WorkspaceTools"] = ["Workspace", "Claude", "claude-lean"],
-            ["GitTools"] = ["Workspace", "Claude", "claude-lean"],
-            ["DocumentationTools"] = ["Workspace", "Claude"],
-        };
-        var none = new HashSet<string>();
+        // An active class does not activate its tools that are not on the allow-list.
         var surface = new ActiveToolSurface(
-            "claude-lean",
-            new HashSet<string> { "claude-lean" },
-            none,
-            none,
             new HashSet<string> { "WorkspaceTools", "GitTools" },
-            modes,
             allowedToolNames: new HashSet<string> { "Build", "Git" });
 
         var tools = Rows(surface);
@@ -190,30 +161,9 @@ public class McpToolSearchToolTests
 
         var createProject = Tool("CreateProject");
         Assert.That(createProject.ActiveForThisMode, Is.False, "Class is active but the tool is not allow-listed.");
-        Assert.That(createProject.EnabledBy, Does.Contain("claude-lean").And.Contain("--mode Workspace or Claude"));
-        Assert.That(createProject.EnabledBy, Does.Not.Contain("--include-tools"));
-
-        // Under an allow-list every non-listed tool gets the claude-lean hint, even if its class is not active,
-        // because --include-tools cannot widen an allow-list.
-        Assert.That(Tool("ProjectDoc").EnabledBy, Does.Contain("claude-lean").And.Contain("--mode Workspace or Claude"));
-        Assert.That(Tool("ProjectDoc").EnabledBy, Does.Not.Contain("--include-tools"));
+        Assert.That(createProject.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("CreateProject", locked: false)));
+        Assert.That(Tool("ProjectDoc").EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("ProjectDoc", locked: false)));
         Assert.That(tools.Count(t => !t.ActiveForThisMode), Is.GreaterThan(2));
-    }
-
-    [Test]
-    public void NoAllowList_InactiveClassKeepsOrdinaryClassLevelHint()
-    {
-        var modes = new Dictionary<string, IReadOnlyList<string>>
-        {
-            ["WorkspaceTools"] = ["Workspace", "Claude"],
-            ["DocumentationTools"] = ["Workspace", "Claude"],
-        };
-
-        var tools = Rows(Surface(classModes: modes));
-
-        Assert.That(
-            tools.Single(t => t.Name == "ProjectDoc").EnabledBy,
-            Is.EqualTo("--mode Workspace or Claude, or --include-tools DocumentationTools"));
     }
 
     private static McpServerPrimitiveCollection<McpServerTool> CreateCollection(params string[] toolNames)
@@ -301,14 +251,12 @@ public class McpToolSearchToolTests
     }
 
     [Test]
-    public void RegisteredButDisabledTool_WhenControlToolNotServed_PointsAtStartupFixedSet()
+    public void RegisteredButDisabledTool_WhenControlToolNotServed_HintsTheStartupFlag()
     {
         var row = RegisteredButDisabledRow(serveControlTool: false);
 
         Assert.That(row.ActiveForThisMode, Is.False);
-        Assert.That(row.EnabledBy, Does.StartWith("registered but not enabled; this server does not serve "));
-        Assert.That(row.EnabledBy, Does.Not.Contain("names:"));
-        Assert.That(row.EnabledBy, Does.Not.Contain(ToolSurfaceNames.StatusTool));
+        Assert.That(row.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("TagTestCategories", locked: false)));
     }
 
     [Test]
@@ -317,7 +265,7 @@ public class McpToolSearchToolTests
         var row = RegisteredButDisabledRow(serveControlTool: true, "TagTestCategories");
 
         Assert.That(row.ActiveForThisMode, Is.False);
-        Assert.That(row.EnabledBy, Is.Not.Null.And.Not.Contain(ToolSurfaceNames.ControlTool));
+        Assert.That(row.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("TagTestCategories", locked: true)));
     }
 
     [Test]
@@ -326,14 +274,8 @@ public class McpToolSearchToolTests
         var collection = CreateCollection("McpServerStatus", "Git");
         var controller = new ToolSurfaceController(Options.Create(new McpServerOptions { ToolCollection = collection }));
         controller.Refresh("test");
-        var none = new HashSet<string>();
         var surface = new ActiveToolSurface(
-            "test",
-            none,
-            none,
-            none,
             new HashSet<string> { "WorkspaceTools" },
-            null,
             allowedToolNames: new HashSet<string> { "Build" });
 
         var build = Rows(surface, controller: controller).Single(t => t.Name == "Build");

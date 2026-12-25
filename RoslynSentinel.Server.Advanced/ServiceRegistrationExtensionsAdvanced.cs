@@ -40,24 +40,12 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         return services;
     }
 
-    /// <summary>The registration shared by the legacy and the resolved-surface overloads (see the Basic core).</summary>
-    private static IMcpServerBuilder AddRoslynSentinelToolsAdvancedCore(
-        IMcpServerBuilder mcpBuilder,
-        IServiceCollection services,
-        HashSet<string> activeModes,
-        HashSet<string>? includeTools,
-        HashSet<string>? excludeTools,
-        ToolsetResolveResult surface)
+    /// <summary>Registers the Basic and Advanced tools for a resolved tool surface.</summary>
+    public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(this IMcpServerBuilder mcpBuilder,
+        IServiceCollection services, ToolsetResolveResult surface)
     {
-        var resolvedIncludeTools = includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var resolvedExcludeTools = excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        // Registers Workspace-mode tools, Refactor-mode's RefactoringStructuralTools, and both
-        // request filters (including the drift-check filter).
-        // Basic's registration only acts on the Basic tool classes in ModeToToolClasses, so an
-        // Advanced-only --include-tools name (e.g. AsyncifyTools) is inert there -> it's
-        // handled below against the same map instead.
-        RoslynSentinelServiceExtensionsBasic.AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, resolvedIncludeTools, resolvedExcludeTools, surface);
+        // Registers the Basic tools and both request filters (including the drift-check filter).
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, surface);
 
         // Unconditional, mode-independent dependencies of the Advanced tool classes (ToolGraph, FailureRouter).
         services.AddRoslynSentinelToolServicesAdvanced();
@@ -72,13 +60,5 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         RoslynSentinelServiceExtensionsBasic.AddStartupToolClasses(services, allAdvancedTypes);
 
         return mcpBuilder;
-    }
-
-    /// <summary>Registers the Advanced tools for a resolved tool surface (Step 1c skeleton).</summary>
-    public static IMcpServerBuilder AddRoslynSentinelToolsAdvanced(this IMcpServerBuilder mcpBuilder,
-        IServiceCollection services, ToolsetResolveResult surface)
-    {
-        var (activeModes, includeTools) = RoslynSentinelServiceExtensionsBasic.LegacyArgsFor(surface);
-        return AddRoslynSentinelToolsAdvancedCore(mcpBuilder, services, activeModes, includeTools, null, surface);
     }
 }

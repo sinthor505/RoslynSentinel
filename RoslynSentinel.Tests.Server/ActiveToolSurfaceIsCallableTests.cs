@@ -17,7 +17,7 @@ public class ActiveToolSurfaceIsCallableTests
     public void InstallToolSurfaceHooks() => RoslynSentinel.Server.Advanced.ToolSurfaceHooks.Install();
 
     private static ActiveToolSurface Surface(IReadOnlySet<string>? allowedToolNames, params string[] activeClasses)
-        => new("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(activeClasses), null, allowedToolNames);
+        => new(new HashSet<string>(activeClasses), allowedToolNames);
 
     [Test]
     public void IsCallable_UsesTheMcpServerStatusRule_ClassActiveAndNameAllowed()

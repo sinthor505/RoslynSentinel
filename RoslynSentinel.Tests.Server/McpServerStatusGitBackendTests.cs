@@ -35,10 +35,9 @@ public class McpServerStatusGitBackendTests
 
     private GitBackendSnapshot StatusBlock(GitBackendWarmup? warmup)
     {
-        var none = new HashSet<string>();
         var tools = new ServerStatusTools(
             _manager,
-            new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             gitBackend: warmup,
             reloadFailureProvider: _manager.LoadTracking);

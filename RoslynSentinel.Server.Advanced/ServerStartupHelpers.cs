@@ -946,10 +946,7 @@ public static class ServerStartupHelpers
     public static void LogStartup<TProgram>(
         ILogger<TProgram> logger,
         string logPath,
-        HashSet<string> activeModes,
-        string modeArg,
-        HashSet<string>? includeTools = null,
-        HashSet<string>? excludeTools = null,
+        ToolsetResolveResult surface,
         OperatingMode operatingMode = OperatingMode.Production)
     {
         if (logger.IsEnabled(LogLevel.Information))
@@ -958,10 +955,8 @@ public static class ServerStartupHelpers
             // testing-mode server reading production docs -> or the reverse -> is otherwise only
             // detectable by noticing that ProjectDocTool returned the wrong file.
             logger.LogInformation(
-                "Roslyn Sentinel MCP Server starting. Modes: {Modes} (from --mode={ModeArg}) | IncludeTools: {IncludeTools} | ExcludeTools: {ExcludeTools} | OperatingMode: {OperatingMode} (ProjectDoc root: {DocRoot}) | Binary: {BinaryPath} (PID {Pid})",
-                string.Join(", ", activeModes), modeArg,
-                includeTools is { Count: > 0 } ? string.Join(", ", includeTools) : "(none)",
-                excludeTools is { Count: > 0 } ? string.Join(", ", excludeTools) : "(none)",
+                "Roslyn Sentinel MCP Server starting. Toolset: {Toolset} (source {Source}) | OperatingMode: {OperatingMode} (ProjectDoc root: {DocRoot}) | Binary: {BinaryPath} (PID {Pid})",
+                surface.ToolsetName, surface.Source,
                 operatingMode,
                 operatingMode == OperatingMode.Testing ? "docs/current/evals/" : "docs/",
                 ServerBuildInfo.BinaryPath, ServerBuildInfo.Pid);

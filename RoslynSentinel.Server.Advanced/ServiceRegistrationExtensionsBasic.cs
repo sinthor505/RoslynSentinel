@@ -44,18 +44,9 @@ public static class RoslynSentinelServiceExtensionsBasic
         return services;
     }
 
-    /// <summary>
-    /// The registration shared by the legacy and the resolved-surface overloads. <paramref name="activeModes"/>, <paramref name="includeTools"/>
-    /// and <paramref name="excludeTools"/> still feed the status report and the claude-lean dependency registrations;
-    /// the served and locked names come from <paramref name="surface"/> only.
-    /// </summary>
-    internal static IMcpServerBuilder AddRoslynSentinelToolsBasicCore(
-        IMcpServerBuilder mcpBuilder,
-        IServiceCollection services,
-        HashSet<string> activeModes,
-        HashSet<string>? includeTools,
-        HashSet<string>? excludeTools,
-        ToolsetResolveResult surface)
+    /// <summary>Registers the Basic tools for a resolved tool surface; the served and locked names come from <paramref name="surface"/> only.</summary>
+    public static IMcpServerBuilder AddRoslynSentinelToolsBasic(this IMcpServerBuilder mcpBuilder,
+        IServiceCollection services, ToolsetResolveResult surface)
     {
         // Wire result marshaller (plan_wire_result_marshaller.md Step 2). Registered unless the switch is off (the default is on),
         // so with ROSLYNSENTINEL_RESULT_MARSHALLER=off there is no IToolResultMarshaller and MarshalResult stays the SDK's identity.
@@ -97,7 +88,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // once that response has been written. Shared by both flavors and both transports because Advanced calls this method.
         services.TryAddSingleton(_ => new ResponseGatedProcessExit());
 
-        RegisterRoslynSentinelToolsBasic(services, mcpBuilder, activeModes, includeTools, excludeTools, surface);
+        RegisterRoslynSentinelToolsBasic(services, mcpBuilder, surface);
 
         // One SDK call-tool filter, composed from the stage list (the first stage is the outermost). The list is built inside this
         // callback, so the startup options it reads (near-miss, error policy) are read when the host's server options are built.
@@ -113,32 +104,12 @@ public static class RoslynSentinelServiceExtensionsBasic
         return mcpBuilder;
     }
 
-    /// <summary>Registers the Basic tools for a resolved tool surface (Step 1c skeleton).</summary>
-    public static IMcpServerBuilder AddRoslynSentinelToolsBasic(this IMcpServerBuilder mcpBuilder,
-        IServiceCollection services, ToolsetResolveResult surface)
+    /// <summary>The classes of the surface's enabled tools: what status, hints and the smoke resolve treat as active.</summary>
+    internal static HashSet<string> ActiveToolClassesOf(ToolsetResolveResult surface)
     {
-        var (activeModes, includeTools) = LegacyArgsFor(surface);
-        return AddRoslynSentinelToolsBasicCore(mcpBuilder, services, activeModes, includeTools, null, surface);
-    }
-
-    /// <summary>
-    /// The status-report and dependency inputs of the shared registration for a resolved surface: claude-lean keeps its mode (its
-    /// toolset-service and tab-store registrations key on it); any other surface names its tools' classes as the active classes.
-    /// </summary>
-    // TODO: P4: the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
-    internal static (HashSet<string> ActiveModes, HashSet<string> IncludeTools) LegacyArgsFor(ToolsetResolveResult surface)
-    {
-        // A legacy mode list is named by joining its modes (--mode=claude-lean,subagenteval), so look for the mode in the list.
-        var modes = surface.ToolsetName.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (modes.Contains(ToolClassRegistry.ClaudeLeanMode))
-        {
-            return (modes, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-        }
-
         var classByTool = DeclaredToolCatalog.Instance.ClassByTool;
-        var classes = surface.EnabledToolNames.Where(classByTool.ContainsKey).Select(n => classByTool[n]);
-        return (new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(classes, StringComparer.OrdinalIgnoreCase));
+        return surface.EnabledToolNames.Where(classByTool.ContainsKey).Select(n => classByTool[n])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -329,24 +300,14 @@ public static class RoslynSentinelServiceExtensionsBasic
         return stages;
     }
 
-    /// <summary>Names of the call-tool stages in the order <see cref="AddRoslynSentinelToolsBasicCore"/> composes them (outermost first), for the current error-policy mode.</summary>
+    /// <summary>Names of the call-tool stages in the order <see cref="AddRoslynSentinelToolsBasic"/> composes them (outermost first), for the current error-policy mode.</summary>
     public static IReadOnlyList<string> CallToolFilterNames => BuildCallToolFilterRegistrations().Select(s => s.Name).ToArray();
 
-    private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools, HashSet<string>? excludeTools, ToolsetResolveResult surface)
+    private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, ToolsetResolveResult surface)
     {
-        var resolvedIncludeTools = includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var resolvedExcludeTools = excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        // The mode/include/exclude class set: what advice and status report.
-        var surfaceToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes,
-            ToolClassRegistry.ModeToToolClasses,
-            resolvedIncludeTools,
-            resolvedExcludeTools);
-
-        // The per-tool served and locked names come from the resolved surface (the legacy path computes them in
-        // LegacyModeToolset.Build); ActiveToolSurface reads ToolSurfaceFilter.EnabledToolNames (resolved lazily, after
-        // the Basic and Advanced registrations have both fed the builder), so fact rendering and status are per-tool in
-        // every mode.
+        // The per-tool served and locked names come from the resolved surface; ActiveToolSurface reads
+        // ToolSurfaceFilter.EnabledToolNames (resolved lazily, after the Basic and Advanced registrations have both fed
+        // the builder), so fact rendering and status are per-tool.
 
         // The default schema patches are registered as instances from DefaultToolSchemaPatches.All (the classes are
         // internal to Common, so the generic ServiceDescriptor.Singleton<IToolSchemaPatch, X>() form would be CS0122 here).
@@ -369,12 +330,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Server-control dependency of LargeResultTools, which this assembly declares.
         services.TryAddSingleton<ServerControl.LargeResultReader>();
 
-        // Captured once here (the same values ResolveActiveToolClasses/DescribeNoActiveToolsFailure
-        // use to build the startup guidance message) so McpServerStatusTool can report today's actual
-        // mode/include-tools/exclude-tools resolution instead of a caller having to guess or
-        // restart the server to find out.
-        var surfaceModeArg = string.Join(",", activeModes.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
-        var surfaceClassModes = ToolClassRegistry.BuildClassToModes();
+        var surfaceToolClasses = ActiveToolClassesOf(surface);
         // The instance is built in the factory from surfaceToolClasses and the filter's enabled names, which exist only once
         // both registrations have fed the builder.
         // The controller is resolved lazily and read through CurrentIfBuilt, so resolving ActiveToolSurface (14 constructors,
@@ -384,12 +340,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         {
             var surfaceFilter = sp.GetRequiredService<ToolSurfaceFilter>();
             var activeToolSurface = new ActiveToolSurface(
-                modeArg: surfaceModeArg,
-                activeModes: activeModes,
-                includeTools: resolvedIncludeTools,
-                excludeTools: resolvedExcludeTools,
                 activeToolClasses: surfaceToolClasses,
-                classModes: surfaceClassModes,
                 allowedToolNames: surfaceFilter.EnabledToolNames,
                 toolsetName: surface.ToolsetName,
                 source: surface.Source);

@@ -19,7 +19,7 @@ public static class PostStartupActions
     /// <summary>
     /// Registers the startup solution load now and schedules the post-startup actions to run once the host has started.
     /// </summary>
-    public static void Schedule(IServiceProvider services, string? solutionPath, string? baseRepoDirectory, string modeArg, ILogger? logger = null)
+    public static void Schedule(IServiceProvider services, string? solutionPath, string? baseRepoDirectory, ILogger? logger = null)
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         services.GetRequiredService<IHostApplicationLifetime>().ApplicationStarted.Register(() => started.TrySetResult());
@@ -51,7 +51,7 @@ public static class PostStartupActions
             started.Task,
             [
                 ("git backend warm-up", () => GitBackendWarmup.Shared.Start()),
-                ("tool list dump", () => ConsoleMode.WriteStartupDump(services, modeArg)),
+                ("tool list dump", () => ConsoleMode.WriteStartupDump(services)),
             ],
             logger);
     }

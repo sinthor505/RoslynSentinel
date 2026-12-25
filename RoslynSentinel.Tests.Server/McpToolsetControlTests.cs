@@ -749,6 +749,28 @@ public class McpToolsetControlTests
     }
 
     [Test]
+    public void EnableHint_AdditionalToolsArgument_EnablesTheTool()
+    {
+        // The McpToolSearch hint is a startup argument; passing it must turn the row active.
+        using var host = BuildHost(advanced: true, "Workspace");
+        McpDeclaredTool Row() => DeclaredToolListing.Build(
+                host.Services.GetRequiredService<ActiveToolSurface>(),
+                host.Services.GetRequiredService<ToolsetService>(),
+                host.Services.GetRequiredService<ToolRegistry>(),
+                host.Services.GetRequiredService<ToolSurfaceFilter>(),
+                host.Services.GetRequiredService<ToolSurfaceController>().Current)
+            .Single(t => t.Name == "Declaration");
+        var before = Row();
+        Assert.That(before.ActiveForThisMode, Is.False);
+        Assert.That(before.EnabledBy, Is.EqualTo(DeclaredToolListing.DescribeStartupEnable("Declaration", locked: false)));
+
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { before.EnabledBy!["add ".Length..] });
+
+        Assert.That(warnings, Is.Empty);
+        Assert.That(Row().ActiveForThisMode, Is.True);
+    }
+
+    [Test]
     public void AdditionalTools_ClassAndToolsetNames_AreApplied()
     {
         using var host = BuildHost(advanced: true, "claude-lean");

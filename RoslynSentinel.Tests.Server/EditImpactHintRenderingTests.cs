@@ -108,10 +108,6 @@ public class EditImpactHintRenderingTests
     public async Task RenameBreaksCaller_RenameSymbolNotCallable_RendersNoRenameSymbolHint()
     {
         var surface = new ActiveToolSurface(
-            "test",
-            new HashSet<string>(),
-            new HashSet<string>(),
-            new HashSet<string>(),
             new HashSet<string> { "WorkspaceTools" },
             allowedToolNames: new HashSet<string> { ReplaceSnippetName });
 

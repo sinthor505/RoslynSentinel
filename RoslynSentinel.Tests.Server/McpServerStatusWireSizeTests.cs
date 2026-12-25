@@ -131,15 +131,9 @@ public class McpServerStatusWireSizeTests
         var allClasses = DeclaredToolCatalog.Instance.ToolClassTypes
             .Select(t => t.Name)
             .ToHashSet();
-        var none = new HashSet<string>();
 
         return new ActiveToolSurface(
-            "claude-lean",
-            new HashSet<string> { "claude-lean" },
-            none,
-            none,
             allClasses,
-            ToolClassRegistry.BuildClassToModes(),
             allowedToolNames: ToolClassRegistry.ClaudeLeanToolNames.ToHashSet());
     }
 }

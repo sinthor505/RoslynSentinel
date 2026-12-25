@@ -193,7 +193,7 @@ public class ToolTelemetryTests
     {
         var tools = new ServerStatusTools(
             manager,
-            new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             toolTelemetry: telemetry,
             reloadFailureProvider: manager.LoadTracking);

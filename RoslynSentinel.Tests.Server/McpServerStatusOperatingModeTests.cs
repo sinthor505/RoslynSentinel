@@ -34,10 +34,9 @@ public class McpServerStatusOperatingModeTests
 
     private McpServerStatusResult Call()
     {
-        var none = new HashSet<string>();
         var tools = new ServerStatusTools(
             _manager,
-            new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             reloadFailureProvider: _manager.LoadTracking);
 

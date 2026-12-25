@@ -20,7 +20,7 @@ public class ServerStatusCompilationWarmupTests
         using var manager = FakeWorkspaceManager.ReadWrite();
         var tools = new ServerStatusTools(
             manager,
-            new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             warmup: warmup,
             reloadFailureProvider: manager.LoadTracking);

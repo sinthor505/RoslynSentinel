@@ -6,15 +6,15 @@ namespace RoslynSentinel.Tests.Server;
 [TestFixture]
 public class StartupDumpNameTests
 {
-    // A toolset launch has an empty ModeArg.
     [Test]
     public void StartupDump_ToolsetLaunch_UsesToolsetName()
     {
         Assert.That(
-            ConsoleMode.StartupDumpFileName(string.Empty, ToolSurfaceNames.SubAgentChild),
+            ConsoleMode.StartupDumpFileName(ToolSurfaceNames.SubAgentChild),
             Is.EqualTo(ToolSurfaceNames.SubAgentChild));
-        Assert.That(ConsoleMode.StartupDumpFileName(null, "all"), Is.EqualTo("all"));
-        Assert.That(ConsoleMode.StartupDumpFileName("Refactor, Workspace", null), Is.EqualTo("refactor_workspace"));
-        Assert.That(ConsoleMode.StartupDumpFileName(null, null), Is.EqualTo("custom"));
+        Assert.That(ConsoleMode.StartupDumpFileName("all"), Is.EqualTo("all"));
+        Assert.That(ConsoleMode.StartupDumpFileName("claude-lean,subagenteval"), Is.EqualTo("claude-lean_subagenteval"));
+        Assert.That(ConsoleMode.StartupDumpFileName(null), Is.EqualTo("custom"));
+        Assert.That(ConsoleMode.StartupDumpFileName(string.Empty), Is.EqualTo("custom"));
     }
 }

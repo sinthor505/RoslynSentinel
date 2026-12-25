@@ -67,9 +67,8 @@ public class ActiveToolSurfaceLiveTests
     [Test]
     public void WithLiveFilter_AllowedNamesAndIsCallable_FollowRuntimeChanges()
     {
-        var none = new HashSet<string>();
         var filter = new ToolSurfaceFilter(["ReadFile"], []);
-        var unbound = new ActiveToolSurface("test", none, none, none, new HashSet<string> { "WorkspaceTools" }, null, new HashSet<string> { "ReadFile" });
+        var unbound = new ActiveToolSurface(new HashSet<string> { "WorkspaceTools" }, new HashSet<string> { "ReadFile" });
         var live = unbound.WithLiveFilter(filter);
 
         Assert.That(live.IsCallable("ReadFile"), Is.True, "enabled at startup");
@@ -113,10 +112,9 @@ public class ActiveToolSurfaceLiveTests
     [Test]
     public void UnboundSurface_KeepsTheStartupRule()
     {
-        var none = new HashSet<string>();
         var allowList = new HashSet<string> { "ReadFile" };
 
-        var unbound = new ActiveToolSurface("test", none, none, none, new HashSet<string> { "WorkspaceTools" }, null, allowList);
+        var unbound = new ActiveToolSurface(new HashSet<string> { "WorkspaceTools" }, allowList);
         Assert.That(unbound.IsCallable("ReadFile"), Is.True);
         Assert.That(unbound.IsCallable(OnDemandTool), Is.False, "class active but the name is not on the allow-list");
 

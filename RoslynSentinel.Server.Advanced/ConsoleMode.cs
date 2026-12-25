@@ -548,14 +548,12 @@ public static class ConsoleMode
     }
 
     /// <summary>
-    /// The suffix naming the startup dump files (tool_list_{suffix}.json): the --mode value when set, else the
-    /// toolset name, else "custom"; lower-cased, with commas and spaces turned into underscores.
+    /// The suffix naming the startup dump files (tool_list_{suffix}.json): the toolset name, else "custom";
+    /// lower-cased, with commas and spaces turned into underscores.
     /// </summary>
-    public static string StartupDumpFileName(string? modeArg, string? toolsetName)
+    public static string StartupDumpFileName(string? toolsetName)
     {
-        var name = !string.IsNullOrWhiteSpace(modeArg) ? modeArg
-            : !string.IsNullOrWhiteSpace(toolsetName) ? toolsetName
-            : "custom";
+        var name = !string.IsNullOrWhiteSpace(toolsetName) ? toolsetName : "custom";
 
         return name.ToLowerInvariant()
                    .Replace(", ", "_")
@@ -572,14 +570,14 @@ public static class ConsoleMode
     /// two can never independently drift.
     /// NOT an [McpServerTool] -> internal diagnostic output only.
     /// </summary>
-    public static void WriteStartupDump(IServiceProvider services, string modeArg)
+    public static void WriteStartupDump(IServiceProvider services)
     {
         try
         {
             var outputDir = ServerInstancePaths.Current.WorkingDir;
             Directory.CreateDirectory(outputDir);
 
-            var modeSuffix = "_" + StartupDumpFileName(modeArg, services.GetService<ActiveToolSurface>()?.ToolsetName);
+            var modeSuffix = "_" + StartupDumpFileName(services.GetService<ActiveToolSurface>()?.ToolsetName);
 
             var tools = ExtractToolManifest(services);
 

@@ -190,10 +190,9 @@ public class McpServerStatusToolsetCountTests
     {
         var (service, _) = CreateService();
         service.SetEnabled(["testCategories"], true);
-        var none = new HashSet<string>();
         var tools = new ServerStatusTools(
             _manager,
-            new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             toolsets: service,
             reloadFailureProvider: _manager.LoadTracking);

@@ -17,8 +17,7 @@ namespace RoslynSentinel.Server.Advanced.ServerControl;
 
 /// <summary>
 /// <c>McpToolsetControlTool</c>: switches tools on and off at runtime (by tool, class or toolset name) so a lean session
-/// (<c>--mode claude-lean</c>, ~26 tools) can pull in the rest only when needed. Registered only in claude-lean
-/// (see ServiceRegistrationExtensionsBasic); the state lives in <see cref="ToolSurfaceController"/> (ApplyNames),
+/// (<c>--toolset=claude-lean</c>, ~26 tools) can pull in the rest only when needed. Served where the surface names it; the state lives in <see cref="ToolSurfaceController"/> (ApplyNames),
 /// names are resolved by <see cref="ToolsetService"/>, and the SDK turns the collection change into <c>tools/list_changed</c>.
 /// proposal_reduce_tool_schema_token_cost.md, Step 4b stage 2.
 /// </summary>
@@ -74,7 +73,7 @@ public class ToolsetControlTools
             throw new OperationBlockedException(
                 FailureCode.ToolsetsUnavailable,
                 "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter). " +
-                "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime.");
+                "A server started with --toolset=claude-lean can switch tools at runtime.");
         }
 
         // What changed is in the result's own fields; only a change needs the note about the client's tool list.

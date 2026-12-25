@@ -42,7 +42,7 @@ public class ServerStatusRoleInjectionTests
 
         var manager = provider.GetRequiredService<PersistentWorkspaceManager>();
         var none = new HashSet<string>();
-        var activeSurface = new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null);
+        var activeSurface = new ActiveToolSurface(new HashSet<string>());
         var tools = ActivatorUtilities.CreateInstance<ServerStatusTools>(provider, activeSurface, new StoppedByScriptMarker(WasFound: false, Details: null));
 
         var roleFields = typeof(ServerStatusTools)

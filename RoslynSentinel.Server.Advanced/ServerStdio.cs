@@ -27,8 +27,8 @@ namespace RoslynSentinel.Server.Advanced
         // Advanced tool types eligible for the DEBUG smoke-resolve check.
         // Extend this list as new tool classes are activated in AddRoslynSentinelToolsAdvanced.
         // SentinelAugmentTools is deliberately excluded -> it declares zero [McpServerTool] methods.
-        // Types here are only resolved when the run's --mode/--include-tools actually activated
-        // them, so a narrower selection no longer crashes at startup on a type it never asked for;
+        // Types here are only resolved when the surface serves one of their tools, so a narrower
+        // selection does not crash at startup on a type it never asked for;
         // adding a conditionally-registered class to this list is now safe.
         private static readonly Type[] ActiveToolTypes =
         [
@@ -42,7 +42,7 @@ namespace RoslynSentinel.Server.Advanced
         public static async Task Startup(string[] args)
         {
             // ── Arg parsing ──────────────────────────────────────────────────────
-            ServerStartupHelpers.ParseArgs(args, AllModes, out var modeArg, out var activeModes, out var solutionPath, out var baseRepoDirectory, out var includeTools, out var excludeTools, out var operatingMode);
+            ServerStartupHelpers.ParseArgs(args, AllModes, out _, out _, out var solutionPath, out var baseRepoDirectory, out _, out _, out var operatingMode);
             StartupSettings.ConfigureAll(args, typeof(ServerStdio).Assembly, SettingScope.Server | SettingScope.ServerStdio);
 
             // A surface that failed to resolve (reported by ConfigureAll) serves McpServerStatus only.
@@ -141,11 +141,10 @@ namespace RoslynSentinel.Server.Advanced
                 ServerStartupHelpers.SmokeResolveToolTypes(
                     host.Services,
                     ActiveToolTypes,
-                    ServerStartupHelpers.ResolveActiveToolClasses(
-                        activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools));
+                    RoslynSentinelServiceExtensionsBasic.ActiveToolClassesOf(surface));
 
-                PostStartupActions.Schedule(host.Services, solutionPath, baseRepoDirectory, modeArg, logger);
-                ServerStartupHelpers.LogStartup<ServerStdio>(logger, logPath, activeModes, modeArg, includeTools, excludeTools, operatingMode);
+                PostStartupActions.Schedule(host.Services, solutionPath, baseRepoDirectory, logger);
+                ServerStartupHelpers.LogStartup<ServerStdio>(logger, logPath, surface, operatingMode);
 
                 try
                 {

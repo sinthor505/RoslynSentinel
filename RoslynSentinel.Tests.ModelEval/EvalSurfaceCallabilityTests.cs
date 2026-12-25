@@ -100,12 +100,7 @@ public class EvalSurfaceCallabilityTests
 
         // An unbound copy of the startup rule: the same constructor inputs, without the live-snapshot binding.
         var unbound = new ActiveToolSurface(
-            live.ModeArg,
-            live.ActiveModes,
-            live.IncludeTools,
-            live.ExcludeTools,
             live.ActiveToolClasses,
-            live.ClassModes,
             live.AllowedToolNames);
 
         // Only assemblies already loaded are seen by discovery, so the set is taken after the host is built.

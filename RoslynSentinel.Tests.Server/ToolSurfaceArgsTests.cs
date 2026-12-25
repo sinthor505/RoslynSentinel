@@ -163,6 +163,30 @@ public class ToolSurfaceArgsTests
         Assert.That(listed.LockedToolNames, Is.EquivalentTo(legacy.LockedToolNames));
     }
 
+    // TODO: temporary parity check; delete with the legacy flags (plan_toolset_legacy_flag_removal Step 10).
+    [TestCase("claude-lean,subagenteval")]
+    [TestCase("workspace")]
+    public void LegacyModeLaunch_RegistersSameServicesAndActiveClassesAsToolsetLaunch(string names)
+    {
+        (string[] Services, string[] Classes) Register(string argument)
+        {
+            Configure([argument]);
+            var surface = ToolSurfaceSettings.Resolved!;
+            var services = new ServiceCollection();
+            services.AddMcpServer().AddRoslynSentinelToolsAdvanced(services, surface);
+            return (
+                services.Select(d => d.ServiceType.ToString()).OrderBy(n => n, StringComparer.Ordinal).ToArray(),
+                RoslynSentinelServiceExtensionsBasic.ActiveToolClassesOf(surface).Order(StringComparer.Ordinal).ToArray());
+        }
+
+        var legacy = Register("--mode=" + names);
+        var listed = Register("--toolset=" + names);
+
+        Assert.That(listed.Classes, Is.Not.Empty);
+        Assert.That(legacy.Classes, Is.EqualTo(listed.Classes));
+        Assert.That(legacy.Services, Is.EqualTo(listed.Services));
+    }
+
     [Test]
     public void UnknownMode_StaysAWarning()
     {

@@ -75,6 +75,10 @@ internal static class DeclaredToolListing
                 || ((ToolSurfaceNames.AlwaysAvailable.Contains(toolName) || activeSurface.ActiveToolClasses.Contains(className))
                     && activeSurface.IsToolAllowed(toolName));
 
+    /// <summary>The startup-flag answer for a tool the surface does not serve: a locked name has none, any other is added by flag.</summary>
+    internal static string DescribeStartupEnable(string toolName, bool locked) =>
+        locked ? "excluded by this surface" : $"add {ToolSurfaceNames.AdditionalToolsFlag}={toolName}";
+
     private static string DescribeHowToEnable(
         ActiveToolSurface activeSurface,
         ToolRegistry? registry,
@@ -91,40 +95,16 @@ internal static class DeclaredToolListing
             return "declared and in an active class, but not registered with the server (ToolClassRegistry entry or DI block missing)";
         }
 
-        if (activeSurface.ExcludeTools.Contains(className))
-        {
-            return $"excluded by --exclude-tools {className}; remove it from --exclude-tools";
-        }
+        // The control tool refuses a locked name, so no enable call is offered for one.
+        var locked = filter?.LockedToolNames.Contains(toolName) == true;
 
         // A registered tool that the enabled-name filter has off: switched on at runtime by name when the control tool is served.
-        if (registry is not null && filter is not null && registry.IsRegistered(toolName) && !filter.IsEnabled(toolName))
+        if (!locked && registry is not null && filter is not null && registry.IsRegistered(toolName) && !filter.IsEnabled(toolName)
+            && filter.IsEnabled(ToolSurfaceNames.ControlTool))
         {
-            // The control tool refuses a locked name, so no enable call is offered for one.
-            if (filter.LockedToolNames.Contains(toolName))
-            {
-                return "registered but not enabled; the toolset excludes this name, so it cannot be enabled at runtime";
-            }
-
-            return filter.IsEnabled(ToolSurfaceNames.ControlTool)
-                ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"
-                : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup";
+            return "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server";
         }
 
-        // A per-tool allow-list (claude-lean) filters the tool out whether or not its class is active.
-        // Point at the wider modes that carry the class, never at --include-tools, which cannot widen
-        // an allow-list.
-        if (!activeSurface.IsToolAllowed(toolName))
-        {
-            var widerModes = activeSurface.ClassModes.TryGetValue(className, out var carrying)
-                ? carrying.Where(m => !activeSurface.ActiveModes.Contains(m, StringComparer.OrdinalIgnoreCase)).ToArray()
-                : [];
-            return widerModes.Length > 0
-                ? $"not in the claude-lean core toolset; restart with --mode {string.Join(" or ", widerModes)} instead of claude-lean"
-                : "not in the claude-lean core toolset; restart without --mode claude-lean";
-        }
-
-        return activeSurface.ClassModes.TryGetValue(className, out var modes) && modes.Count > 0
-            ? $"--mode {string.Join(" or ", modes)}, or --include-tools {className}"
-            : $"--include-tools {className}";
+        return DescribeStartupEnable(toolName, locked);
     }
 }

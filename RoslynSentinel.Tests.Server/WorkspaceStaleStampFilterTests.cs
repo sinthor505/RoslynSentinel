@@ -165,7 +165,7 @@ public class WorkspaceStaleStampFilterTests
     {
         await TearDown();
         var none = new HashSet<string>(StringComparer.Ordinal);
-        await StartAsync(new ActiveToolSurface("none", none, none, none, none, allowedToolNames: none));
+        await StartAsync(new ActiveToolSurface(none, allowedToolNames: none));
         ManagerOfHost().ReloadFailure = SampleFailure();
 
         var (_, text) = await CallHealthAsync();

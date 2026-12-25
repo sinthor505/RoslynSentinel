@@ -36,7 +36,7 @@ public class WorkspaceBrokenProjectReloadTests
     {
         var tools = new ServerStatusTools(
             manager,
-            new ActiveToolSurface("test", new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), null),
+            new ActiveToolSurface(new HashSet<string>()),
             new StoppedByScriptMarker(WasFound: false, Details: null),
             reloadFailureProvider: manager.LoadTracking);
 

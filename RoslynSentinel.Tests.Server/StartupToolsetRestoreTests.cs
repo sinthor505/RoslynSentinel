@@ -150,7 +150,7 @@ public class StartupToolsetRestoreTests
     private McpDeclaredTool ShowListRow(ToolsetService service, string toolName)
     {
         var none = new HashSet<string>();
-        var surface = new ActiveToolSurface("test", none, none, new HashSet<string>(), new HashSet<string>(), null);
+        var surface = new ActiveToolSurface(new HashSet<string>());
         var result = new McpToolSearchTools(surface, _registry, service, _controller)
             .McpToolSearchTool("test reason", McpToolSearchMode.showList, null, toolName);
         return result.Tools!.Single(t => t.Name == toolName);

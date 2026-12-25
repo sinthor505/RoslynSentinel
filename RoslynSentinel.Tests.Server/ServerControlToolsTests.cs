@@ -243,8 +243,7 @@ public class ServerControlToolsTests
     public async Task LaunchTestInstance_DefaultSurface_ReportsToolset()
     {
         var none = new HashSet<string>();
-        var parent = new ActiveToolSurface(string.Empty, none, none, none, none,
-            toolsetName: ToolSurfaceNames.PlanStepRunner, source: ToolSurfaceSource.Shipped);
+        var parent = new ActiveToolSurface(none, toolsetName: ToolSurfaceNames.PlanStepRunner, source: ToolSurfaceSource.Shipped);
         var tools = new ServerControlTools(_workspaceManager, activeToolSurface: parent);
         var launches = CaptureLaunches(tools);
 
@@ -263,7 +262,7 @@ public class ServerControlToolsTests
     public async Task LaunchTestInstance_DefaultSurface_ParentWithoutShippedToolset_UsesClaudeLean(ToolSurfaceSource source, string parentToolset)
     {
         var none = new HashSet<string>();
-        var parent = new ActiveToolSurface(parentToolset, none, none, none, none, toolsetName: parentToolset, source: source);
+        var parent = new ActiveToolSurface(none, toolsetName: parentToolset, source: source);
         var tools = new ServerControlTools(_workspaceManager, activeToolSurface: parent);
         var launches = CaptureLaunches(tools);
 
