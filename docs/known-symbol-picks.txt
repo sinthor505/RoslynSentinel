@@ -19,7 +19,7 @@
 1	RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::BuildRemovalCandidates
-1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::IsDeclarationStillPresentAsync
+1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::FindRemainingDeclarationsAsync
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::ResolveReplaceTargetAsync
 2	RoslynSentinel.Engines.Basic/Extraction/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
