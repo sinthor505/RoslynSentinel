@@ -336,6 +336,22 @@ public class TestInstanceLauncherTests
     }
 
     [Test]
+    public void BuildServerArguments_ToolsetList_PassesThrough()
+    {
+        const string list = "claude-lean,subagenteval";
+        var requested = TestInstanceSurface.ForLaunch(list, null, null, null, null);
+        var inherited = TestInstanceSurface.ForLaunch(null, null, list, ToolSurfaceSource.Shipped, null);
+
+        foreach (var surface in new[] { requested, inherited })
+        {
+            var args = TestInstanceLauncher.BuildServerArguments(surface, null, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
+
+            Assert.That(args, Does.Contain("--toolset=" + list));
+            Assert.That(surface.ReportedToolset, Is.EqualTo(list));
+        }
+    }
+
+    [Test]
     public void Launch_DefaultSurface_FollowsParent()
     {
         Assert.That(

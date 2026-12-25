@@ -55,7 +55,8 @@ public class ClaudeLeanSchemaBudgetTests
     // Raised 52508 -> 52874 on 2026-12-15 (owner approved): Search schema grew with the Search-probe work (misplaced-parameter retry, fileGlob); measured 52674 (D9 convention measured + 200).
     // Raised 52874 -> 53782 on 2026-12-18 (MoveMember unresolvedSites): measured 53582 plus 200.
     // Raised 53782 -> 54499 on 2026-12-19 (McpToolSearchTool): measured 54299 plus 200.
-    private const int AdvancedTotalBudget = 56515;
+    // Raised 56515 -> 56731 on 2026-12-25 (McpServerControl toolset takes a comma list): measured 56531 plus 200.
+    private const int AdvancedTotalBudget = 56731;
     // Basic raised 40000 -> 45000 on 2026-11-10 (core split slice 1): ChangeSignature (~1.9k) and MoveMember (3356) moved from Tools.Advanced to Tools.Basic (CoreRefactoringTools), so the Basic flavor now serves them and measures 44948 chars, the same as Advanced.
     // Raised 48000 -> 48400: the growth is the readOnlyHint annotation added by punchlist #14 (ReadOnly = true on 37 read tools).
     // Raised 48400 -> 48500 (plan_tool_surface_controller A5): McpServerStatus description clause for toolSurface.surfaceVersion.
@@ -67,7 +68,7 @@ public class ClaudeLeanSchemaBudgetTests
     // Raised 52508 -> 52874 on 2026-12-15 with AdvancedTotalBudget; Basic measures the same 52674.
     // Raised 52874 -> 53782 on 2026-12-18 (MoveMember unresolvedSites): measured 53582 plus 200.
     // Raised 54499 -> 56515 on 2026-12-21 (owner): ListSolutionItems and QuerySymbolRelationships joined the claude-lean core; both flavors measured 56315, plus 200.
-    private const int BasicTotalBudget = 56515; // raised with AdvancedTotalBudget on 2026-11-15 (three times) and 2026-11-20 and 2026-11-22 (#10, #11), and by plan_parameter_rename (D9)
+    private const int BasicTotalBudget = 56731; // raised with AdvancedTotalBudget on 2026-11-15 (three times) and 2026-11-20 and 2026-11-22 (#10, #11), and by plan_parameter_rename (D9)
     private const int AdvancedMaxToolBudget = 5000;
     private const int BasicMaxToolBudget = 5000;
     // Search per-tool budget.

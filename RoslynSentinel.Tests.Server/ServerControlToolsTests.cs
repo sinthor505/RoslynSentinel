@@ -168,6 +168,66 @@ public class ServerControlToolsTests
     }
 
     [Test]
+    public async Task LaunchTestInstance_ToolsetList_PassedToTheLaunch()
+    {
+        var launches = CaptureLaunches(_tools);
+
+        var result = await _tools.McpServerControlTool(
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance,
+            toolset: " Claude-Lean, subagenteval,claude-lean,");
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(launches, Is.EqualTo(new[] { new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, "Claude-Lean, subagenteval,claude-lean,") }));
+    }
+
+    // The ready call exists only in the message text, so the wording is the behaviour under test here and below.
+    [Category("MessageTextSubject")]
+    [TestCase("claude-lean,subagentevl", "claude-lean,subagenteval", "subagentevl")]
+    [TestCase(" Claude-Lea , subagenteval,claude-lea", "claude-lean,subagenteval,claude-lean", "Claude-Lea")]
+    [TestCase("claude-lea,subagentevl", "claude-lean,subagenteval", "claude-lea|subagentevl")]
+    public async Task LaunchTestInstance_ToolsetListWithUnknownEntries_RetryIsAccepted(string given, string corrected, string unknown)
+    {
+        var launches = CaptureLaunches(_tools);
+
+        var refused = await _tools.McpServerControlTool(
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance, toolset: given);
+
+        Assert.That(refused.IsError, Is.True);
+        Assert.That(launches, Is.Empty);
+        var details = refused.ErrorData!.StructuredDetail!.Cast<UnknownToolsetDetail>().ToList();
+        Assert.That(details.Select(d => d.Toolset), Is.EqualTo(unknown.Split('|')));
+        var retry = System.Text.RegularExpressions.Regex.Match(refused.ErrorData!.Message, "toolset: \"([^\"]*)\"");
+        Assert.That(retry.Success, Is.True, "the refusal carries a ready call");
+        Assert.That(retry.Groups[1].Value, Is.EqualTo(corrected));
+
+        var accepted = await _tools.McpServerControlTool(
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance, toolset: retry.Groups[1].Value);
+
+        Assert.That(accepted.IsError, Is.False);
+        Assert.That(launches, Has.Count.EqualTo(1));
+    }
+
+    [Category("MessageTextSubject")]
+    [TestCase("claude-lea,qqqqqqqqqqqqqqqq")]
+    [TestCase(" , ")]
+    [TestCase(",")]
+    public async Task LaunchTestInstance_ToolsetListWithNothingSimilar_OffersNoRetry(string given)
+    {
+        var launches = CaptureLaunches(_tools);
+
+        var result = await _tools.McpServerControlTool(
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance, toolset: given);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorData!.Message, Does.Not.Contain("toolset: \""));
+        var details = result.ErrorData!.StructuredDetail!.Cast<UnknownToolsetDetail>().ToList();
+        Assert.That(details, Is.Not.Empty);
+        Assert.That(details.SelectMany(d => d.Candidates), Is.Not.Empty);
+        Assert.That(launches, Is.Empty);
+    }
+
+    [Test]
     public async Task LaunchTestInstance_ToolsetAndTools_Refused()
     {
         var launches = CaptureLaunches(_tools);

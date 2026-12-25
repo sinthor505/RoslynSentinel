@@ -154,26 +154,43 @@ public class ServerControlTools
         if (!string.IsNullOrWhiteSpace(tools))
         {
             return new ResultError(FailureCode.InvalidArgument,
-                "Pass 'toolset' or 'tools', not both: 'toolset' names one shipped toolset, 'tools' lists tool or class names. Nothing was launched.");
+                "Pass 'toolset' or 'tools', not both: 'toolset' names shipped toolsets, 'tools' lists tool or class names. Nothing was launched.");
         }
 
-        var name = toolset.Trim();
-        if (ToolsetFileLoader.TryLoadShipped(name) is not null)
+        var entries = ShippedToolsets.SplitNames(toolset);
+        var names = entries.Count > 0 ? entries : [toolset.Trim()];
+        var unknown = names.Where(name => ToolsetFileLoader.TryLoadShipped(name) is null)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (unknown.Count == 0)
         {
             return null;
         }
 
         var shipped = ToolsetFileLoader.ShippedNames;
-        var closest = NameCandidates.Rank(name, shipped, candidate => candidate).Select(hit => hit.Item).ToList();
-        var message = $"'{name}' is not a shipped toolset name. Shipped toolsets: {string.Join(", ", shipped)}. "
+        var closest = unknown.ToDictionary(
+            name => name,
+            name => NameCandidates.Rank(name, shipped, candidate => candidate).Select(hit => hit.Item).ToList(),
+            StringComparer.OrdinalIgnoreCase);
+        var quoted = string.Join(", ", unknown.Select(name => $"'{name}'"));
+        var subject = unknown.Count == 1 ? $"{quoted} is not a shipped toolset name" : $"{quoted} are not shipped toolset names";
+        var message = $"{subject}. Shipped toolsets: {string.Join(", ", shipped)}. "
             + "Tool or class names go in 'tools'. Nothing was launched.";
-        if (closest.Count > 0)
+
+        var unmatched = unknown.Where(name => closest[name].Count == 0).ToList();
+        if (unmatched.Count == 0)
         {
-            message += $" Closest: {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"), ("toolset", closest[0]))}.";
+            // The whole list again, with only the unknown entries replaced.
+            var corrected = string.Join(",", names.Select(name => closest.TryGetValue(name, out var hits) ? hits[0] : name));
+            message += $" Closest: {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"), ("toolset", corrected))}.";
+        }
+        else if (names.Count > 1 || entries.Count == 0)
+        {
+            message += $" No corrected call: no shipped name is similar to {string.Join(", ", unmatched.Select(name => $"'{name}'"))}.";
         }
 
         return new ResultError(FailureCode.InvalidArgument, message,
-            StructuredDetail: [new UnknownToolsetDetail(name, closest.Count > 0 ? closest : shipped)]);
+            StructuredDetail: [.. unknown.Select(name => new UnknownToolsetDetail(name, closest[name].Count > 0 ? closest[name] : shipped))]);
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions ResultErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
@@ -230,7 +247,7 @@ public class ServerControlTools
      McpServerControlOperation operation,
      McpServerStopConfirmation? confirmServerStop = null,
      TestInstanceBuildMode? build = null,
-     [Description("LaunchTestInstance: a shipped toolset name. Default: this server's.")]
+     [Description("LaunchTestInstance: shipped toolset names, comma separated. Default: this server's.")]
      string? toolset = null,
      [Description("LaunchTestInstance, instead of toolset: comma-separated tool or class names, or *.")]
      string? tools = null,

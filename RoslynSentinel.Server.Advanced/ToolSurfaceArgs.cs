@@ -14,8 +14,8 @@ public static class ToolSurfaceSettings
     private static ToolsetResolveResult? _resolved;
 
     public static readonly StartupSetting<string?> ToolsetSetting = StartupSetting.Custom<string?>(
-        "--toolset", null, null, "(none)", ParseNonEmpty, "shipped toolset name",
-        "Name of a shipped toolset that defines the served tools.", SettingScope.Server);
+        "--toolset", null, null, "(none)", ParseNonEmpty, "comma-separated shipped toolset names",
+        "Shipped toolset names, comma separated; the served tools are their union.", SettingScope.Server);
 
     public static readonly StartupSetting<string?> ToolsetFileSetting = StartupSetting.Custom<string?>(
         "--toolset-file", null, null, "(none)", ParseNonEmpty, "path to a toolset JSON file",
@@ -60,7 +60,7 @@ public static class ToolSurfaceSettings
             {
                 var (setting, value) = given[0];
                 result = setting == ToolsetSetting
-                    ? ToolsetResolver.Resolve(ToolsetFileLoader.LoadShipped(value), ToolSurfaceSource.Shipped, ToolsetFileLoader.TryLoadShipped, catalog)
+                    ? ResolveShippedList(value)
                     : setting == ToolsetFileSetting
                         ? ToolsetResolver.Resolve(ToolsetFileLoader.LoadFile(value), ToolSurfaceSource.File, ToolsetFileLoader.TryLoadShipped, catalog)
                         : ToolsetResolver.Resolve(ToolsetFileLoader.FromInlineList(value), ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped, catalog);
@@ -80,6 +80,18 @@ public static class ToolSurfaceSettings
                 .Select(p => new ConfigurationProblem(ConfigurationProblemKind.PostConfigure, owner.Name, owner.Flag, null, p.Name, null, p.Candidates))
                 .ToList();
         }
+    }
+
+    private static ToolsetResolveResult ResolveShippedList(string value)
+    {
+        var names = ShippedToolsets.SplitNames(value);
+        if (names.Count == 0)
+        {
+            // A list with no names is the unknown-toolset problem on the raw value; nothing to rank, so every name is listed.
+            throw new ToolsetValidationException([new ToolsetProblem(ToolsetProblemKind.UnknownToolset, value, "shipped", null, ToolsetFileLoader.ShippedNames)]);
+        }
+
+        return ShippedToolsets.Resolve(names);
     }
 
     // Reads the legacy flags the way ServerStartupHelpers.ParseArgs does (alias, "all" expansion, class-name normalisation)

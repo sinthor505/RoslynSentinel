@@ -202,7 +202,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ToolSurfaceSettings.Tools | `--tools` |  | string | `(none)` | Server | Startup | Tool or class names served, comma separated, plus McpServerStatus. |
-| ToolSurfaceSettings.Toolset | `--toolset` |  | string | `(none)` | Server | Startup | Name of a shipped toolset that defines the served tools. |
+| ToolSurfaceSettings.Toolset | `--toolset` |  | string | `(none)` | Server | Startup | Shipped toolset names, comma separated; the served tools are their union. |
 | ToolSurfaceSettings.ToolsetFile | `--toolset-file` |  | string | `(none)` | Server | Startup | Path of a toolset JSON file that defines the served tools. |
 
 ## Tool-call echo

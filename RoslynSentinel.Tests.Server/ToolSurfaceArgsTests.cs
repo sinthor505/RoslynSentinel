@@ -101,6 +101,68 @@ public class ToolSurfaceArgsTests
         Assert.That(report.Problems.SelectMany(p => p.Candidates ?? []), Does.Contain("claude-lean"));
     }
 
+    [TestCase("--toolset=claude-lean,subagenteval")]
+    [TestCase("--toolset= Claude-Lean , subagenteval,claude-lean,")]
+    public void ToolsetList_IsUnion(string flag)
+    {
+        var lean = ShippedToolsets.Resolve(["claude-lean"]);
+        var eval = ShippedToolsets.Resolve(["subagenteval"]);
+
+        var report = Configure([flag]);
+
+        Assert.That(report.Halted, Is.False);
+        var resolved = ToolSurfaceSettings.Resolved!;
+        Assert.That(resolved.ToolsetName, Is.EqualTo("claude-lean,subagenteval"));
+        Assert.That(resolved.EnabledToolNames, Is.EquivalentTo(lean.EnabledToolNames.Union(eval.EnabledToolNames)));
+        Assert.That(resolved.LockedToolNames,
+            Is.EquivalentTo(lean.LockedToolNames.Union(eval.LockedToolNames).Except(resolved.EnabledToolNames)));
+    }
+
+    // Only the bad entry is named, not the whole list.
+    [Test]
+    public void ToolsetList_UnknownName_ReportsCandidates()
+    {
+        var report = Configure(["--toolset=claude-lean,subagentevl"]);
+
+        Assert.That(report.Halted, Is.True);
+        var problem = report.Problems.Single();
+        Assert.That(problem.RawValue, Is.EqualTo("subagentevl"));
+        Assert.That(problem.Candidates, Does.Contain("subagenteval"));
+    }
+
+    [Test]
+    public void ToolsetList_SeveralUnknownNames_AreAllReported()
+    {
+        var report = Configure(["--toolset=claude-lea,subagentevl"]);
+
+        Assert.That(report.Problems.Select(p => p.RawValue), Is.EqualTo(new[] { "claude-lea", "subagentevl" }));
+    }
+
+    [Test]
+    public void ToolsetList_NoNames_IsUnknownToolsetOnRawValue()
+    {
+        var report = Configure(["--toolset=,"]);
+
+        Assert.That(report.Halted, Is.True);
+        var problem = report.Problems.Single();
+        Assert.That(problem.RawValue, Is.EqualTo(","));
+        Assert.That(problem.Candidates, Does.Contain("claude-lean"));
+    }
+
+    // TODO: temporary parity check; delete with the legacy flags (plan_toolset_legacy_flag_removal Step 10).
+    [Test]
+    public void ToolsetList_MatchesLegacyModeList()
+    {
+        Configure(["--mode=claude-lean,subagenteval"]);
+        var legacy = ToolSurfaceSettings.Resolved!;
+
+        Configure(["--toolset=claude-lean,subagenteval"]);
+        var listed = ToolSurfaceSettings.Resolved!;
+
+        Assert.That(listed.EnabledToolNames, Is.EquivalentTo(legacy.EnabledToolNames));
+        Assert.That(listed.LockedToolNames, Is.EquivalentTo(legacy.LockedToolNames));
+    }
+
     [Test]
     public void UnknownMode_StaysAWarning()
     {

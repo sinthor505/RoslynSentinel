@@ -12,7 +12,7 @@ public enum TestInstanceSurfaceKind
 
 /// <summary>The tool surface a test instance is launched with.</summary>
 /// <param name="Kind">The flag the value goes to.</param>
-/// <param name="Value">A shipped toolset name, a comma-separated tool or class list, or a legacy mode string.</param>
+/// <param name="Value">A comma-separated list of shipped toolset names or of tool or class names, or a legacy mode string.</param>
 public sealed record TestInstanceSurface(TestInstanceSurfaceKind Kind, string Value)
 {
     /// <summary>The surface for a launch: the caller's <paramref name="toolset"/> or <paramref name="tools"/>; with neither,
