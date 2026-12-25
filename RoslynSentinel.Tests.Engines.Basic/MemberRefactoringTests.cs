@@ -275,7 +275,7 @@ public enum ToolScope
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var members = await _symbolNavigationEngine.GetContainerMembersAsync("ToolScope.cs", "ToolScope");
+        var members = (await _symbolNavigationEngine.GetContainerMembersAsync("ToolScope.cs", "ToolScope")).Members;
 
         Assert.That(members.Select(m => m.Name), Is.EquivalentTo(new[] { "file", "project", "solution" }));
         Assert.That(members, Has.All.Matches<SymbolNavigationEngine.ContainerMemberInfo>(m => m?.Kind == "enumMember"));
@@ -1237,7 +1237,7 @@ public class C
             """;
         SetSource(source, "Attributed.cs");
 
-        var members = await _symbolNavigationEngine.GetContainerMembersAsync("Attributed.cs", "Holder");
+        var members = (await _symbolNavigationEngine.GetContainerMembersAsync("Attributed.cs", "Holder")).Members;
 
         // Verify signatures exclude attribute text
         var nameProperty = members.FirstOrDefault(m => m.Name == "Name");

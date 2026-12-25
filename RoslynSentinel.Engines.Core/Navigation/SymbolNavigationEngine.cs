@@ -2416,7 +2416,7 @@ public class SymbolNavigationEngine
     /// output lines up with what RemoveMember/ReplaceMember need: an exact memberName plus enough
     /// signature text to build a contextSnippet if the name turns out to be overloaded.
     /// </summary>
-    public async Task<List<ContainerMemberInfo>> GetContainerMembersAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<MemberViewResult> GetContainerMembersAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -2442,7 +2442,7 @@ public class SymbolNavigationEngine
                 var signature = m.EqualsValue != null ? $"{m.Identifier.Text} = {m.EqualsValue.Value}" : m.Identifier.Text;
                 return new ContainerMemberInfo(m.Identifier.Text, "enumMember", signature, enumLines.GetLineFromPosition(m.SpanStart).LineNumber + 1, enumLines.GetLineFromPosition(m.Span.End).LineNumber + 1);
             }).ToList();
-            return enumResult;
+            return new MemberViewResult(enumResult);
         }
 
         if (containerNode == null || containerNode is not TypeDeclarationSyntax typeDecl)
@@ -2477,7 +2477,7 @@ public class SymbolNavigationEngine
 
             return new ContainerMemberInfo(SyntaxTargetResolver.GetMemberName(m), kind, signature, lines.GetLineFromPosition(m.SpanStart).LineNumber + 1, lines.GetLineFromPosition(m.Span.End).LineNumber + 1);
         }).ToList();
-        return result;
+        return new MemberViewResult(result);
     }
 
     /// <summary>

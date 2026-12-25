@@ -1,23 +1,8 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.TypeFiles;
-using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Basic;
-
-/// <summary>
-/// Result shape for Member(operation: view) - lists a container's direct members. Mirrors the
-/// element shape GetContainerMembersAsync returns (SymbolNavigationEngine.ContainerMemberInfo),
-/// unchanged rather than reprojected, so the tool's wire shape
-/// matches the engine's own record 1:1.
-/// </summary>
-public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMemberInfo> Members) : IOtherDataResult
-{
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<OtherDataItem>? OtherData { get; init; }
-
-    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-}
 
 /// <summary>
 /// Result shape for UsingDirective(operation: view) - lists a file's using directives. Element

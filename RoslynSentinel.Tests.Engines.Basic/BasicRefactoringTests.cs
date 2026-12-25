@@ -95,7 +95,7 @@ public enum ToolScope
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var members = await _symbolNavigationEngine.GetContainerMembersAsync("ToolScope.cs", "ToolScope");
+        var members = (await _symbolNavigationEngine.GetContainerMembersAsync("ToolScope.cs", "ToolScope")).Members;
 
         Assert.That(members.Select(m => m.Name), Is.EquivalentTo(new[] { "file", "project", "solution" }));
         Assert.That(members, Has.All.Matches<SymbolNavigationEngine.ContainerMemberInfo>(m => m?.Kind == "enumMember"));

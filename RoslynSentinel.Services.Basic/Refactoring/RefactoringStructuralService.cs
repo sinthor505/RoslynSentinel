@@ -737,8 +737,7 @@ public class RefactoringStructuralService
         if (string.IsNullOrEmpty(containerName))
             throw new InvalidArgumentException("containerName is required for operation 'view' when memberName is not given.");
 
-        var members = await _symbolNavigationEngine.GetContainerMembersAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-        return new MemberViewResult(members);
+        return await _symbolNavigationEngine.GetContainerMembersAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
     }
 
     private async Task<object> MemberReplaceAsync(
