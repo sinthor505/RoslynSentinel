@@ -33,7 +33,7 @@ public class ToolSurfaceControllerWiringTests
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { mode };
         var mcpBuilder = services.AddMcpServer();
         services.AddSingleton(new ParameterSurface(ToolParameterSurfaceOptions.From(SchemaProfile.Full, [])));
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

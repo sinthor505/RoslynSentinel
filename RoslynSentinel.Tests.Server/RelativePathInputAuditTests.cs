@@ -73,7 +73,7 @@ public class RelativePathInputAuditTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(activeModes));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         services.AddSingleton(new ToolCallEchoSettings(true));
 

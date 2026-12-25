@@ -87,7 +87,7 @@ public class ToolManifestListToolsTests
             args, AllModes, out _, out var activeModes, out _, out _, out _, out _, out _);
 
         Func<IMcpServerBuilder, IServiceCollection, IMcpServerBuilder> registerTools =
-            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, LegacyModeToolset.ForModes(activeModes));
+            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, ShippedToolsets.Resolve(activeModes));
 
         var scratchFolder = Path.Combine(ScratchRoot.Resolve(), "stage-f");
         Directory.CreateDirectory(scratchFolder);

@@ -104,8 +104,7 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         services.AddRoslynSentinelEnginesBasic();
         var mcp = services.AddMcpServer();
         mcp.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        // The obsolete mode overload, as the neighbouring Tests.Server fixtures call it (CS0618 is expected).
-        mcp.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        mcp.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
         services.AddWorkspaceRoles(fake);
         services.AddSingleton(new ToolCallEchoSettings(echoOn));
 

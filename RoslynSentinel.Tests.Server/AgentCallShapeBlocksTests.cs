@@ -74,7 +74,7 @@ public class AgentCallShapeBlocksTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(ActiveModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

@@ -54,7 +54,7 @@ public class TranscriptReplayTests
         _environment = await ModelEvalFakeModelEnvironment.CreateAsync(
             TestContext.CurrentContext.CancellationToken,
             withFixture: true,
-            configureToolSurface: (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes)));
+            configureToolSurface: (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(ActiveModes)));
         _host = _environment.Host;
         _fixture = _environment.Fixture!;
         _mcpClient = _environment.Client;

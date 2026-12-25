@@ -76,11 +76,11 @@ public class HiddenParametersParityTests
         var mcpBuilder = services.AddMcpServer();
         if (advanced)
         {
-            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes));
+            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(activeModes));
         }
         else
         {
-            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
+            mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(activeModes));
         }
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

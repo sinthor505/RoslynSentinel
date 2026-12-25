@@ -258,7 +258,7 @@ public sealed class RenderSeamTests
     {
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
-        services.AddMcpServer().AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
+        services.AddMcpServer().AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -283,7 +283,7 @@ public sealed class RenderSeamTests
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(Modes("Workspace")));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(Modes("Workspace")));
         mcpBuilder.WithTools<RenderFactProbeTool>();
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

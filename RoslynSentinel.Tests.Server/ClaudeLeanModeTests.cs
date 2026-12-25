@@ -82,7 +82,7 @@ public class ClaudeLeanModeTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -346,7 +346,7 @@ public class ClaudeLeanModeTests
     // The caller owns the provider and must keep it alive while asking the surface: IsCallable reads the
     // live tool surface from the container.
     private static ServiceProvider BuildProvider(params string[] modes) =>
-        BuildProvider(LegacyModeToolset.ForModes(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase)));
+        BuildProvider(ShippedToolsets.Resolve(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase)));
 
     private static ServiceProvider BuildProvider(ToolsetResolveResult surface)
     {
@@ -367,7 +367,7 @@ public class ClaudeLeanModeTests
     public void AllowedToolNames_NonLeanMode_ArePerTool()
     {
         // Admin selects AdminTools and ServerControlTools: their tools are allowed, Build (WorkspaceTools) is not.
-        var surface = ResolveActiveToolSurfaceForModes("Admin");
+        var surface = ResolveActiveToolSurface("Admin");
 
         Assert.That(surface.AllowedToolNames, Is.Not.Null, "a non-claude-lean mode now carries a per-tool allow-list");
         Assert.That(surface.AllowedToolNames, Does.Contain("ExternalFileDrift"));
@@ -390,7 +390,7 @@ public class ClaudeLeanModeTests
         Assert.That(advised, Does.Not.Contain("Member"));
     }
 
-    private static ActiveToolSurface ResolveActiveToolSurfaceForModes(params string[] modes)
+    private static ActiveToolSurface ResolveActiveToolSurface(params string[] modes)
     {
         using var provider = BuildProvider(modes);
         return provider.GetRequiredService<ActiveToolSurface>();

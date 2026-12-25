@@ -30,7 +30,7 @@ public class SubAgentRegistrationTests
         services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         services.AddMcpServer().AddRoslynSentinelToolsAdvanced(
-            services, LegacyModeToolset.ForModes(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase)));
+            services, ShippedToolsets.Resolve(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase)));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
         return services.BuildServiceProvider();
     }

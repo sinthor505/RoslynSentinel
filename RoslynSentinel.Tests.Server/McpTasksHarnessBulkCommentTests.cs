@@ -68,7 +68,7 @@ public class McpTasksHarnessBulkCommentTests
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(ActiveModes));
         services.AddWorkspaceRoles(_workspace.Manager);
 
         var hostBuilder = Host.CreateApplicationBuilder();

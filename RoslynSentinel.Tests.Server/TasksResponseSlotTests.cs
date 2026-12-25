@@ -59,7 +59,7 @@ public class TasksResponseSlotTests
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(ActiveModes));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(ActiveModes));
 
         // Probe filter registered after the server's own filters, so it lands innermost (inside the
         // server's stage pipeline, where ToolCallContext.Current is set). It only reads state after next.

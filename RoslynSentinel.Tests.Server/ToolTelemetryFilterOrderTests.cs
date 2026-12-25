@@ -28,7 +28,7 @@ public class ToolTelemetryFilterOrderTests
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -60,7 +60,7 @@ public class ToolTelemetryFilterOrderTests
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

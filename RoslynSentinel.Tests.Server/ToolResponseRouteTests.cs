@@ -336,8 +336,7 @@ public sealed class ToolResponseRouteTests
             services.AddRoslynSentinelEnginesBasic();
             var mcp = services.AddMcpServer();
             mcp.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-            // The obsolete mode overload, as WireGoldenRig calls it (CS0618 is expected).
-            mcp.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+            mcp.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
             services.AddWorkspaceRoles(fake);
             if (removeMapper)
             {

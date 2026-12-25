@@ -117,7 +117,7 @@ public class HttpToolsetEnablementTests
                 .WithHttpTransport(McpHttpTransportSetup.Configure)
                 .AddRoslynSentinelToolsAdvanced(
                     builder.Services,
-                    LegacyModeToolset.ForModes(
+                    ShippedToolsets.Resolve(
                         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" }));
 
             var app = builder.Build();

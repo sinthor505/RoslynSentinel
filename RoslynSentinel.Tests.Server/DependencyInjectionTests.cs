@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Server;
@@ -40,16 +41,12 @@ public class DependencyInjectionTests
         services.AddRoslynSentinelEnginesAdvanced();
 
         // 3. Register all tool classes the same way -> every class carrying [McpServerToolType],
-        // via the real mode-conditional registration path, all modes enabled, so
+        // via the real registration path, every shipped toolset enabled, so
         // DynamicDiscovery_AllClassesWithToolAttribute_ShouldBeResolvable exercises the full set
-        // rather than whatever subset happened to be hand-copied here. Derived from
-        // ToolClassRegistry itself (its single mode map) rather than a hand-copied string
-        // list -> a hand-copied list silently drifted out of sync when SentinelWholeFileWriteTools'
-        // "WholeFileWrite" mode was added, since AddRoslynSentinelToolsAdvanced also registers
-        // Basic's modes via AddRoslynSentinelToolsBasic.
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
+        // rather than whatever subset happened to be hand-copied here. Derived from the shipped
+        // files rather than a hand-copied string list, which drifts out of sync when a toolset is added.
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(allModes));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(ToolsetFileLoader.ShippedNames));
 
         _serviceProvider = services.BuildServiceProvider();
     }

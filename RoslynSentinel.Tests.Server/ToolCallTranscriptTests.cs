@@ -64,7 +64,7 @@ public class ToolCallTranscriptTests
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(ActiveModes));
         mcpBuilder.WithTools<TranscriptProbeTool>();
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
@@ -213,7 +213,7 @@ public class ToolCallTranscriptTests
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(ActiveModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(ActiveModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

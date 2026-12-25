@@ -72,7 +72,7 @@ public class CallToolFailureFilterTests
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" };
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -381,7 +381,7 @@ public class CallToolFailureFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
         mcpBuilder.WithTools<FailureProbeTool>();
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
@@ -425,7 +425,7 @@ public class CallToolFailureFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
         // Built through the replica factory with Services set, as SentinelToolFactoryParityTests.BuildProbeTool does:
         // a WithTools<T>() tool has no innermost catch, and without Services that catch rethrows.
         services.AddSingleton<McpServerTool>(sp => SentinelToolFactory.Create(
@@ -477,7 +477,7 @@ public class CallToolFailureFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" }));
         // WithTools<T>() has no innermost catch, so the exception reaches the last filter.
         mcpBuilder.WithTools<BuildFailureProbeTool>();
 

@@ -7,6 +7,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tools.Basic;
@@ -24,7 +25,7 @@ public class IMethodExtractorRegistrationTests
     {
         var services = new ServiceCollection();
 
-        // Same composition as DependencyInjectionTests.Setup: the production registration paths, all modes enabled.
+        // Same composition as DependencyInjectionTests.Setup: the production registration paths, every shipped toolset enabled.
         // The workspace manager is replaced by a fake below, so the fixture never touches a real workspace.
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddLogging();
@@ -34,9 +35,8 @@ public class IMethodExtractorRegistrationTests
         // the real LmStudioClient needs an LLM model name at construction.
         services.AddSingleton<ILlmClient>(new FakeLlmClient());
 
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(allModes));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ShippedToolsets.Resolve(ToolsetFileLoader.ShippedNames));
         // Registered after the tool surface: the last registration wins.
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
