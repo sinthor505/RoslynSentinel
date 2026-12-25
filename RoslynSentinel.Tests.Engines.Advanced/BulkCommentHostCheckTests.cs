@@ -8,7 +8,6 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Advanced.Refactoring;
-using RoslynSentinel.Tools.Core;
 
 #pragma warning disable CS8618
 
