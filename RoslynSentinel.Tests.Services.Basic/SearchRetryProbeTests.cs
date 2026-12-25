@@ -68,15 +68,14 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search echo of the caller's call regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
             contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
+        var retries = result.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(retries, Is.Not.Empty, "the refusal carries the verified retries as facts");
         Assert.That(retries, Has.All.Matches<RetryInputsHint>(
             retry => retry.Set.TryGetValue("query", out var query) && query == "SearchModeProbeImpl"),
@@ -88,14 +87,14 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search verified retries property regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
             contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
+        var retries = result.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(retries, Is.Not.Empty, "at least one retry must be carried as a fact");
         Assert.That(retries, Has.All.Matches<RetryInputsHint>(retry => retry.FirstHit is not null),
             "a verified retry names the first hit it returned");
@@ -107,14 +106,14 @@ public class SearchRetryProbeTests
             var mode = Enum.Parse<SearchMode>(retry.Set["mode"], ignoreCase: true);
             var query = retry.Set["query"];
             var fileGlob = retry.Set.TryGetValue("fileGlob", out var glob) ? glob : null;
-            var rerun = await TestCall.Run(() => h.Tools.Search.Search(
+            var rerun = await h.Tools.Search.Search(
                 reason: "search re-run of a listed verified retry",
                 mode: mode,
                 query: query,
-                fileGlob: fileGlob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+                fileGlob: fileGlob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-            Assert.That(rerun.IsError, Is.Not.True, $"{mode} '{query}': {rerun.ErrorData?.Message}");
-            Assert.That(ResultCount(rerun.SuccessData), Is.GreaterThanOrEqualTo(1),
+            Assert.That(ServiceError.IsError(rerun), Is.False);
+            Assert.That(ResultCount(rerun), Is.GreaterThanOrEqualTo(1),
                 $"the carried retry {mode} '{query}' must return a match");
         }
     }
@@ -124,13 +123,13 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search zero-match probe note regression",
             mode: SearchMode.@class,
-            query: "ISearchModeProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "ISearchModeProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var list = (SymbolListResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var list = (SymbolListResult)result;
         Assert.That(list.Symbols, Is.Empty, "the name is an interface, so mode class matches nothing");
         var interfaceRetry = list.Facts.OfType<RetryInputsHint>()
             .Single(retry => retry.Set.TryGetValue("mode", out var mode) && mode == "interface");
@@ -142,15 +141,14 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search usage modes are not probed regression",
             mode: SearchMode.references,
             query: "NoSuchSymbolAnywhere",
             contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var hints = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
+        var hints = result.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(hints, Has.Count.EqualTo(1));
         Assert.That(hints, Has.All.Matches<RetryInputsHint>(h => h.FirstHit is null));
         Assert.That(hints[0].Set, Is.Empty);
@@ -244,14 +242,14 @@ public class SearchRetryProbeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search primary retry minus misplaced parameter regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
             contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var sameCall = result.ErrorData!.Facts.OfType<RetryInputsHint>()
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
+        var sameCall = result.Facts.OfType<RetryInputsHint>()
             .Single(retry => retry.Set.TryGetValue("mode", out var mode) && mode == "class");
         Assert.That(sameCall.Remove, Does.Contain("contextLines"),
             "the same call without the misplaced input is the retry");

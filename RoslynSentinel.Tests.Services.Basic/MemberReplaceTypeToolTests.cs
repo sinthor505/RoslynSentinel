@@ -27,10 +27,10 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun, autoStage: true));
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var notes = MemberNotes(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var notes = MemberNotes(result);
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Severity, Is.EqualTo(FindingSeverity.Caution));
         Assert.That(notes[0].Message, Does.Contain("Sum()"));
@@ -44,10 +44,10 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, autoStage: true));
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(MemberNotes(result.SuccessData), Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(MemberNotes(result), Is.Empty);
         Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("=> 4"));
     }
 
@@ -58,23 +58,23 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refusal = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }", autoStage: true));
+        var refusal = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }", autoStage: true));
 
-        ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
+        ErrorAssert.Is(refusal, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));
-        var call = refusal.ErrorData!.Facts.OfType<TypeReplaceHint>().Single();
+        var call = refusal.Facts.OfType<TypeReplaceHint>().Single();
         Assert.That(call.Key, Is.EqualTo(TypeReplaceHintKey.SingleLine));
         Assert.That(call.MatchLine, Is.EqualTo(3));
 
-        var replaced = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var replaced = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "run the ready ReplaceSnippet call from the refusal",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf("Totals.cs"),
             oldContent: call.OldContent,
             newContent: "public struct Totals { public int Count; }",
-            matchLine: call.MatchLine));
+            matchLine: call.MatchLine);
 
-        Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(replaced), Is.False);
         Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("public struct Totals { public int Count; }"));
     }
 

@@ -57,7 +57,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test both insert anchors outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -68,9 +68,8 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "two anchors must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain("cannot both be set"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain("cannot both be set"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected add must not write");
     }
@@ -84,7 +83,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test insert anchor on non-add operation outcome",
             operation: operation,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -95,9 +94,8 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an insert anchor on a non-addMember operation must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain($"'{operation}'"), "the message must name the operation");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain($"'{operation}'"), "the message must name the operation");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected call must not write");
     }
@@ -109,7 +107,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test addTopLevelType with insert anchor outcome",
             operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -118,9 +116,8 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an anchor on addTopLevelType must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain("'addTopLevelType'"), "the message must name the operation");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain("'addTopLevelType'"), "the message must name the operation");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected call must not write");
     }
@@ -132,7 +129,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test unknown insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -142,13 +139,12 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an anchor that does not exist must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("'Missing'"), "the message must name the anchor");
-            Assert.That(result.ErrorData?.Message, Does.Contain("'AnchorTarget'"), "the message must name the container");
-            Assert.That(result.ErrorData?.Message, Does.Contain("cannot be an anchor"), "operators, indexers, events and delegates are named as non-anchors");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("'Missing'"), "the message must name the anchor");
+            Assert.That(result?.Message, Does.Contain("'AnchorTarget'"), "the message must name the container");
+            Assert.That(result?.Message, Does.Contain("cannot be an anchor"), "operators, indexers, events and delegates are named as non-anchors");
         }
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -159,7 +155,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test typo insert anchor candidate outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -169,11 +165,10 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a typo anchor must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("'Existng'"), "the message must name the anchor");
-            Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'Existing'"), "the similar member must be suggested");
-            Assert.That(result.ErrorData?.Message, Does.Contain("insertAfterMemberName"), "the suggestion must name the parameter to retry with");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("'Existng'"), "the message must name the anchor");
+            Assert.That(result?.Message, Does.Contain("Did you mean 'Existing'"), "the similar member must be suggested");
+            Assert.That(result?.Message, Does.Contain("insertAfterMemberName"), "the suggestion must name the parameter to retry with");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
@@ -185,7 +180,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test no-candidate insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -195,15 +190,14 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an anchor with no similar member must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("has a similar name to 'Archive'"), "the message must say no similar member exists");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean"), "no suggestion when nothing is similar");
-            Assert.That(result.ErrorData?.Message, Does.Contain("'Archive' is not among those members, so it does not exist in 'AnchorTarget'."), "the message must state the anchor does not exist in the container");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"), "the message must not carry policy");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("You MUST"), "the message must not use mandatory wording");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("has a similar name to 'Archive'"), "the message must say no similar member exists");
+            Assert.That(result?.Message, Does.Not.Contain("Did you mean"), "no suggestion when nothing is similar");
+            Assert.That(result?.Message, Does.Contain("'Archive' is not among those members, so it does not exist in 'AnchorTarget'."), "the message must state the anchor does not exist in the container");
+            Assert.That(result?.Message, Does.Not.Contain("tell the user"), "the message must not carry policy");
+            Assert.That(result?.Message, Does.Not.Contain("You MUST"), "the message must not use mandatory wording");
         }
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -214,7 +208,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test typo container candidate outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -223,9 +217,8 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a typo container must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'AnchorTarget'"), "the similar type must be suggested");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("Did you mean 'AnchorTarget'"), "the similar type must be suggested");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
     }
@@ -237,7 +230,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test unknown container with no similar type outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -246,12 +239,11 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an unknown container must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
         }
         // TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
     }
 
@@ -262,7 +254,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test prefixed anchor value outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -272,9 +264,8 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a prefixed value is a literal name and must not resolve to Existing");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("'after:Existing'"), "the message must quote the value as the literal name");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("'after:Existing'"), "the message must quote the value as the literal name");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
@@ -286,7 +277,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test overloaded insert anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -296,13 +287,12 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an overloaded anchor must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-            Assert.That(result.ErrorData?.Message, Does.Contain("matches 2 members"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("Save(int value)"), "the first overload must be listed");
-            Assert.That(result.ErrorData?.Message, Does.Contain("Save(string value)"), "the second overload must be listed");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+            Assert.That(result?.Message, Does.Contain("matches 2 members"));
+            Assert.That(result?.Message, Does.Contain("Save(int value)"), "the first overload must be listed");
+            Assert.That(result?.Message, Does.Contain("Save(string value)"), "the second overload must be listed");
         }
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an ambiguous anchor must not write");
     }
 
@@ -313,7 +303,7 @@ public class MemberInsertAnchorTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum container unknown anchor outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -323,12 +313,11 @@ public class MemberInsertAnchorTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an unknown enum anchor must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.ErrorData?.Message, Does.Contain("not found in enum"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("'OrderState'"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.Message, Does.Contain("not found in enum"));
+            Assert.That(result?.Message, Does.Contain("'OrderState'"));
         }
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found enum anchor must not write");
     }
 
@@ -338,15 +327,15 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test insertAfterMemberName happy path",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int After() => 4;",
-            insertAfterMemberName: "Existing", autoStage: true));
+            insertAfterMemberName: "Existing", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
@@ -361,15 +350,15 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test insertBeforeMemberName happy path",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
             newMemberSource: "public int Before() => 5;",
-            insertBeforeMemberName: "Existing", autoStage: true));
+            insertBeforeMemberName: "Existing", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
         Assert.That(text.IndexOf("public int Before()", StringComparison.Ordinal), Is.LessThan(text.IndexOf("public int Existing()", StringComparison.Ordinal)));
     }
@@ -380,14 +369,14 @@ public class MemberInsertAnchorTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test addMember without anchors appends",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "AnchorTarget",
-            newMemberSource: "public int Tail() => 6;", autoStage: true));
+            newMemberSource: "public int Tail() => 6;", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
         Assert.That(text.IndexOf("public int Tail()", StringComparison.Ordinal), Is.GreaterThan(text.IndexOf("operator +", StringComparison.Ordinal)));
     }

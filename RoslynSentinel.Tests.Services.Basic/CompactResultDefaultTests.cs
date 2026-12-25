@@ -61,16 +61,16 @@ public class CompactResultDefaultTests
         return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> AddVirtualAsync(
+    private static Task<AppliedChangeSummary> AddVirtualAsync(
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
-        TestCall.Run(() => tools.ModifyModifier(
+        tools.ModifyModifier(
             reason: "test compact result default",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Target",
             modifier: NonAccessibilityModifier.@virtual,
             action: AddRemoveAction.add,
             dryRun: dryRun,
-            returnDiff: returnDiff, autoStage: true));
+            returnDiff: returnDiff, autoStage: true);
 
     [Test]
     public async Task ModifyModifier_Applied_ResultHasNoChangedContentHasLineChangesAndNoteAsync()
@@ -80,8 +80,8 @@ public class CompactResultDefaultTests
 
         var result = await AddVirtualAsync(tools, workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);
@@ -104,8 +104,8 @@ public class CompactResultDefaultTests
 
         var result = await AddVirtualAsync(tools, workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.Note, Does.Contain("ReadFile"));
@@ -122,8 +122,8 @@ public class CompactResultDefaultTests
 
         var result = await AddVirtualAsync(tools, workspace, dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
@@ -146,8 +146,8 @@ public class CompactResultDefaultTests
 
         var result = await AddVirtualAsync(tools, workspace, dryRun: true, returnDiff: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
@@ -170,8 +170,8 @@ public class CompactResultDefaultTests
 
             var result = await AddVirtualAsync(tools, workspace);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            var summary = result.SuccessData!;
+            Assert.That(ServiceError.IsError(result), Is.False);
+            var summary = result;
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(summary.DryRun, Is.False);

@@ -44,12 +44,12 @@ public class TypeInfoResultTests
     [Test]
     public async Task Wire_KeepsHierarchyAndMembersKeys()
     {
-        var result = await TestCall.Run(() => _impl.GetTypeInfo(reason: "wire shape test", typeName: "Widget"));
+        var result = await _impl.GetTypeInfo(reason: "wire shape test", typeName: "Widget");
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.InstanceOf<TypeInfoResult>());
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.InstanceOf<TypeInfoResult>());
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, McpJsonUtilities.DefaultOptions));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(result, McpJsonUtilities.DefaultOptions));
         string[] keys = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(keys, Is.EquivalentTo(new[] { "hierarchy", "members" }));
         Assert.That(doc.RootElement.GetProperty("members").ValueKind, Is.EqualTo(JsonValueKind.Array));

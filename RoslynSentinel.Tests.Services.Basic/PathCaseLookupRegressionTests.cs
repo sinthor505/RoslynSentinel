@@ -128,14 +128,14 @@ public class PathCaseLookupRegressionTests
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression single",
             action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
             oldContent: anchor,
-            newContent: anchor + " // single-touched"));
+            newContent: anchor + " // single-touched");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await File.ReadAllTextAsync(real), Does.Contain("// single-touched"));
     }
 
@@ -149,16 +149,16 @@ public class PathCaseLookupRegressionTests
         var anchorA = await FirstLineAsync(realA);
         var anchorB = await FirstLineAsync(realB);
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression batch",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = Spell(spelling, realA), OldContent = anchorA, NewContent = anchorA + " // batch-a" },
                 new SnippetEdit { FilePath = Spell(spelling, realB), OldContent = anchorB, NewContent = anchorB + " // batch-b" },
-            ]));
+            ]);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await File.ReadAllTextAsync(realA), Does.Contain("// batch-a"));
@@ -173,16 +173,16 @@ public class PathCaseLookupRegressionTests
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression same file two spellings",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = real, OldContent = anchor, NewContent = anchor + " // one" },
                 new SnippetEdit { FilePath = Spell(PathSpelling.MixedCaseDirectory, real), OldContent = "Pending = 0,", NewContent = "Pending = 0, // two" },
-            ]));
+            ]);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = await File.ReadAllTextAsync(real);
         using (Assert.EnterMultipleScope())
         {
@@ -200,7 +200,7 @@ public class PathCaseLookupRegressionTests
         var original = await File.ReadAllTextAsync(real);
         var anchor = await FirstLineAsync(real);
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression bare name and full path for one file",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -209,8 +209,7 @@ public class PathCaseLookupRegressionTests
                 new SnippetEdit { FilePath = real, OldContent = "Pending = 0,", NewContent = "Pending = 0, // full" },
             ]));
 
-        Assert.That(result.IsError, Is.True, "a bare name and a full path to one file must be refused");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await File.ReadAllTextAsync(real), Is.EqualTo(original), "a refused batch must not write anything");
     }
 
@@ -219,16 +218,15 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory(("ContosoOrders.Tests/OrderStatus.cs", "class DuplicateNameHolder { }"));
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "path case regression bare duplicate name",
             action: ProposedChangeAction.apply,
             filePath: "OrderStatus.cs",
             oldContent: "Pending = 0",
             newContent: "Pending = 0 // must-not-land"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData.Message, Does.Contain("ContosoOrders.Tests").And.Contain("ContosoOrders.Core"),
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("ContosoOrders.Tests").And.Contain("ContosoOrders.Core"),
             "the error must name the candidate files so the caller can retry with a full path");
         Assert.That(h.Manager.WorkspaceVersion, Is.Zero);
     }
@@ -241,14 +239,14 @@ public class PathCaseLookupRegressionTests
         using var h = await CreateHarnessAsync();
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
 
-        var result = await TestCall.Run(() => h.WriteTools.ApplyDiffTool(
+        var result = await h.WriteTools.ApplyDiffTool(
             reason: "path case regression ApplyDiff",
             changesetFormat: ChangesetFormat.diff,
             action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
-            unifiedDiff: ThreeLineDiff("diff-touched")));
+            unifiedDiff: ThreeLineDiff("diff-touched"));
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await File.ReadAllTextAsync(real), Does.Contain("// diff-touched"));
     }
 
@@ -260,13 +258,13 @@ public class PathCaseLookupRegressionTests
         using var h = await CreateHarnessAsync();
         var real = RealPath(h, "ContosoOrders.Core", "OrderStatus.cs");
 
-        var result = await TestCall.Run(() => h.WriteTools.ApplyUnifiedDiffTool(
+        var result = await h.WriteTools.ApplyUnifiedDiffTool(
             reason: "path case regression ApplyUnifiedDiff",
             action: ProposedChangeAction.apply,
             filePath: Spell(spelling, real),
-            unifiedDiff: ThreeLineDiff("unified-touched")));
+            unifiedDiff: ThreeLineDiff("unified-touched"));
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await File.ReadAllTextAsync(real), Does.Contain("// unified-touched"));
     }
 
@@ -281,13 +279,13 @@ public class PathCaseLookupRegressionTests
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
             reason: "path case regression Search symbol",
             mode: SearchMode.symbol,
             query: "OrderStatus",
-            filePath: Spell(spelling, real), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            filePath: Spell(spelling, real), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [TestCase(PathSpelling.MixedCaseDirectory)]
@@ -297,14 +295,14 @@ public class PathCaseLookupRegressionTests
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).Search.Search(
             reason: "path case regression Search references",
             mode: SearchMode.callers,
             query: "OrderStatus",
             filePath: Spell(spelling, real),
-            contextSnippet: "public enum OrderStatus", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "public enum OrderStatus", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [TestCase(PathSpelling.MixedCaseDirectory)]
@@ -318,14 +316,14 @@ public class PathCaseLookupRegressionTests
         var real = h.PathOf(CoreStatusFile);
         var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
-        var result = await TestCall.Run(() => impl.FindReferences(
+        var result = await impl.FindReferences(
             reason: "path case regression FindReferences",
             symbolName: "OrderStatus",
             kind: FindReferencesKind.callers,
             filePath: Spell(spelling, real),
-            contextSnippet: "public enum OrderStatus"));
+            contextSnippet: "public enum OrderStatus");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -338,15 +336,14 @@ public class PathCaseLookupRegressionTests
         var missing = h.PathOf("ContosoOrders.Core/DoesNotExist.cs");
         var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
-        var result = await TestCall.Run(() => impl.FindReferences(
+        var result = await ServiceError.ExpectAsync(() => impl.FindReferences(
             reason: "path case regression missing file",
             symbolName: "OrderStatus",
             kind: FindReferencesKind.callers,
             filePath: missing,
             contextSnippet: "public enum OrderStatus"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound),
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound),
             "a file missing from the solution is a NotFound, not a raw 'Exception'");
     }
 

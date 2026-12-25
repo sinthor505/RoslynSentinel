@@ -107,7 +107,7 @@ public class TestCategoryTaggingMissTests
     {
         var before = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
 
-        var result = await TestCall.Run(() => _tool.TagAsync(
+        var result = await ServiceError.ExpectAsync(() => _tool.TagAsync(
 targets: "Targets",
             testScope: testScope,
             excludedTargets: null,
@@ -118,11 +118,10 @@ targets: "Targets",
             dryRun: false,
             reportProject: null, applyProjects: null, cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True, "a testScope miss must be an error");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result?.Message);
         var after = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
         Assert.That(after, Is.EqualTo(before), "A refused lookup must not write the test file.");
-        return result.ErrorData!.Message;
+        return result.Message;
     }
 
     [Test]
@@ -164,7 +163,7 @@ targets: "Targets",
         Assert.That(message, Does.Contain("Did you mean 'Helpers'? Retry with testScope: 'Targets,Helpers,Fixtures'."));
         AssertFactsAndOptionsOnly(message);
 
-        var retry = await TestCall.Run(() => _tool.TagAsync(
+        var retry = await _tool.TagAsync(
             targets: "Targets",
             testScope: "Targets,Helpers,Fixtures",
             excludedTargets: null,
@@ -173,9 +172,9 @@ targets: "Targets",
             classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto,
             dryRun: true,
-            reportProject: null, applyProjects: null, cancellationToken: default));
+            reportProject: null, applyProjects: null, cancellationToken: default);
 
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]
@@ -187,7 +186,7 @@ targets: "Targets",
         Assert.That(message, Does.Contain("Did you mean 'Fixtures'? Retry with testScope: 'Fixtures,Targets'."));
         AssertFactsAndOptionsOnly(message);
 
-        var retry = await TestCall.Run(() => _tool.TagAsync(
+        var retry = await _tool.TagAsync(
             targets: "Targets",
             testScope: "Fixtures,Targets",
             excludedTargets: null,
@@ -196,9 +195,9 @@ targets: "Targets",
             classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto,
             dryRun: true,
-            reportProject: null, applyProjects: null, cancellationToken: default));
+            reportProject: null, applyProjects: null, cancellationToken: default);
 
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]

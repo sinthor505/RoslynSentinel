@@ -67,14 +67,14 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "tab-indented newContent over an exact match",
             action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: TabIndentedNewContent));
+            newContent: TabIndentedNewContent);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var expectedNew = "        var total = 1;\n        var bonus = 2;\n        return total + bonus;";
         Assert.That(h.Text, Is.EqualTo(Source.Replace(OldBlock, expectedNew)),
             "tab-indented newContent must be written at the file's 8-space indentation");
@@ -86,12 +86,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch tab-indented newContent over an exact match",
             action: ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = OldBlock, NewContent = TabIndentedNewContent }]));
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = OldBlock, NewContent = TabIndentedNewContent }]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var expectedNew = "        var total = 1;\n        var bonus = 2;\n        return total + bonus;";
         Assert.That(h.Text, Is.EqualTo(Source.Replace(OldBlock, expectedNew)),
             "tab-indented newContent must be written at the file's 8-space indentation");
@@ -103,14 +103,14 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "old text starts mid-line, later lines absolute",
             action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: MidLineOld,
-            newContent: MidLineNew));
+            newContent: MidLineNew);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(MidLineOld, MidLineNew)),
             "the second and third lines must stay at 8 spaces, not 16");
     }
@@ -120,12 +120,12 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch: old text starts mid-line, later lines absolute",
             action: ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]));
+            batchEdits: [new SnippetEdit { FilePath = h.Path, OldContent = MidLineOld, NewContent = MidLineNew }]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(MidLineOld, MidLineNew)),
             "the batch path must give the same text as the single path: the snippet line keeps its 8-space indent and the continuation lines stay at 8 spaces, not 16");
         Assert.That(h.Text, Does.Contain("        return total + bonus;\n    }\n"),
@@ -137,15 +137,15 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "tab-indented newContent must report the adjustment",
             action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: TabIndentedNewContent));
+            newContent: TabIndentedNewContent);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!.ReplacementResult!.Summary;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result.ReplacementResult!.Summary;
         Assert.That(summary, Does.Contain(AdjustedNote));
         Assert.That(summary, Does.Match(@"adjusted to the file's on [1-9]\d* line\(s\)"),
             "the summary must state a non-zero adjusted line count");
@@ -156,16 +156,16 @@ public class ReplaceSnippetReindentTests
     {
         using var h = CreateHarness();
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "newContent already at the file's indentation",
             action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: OldBlock,
-            newContent: AbsoluteNewContent));
+            newContent: AbsoluteNewContent);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(h.Text, Is.EqualTo(Source.Replace(OldBlock, AbsoluteNewContent)),
             "correctly indented newContent must be written verbatim");
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Not.Contain("indentation was adjusted"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Not.Contain("indentation was adjusted"));
     }
 }

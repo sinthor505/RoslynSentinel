@@ -63,9 +63,9 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Foo.cs");
         UseSolutionWithDocument(path, Lines);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed whole file", filePath: path));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed whole file", filePath: path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(Lines)));
     }
 
@@ -76,9 +76,9 @@ public class ReadFileRecordsObservedTests
         UseSolutionWithDocument(path, Lines);
         const string slice = "line2\nline3\n";
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed range read", filePath: path, startLine: 2, endLine: 3));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed range read", filePath: path, startLine: 2, endLine: 3);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var hash = ObservedHashOf(path);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Lines)), "The whole-file hash must be recorded.");
         Assert.That(hash, Is.Not.EqualTo(ContentFingerprint.Compute(slice)), "The slice hash must never be recorded.");
@@ -91,9 +91,9 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWithDocument(path, source);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed member read", filePath: path, memberName: "Run"));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed member read", filePath: path, memberName: "Run");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(source)));
     }
 
@@ -106,9 +106,9 @@ public class ReadFileRecordsObservedTests
         const string diskText = "disk-only line1\ndisk-only line2\n";
         File.WriteAllText(loose, diskText);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed disk fallback", filePath: loose));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed disk fallback", filePath: loose);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(loose), Is.EqualTo(ContentFingerprint.Compute(diskText)));
     }
 
@@ -119,9 +119,9 @@ public class ReadFileRecordsObservedTests
         File.WriteAllText(path, Lines);
 
         // No SetTestSolution: ResolveFromWire reports NoSolutionLoaded and ReadFile takes the disk path.
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution whole read", filePath: path));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution whole read", filePath: path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(Lines)));
     }
 
@@ -132,9 +132,9 @@ public class ReadFileRecordsObservedTests
         File.WriteAllText(path, Lines);
         const string slice = "line2\nline3\n";
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution range read", filePath: path, startLine: 2, endLine: 3));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution range read", filePath: path, startLine: 2, endLine: 3);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var hash = ObservedHashOf(path);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Lines)), "The whole-file hash must be recorded.");
         Assert.That(hash, Is.Not.EqualTo(ContentFingerprint.Compute(slice)), "The slice hash must never be recorded.");
@@ -148,10 +148,10 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Big.cs");
         UseSolutionWithDocument(path, text);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed large file read", filePath: path));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test observed large file read", filePath: path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (FileSourceResult)result;
         Assert.That(data.Source, Does.StartWith("// line 00001"));
         Assert.That(data.OtherData, Is.Null);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(text)));
@@ -163,9 +163,8 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Foo.cs");
         UseSolutionWithDocument(path, Lines);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed out of bounds", filePath: path, startLine: 50, endLine: 60));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed out of bounds", filePath: path, startLine: 50, endLine: 60));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(path, out _), Is.False, "A refused range must not record an observed hash.");
     }
 
@@ -175,10 +174,9 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Foo.cs");
         UseSolutionWithDocument(path, new string('\n', 60));
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed inverted range", filePath: path, startLine: 40, endLine: 10));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed inverted range", filePath: path, startLine: 40, endLine: 10));
 
-        Assert.That(result.IsError, Is.True);
-        var error = result.ErrorData as ResultError;
+        var error = result as ResultError;
         Assert.That(error?.Message, Does.Contain("the range is inverted").And.Contain("startLine 10, endLine 40 reads lines 10-40"));
         Assert.That(TryObserved(path, out _), Is.False, "A refused range must not record an observed hash.");
     }
@@ -189,10 +187,9 @@ public class ReadFileRecordsObservedTests
         var path = Path.Combine(_dir, "Foo.cs");
         UseSolutionWithDocument(path, Lines);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed start line past eof", filePath: path, startLine: 500, endLine: 510));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed start line past eof", filePath: path, startLine: 500, endLine: 510));
 
-        Assert.That(result.IsError, Is.True);
-        var error = result.ErrorData as ResultError;
+        var error = result as ResultError;
         Assert.That(error?.Message, Does.Contain("out of bounds"));
     }
 
@@ -203,9 +200,8 @@ public class ReadFileRecordsObservedTests
         var missing = Path.Combine(_dir, "Missing.cs");
         UseSolutionWithDocument(present, Lines);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed file not found", filePath: missing));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed file not found", filePath: missing));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(missing, out _), Is.False, "A not-found read must not record an observed hash.");
     }
 
@@ -214,9 +210,8 @@ public class ReadFileRecordsObservedTests
     {
         var missing = Path.Combine(_dir, "Missing.cs");
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution not found", filePath: missing));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test observed no-solution not found", filePath: missing));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(missing, out _), Is.False, "A not-found read must not record an observed hash.");
     }
 }

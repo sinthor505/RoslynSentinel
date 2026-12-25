@@ -25,12 +25,11 @@ public class FailureMessageNextStepTests
         using var workspace = InMemoryWorkspace.Create(("ContosoOrders.Core/Helper.cs", "namespace TestProj;\n\npublic static class Helper\n{\n}\n"));
         var workspaceTools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: (SolutionItemsKind)999));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.ListSolutionItems(reason: "test message", kind: (SolutionItemsKind)999));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("Valid values:").And.Contain("projects"));
-        Assert.That(result.ErrorData.Facts, Has.Some.TypeOf<SolutionItemsHint>());
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("Valid values:").And.Contain("projects"));
+        Assert.That(result.Facts, Has.Some.TypeOf<SolutionItemsHint>());
     }
 
     [Test]
@@ -39,11 +38,10 @@ public class FailureMessageNextStepTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "ok.sln", timeoutSeconds: 0));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "ok.sln", timeoutSeconds: 0));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var retry = result.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set["timeoutSeconds"], Is.EqualTo("30"));
         Assert.That(retry.Remove, Is.Empty);
     }
@@ -55,11 +53,10 @@ public class FailureMessageNextStepTests
         var workspaceTools = BuildTools(workspaceManager);
         var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "Missing.sln");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: missing));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: missing));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
-        Assert.That(result.ErrorData.Message, Does.Contain("failed to load"));
-        Assert.That(result.ErrorData.Facts, Has.Some.TypeOf<SolutionSearchHint>());
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
+        Assert.That(result.Message, Does.Contain("failed to load"));
+        Assert.That(result.Facts, Has.Some.TypeOf<SolutionSearchHint>());
     }
 }

@@ -280,9 +280,9 @@ public sealed class MoveFileProjectEdgeTests
         var core = reloaded.Projects.Single(project => project.Name == CoreFolder);
         Assert.That(extras.ProjectReferences.Select(reference => reference.ProjectId), Does.Contain(core.Id), "The reloaded workspace sees the new reference.");
 
-        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId!));
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "Undo restores the csproj's original bytes.");
         Assert.That(File.ReadAllBytes(scenario.Source), Is.EqualTo(sourceBefore), "Undo restores the moved file.");
         Assert.That(File.Exists(scenario.Destination), Is.False, "Undo removes the destination.");

@@ -72,10 +72,10 @@ public class FoldOnReadToolTests
         manager.AddPendingChangeForTest(file);
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test fold queued pending text search", pattern: "FoldedMarker"));
+        var result = await readNav.SearchSolutionText(reason: "test fold queued pending text search", pattern: "FoldedMarker");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Contain("FoldedMarker"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(JsonSerializer.Serialize(result), Does.Contain("FoldedMarker"));
         Assert.That(manager.IsPendingChangeForTest(file), Is.False);
     }
 
@@ -89,9 +89,9 @@ public class FoldOnReadToolTests
         var versionBefore = manager.WorkspaceVersion;
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test fold nothing pending text search", pattern: "FoldedMarker"));
+        var result = await readNav.SearchSolutionText(reason: "test fold nothing pending text search", pattern: "FoldedMarker");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 }

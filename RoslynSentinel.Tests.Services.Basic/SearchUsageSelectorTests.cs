@@ -29,12 +29,12 @@ public class SearchUsageSelectorTests
         var service = TestTools.Create<SymbolRelationshipService>(workspace);
         workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("A.cs", Source)]));
 
-        var result = await TestCall.Run(() => service.FindReferences("signature split test", "Run(int)", kind));
+        var result = await service.FindReferences("signature split test", "Run(int)", kind);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var callers = result.SuccessData is ReferencesSearchResult references
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var callers = result is ReferencesSearchResult references
             ? references.Callers
-            : ((CallersSearchResult)result.SuccessData!).Callers;
+            : ((CallersSearchResult)result).Callers;
         Assert.That(callers.Select(c => c.CallerMethod), Is.EqualTo(new[] { "CallInt" }));
     }
 }

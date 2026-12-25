@@ -39,16 +39,16 @@ public sealed class ExtractClassWithForwardersToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText("Tool.cs");
 
-        var dry = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl", dryRun: true, returnDiff: true));
-        Assert.That(dry.IsError, Is.False, $"error: {dry.ErrorData?.Message}");
-        Assert.That(dry.SuccessData!.Applied.DryRun, Is.True);
-        Assert.That(dry.SuccessData.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
+        var dry = await tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl", dryRun: true, returnDiff: true);
+        Assert.That(ServiceError.IsError(dry), Is.False);
+        Assert.That(dry.Applied.DryRun, Is.True);
+        Assert.That(dry.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
         Assert.That(workspace.ReadText("Tool.cs"), Is.EqualTo(original), "A dry run must not write the source.");
         Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.False, "A dry run must not create the Impl file.");
 
-        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl"));
-        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
-        Assert.That(run.SuccessData!.Applied.DryRun, Is.False);
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl");
+        Assert.That(ServiceError.IsError(run), Is.False);
+        Assert.That(run.Applied.DryRun, Is.False);
         Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.True, "The run must create the Impl file.");
         Assert.That(workspace.ReadText("Tool.cs"), Is.Not.EqualTo(original), "The run must change the source (forwarder left in place).");
     }
@@ -75,9 +75,9 @@ public sealed class ExtractClassWithForwardersToolTests
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Marker.cs", attribute));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl", stripAttributes: "Marker"));
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl", stripAttributes: "Marker");
 
-        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(run), Is.False);
         Assert.That(workspace.ReadText("Tool.cs"), Does.Contain("[Marker(\"x\")]"), "The source forwarder keeps its attributes.");
         Assert.That(workspace.ReadText("ToolImpl.cs"), Does.Not.Contain("Marker"), "The listed attribute is removed from the Impl.");
     }
@@ -97,10 +97,9 @@ public sealed class ExtractClassWithForwardersToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText("Helpers.cs");
 
-        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Helpers.cs"), className: "Helpers", methodNames: ["Get"], targetClassName: "HelpersImpl"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var details = result.ErrorData?.StructuredDetail?.OfType<ExtractionRefusalDetail>().ToList();
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Helpers.cs"), className: "Helpers", methodNames: ["Get"], targetClassName: "HelpersImpl"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var details = result?.StructuredDetail?.OfType<ExtractionRefusalDetail>().ToList();
         Assert.That(details, Is.Not.Null.And.Count.EqualTo(1), "The refusal must carry exactly one ExtractionRefusalDetail.");
         Assert.That(details![0].Reason, Is.EqualTo(ExtractionRefusalReason.StaticSource));
         Assert.That(workspace.ReadText("Helpers.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -134,13 +133,13 @@ public sealed class ExtractClassWithForwardersToolTests
         var sourcePath = workspace.PathOf("Tool.cs");
         var implPath = workspace.PathOf("ToolImpl.cs");
 
-        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: sourcePath, className: "Tool", methodNames: ["Valid", "Items"], targetClassName: "ToolImpl", errorPolicy: ExtractionErrorPolicy.keepValid));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", filePath: sourcePath, className: "Tool", methodNames: ["Valid", "Items"], targetClassName: "ToolImpl", errorPolicy: ExtractionErrorPolicy.keepValid);
+        Assert.That(ServiceError.IsError(result), Is.False);
 
-        var warnings = result.SuccessData!.Warnings;
+        var warnings = result.Warnings;
         Assert.That(warnings, Has.Some.Matches<ExtractionWarning>(w => w.Kind == ExtractionWarningKind.LeftBehindMember && w.MemberName == "Items"), "The ineligible iterator must be reported as a LeftBehindMember warning.");
 
-        var affected = result.SuccessData.Applied.AffectedFiles.Select(f => f.Absolute).ToList();
+        var affected = result.Applied.AffectedFiles.Select(f => f.Absolute).ToList();
         Assert.That(affected, Does.Contain(sourcePath), "The applied change must list the source file.");
         Assert.That(affected, Does.Contain(implPath), "The applied change must list the Impl file.");
     }
@@ -169,9 +168,8 @@ public sealed class ExtractClassWithForwardersToolTests
         var original = workspace.ReadText("Source.cs");
 
         // The copy in SourceImpl passes SourceImpl where Sink.Use takes Source, so the compile gate rejects the whole change.
-        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "Source", methodNames: ["Run"], targetClassName: "SourceImpl"));
-        Assert.That(result.IsError, Is.True, "A change whose Impl copy does not compile must be an error.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.TargetIneligible), "A compile-gate failure is not a refusal.");
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "Source", methodNames: ["Run"], targetClassName: "SourceImpl"));
+        Assert.That(result?.ErrorCode, Is.Not.EqualTo(FailureCode.TargetIneligible), "A compile-gate failure is not a refusal.");
         Assert.That(DocumentExists(workspace, "SourceImpl.cs"), Is.False, "A gate failure must not create the Impl file.");
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A gate failure must not write the source.");
     }
@@ -231,9 +229,9 @@ public sealed class ExtractClassWithForwardersToolTests
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Support.cs", support));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl"));
+        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", filePath: workspace.PathOf("Tool.cs"), className: "Tool", methodNames: ["Valid"], targetClassName: "ToolImpl");
 
-        Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(run), Is.False);
         var impl = workspace.ReadText("ToolImpl.cs");
         Assert.That(impl, Does.Not.Contain("using System.Globalization;"), "Only the member left in the source used this using.");
         Assert.That(impl, Does.Contain("using System.Text;"));

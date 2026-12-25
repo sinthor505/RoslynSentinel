@@ -87,10 +87,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBBefore = workspace.ReadText("CallerB.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.ChangeId, Is.Not.Null, "The move and the retarget apply as two changes, each with a change id.");
         Assert.That(workspace.ReadText("CallerA.cs"), Does.Contain("_new.M(1)").And.Not.Contain("_old.M(1)"), "CallerA holds a New field, so its call site is rewritten.");
         Assert.That(workspace.ReadText("CallerB.cs"), Is.EqualTo(callerBBefore), "CallerB holds no New receiver, so its call site stays on the forwarder and the file is unchanged.");
@@ -115,10 +115,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         var callerText = workspace.ReadText("Caller.cs");
         Assert.That(callerText, Does.Contain("new New(new Ws())"), "The introduced receiver copies the holder's creation shape with the type swapped.");
         Assert.That(callerText, Does.Contain(".M(1)").And.Not.Contain("_old.M(1)"), "The call site is rewritten to the introduced receiver.");
@@ -188,12 +188,12 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "A local holder is not rewritten; its call site stays on the forwarder.");
         Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The forwarder stays for the unresolved site.");
-        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2),
+        Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2),
             "One summary item plus one per-file group line for the site left on the forwarder.");
     }
 
@@ -223,12 +223,12 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "Fresh", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "Fresh", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The new target's forwarder is not recognised by the retarget, so the caller stays on it.");
-        Assert.That(result.SuccessData!.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
-        Assert.That(result.SuccessData.OtherData.Select(item => item.Fact).OfType<ForwarderRetargetHint>(), Is.Empty, "A retarget that would be refused again is not offered.");
+        Assert.That(result.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
+        Assert.That(result.OtherData.Select(item => item.Fact).OfType<ForwarderRetargetHint>(), Is.Empty, "A retarget that would be refused again is not offered.");
     }
 
     [Test]
@@ -239,16 +239,15 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", oldMember: MoveMemberOldMember.keepDelegator, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", oldMember: MoveMemberOldMember.keepDelegator, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
-        Assert.That(result.IsError, Is.True, "A forwarding mode with a keep oldMember must be refused.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused forwarding mode must not write.");
-        var sets = result.ErrorData!.Facts.OfType<RetryInputsHint>().SelectMany(retry => retry.Set).Select(pair => $"{pair.Key}={pair.Value}").ToList();
+        var sets = result.Facts.OfType<RetryInputsHint>().SelectMany(retry => retry.Set).Select(pair => $"{pair.Key}={pair.Value}").ToList();
         Assert.That(sets, Is.EqualTo(new[] { "oldMember=remove", "unresolvedSites=refuse" }));
 
-        var replayed = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", oldMember: MoveMemberOldMember.remove, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
-        Assert.That(replayed.IsError, Is.False, $"The oldMember retry must be accepted: {replayed.ErrorData?.Message}");
+        var replayed = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", oldMember: MoveMemberOldMember.remove, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        Assert.That(ServiceError.IsError(replayed), Is.False);
     }
 
     [Test]
@@ -259,16 +258,15 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", autoResolveCallSites: false, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", autoResolveCallSites: false, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
-        Assert.That(result.IsError, Is.True, "A forwarding mode with autoResolveCallSites false must be refused.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused forwarding mode must not write.");
-        var sets = result.ErrorData!.Facts.OfType<RetryInputsHint>().SelectMany(retry => retry.Set).Select(pair => $"{pair.Key}={pair.Value}").ToList();
+        var sets = result.Facts.OfType<RetryInputsHint>().SelectMany(retry => retry.Set).Select(pair => $"{pair.Key}={pair.Value}").ToList();
         Assert.That(sets, Is.EqualTo(new[] { "autoResolveCallSites=true", "unresolvedSites=refuse" }));
 
-        var replayed = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", autoResolveCallSites: true, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
-        Assert.That(replayed.IsError, Is.False, $"The autoResolveCallSites retry must be accepted: {replayed.ErrorData?.Message}");
+        var replayed = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", autoResolveCallSites: true, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        Assert.That(ServiceError.IsError(replayed), Is.False);
     }
 
     [Test]
@@ -310,16 +308,15 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
-        Assert.That(result.IsError, Is.True, "A property cannot keep a forwarder, so the forwarding mode must refuse it.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var retry = result.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Remove, Does.Contain("unresolvedSites"), "The retry is the plain move: without unresolvedSites the mode is refuse.");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "The refusal happens before any write.");
 
-        var replayed = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New"));
-        Assert.That(replayed.IsError, Is.False, $"The retried plain move must be accepted: {replayed.ErrorData?.Message}");
+        var replayed = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New");
+        Assert.That(ServiceError.IsError(replayed), Is.False);
     }
 
     [Test]
@@ -371,10 +368,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.ChangeId, Is.Not.Null, "The phase 1 move stays applied.");
         Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The forwarder stays, so the caller still compiles.");
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The retarget phase is refused as a whole; the caller is unchanged.");
@@ -383,8 +380,8 @@ public sealed class MoveMemberUnresolvedSitesTests
         var later = summary.OtherData.Select(item => item.Fact).OfType<ForwarderRetargetHint>().Single();
         Assert.That(later.ClassName, Is.EqualTo("Old"));
 
-        var replayed = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: later.FilePath, className: later.ClassName, removeForwarders: true));
-        Assert.That(replayed.IsError, Is.False, $"The later retarget call must be accepted: {replayed.ErrorData?.Message}");
+        var replayed = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: later.FilePath, className: later.ClassName, removeForwarders: true);
+        Assert.That(ServiceError.IsError(replayed), Is.False);
     }
 
     [Test]
@@ -406,10 +403,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", dryRun: true, unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", dryRun: true, unresolvedSites: UnresolvedSitesMode.introduceThenForward);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.DryRun, Is.True, "The summary must be flagged as a dry run.");
         Assert.That(summary.ChangeId, Is.Null, "A dry run applies nothing, so it has no change id.");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(refactorBefore), "A dry run must not write the source file.");
@@ -434,14 +431,14 @@ public sealed class MoveMemberUnresolvedSitesTests
         using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("Make.Create<New>(new Ws())"), "The derived generic-helper receiver swaps the type argument.");
         Assert.That(workspace.ReadText(FileName), Does.Not.Contain("Obsolete"), "Every reference was retargeted, so the forwarders are removed.");
         // Three MoveMemberRetarget items: the phase summary, the old-class receiver note (forwarders were removed) and the
         // registration fact for the generic-helper initializer. The fact is identified by this count only (no typed field).
-        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(3));
+        Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(3));
     }
 
     [Test]
@@ -462,12 +459,12 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "Without a New receiver the holder is not rewritten and no initializer is derived.");
         // Two items: the phase summary and one per-file group line for the site left on the forwarder (no removal, no fact).
-        Assert.That(result.SuccessData!.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2));
+        Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2));
     }
 
     [Test]

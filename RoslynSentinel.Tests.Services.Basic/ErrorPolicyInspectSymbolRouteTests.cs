@@ -68,10 +68,9 @@ public class ErrorPolicyInspectSymbolRouteTests
         UseSolutionWithDocuments((present, Source));
         var ctx = StartCall();
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy missing file kind", missing, "public class Widget", InspectSymbolAspect.info));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Document));
     }
 
@@ -82,13 +81,12 @@ public class ErrorPolicyInspectSymbolRouteTests
         UseSolutionWithDocuments((path, Source));
         var ctx = StartCall();
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy info snippet not in file", path, "this snippet is not in the file", InspectSymbolAspect.info));
 
         // The throw comes from SnippetErrorFormatter.BuildNoMatch (RoslynSentinel.Common/SnippetMatching/SnippetErrorFormatter.cs), which
         // passes MissingTargetKinds.Snippet. ToolErrorMapper.ToResultError records it and ToolCallContext.RecordMissingTarget stores it.
         // The kind has no error-policy key (it is in MissingTargetKinds.UnmappedKinds).
-        Assert.That(result.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("snippet"));
     }
 
@@ -100,10 +98,9 @@ public class ErrorPolicyInspectSymbolRouteTests
         var ctx = StartCall();
 
         // "=> 1" matches the arrow clause of Run, whose node has no declared or referenced symbol: GetSymbolInfoAsync returns an Error hover (branch b).
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy info snippet on arrow clause", path, "=> 1", InspectSymbolAspect.info));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("symbol"));
     }
 
@@ -115,10 +112,9 @@ public class ErrorPolicyInspectSymbolRouteTests
         var ctx = StartCall();
 
         // "int" binds to the predefined type, which has no source declaration: AnalyzeImpactAsync returns ErrorCode NotFound (branch c, metadata path).
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy blast radius symbol miss", path, "int", InspectSymbolAspect.blastRadius));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("symbol"));
     }
 
@@ -130,12 +126,11 @@ public class ErrorPolicyInspectSymbolRouteTests
         UseSolutionWithDocuments((present, Source));
         StartCall();
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy missing file text", missing, "public class Widget", InspectSymbolAspect.info));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Missing.cs"));
+        Assert.That(result?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
+        Assert.That(result?.Message, Does.Contain("Missing.cs"));
     }
 
     [Test]
@@ -153,12 +148,10 @@ public class ErrorPolicyInspectSymbolRouteTests
         UseSolutionWithDocuments((path, "public class C\n{\n    public void M()\n    {\n" + string.Join("\n", fileLines) + "\n    }\n}"));
         StartCall();
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test error policy snippet miss keeps facts", path, string.Join("\n", snippetLines), InspectSymbolAspect.info));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
+        Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
             Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.CandidateTruncated));
     }
 

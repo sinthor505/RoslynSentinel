@@ -97,10 +97,10 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_SkipsDocumentsOfTestProjects()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern, includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "the non-test project's document must still be scanned");
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.False,
@@ -123,10 +123,10 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsOmitted_DefaultsToScanningTestProjects()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern);
 
-        Assert.That(result.IsError, Is.False);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "the default for includeTests is true, so the test project must be scanned");
     }
@@ -196,11 +196,11 @@ public class SearchSolutionTextIncludeTestsTests
              "'{TestsProj/**/*.cs,AppProj/**/*.cs}' to '{TestsProj' and rejected it as an unterminated '{'.")]
     public async Task IncludeTestsFalse_BraceListOfProjectGlobs_MatchesBothAndImpliesIncludeTests()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "{TestsProj/**/*.cs,AppProj/**/*.cs}", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "{TestsProj/**/*.cs,AppProj/**/*.cs}", includeTests: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "the AppProj alternative must match");
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
@@ -255,11 +255,11 @@ public class SearchSolutionTextIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_BraceListOfProjectNamesInFirstSegment_ImpliesIncludeTests()
     {
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
-            fileGlob: "{TestsProj,AppProj}/**/*.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: SharedPattern,
+            fileGlob: "{TestsProj,AppProj}/**/*.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var paths = PathsOf((TextSearchResult)result.SuccessData!).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var paths = PathsOf((TextSearchResult)result).ToList();
         Assert.That(paths.Any(p => p.EndsWith("UnitTest1.cs", StringComparison.OrdinalIgnoreCase)), Is.True,
             "a brace alternative that names a test project implies includeTests");
         Assert.That(paths.Any(p => p.EndsWith("App.cs", StringComparison.OrdinalIgnoreCase)), Is.True);
@@ -269,12 +269,12 @@ public class SearchSolutionTextIncludeTestsTests
     public async Task IncludeTestsFalse_GlobNamingOneTestFile_FindsHitWithoutIncludeTests()
     {
         // The "search for TODO in this file before editing it" shape: an explicit test-file glob with includeTests left false.
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker,
-            fileGlob: "TestsProj/UnitTest1.cs", includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker,
+            fileGlob: "TestsProj/UnitTest1.cs", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(1));
-        Assert.That(PathsOf((TextSearchResult)result.SuccessData!).Single(), Does.EndWith("UnitTest1.cs"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(1));
+        Assert.That(PathsOf((TextSearchResult)result).Single(), Does.EndWith("UnitTest1.cs"));
     }
 
     [Test]
@@ -320,12 +320,12 @@ public class SearchSolutionTextIncludeTestsTests
             projectFile,
             [("UnitTest1.cs", "public class UnitTest1 { const string M = \"" + TestsMarker + "\"; }", documentPath)]));
 
-        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker,
-            fileGlob: fileGlob, includeTests: false));
+        var result = await _impl.SearchSolutionText(reason: "test message", pattern: TestsMarker,
+            fileGlob: fileGlob, includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(1));
-        Assert.That(PathsOf((TextSearchResult)result.SuccessData!).Single(), Does.EndWith("UnitTest1.cs"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(1));
+        Assert.That(PathsOf((TextSearchResult)result).Single(), Does.EndWith("UnitTest1.cs"));
     }
 
     [Test]

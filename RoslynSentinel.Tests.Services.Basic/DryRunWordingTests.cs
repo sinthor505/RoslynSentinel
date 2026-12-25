@@ -19,10 +19,10 @@ public sealed class DryRunWordingTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true, autoStage: true));
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.Description, Does.StartWith("Would add "));
@@ -37,10 +37,10 @@ public sealed class DryRunWordingTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: preferredTarget, dryRun: true, autoStage: true));
+        var result = await tools.SummaryComment(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: preferredTarget, dryRun: true, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.Description, Is.EqualTo($"Would add XML summary comment to {expectedTarget} in Foo.cs."));

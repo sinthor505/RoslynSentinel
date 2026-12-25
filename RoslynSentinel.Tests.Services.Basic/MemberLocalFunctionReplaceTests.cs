@@ -33,8 +33,8 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper()\n{\n    return 2;\n}", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper()\n{\n    return 2;\n}", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("            return 2;"));
         Assert.That(text, Does.Not.Contain("return 1;"));
@@ -47,8 +47,7 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Renamed()\n{\n    return 2;\n}", autoStage: true));
-        Assert.That(result.IsError, Is.True);
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Renamed()\n{\n    return 2;\n}", autoStage: true));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
     }
 
@@ -58,9 +57,8 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "public int Helper() => 2;", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Does.Contain("local function"));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "public int Helper() => 2;", autoStage: true));
+        Assert.That(result?.Message, Does.Contain("local function"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
     }
 
@@ -70,9 +68,8 @@ public sealed class MemberLocalFunctionReplaceTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper() => 2;\nint Other() => 3;", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Does.Contain("local function"));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "Helper", newMemberSource: "int Helper() => 2;\nint Other() => 3;", autoStage: true));
+        Assert.That(result?.Message, Does.Contain("local function"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Source));
     }
 }

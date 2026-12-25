@@ -71,15 +71,15 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test",
             action: ProposedChangeAction.apply,
             filePath: targetFile,
             oldContent: "public class EolMarker",
             newContent: "// first\n// second\npublic class EolMarker",
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, $"ReplaceSnippet should succeed: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var (crlf, cr, lf) = CountLineEndings(File.ReadAllBytes(targetFile));
         Assert.That(lf, Is.EqualTo(0), "File should have no bare LF");
@@ -101,7 +101,7 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test batch",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -113,9 +113,9 @@ public class EolInheritanceTests
                     NewContent = "// first\n// second\npublic class EolMarker"
                 }
             ],
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, $"ReplaceSnippet batch should succeed: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var (crlf, cr, lf) = CountLineEndings(File.ReadAllBytes(targetFile));
         Assert.That(lf, Is.EqualTo(0), "File should have no bare LF");
@@ -148,14 +148,14 @@ public class EolInheritanceTests
 
         // Replace with mixed content
         var mixedContent = "// Mixed\nclass Test\r\n{\n}\n";
-        var result = await TestCall.Run(() => wholeFileTools.WriteFileTool(
+        var result = await wholeFileTools.WriteFileTool(
             reason: "test LF preservation",
             operation: WriteFileOperation.ReplaceFile,
             filePath: targetFile,
             content: mixedContent,
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var bytes = File.ReadAllBytes(targetFile);
         var (crlf, cr, lf) = CountLineEndings(bytes);
@@ -178,15 +178,15 @@ public class EolInheritanceTests
 
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test single line",
             action: ProposedChangeAction.apply,
             filePath: targetFile,
             oldContent: "SingleLine",
             newContent: "ModifiedLine",
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, $"ReplaceSnippet should succeed: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.ReadAllText(targetFile), Is.EqualTo("class ModifiedLine { }"));
 
         var (crlf, cr, lf) = CountLineEndings(File.ReadAllBytes(targetFile));
@@ -219,14 +219,14 @@ public class EolInheritanceTests
 
         // Replace with LF content
         var lfContent = "// Replaced with LF line endings\nclass Test\n{\n}\n";
-        var result = await TestCall.Run(() => wholeFileTools.WriteFileTool(
+        var result = await wholeFileTools.WriteFileTool(
             reason: "test EOL preservation",
             operation: WriteFileOperation.ReplaceFile,
             filePath: targetFile,
             content: lfContent,
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, $"WriteFile should succeed: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var bytes = File.ReadAllBytes(targetFile);
         var (crlf, cr, lf) = CountLineEndings(bytes);
@@ -261,14 +261,14 @@ public class EolInheritanceTests
 
         // Apply with LF content via files-format
         var lfContent = "// ApplyDiff replacement with LF\nclass Replaced\n{\n}\n";
-        var result = await TestCall.Run(() => wholeFileTools.ApplyDiffTool(
+        var result = await wholeFileTools.ApplyDiffTool(
             reason: "test EOL preservation",
             changesetFormat: ChangesetFormat.files,
             action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = lfContent },
-            validateOnApply: false));
+            validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, $"ApplyDiff should succeed: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var bytes = File.ReadAllBytes(targetFile);
         var (crlf, cr, lf) = CountLineEndings(bytes);

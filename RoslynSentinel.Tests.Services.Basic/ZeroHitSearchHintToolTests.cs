@@ -111,10 +111,10 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a foreign removal", pattern: "Zorblax"));
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a foreign removal", pattern: "Zorblax");
 
-        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        var notes = NotesOf(result.SuccessData, "EditAttribution");
+        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
+        var notes = NotesOf(result, "EditAttribution");
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Severity, Is.EqualTo(FindingSeverity.Info));
         Assert.That(notes[0].Message, Does.Contain("Zorblax").And.Contain("other-agent"));
@@ -131,10 +131,10 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, text);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit note is skipped when hits exist", pattern: "Zorblax"));
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit note is skipped when hits exist", pattern: "Zorblax");
 
-        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.GreaterThan(0));
-        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Is.Empty);
+        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result).Summary.TotalCount, Is.GreaterThan(0));
+        Assert.That(NotesOf(result, "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -146,10 +146,10 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search with no blobs on disk", pattern: "Zorblax"));
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search with no blobs on disk", pattern: "Zorblax");
 
-        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Is.Empty);
+        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(NotesOf(result, "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -292,10 +292,10 @@ public class ZeroHitSearchHintToolTests
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // "Foo(" is not a valid regex, so the zero-hit note must match it as a literal substring.
-        SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a literal query containing a paren", pattern: "Foo("));
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a literal query containing a paren", pattern: "Foo(");
 
-        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        var notes = NotesOf(result.SuccessData, "EditAttribution");
+        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
+        var notes = NotesOf(result, "EditAttribution");
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Message, Does.Contain("Foo(").And.Contain("other-agent"));
     }
@@ -311,10 +311,10 @@ public class ZeroHitSearchHintToolTests
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
         // As a regex "alpha+beta" does not match its own text, so only the literal match finds the removed line.
-        SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a query that is also a regex", pattern: "alpha+beta"));
+        SetMe(); var result = await readNav.SearchSolutionText(reason: "test zero hit search note for a query that is also a regex", pattern: "alpha+beta");
 
-        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Has.Count.EqualTo(1));
+        Assert.That(((RoslynSentinel.Services.Core.Data.TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
+        Assert.That(NotesOf(result, "EditAttribution"), Has.Count.EqualTo(1));
     }
 
     [Test]

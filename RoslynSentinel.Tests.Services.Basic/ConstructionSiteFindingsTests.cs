@@ -139,12 +139,12 @@ public class ConstructionSiteFindingsTests
     [Category("ConstructionSiteFindings")]
     public async Task SearchCallers_OnConstructor_ListsBothKindsAsFindingsAndNotAsHits()
     {
-        var result = await TestCall.Run(() => _relationships.FindReferences("construction sites on the Widget ctor", "Widget", FindReferencesKind.callers, _widgetPath, WidgetCtorSnippet));
+        var result = await _relationships.FindReferences("construction sites on the Widget ctor", "Widget", FindReferencesKind.callers, _widgetPath, WidgetCtorSnippet);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "Reflective construction"), Is.EqualTo(new[] { 7 }), "ActivatorUtilities.CreateInstance<Widget> is the one reflective site");
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }), "AddSingleton<Widget>, AddSingleton<IWidget, Widget> and AddSingleton(typeof(Widget)); the factory lambda on line 11 does not name Widget as a type argument");
-        var hits = ((CallersSearchResult)result.SuccessData!).Callers;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(LinesOf(FindingsOf(result), "Reflective construction"), Is.EqualTo(new[] { 7 }), "ActivatorUtilities.CreateInstance<Widget> is the one reflective site");
+        Assert.That(LinesOf(FindingsOf(result), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }), "AddSingleton<Widget>, AddSingleton<IWidget, Widget> and AddSingleton(typeof(Widget)); the factory lambda on line 11 does not name Widget as a type argument");
+        var hits = ((CallersSearchResult)result).Callers;
         Assert.That(hits.Select(c => c.Line).ToList(), Is.EqualTo(new[] { 11 }), "The only call that binds to the constructor is the new Widget(1) in the lambda; no site is a hit row");
     }
 
@@ -152,37 +152,37 @@ public class ConstructionSiteFindingsTests
     [Category("ConstructionSiteFindings")]
     public async Task SearchReferences_OnConstructor_ListsBothKindsAsFindingsAndNotAsHits()
     {
-        var result = await TestCall.Run(() => _relationships.FindReferences("construction sites on the Widget ctor, all kind", "Widget", FindReferencesKind.all, _widgetPath, WidgetCtorSnippet));
+        var result = await _relationships.FindReferences("construction sites on the Widget ctor, all kind", "Widget", FindReferencesKind.all, _widgetPath, WidgetCtorSnippet);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "Reflective construction"), Is.EqualTo(new[] { 7 }));
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
-        Assert.That(((ReferencesSearchResult)result.SuccessData!).Callers.Select(c => c.Line).ToList(), Is.EqualTo(new[] { 11 }));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(LinesOf(FindingsOf(result), "Reflective construction"), Is.EqualTo(new[] { 7 }));
+        Assert.That(LinesOf(FindingsOf(result), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
+        Assert.That(((ReferencesSearchResult)result).Callers.Select(c => c.Line).ToList(), Is.EqualTo(new[] { 11 }));
     }
 
     [Test]
     [Category("ConstructionSiteFindings")]
     public async Task SearchReferences_OnType_ListsBothKindsAsFindings()
     {
-        var result = await TestCall.Run(() => _relationships.FindReferences("construction sites on the Widget type", "Widget", FindReferencesKind.all));
+        var result = await _relationships.FindReferences("construction sites on the Widget type", "Widget", FindReferencesKind.all);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "Reflective construction"), Is.EqualTo(new[] { 7 }));
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
-        Assert.That(FindingsOf(result.SuccessData), Is.Not.Empty);
-        Assert.That(FindingsOf(result.SuccessData).All(f => f.Severity == FindingSeverity.Info), Is.True, "Construction sites are leads, not cautions");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(LinesOf(FindingsOf(result), "Reflective construction"), Is.EqualTo(new[] { 7 }));
+        Assert.That(LinesOf(FindingsOf(result), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
+        Assert.That(FindingsOf(result), Is.Not.Empty);
+        Assert.That(FindingsOf(result).All(f => f.Severity == FindingSeverity.Info), Is.True, "Construction sites are leads, not cautions");
     }
 
     [Test]
     [Category("ConstructionSiteFindings")]
     public async Task InspectSymbolBlastRadius_OnConstructor_ListsBothKindsAsFindings()
     {
-        var result = await TestCall.Run(() => _navigation.InspectSymbol("blast radius of the Widget ctor", _widgetPath, WidgetCtorSnippet, InspectSymbolAspect.blastRadius));
+        var result = await _navigation.InspectSymbol("blast radius of the Widget ctor", _widgetPath, WidgetCtorSnippet, InspectSymbolAspect.blastRadius);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "Reflective construction"), Is.EqualTo(new[] { 7 }));
-        Assert.That(LinesOf(FindingsOf(result.SuccessData), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
-        var report = (ImpactReport)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(LinesOf(FindingsOf(result), "Reflective construction"), Is.EqualTo(new[] { 7 }));
+        Assert.That(LinesOf(FindingsOf(result), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }));
+        var report = (ImpactReport)result;
         Assert.That(report.References.Where(r => r.FilePath.ToString().EndsWith("Use.cs", StringComparison.Ordinal)).Select(r => r.Line).ToList(), Is.EqualTo(new[] { 11 }), "No site is a reference row");
     }
 
@@ -190,21 +190,21 @@ public class ConstructionSiteFindingsTests
     [Category("ConstructionSiteFindings")]
     public async Task InspectSymbolBlastRadius_OnConstructorWithoutSites_HasNoFindings()
     {
-        var result = await TestCall.Run(() => _navigation.InspectSymbol("blast radius of the Quiet ctor", _widgetPath, QuietCtorSnippet, InspectSymbolAspect.blastRadius));
+        var result = await _navigation.InspectSymbol("blast radius of the Quiet ctor", _widgetPath, QuietCtorSnippet, InspectSymbolAspect.blastRadius);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(FindingsOf(result.SuccessData), Is.Empty, "Quiet is constructed only by a plain new expression");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(FindingsOf(result), Is.Empty, "Quiet is constructed only by a plain new expression");
     }
 
     [Test]
     [Category("ConstructionSiteFindings")]
     public async Task SearchCallers_OnConstructorWithoutSites_HasNoFindings()
     {
-        var result = await TestCall.Run(() => _relationships.FindReferences("construction sites on the Quiet ctor", "Quiet", FindReferencesKind.callers, _widgetPath, QuietCtorSnippet));
+        var result = await _relationships.FindReferences("construction sites on the Quiet ctor", "Quiet", FindReferencesKind.callers, _widgetPath, QuietCtorSnippet);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(FindingsOf(result.SuccessData), Is.Empty);
-        Assert.That(((CallersSearchResult)result.SuccessData!).Callers.Select(c => c.Line).ToList(), Is.EqualTo(new[] { 12 }), "The new Quiet() stays an ordinary hit");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(FindingsOf(result), Is.Empty);
+        Assert.That(((CallersSearchResult)result).Callers.Select(c => c.Line).ToList(), Is.EqualTo(new[] { 12 }), "The new Quiet() stays an ordinary hit");
     }
 
     [Test]
@@ -252,14 +252,14 @@ public class ConstructionSiteFindingsTests
     [Category("ConstructionSiteFindings")]
     public async Task SearchCallers_IncludeTestsFalse_DropsFindingsInTestProjects()
     {
-        var hidden = await TestCall.Run(() => _relationships.FindReferences("construction sites hidden by includeTests false", "Widget", FindReferencesKind.callers, filePath: null, includeTests: false));
-        var shown = await TestCall.Run(() => _relationships.FindReferences("construction sites shown by includeTests true", "Widget", FindReferencesKind.callers, filePath: null, includeTests: true));
+        var hidden = await _relationships.FindReferences("construction sites hidden by includeTests false", "Widget", FindReferencesKind.callers, filePath: null, includeTests: false);
+        var shown = await _relationships.FindReferences("construction sites shown by includeTests true", "Widget", FindReferencesKind.callers, filePath: null, includeTests: true);
 
-        Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-        Assert.That(shown.IsError, Is.False, shown.ErrorData?.Message);
-        Assert.That(LinesOf(FindingsOf(hidden.SuccessData), "Reflective construction"), Is.Empty, "SiteProj is a test project, so its reflective site is dropped when includeTests is false");
-        Assert.That(LinesOf(FindingsOf(hidden.SuccessData), "DI registration"), Is.Empty, "SiteProj is a test project, so its DI sites are dropped when includeTests is false");
-        Assert.That(LinesOf(FindingsOf(shown.SuccessData), "Reflective construction"), Is.EqualTo(new[] { 7 }), "Same expectation as SearchReferences_OnType_ListsBothKindsAsFindings, so the test is not vacuous");
-        Assert.That(LinesOf(FindingsOf(shown.SuccessData), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }), "Same expectation as SearchReferences_OnType_ListsBothKindsAsFindings, so the test is not vacuous");
+        Assert.That(ServiceError.IsError(hidden), Is.False);
+        Assert.That(ServiceError.IsError(shown), Is.False);
+        Assert.That(LinesOf(FindingsOf(hidden), "Reflective construction"), Is.Empty, "SiteProj is a test project, so its reflective site is dropped when includeTests is false");
+        Assert.That(LinesOf(FindingsOf(hidden), "DI registration"), Is.Empty, "SiteProj is a test project, so its DI sites are dropped when includeTests is false");
+        Assert.That(LinesOf(FindingsOf(shown), "Reflective construction"), Is.EqualTo(new[] { 7 }), "Same expectation as SearchReferences_OnType_ListsBothKindsAsFindings, so the test is not vacuous");
+        Assert.That(LinesOf(FindingsOf(shown), "DI registration"), Is.EqualTo(new[] { 8, 9, 10 }), "Same expectation as SearchReferences_OnType_ListsBothKindsAsFindings, so the test is not vacuous");
     }
 }

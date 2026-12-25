@@ -18,9 +18,9 @@ public sealed class MemberQualifiedNameTests
         using var workspace = InMemoryWorkspace.Create(("Status.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Status.cs"), operation: MemberAction.replace, memberName: "Status.Pending", newMemberSource: "Waiting", autoStage: true));
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Status.cs"), operation: MemberAction.replace, memberName: "Status.Pending", newMemberSource: "Waiting", autoStage: true);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Status.cs");
         Assert.That(text, Does.Contain("Waiting"));
         Assert.That(text, Does.Not.Contain("Pending"));

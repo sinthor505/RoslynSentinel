@@ -45,12 +45,12 @@ public sealed class ChangeNamespaceToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var widgetPath = workspace.PathOf(WidgetRelative);
 
-        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true));
+        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
-        Assert.That(result.SuccessData?.Note, Does.Not.Contain("returnDiff"), "ChangeNamespace declares no returnDiff parameter, so the note must not name it.");
-        Assert.That(result.SuccessData?.AffectedFiles, Has.Count.EqualTo(2), "The widget and its consumer both change, so the dry run counts two files.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result?.Status, Is.EqualTo("dry_run_ok"));
+        Assert.That(result?.Note, Does.Not.Contain("returnDiff"), "ChangeNamespace declares no returnDiff parameter, so the note must not name it.");
+        Assert.That(result?.AffectedFiles, Has.Count.EqualTo(2), "The widget and its consumer both change, so the dry run counts two files.");
         Assert.That(workspace.ReadText(WidgetRelative), Is.EqualTo(WidgetText), "A dry run must not write the widget.");
         Assert.That(workspace.ReadText(ConsumerRelative), Is.EqualTo(ConsumerText), "A dry run must not write the consumer.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "A dry run applies nothing.");
@@ -69,16 +69,16 @@ public sealed class ChangeNamespaceToolTests
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);
         var consumerBefore = await File.ReadAllTextAsync(consumerPath);
 
-        var applied = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace));
+        var applied = await tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace);
 
-        Assert.That(applied.IsError, Is.False);
-        Assert.That(applied.SuccessData?.Status, Is.EqualTo("applied"));
-        Assert.That(applied.SuccessData?.ChangeId, Is.Not.Null.And.Not.Empty);
+        Assert.That(ServiceError.IsError(applied), Is.False);
+        Assert.That(applied?.Status, Is.EqualTo("applied"));
+        Assert.That(applied?.ChangeId, Is.Not.Null.And.Not.Empty);
         Assert.That(await File.ReadAllTextAsync(widgetPath), Does.Contain($"namespace {NewNamespace};"));
 
-        var undo = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!));
+        var undo = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.ChangeId!);
 
-        Assert.That(undo.IsError, Is.False);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(await File.ReadAllTextAsync(widgetPath), Is.EqualTo(widgetBefore), "Undo restores the widget to its pre-apply text.");
         Assert.That(await File.ReadAllTextAsync(consumerPath), Is.EqualTo(consumerBefore), "Undo restores the consumer to its pre-apply text.");
     }
@@ -90,13 +90,11 @@ public sealed class ChangeNamespaceToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
 
-        var neither = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path));
-        var both = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path, newNamespace: NewNamespace, matchFolder: true));
+        var neither = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path));
+        var both = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path, newNamespace: NewNamespace, matchFolder: true));
 
-        Assert.That(neither.IsError, Is.True);
-        Assert.That(neither.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(both.IsError, Is.True);
-        Assert.That(both.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(neither?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(both?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     private static (string Relative, string Text) MapFile(string name)
@@ -117,11 +115,11 @@ public sealed class ChangeNamespaceToolTests
             [workspace.PathOf(MapFile("MapThree").Relative)] = "ContosoOrders.Core.C",
         };
 
-        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings));
+        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
-        Assert.That(result.SuccessData?.AffectedFiles, Has.Count.EqualTo(3), "One call, one plan: the three mapped files are all in the one change.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result?.Status, Is.EqualTo("dry_run_ok"));
+        Assert.That(result?.AffectedFiles, Has.Count.EqualTo(3), "One call, one plan: the three mapped files are all in the one change.");
     }
 
     [Test]
@@ -132,13 +130,12 @@ public sealed class ChangeNamespaceToolTests
         var one = workspace.PathOf(MapFile("MapOne").Relative);
         var mappings = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
 
-        var mixed = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: one, newNamespace: NewNamespace, dryRun: true, mappings: mappings));
+        var mixed = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: one, newNamespace: NewNamespace, dryRun: true, mappings: mappings));
         // The refusal says to pass only mappings; that is the retry run here.
-        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings));
+        var retry = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, dryRun: true, mappings: mappings);
 
-        Assert.That(mixed.IsError, Is.True);
-        Assert.That(mixed.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(mixed?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]
@@ -154,14 +151,14 @@ public sealed class ChangeNamespaceToolTests
 
         var first = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noNamespace, dryRun: true));
         var second = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noPath, dryRun: true));
-        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: withoutBad, dryRun: true));
+        var retry = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: withoutBad, dryRun: true);
         // The folder-path form the caller can use instead of a namespace for an entry's path.
-        var folderForm = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: two, matchFolder: true, dryRun: true));
+        var folderForm = await tools.ChangeNamespaceTool(reason: "test message", filePath: two, matchFolder: true, dryRun: true);
 
         Assert.That(first.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(second.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
-        Assert.That(folderForm.IsError, Is.False, folderForm.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
+        Assert.That(ServiceError.IsError(folderForm), Is.False);
     }
 
     [Test]
@@ -175,10 +172,10 @@ public sealed class ChangeNamespaceToolTests
         var firstOnly = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
 
         var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: twice, dryRun: true));
-        var retry = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: firstOnly, dryRun: true));
+        var retry = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: firstOnly, dryRun: true);
 
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]
@@ -206,10 +203,10 @@ public sealed class ChangeNamespaceToolTests
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
+        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.ResidualMentions, Is.Null);
-        Assert.That(result.SuccessData!.ResidualMentionsNote, Is.Null);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.ResidualMentions, Is.Null);
+        Assert.That(result.ResidualMentionsNote, Is.Null);
     }
 }

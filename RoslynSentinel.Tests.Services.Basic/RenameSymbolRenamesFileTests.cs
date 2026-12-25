@@ -362,16 +362,15 @@ public class RenameSymbolRenamesFileTests
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
 
-        var read = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: h.PathOf("Calc.cs")));
+        var read = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: h.PathOf("Calc.cs")));
 
-        Assert.That(read.IsError, Is.True);
-        var message = read.ErrorData!.Message;
+        var message = read.Message;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("was moved to '").And.Contain("StandardCalc.cs' by an earlier RenameSymbol call in this session"));
             Assert.That(message, Does.Contain("(a rename of the type it declares). The file is now at '"));
             Assert.That(message, Does.Not.Contain("Use the new path"));
-            Assert.That(read.ErrorData!.Facts, Does.Contain(new FileNotFoundHint(FileNotFoundHintKey.MovedByServer, h.PathOf("StandardCalc.cs"))), "the moved-to path travels as a MovedByServer fact");
+            Assert.That(read.Facts, Does.Contain(new FileNotFoundHint(FileNotFoundHintKey.MovedByServer, h.PathOf("StandardCalc.cs"))), "the moved-to path travels as a MovedByServer fact");
             Assert.That(message, Does.Not.Contain("find its current path"), "the hedged wording must not appear when the new path is known");
             Assert.That(message, Does.Not.Contain("Did you mean"));
         }
@@ -443,9 +442,9 @@ public class RenameSymbolRenamesFileTests
         using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
         OperationContext.Set(new OperationContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(h.RealManager.EditAttribution.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved), Is.Empty, "a dry run moves nothing, so it records no move");
     }
 
@@ -454,9 +453,9 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(FileMoveMemory.Shared.TryGetCurrentPath(h.PathOf("Calc.cs"), out _, out _), Is.False, "nothing was moved, so nothing is remembered");
     }
 }

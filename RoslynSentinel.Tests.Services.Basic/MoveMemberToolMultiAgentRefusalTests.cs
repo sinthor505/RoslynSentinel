@@ -108,11 +108,10 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
-        Assert.That(result.IsError, Is.True, "MultiAgent mode must refuse a real move that leaves call sites unresolved");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
-        Assert.That(result.ErrorData?.Message, Does.Contain(MultiAgentMarker), "The refusal must name the MultiAgent mode");
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), $"{result?.Message} | Detail: {result?.Detail}");
+        Assert.That(result?.Message, Does.Contain(MultiAgentMarker), "The refusal must name the MultiAgent mode");
         Assert.That(System.IO.File.Exists(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), FileName)), Is.False,
             "A refused move must not write Refactor.cs to disk");
         Assert.That(await ReadCommittedRefactorText(), Is.EqualTo(OriginalText), "A refused move must not change the committed text");
@@ -168,10 +167,10 @@ public class MoveMemberToolMultiAgentRefusalTests
         var validation = Support.Basic.TestTools.Create<ValidationEngine>(_workspaceManager);
         var tools = CreateTools(new MemberMoveEngine(_workspaceManager, validation), Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager), validation);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");
         var text = await ReadCommittedRefactorText();
         Assert.That(text, Does.Contain("public int M(int x) => x + 1;"), "The move applied: M is in New.");
         Assert.That(text, Does.Not.Contain("this._new.M(x)"), "No caller references the forwarder, so the retarget phase removes it.");

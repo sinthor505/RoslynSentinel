@@ -64,9 +64,9 @@ public class SearchNamespaceDocCommentIdTests
 
     private async Task<IReadOnlyList<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
     {
-        var result = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: mode, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
-        Assert.That(result.IsError, Is.False, "Search of a declaration kind with an empty query should succeed.");
-        return ((SymbolListResult)result.SuccessData!).Symbols;
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: mode, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return ((SymbolListResult)result).Symbols;
     }
 
     private static BaseNamespaceDeclarationSyntax FirstNamespace(string source) =>

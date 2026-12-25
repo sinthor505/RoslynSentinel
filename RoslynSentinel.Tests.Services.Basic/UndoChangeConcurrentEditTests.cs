@@ -141,12 +141,11 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
+        var undo = await ServiceError.ExpectAsync(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
 
-        Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
-        Assert.That(undo.ErrorData.Message, Does.Contain("agent-b"));
+        Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(undo.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
+        Assert.That(undo.Message, Does.Contain("agent-b"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
     }
 
@@ -169,9 +168,9 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId));
+        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
     }
 
@@ -194,10 +193,10 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId));
+        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        var text = ((UndoChangeResult)undo.SuccessData!).Message;
+        Assert.That(ServiceError.IsError(undo), Is.False);
+        var text = ((UndoChangeResult)undo).Message;
         Assert.That(text, Does.Contain("Lines changed by the revert:"));
         Assert.That(text, Does.Contain("Consumers.cs"));
     }
@@ -217,21 +216,21 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var apply = await TestCall.Run(() => editImpl.ReplaceSnippet(
+        var apply = await editImpl.ReplaceSnippet(
             new ToolCallReason("testing replace snippet undo"),
             ProposedChangeAction.apply,
             ConsumersPath,
             "Plain() => new Widget(1, \"a\");",
-            "Plain() => new Widget(2, \"b\");"));
+            "Plain() => new Widget(2, \"b\");");
 
-        Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
-        Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
-        Assert.That(apply.SuccessData.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.SuccessData.ChangeId!)));
+        Assert.That(ServiceError.IsError(apply), Is.False);
+        Assert.That(apply.ChangeId, Is.Not.Null);
+        Assert.That(apply.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.ChangeId!)));
         Assert.That(ReadSeeded(ConsumersPath), Does.Contain("new Widget(2, \"b\")"));
 
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.SuccessData.ChangeId!));
+        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.ChangeId!);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
     }
 
@@ -285,10 +284,9 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
+        var undo = await ServiceError.ExpectAsync(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
 
-        Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+        Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         Assert.That(ReadSeeded(ConsumersPath), Is.Not.EqualTo(ConsumersSource));
         Assert.That(ledger.GetOpenEntries().Single(e => e.EntryId == "entry-1").IsFixed, Is.True);
     }
@@ -324,13 +322,12 @@ public class UndoChangeConcurrentEditTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId));
+        var undo = await ServiceError.ExpectAsync(() => editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId));
 
         // The ledger guard ("was changed after agent") needs an agent id and stays silent; the identity-free disk-text guard refuses.
-        Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Message, Does.Not.Contain("was changed after agent"));
-        Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change"));
+        Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(undo.Message, Does.Not.Contain("was changed after agent"));
+        Assert.That(undo.Message, Does.Contain("differs from what change"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
     }
 
@@ -369,12 +366,11 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         var diskAfterLaterEdit = ReadSeeded(ConsumersPath);
 
-        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId));
+        var undo = await ServiceError.ExpectAsync(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId));
 
-        Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change").And.Contain("Consumers.cs"));
-        Assert.That(undo.ErrorData.Message, Does.Contain("Last write the server recorded").And.Contain("agent-a"));
+        Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(undo.Message, Does.Contain("differs from what change").And.Contain("Consumers.cs"));
+        Assert.That(undo.Message, Does.Contain("Last write the server recorded").And.Contain("agent-a"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(diskAfterLaterEdit));
     }
 
@@ -389,12 +385,11 @@ public class UndoChangeConcurrentEditTests
         var rawText = ReadSeeded(ConsumersPath) + "// raw disk edit\r\n";
         File.WriteAllText(consumersFullPath, rawText);
 
-        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId));
+        var undo = await ServiceError.ExpectAsync(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId));
 
-        Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
-        Assert.That(undo.ErrorData.Facts, Does.Contain(new OperationDetailHint(changeId)));
-        Assert.That(undo.ErrorData.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
+        Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
+        Assert.That(undo.Facts, Does.Contain(new OperationDetailHint(changeId)));
+        Assert.That(undo.Facts.OfType<ReadTargetHint>().Count(), Is.EqualTo(1));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(rawText));
     }
 
@@ -434,9 +429,9 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         _workspaceManager.Drift.ClearExternalFileChanges();
 
-        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId));
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
     }
 
@@ -456,9 +451,9 @@ public class UndoChangeConcurrentEditTests
         File.WriteAllText(consumersFullPath, flipped);
         _workspaceManager.Drift.ClearExternalFileChanges();
 
-        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId));
+        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
     }
 }

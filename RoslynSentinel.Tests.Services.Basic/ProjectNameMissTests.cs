@@ -24,10 +24,9 @@ public sealed class ProjectNameMissTests
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.project, target: "InMemoryProjct"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.project, target: "InMemoryProjct"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'"));
         Assert.That(message, Does.Contain("Retry with projectName: 'InMemoryProject'"));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));
@@ -42,10 +41,9 @@ public sealed class ProjectNameMissTests
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.project, target: "Zzz.Missing"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.project, target: "Zzz.Missing"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'"));
         Assert.That(message, Does.Contain("Loaded projects:"));
         Assert.That(message, Does.Not.Contain("Did you mean"));

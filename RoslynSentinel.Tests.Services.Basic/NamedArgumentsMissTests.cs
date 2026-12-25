@@ -54,15 +54,14 @@ public class NamedArgumentsMissTests
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
+        var result = await ServiceError.ExpectAsync(() => tools.NamedArgumentsTool(
             reason: new ToolCallReason("testing a lookup miss"),
             scope: scope, scopeName: scopeName(workspace), targetSymbol: targetSymbol, minParameters: null,
             literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return result.ErrorData!;
+        return result;
     }
 
     private static async Task<string> RunAsync(NamedArgumentsScope scope, Func<InMemoryWorkspace, string?> scopeName, string? targetSymbol = null) =>
@@ -152,13 +151,12 @@ public class NamedArgumentsMissTests
             new ValidateAndApplyService(null));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.NamedArgumentsTool(
+        var result = await ServiceError.ExpectAsync(() => tools.NamedArgumentsTool(
             reason: new ToolCallReason("testing a lookup miss facts"),
             scope: NamedArgumentsScope.file, scopeName: workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), targetSymbol: null, minParameters: null,
             literalArgumentsOnly: false, mode: SemanticReplaceMode.apply));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),
+        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),
             Does.Contain(RoslynSentinel.Common.NotFound.FileNotFoundHintKey.NoSimilarName));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A refused lookup must not write the file.");
     }

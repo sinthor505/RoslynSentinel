@@ -72,10 +72,9 @@ public class GetOperationDetailTests
     [Test]
     public async Task GetOperationDetail_NoBlobForChangeId_ReturnsInvalidArgumentAsync()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: "nonexistent-change-id"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: "nonexistent-change-id"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -88,10 +87,10 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Failed, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId));
+        var result = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId);
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (OperationDetailResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (OperationDetailResult)result;
         Assert.That(data.TotalItems, Is.EqualTo(2));
         Assert.That(data.Items, Has.Count.EqualTo(2));
     }
@@ -106,10 +105,10 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Failed, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "fail"));
+        var result = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "fail");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (OperationDetailResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (OperationDetailResult)result;
         Assert.That(data.TotalItems, Is.EqualTo(1));
         Assert.That(data.Items[0].FilePath, Does.Contain("Bar.cs"));
     }
@@ -124,10 +123,10 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Bar.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "file:Foo.cs"));
+        var result = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "file:Foo.cs");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (OperationDetailResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (OperationDetailResult)result;
         Assert.That(data.TotalItems, Is.EqualTo(1));
         Assert.That(data.Items[0].FilePath, Does.Contain("Foo.cs"));
     }
@@ -150,10 +149,10 @@ public class GetOperationDetailTests
         Assert.That(firstPage.HasMoreData, Is.False);
         Assert.That(firstData.NextOffset, Is.EqualTo(2));
 
-        var secondPage = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2, offset: firstData.NextOffset!.Value));
-        var secondData = (OperationDetailResult)secondPage.SuccessData!;
+        var secondPage = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2, offset: firstData.NextOffset!.Value);
+        var secondData = (OperationDetailResult)secondPage;
 
-        Assert.That(!secondPage.IsError, Is.True);
+        Assert.That(ServiceError.IsError(secondPage), Is.False);
         Assert.That(secondData.Items, Has.Count.EqualTo(1));
         Assert.That(secondData.Items[0].FilePath, Does.Contain("C.cs"));
         Assert.That(secondData.NextOffset, Is.Null);
@@ -168,10 +167,10 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "A.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, offset: 10));
+        var result = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, offset: 10);
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (OperationDetailResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (OperationDetailResult)result;
         Assert.That(data.Items, Is.Empty);
         Assert.That(data.NextOffset, Is.Null);
     }
@@ -185,9 +184,8 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "Foo.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "bogus"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, filter: "bogus"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

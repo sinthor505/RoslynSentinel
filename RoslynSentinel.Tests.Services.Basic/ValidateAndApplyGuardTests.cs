@@ -76,9 +76,9 @@ public sealed class ValidateAndApplyGuardTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(seeded.Manager);
         var destination = seeded.PathOf("ContosoOrders.Core/Sub/Dup.cs");
 
-        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = seeded.PathOf("ContosoOrders.Core/Dup.cs"), DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.keep));
+        var result = await tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = seeded.PathOf("ContosoOrders.Core/Dup.cs"), DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await seeded.Manager.ReadCommittedTextAsync(destination), Is.EqualTo(movedText));
     }
 }

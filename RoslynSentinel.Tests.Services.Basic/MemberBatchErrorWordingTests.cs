@@ -64,7 +64,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyModifier(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
             reason: "wording test same target collision",
             batchEdits:
             [
@@ -73,8 +73,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[0]", "batchEdits[1]");
     }
 
     [Test]
@@ -84,7 +83,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyAttribute(
             reason: "wording test same target collision",
             batchEdits:
             [
@@ -93,8 +92,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[0]", "batchEdits[1]");
     }
 
     [Test]
@@ -104,7 +102,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseType(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyBaseType(
             reason: "wording test same target collision",
             batchEdits:
             [
@@ -113,8 +111,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[0]", "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[0]", "batchEdits[1]");
     }
 
     [Test]
@@ -124,7 +121,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyModifier(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
             reason: "wording test target not found",
             batchEdits:
             [
@@ -133,8 +130,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[1]");
     }
 
     [Test]
@@ -144,7 +140,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyAttribute(
             reason: "wording test target not found",
             batchEdits:
             [
@@ -153,8 +149,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[1]");
     }
 
     private const string OverloadedFixtureSource = """
@@ -174,7 +169,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyModifier(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
             reason: "error code test target not found",
             batchEdits:
             [
@@ -182,8 +177,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result?.Message);
     }
 
     [Test]
@@ -193,7 +187,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyModifier(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
             reason: "error code test ambiguous snippet",
             batchEdits:
             [
@@ -201,8 +195,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), result?.Message);
     }
 
     [Test]
@@ -212,7 +205,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyModifier(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyModifier(
             reason: "error code test mixed failures",
             batchEdits:
             [
@@ -221,8 +214,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result?.Message);
     }
 
     [Test]
@@ -232,7 +224,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyAttribute(
             reason: "error code test target not found",
             batchEdits:
             [
@@ -240,8 +232,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result?.Message);
     }
 
     [Test]
@@ -251,7 +242,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseType(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyBaseType(
             reason: "error code test type not found",
             batchEdits:
             [
@@ -259,8 +250,7 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result?.Message);
     }
 
     [Test]
@@ -270,7 +260,7 @@ public class MemberBatchErrorWordingTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyBaseType(
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyBaseType(
             reason: "wording test target not found",
             batchEdits:
             [
@@ -279,7 +269,6 @@ public class MemberBatchErrorWordingTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertBatchWording(result.ErrorData?.Message, "batchEdits[1]");
+        AssertBatchWording(result?.Message, "batchEdits[1]");
     }
 }

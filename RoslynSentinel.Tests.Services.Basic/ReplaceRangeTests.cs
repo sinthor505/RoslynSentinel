@@ -87,11 +87,11 @@ public class ReplaceRangeTests
             (TargetRelativePath, Join(TargetLines)),
             (OnlyTypeRelativePath, Join(OnlyTypeLines)));
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RangeAsync(
+    private static Task<ReplaceSnippetResult> RangeAsync(
         InMemoryWorkspace workspace, string firstLineText, string lastLineText, string newContent, string relativePath = TargetRelativePath) =>
-        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceRange(
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceRange(
             reason: "replace range test", filePath: workspace.PathOf(relativePath),
-            firstLineText: firstLineText, lastLineText: lastLineText, newContent: newContent));
+            firstLineText: firstLineText, lastLineText: lastLineText, newContent: newContent);
 
     private static string ExpectedTarget(int firstLine, int lastLine, params string[] replacement) =>
         Join(TargetLines.Take(firstLine - 1).Concat(replacement).Concat(TargetLines.Skip(lastLine)));
@@ -103,9 +103,9 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "// BEGIN-OLD", "// END-OLD", "    public int New1() => 100;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(6, 9, "    public int New1() => 100;")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "public int Old1() => 10;", "public int Old2() => 20;", "    public int New1() => 100;\n");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(7, 8, "    public int New1() => 100;")),
             "the replacement's own trailing newline must not add a blank line");
     }
@@ -127,9 +127,9 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "// BEGIN-OLD", "// END-OLD", "");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(6, 9)));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("deleted lines 6-9"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("deleted lines 6-9"));
     }
 
     [Test]
@@ -139,9 +139,9 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "public int Keep2() => 2;", "public int Keep2() => 2;", "    public int Keep2() => 22;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(10, 10, "    public int Keep2() => 22;")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("line 10 (1 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("line 10 (1 line(s))"));
     }
 
     [Test]
@@ -166,7 +166,7 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "total += weightGrams;", "total += weightGrams;", "total += weightGrams * zone;", relativePath);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(relativePath)), Does.Contain("\n        total += weightGrams * zone;\n"),
             "the column-0 newContent must be re-indented to the 8-space block it replaces");
     }
@@ -177,14 +177,13 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var missing = await RangeAsync(workspace, "// NO-SUCH-LINE", "// END-OLD", "");
-        var partial = await RangeAsync(workspace, "public int Old", "// END-OLD", "");
+        var missing = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "// NO-SUCH-LINE", "// END-OLD", ""));
+        var partial = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "public int Old", "// END-OLD", ""));
 
-        Assert.That(missing.IsError, Is.True);
-        Assert.That(missing.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(missing.ErrorData.Message, Does.Contain("firstLineText matches 0 lines"));
-        Assert.That(partial.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(partial.ErrorData.Message, Does.Contain("7: public int Old1() => 10;").And.Contain("8: public int Old2() => 20;"),
+        Assert.That(missing.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(missing.Message, Does.Contain("firstLineText matches 0 lines"));
+        Assert.That(partial.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(partial.Message, Does.Contain("7: public int Old1() => 10;").And.Contain("8: public int Old2() => 20;"),
             "a zero-match refusal lists the nearby lines that contain the anchor text");
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -195,11 +194,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "Run();", "// END-OLD", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "Run();", "// END-OLD", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 2 lines").And.Contain("lines 14, 19"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("firstLineText matches 2 lines").And.Contain("lines 14, 19"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
 
@@ -210,9 +208,9 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, "// BEGIN-OLD\n    public int Old1() => 10;", "// END-OLD", "    public int New1() => 100;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(6, 9, "    public int New1() => 100;")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
     }
 
     [Test]
@@ -223,9 +221,9 @@ public class ReplaceRangeTests
         // CRLF and dropped indentation in the anchor still match the file's lines.
         var result = await RangeAsync(workspace, "// BEGIN-OLD", "public int Old2() => 20;\r\n// END-OLD", "    public int New1() => 100;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(6, 9, "    public int New1() => 100;")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 6-9 (4 line(s))"));
     }
 
     [Test]
@@ -236,9 +234,9 @@ public class ReplaceRangeTests
 
         var result = await RangeAsync(workspace, block, block, "    public int New1() => 100;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(6, 7, "    public int New1() => 100;")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 6-7 (2 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 6-7 (2 line(s))"));
     }
 
     [Test]
@@ -247,11 +245,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "{\n        Run();", "// END-OLD", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "{\n        Run();", "// END-OLD", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 2 blocks").And.Contain("lines 13-14, 18-19"),
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("firstLineText matches 2 blocks").And.Contain("lines 13-14, 18-19"),
             "both blocks are listed by their line spans");
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -262,11 +259,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "// BEGIN-OLD\npublic int Wrong() => 1;", "// END-OLD", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "// BEGIN-OLD\npublic int Wrong() => 1;", "// END-OLD", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 0 blocks")
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("firstLineText matches 0 blocks")
             .And.Contain("starts at line 6").And.Contain("agrees for 1 of 2 lines")
             .And.Contain("'public int Wrong() => 1;'").And.Contain("'public int Old1() => 10;'"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
@@ -278,11 +274,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
 
         // firstLineText is ambiguous too, so lastLineText is not resolved against it and its own candidates are listed.
-        var result = await RangeAsync(workspace, "Run();", "}", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "Run();", "}", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData.Message, Does.Contain("lastLineText matches 3 lines").And.Contain("lines 15, 20, 23")
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("lastLineText matches 3 lines").And.Contain("lines 15, 20, 23")
             .And.Contain("15: }").And.Contain("23: }"), "each candidate carries its line number and text");
     }
 
@@ -294,9 +289,9 @@ public class ReplaceRangeTests
         // '}' is on lines 15, 20 and 23; the first at or after line 12 (public void A()) is line 15.
         var result = await RangeAsync(workspace, "public void A()", "}", "    public void A() { }");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(TargetRelativePath)), Is.EqualTo(ExpectedTarget(12, 15, "    public void A() { }")));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 12-15 (4 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 12-15 (4 line(s))"));
     }
 
     [Test]
@@ -320,10 +315,10 @@ public class ReplaceRangeTests
         // The method's '}' (line 8) and the class's '}' (line 9) both match; the first at or after the method line wins.
         var result = await RangeAsync(workspace, "public int Value()", "}", "    public int Value() => 2;", relativePath);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Normalize(workspace.ReadText(relativePath)),
             Is.EqualTo(Join(lines.Take(4).Concat(["    public int Value() => 2;"]).Concat(lines.Skip(8)))));
-        Assert.That(result.SuccessData!.ReplacementResult!.Summary, Does.Contain("lines 5-8 (4 line(s))"));
+        Assert.That(result.ReplacementResult!.Summary, Does.Contain("lines 5-8 (4 line(s))"));
     }
 
     [Test]
@@ -333,11 +328,10 @@ public class ReplaceRangeTests
         var before = workspace.ReadText(TargetRelativePath);
 
         // 'Run();' is on lines 14 and 19, both above 'private void Run() { }' (line 22).
-        var result = await RangeAsync(workspace, "private void Run() { }", "Run();", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "private void Run() { }", "Run();", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("lastLineText matches 2 places").And.Contain("lines 14, 19").And.Contain("none starts at or after line 22"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("lastLineText matches 2 places").And.Contain("lines 14, 19").And.Contain("none starts at or after line 22"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
 
@@ -347,11 +341,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "// END-OLD", "// BEGIN-OLD", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "// END-OLD", "// BEGIN-OLD", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("line 9").And.Contain("line 6"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("line 9").And.Contain("line 6"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
 
@@ -361,10 +354,9 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "   ", "// END-OLD", "");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "   ", "// END-OLD", ""));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before));
     }
 
@@ -374,11 +366,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(TargetRelativePath);
 
-        var result = await RangeAsync(workspace, "// BEGIN-OLD", "// END-OLD", "    public int Bad() => MissingSymbol();");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "// BEGIN-OLD", "// END-OLD", "    public int Bad() => MissingSymbol();"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.ErrorData.Message, Does.Contain("ReplaceRange").And.Contain("introduces new compiler errors"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.Message, Does.Contain("ReplaceRange").And.Contain("introduces new compiler errors"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a rejected range must not write");
     }
 
@@ -389,11 +380,10 @@ public class ReplaceRangeTests
         var before = workspace.ReadText(TargetRelativePath);
 
         // '}' is on lines 15, 20 and 23; the first at or after line 12 (public void A()) is line 15.
-        var result = await RangeAsync(workspace, "public void A()", "}", "    public int Bad() => MissingSymbol();");
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "public void A()", "}", "    public int Bad() => MissingSymbol();"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.ErrorData.Message,
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.Message,
             Does.Contain("introduces new compiler errors")
                 .And.Contain("the range was lines 12-15")
                 .And.Contain("places (lines 15, 20, 23)")
@@ -407,11 +397,10 @@ public class ReplaceRangeTests
         using var workspace = CreateWorkspace();
         var before = workspace.ReadText(OnlyTypeRelativePath);
 
-        var result = await RangeAsync(workspace, "public class OnlyType", "}", "// gone", OnlyTypeRelativePath);
+        var result = await ServiceError.ExpectAsync(() => RangeAsync(workspace, "public class OnlyType", "}", "// gone", OnlyTypeRelativePath));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData.Message, Does.Contain("ReplaceRange").And.Contain("no type declaration"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.Message, Does.Contain("ReplaceRange").And.Contain("no type declaration"));
         Assert.That(workspace.ReadText(OnlyTypeRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
 
@@ -448,17 +437,17 @@ editEffectIndexProvider: manager.EditAttribution,
  editAttributionLedgerProvider: manager.EditAttribution);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
 
-        var apply = await TestCall.Run(() => editImpl.ReplaceRange(
-            new ToolCallReason("testing replace range undo"), relativePath, "// BEGIN-OLD", "// END-OLD", "    public int New() => 3;"));
+        var apply = await editImpl.ReplaceRange(
+            new ToolCallReason("testing replace range undo"), relativePath, "// BEGIN-OLD", "// END-OLD", "    public int New() => 3;");
 
-        Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
-        Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
-        Assert.That(apply.SuccessData.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.SuccessData.ChangeId!)));
+        Assert.That(ServiceError.IsError(apply), Is.False);
+        Assert.That(apply.ChangeId, Is.Not.Null);
+        Assert.That(apply.ReplacementResult!.OtherData!.Select(i => i.Fact), Does.Contain(new UndoChangeHint(apply.ChangeId!)));
         Assert.That(ReadDisk(), Does.Contain("New() => 3").And.Not.Contain("Old()"));
 
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.SuccessData.ChangeId!));
+        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.ChangeId!);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(ReadDisk(), Is.EqualTo(source));
     }
 
@@ -483,14 +472,13 @@ editEffectIndexProvider: manager.EditAttribution,
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), StaleOriginal);
             File.WriteAllText(file, external);
 
-            var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReplaceRange(
+            var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReplaceRange(
                 reason: "test message", filePath: file,
                 firstLineText: "public int X() => 1;", lastLineText: "public int X() => 1;", newContent: "    public int X() => 2;"));
 
-            Assert.That(result.IsError, Is.True, "a stale target must be refused");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
-            Assert.That(result.ErrorData.Message, Does.Contain(Path.GetFileName(file)));
-            Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.Message);
+            Assert.That(result.Message, Does.Contain(Path.GetFileName(file)));
+            Assert.That(result.Facts, Does.Contain(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(external), "the externally written disk text must be left untouched");
         }
         finally

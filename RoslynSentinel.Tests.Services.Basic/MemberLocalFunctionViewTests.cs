@@ -47,18 +47,18 @@ public class MemberLocalFunctionViewTests
     {
         LoadSource(UniqueSource);
 
-        var result = await TestCall.Run(() => _impl.Member(
+        var result = await _impl.Member(
             reason: "local function view test: unique local function Helper",
             filePath: FileName,
             operation: MemberAction.view,
-            memberName: "Helper"));
+            memberName: "Helper");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var member = ((MemberSourceViewResult)result.SuccessData!).Member;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var member = ((MemberSourceViewResult)result).Member;
         Assert.That(member.Kind, Is.EqualTo("localFunction"));
         Assert.That(member.Source, Does.Contain("void Helper(int x)"));
-        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData, Has.Count.EqualTo(1));
-        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData![0].Source, Is.EqualTo("MemberSource"));
+        Assert.That(((MemberSourceViewResult)result).OtherData, Has.Count.EqualTo(1));
+        Assert.That(((MemberSourceViewResult)result).OtherData![0].Source, Is.EqualTo("MemberSource"));
     }
 
     [Test]
@@ -66,18 +66,18 @@ public class MemberLocalFunctionViewTests
     {
         LoadSource(MethodAndLocalSource);
 
-        var result = await TestCall.Run(() => _impl.Member(
+        var result = await _impl.Member(
             reason: "local function view test: method Helper shadows local function Helper",
             filePath: FileName,
             operation: MemberAction.view,
-            memberName: "Helper"));
+            memberName: "Helper");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var member = ((MemberSourceViewResult)result.SuccessData!).Member;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var member = ((MemberSourceViewResult)result).Member;
         Assert.That(member.Kind, Is.EqualTo("method"));
         Assert.That(member.Source, Does.Contain("public void Helper()"));
-        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData, Has.Count.EqualTo(1));
-        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData![0].Source, Is.EqualTo("MemberSource"));
+        Assert.That(((MemberSourceViewResult)result).OtherData, Has.Count.EqualTo(1));
+        Assert.That(((MemberSourceViewResult)result).OtherData![0].Source, Is.EqualTo("MemberSource"));
     }
 
     [Test]
@@ -85,14 +85,14 @@ public class MemberLocalFunctionViewTests
     {
         LoadSource(ClassAndLocalSource);
 
-        var result = await TestCall.Run(() => _impl.Member(
+        var result = await _impl.Member(
             reason: "local function view test: class Helper shadows local function Helper",
             filePath: FileName,
             operation: MemberAction.view,
-            memberName: "Helper"));
+            memberName: "Helper");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var member = ((MemberSourceViewResult)result.SuccessData!).Member;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var member = ((MemberSourceViewResult)result).Member;
         Assert.That(member.Kind, Is.EqualTo("class"));
         Assert.That(member.Source, Does.Contain("public class Helper"));
     }
@@ -102,15 +102,14 @@ public class MemberLocalFunctionViewTests
     {
         LoadSource(TwoLocalsSource);
 
-        var ambiguous = await TestCall.Run(() => _impl.Member(
+        var ambiguous = await ServiceError.ExpectAsync(() => _impl.Member(
             reason: "local function view test: two local functions named Helper without containerName",
             filePath: FileName,
             operation: MemberAction.view,
             memberName: "Helper"));
 
-        Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var rows = ambiguous.ErrorData.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(ambiguous.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var rows = ambiguous.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(rows, Has.Count.EqualTo(2));
         Assert.That(rows[0].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("A"));
         Assert.That(rows[1].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("B"));
@@ -121,15 +120,15 @@ public class MemberLocalFunctionViewTests
     {
         LoadSource(TwoLocalsSource);
 
-        var result = await TestCall.Run(() => _impl.Member(
+        var result = await _impl.Member(
             reason: "local function view test: containerName selects the local function inside method A",
             filePath: FileName,
             operation: MemberAction.view,
             memberName: "Helper",
-            containerName: "A"));
+            containerName: "A");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var member = ((MemberSourceViewResult)result.SuccessData!).Member;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var member = ((MemberSourceViewResult)result).Member;
         Assert.That(member.Kind, Is.EqualTo("localFunction"));
         Assert.That(member.MemberStartLine, Is.EqualTo(5));
         Assert.That(member.Source, Does.Contain("void Helper()"));

@@ -118,10 +118,10 @@ public class LocateSymbolDocCommentIdTests
     {
         const string failedId = "M:Acme.Runner.Run(System.String)";
 
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: failedId));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: failedId);
 
-        Assert.That(result.IsError, Is.False);
-        var located = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var located = (SymbolSearchResult)result;
         Assert.That(located.Matches, Is.Empty);
         var correctedIds = located.Facts.OfType<RetryTargetHint>()
             .Where(hint => hint.FailedValue == failedId)

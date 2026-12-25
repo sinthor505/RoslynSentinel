@@ -56,18 +56,18 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var firstLoad = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("loads the scratch solution with project A"), solutionPath, timeoutSeconds: 120));
-        Assert.That(firstLoad.IsError, Is.False, firstLoad.ErrorData?.Message);
+        var firstLoad = await tool.LoadSolution(new ToolCallReason("loads the scratch solution with project A"), solutionPath, timeoutSeconds: 120);
+        Assert.That(ServiceError.IsError(firstLoad), Is.False);
 
         // The project added mid-session: no restore has run for it, so it has no obj/project.assets.json.
         WriteProject("B", referencesA: true);
         RunDotnet("sln Demo.sln add B/B.csproj");
         Assert.That(File.Exists(Path.Combine(_root, "B", "obj", "project.assets.json")), Is.False, "precondition: B is unrestored");
 
-        var reload = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("reloads after adding project B"), solutionPath, forceReload: true, timeoutSeconds: 120));
+        var reload = await tool.LoadSolution(new ToolCallReason("reloads after adding project B"), solutionPath, forceReload: true, timeoutSeconds: 120);
 
-        Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
-        Assert.That(((LoadSolutionResult)reload.SuccessData!).Message, Does.Contain("Restored the solution first"));
+        Assert.That(ServiceError.IsError(reload), Is.False);
+        Assert.That(((LoadSolutionResult)reload).Message, Does.Contain("Restored the solution first"));
         Assert.That(workspaceManager.Status.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
         var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         Assert.That(solution!.Projects.Select(p => p.Name), Is.SupersetOf(new[] { "A", "B" }));

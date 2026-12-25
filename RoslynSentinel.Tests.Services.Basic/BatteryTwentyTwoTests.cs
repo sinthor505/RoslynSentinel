@@ -75,16 +75,16 @@ public class BatteryTwentyTwoTests
 
             var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager);
 
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenSites = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            var hiddenSites = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenSites![0].ProjectName, Is.EqualTo("AppProj"));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allSites = ((SymbolRelationshipsResult)all).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
             Assert.That(allSites!.Select(s => s.ProjectName), Is.EquivalentTo(new[] { "AppProj", "TestsProj" }));
         }
@@ -103,16 +103,16 @@ public class BatteryTwentyTwoTests
             "[Probe]\npublic class TestTarget { }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenHits = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<SearchResult>().ToList();
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            var hiddenHits = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<SearchResult>().ToList();
             Assert.That(hiddenHits, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenHits![0].FilePath, Does.Contain("AppProj"));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allHits = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<SearchResult>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allHits = ((SymbolRelationshipsResult)all).Relationships?.Cast<SearchResult>().ToList();
             Assert.That(allHits, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -157,14 +157,14 @@ public class BatteryTwentyTwoTests
             "[Probe, Marker]\npublic class TestTarget { }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false, hasAttribute: "Marker"));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            Assert.That(RelationshipRowCount(hidden.SuccessData), Is.EqualTo(0));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false, hasAttribute: "Marker");
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            Assert.That(RelationshipRowCount(hidden), Is.EqualTo(0));
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true, hasAttribute: "Marker"));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true, hasAttribute: "Marker");
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allSites = ((SymbolRelationshipsResult)all).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(allSites![0].ProjectName, Is.EqualTo("TestsProj"));
         }
@@ -183,19 +183,19 @@ public class BatteryTwentyTwoTests
             "[Probe]\npublic class TestTarget { }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
-            var hiddenBroadened = ((SymbolRelationshipsResult)hidden.SuccessData!).BroadenedKinds;
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            var hiddenBroadened = ((SymbolRelationshipsResult)hidden).BroadenedKinds;
             Assert.That(hiddenBroadened, Is.Not.Null);
             Assert.That(hiddenBroadened!.ContainsKey("attributeUsages"), Is.True);
             var hiddenSites = (hiddenBroadened["attributeUsages"] as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenSites![0].ProjectName, Is.EqualTo("AppProj"));
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allBroadened = ((SymbolRelationshipsResult)all.SuccessData!).BroadenedKinds;
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allBroadened = ((SymbolRelationshipsResult)all).BroadenedKinds;
             Assert.That(allBroadened, Is.Not.Null);
             var allSites = (allBroadened!["attributeUsages"] as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
@@ -215,15 +215,15 @@ public class BatteryTwentyTwoTests
             "public class TestImpl : IThing { }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenList = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            var hiddenList = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenList, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allList = ((SymbolRelationshipsResult)all).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -241,15 +241,15 @@ public class BatteryTwentyTwoTests
             "public class TestMaker { public object Make() => new Widget(); }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenSites = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            var hiddenSites = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allSites = ((SymbolRelationshipsResult)all).Relationships?.Cast<object>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -267,13 +267,13 @@ public class BatteryTwentyTwoTests
             "public static class Ext { public static int Twice(this Widget w) => 2; }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allList = ((SymbolRelationshipsResult)all).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(1));
         }
         finally
@@ -291,15 +291,15 @@ public class BatteryTwentyTwoTests
             "public class TestFactory { public Widget Make() => null; }\n");
         try
         {
-            var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: false));
-            Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenList = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
+            var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: false);
+            Assert.That(ServiceError.IsError(hidden), Is.False);
+            var hiddenList = ((SymbolRelationshipsResult)hidden).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenList, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            Assert.That(HasRelationshipNote(hidden), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
-            var all = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: true));
-            Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
+            var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: true);
+            Assert.That(ServiceError.IsError(all), Is.False);
+            var allList = ((SymbolRelationshipsResult)all).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally

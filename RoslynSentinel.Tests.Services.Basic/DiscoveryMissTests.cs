@@ -108,8 +108,8 @@ public sealed class DiscoveryMissTests
     {
         var error = await RunMissErrorAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf("Calcs.cs"), containerName: "OrderPricingCalculator", memberKind: InsertionMemberKind.method));
-            return r.ErrorData;
+            var r = await ServiceError.ExpectAsync(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf("Calcs.cs"), containerName: "OrderPricingCalculator", memberKind: InsertionMemberKind.method));
+            return r;
         });
         Assert.That(error.Message, Does.Contain("was not found in the loaded solution"));
         Assert.That(error.Message, Does.Contain("Did you mean one of these?"));
@@ -138,8 +138,8 @@ public sealed class DiscoveryMissTests
     {
         var error = await RunMissErrorAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf(FileName), containerName: "OrderPricingCalculatr", memberKind: InsertionMemberKind.method));
-            return r.ErrorData;
+            var r = await ServiceError.ExpectAsync(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf(FileName), containerName: "OrderPricingCalculatr", memberKind: InsertionMemberKind.method));
+            return r;
         });
         var retry = error.Facts.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList();
         Assert.That(retry, Is.EqualTo(new[] { ("OrderPricingCalculator", "OrderPricingCalculatr", "OrderPricingCalculator") }));

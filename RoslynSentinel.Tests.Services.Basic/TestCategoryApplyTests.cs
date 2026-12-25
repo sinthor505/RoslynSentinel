@@ -221,14 +221,14 @@ namespace FixturesBad
         _workspaceManager.SetTestSolution(BuildSolution(includeBad: true));
         var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagAsync(
+        var result = await tool.TagAsync(
             targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
-            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
+            framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((IOperationResult)result.SuccessData!).Status, Is.EqualTo(ResultStatus.PartialSuccess));
-        Assert.That(((IOperationResult)result.SuccessData!).IsError, Is.False);
-        var json = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((IOperationResult)result).Status, Is.EqualTo(ResultStatus.PartialSuccess));
+        Assert.That(((IOperationResult)result).IsError, Is.False);
+        var json = JsonDocument.Parse(JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo("partially_applied"));
         Assert.That(json.GetProperty("failed").GetInt32(), Is.GreaterThan(0));
 
@@ -255,13 +255,12 @@ namespace FixturesBad
         _workspaceManager.SetTestSolution(AddTestProject(targets.Solution, targets.Id, "FixturesBad", "Tests.cs", BadSource, BadPath));
         var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagAsync(
+        var result = await ServiceError.ExpectAsync(() => tool.TagAsync(
             targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.ErrorData.Message, Does.Contain("FixturesBad"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.Message, Does.Contain("FixturesBad"));
         Assert.That(await TextAsync(BadPath), Is.EqualTo(BadSource));
     }
 
@@ -297,12 +296,11 @@ namespace FixturesBad
         _workspaceManager.ApplyException = new SessionHaltedException("Session halted: external file drift was detected on a tracked file.");
         var tool =Support.Basic.TestTools.TestCategoryTaggingService(_planner, _applier, _workspaceManager, NullLogger.Instance);
 
-        var result = await TestCall.Run(() => tool.TagAsync(
+        var result = await ServiceError.ExpectAsync(() => tool.TagAsync(
             targets: "Targets", testScope: null, excludedTargets: null, excludedTests: null, maxTestShare: 1.0, classLevelThreshold: 0.5,
             framework: TestCategoryFramework.Auto, dryRun: false, reportProject: null, applyProjects: null, cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
-        Assert.That(result.ErrorData.Message, Does.Contain("external file drift"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
+        Assert.That(result.Message, Does.Contain("external file drift"));
     }
 }

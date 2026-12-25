@@ -48,15 +48,13 @@ public sealed class RenameSymbolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(reason: "test message", projectName: "TestProj", docCommentId: "M:TestProj.Order.NoSuchSymbol", newName: "NewName"));
         // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): with no similar declared name in the
         // project, the miss carries the NoSimilarName orientation fact for the container's file and no retry candidate.
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
             Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "Order.cs")));
-        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
     }
 
     // A rename onto an existing signature must be refused by the compile gate, with the duplicate-definition hint, and leave the file untouched.
@@ -71,10 +69,9 @@ public sealed class RenameSymbolTests
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
-        var errorText = $"{result.ErrorData?.Message}\n{result.ErrorData?.Detail}";
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
+        var errorText = $"{result?.Message}\n{result?.Detail}";
         var diag = $"errorText=[{errorText}]";
-        Assert.That(result.IsError, Is.True, diag);
         Assert.That(errorText, Does.Contain("collides with an existing declaration"), diag);
         Assert.That(errorText, Does.Contain("CS0111"), diag);
         var collideText = workspace.ReadText("Collide.cs");
@@ -93,10 +90,10 @@ public sealed class RenameSymbolTests
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel"));
+        var result = await tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var view = (RenameSymbolView)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var view = (RenameSymbolView)result;
         Assert.That(view.FilesChanged, Is.Zero);
         Assert.That(view.ChangeId, Is.Null);
         Assert.That(view.OtherData?.Select(o => o.Source), Is.EqualTo(new[] { "RenameSymbol" }));

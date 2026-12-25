@@ -224,9 +224,9 @@ public sealed class MoveFileTests
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
         Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
 
-        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: moved.SuccessData!.ChangeId!));
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: moved.SuccessData!.ChangeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));
         Assert.That(File.Exists(destination), Is.False);
     }
@@ -261,9 +261,9 @@ public sealed class MoveFileTests
         Assert.That(destinationItem.AfterSourceFromFilePath, Is.Not.Null);
         Assert.That(Path.GetFullPath(destinationItem.AfterSourceFromFilePath!), Is.EqualTo(Path.GetFullPath(source)).IgnoreCase);
 
-        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));
         Assert.That(File.Exists(destination), Is.False);
     }

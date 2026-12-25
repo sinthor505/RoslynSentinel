@@ -184,13 +184,13 @@ public class CreateProjectOwnWritesTests
                 return Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1)));
             });
 
-        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 
         var expectedCsproj = Path.Combine(fixture.SolutionDirectory, "Extra", "Extra.csproj");
         Assert.That(restoredPaths, Has.Count.EqualTo(1), "the fake restore should run exactly once, for the new project");
         Assert.That(restoredPaths[0], Is.EqualTo(expectedCsproj).IgnoreCase, "the restore must target the new project file, not the solution");
-        Assert.That(result.IsError, Is.False, "a succeeded restore must not fail the creation");
-        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var edit = (ProjectEditResult)result;
         Assert.That(edit.Message, Does.Contain("Restored project 'Extra' first"), "the message should carry the restore sentence for success");
     }
 
@@ -204,13 +204,13 @@ public class CreateProjectOwnWritesTests
             workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
-        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a failed restore must not undo the project file");
         Assert.That(Directory.Exists(projectDir), Is.True, "a failed restore must not undo the project directory");
-        Assert.That(result.IsError, Is.False, "a failed restore must not fail the creation");
-        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var edit = (ProjectEditResult)result;
         Assert.That(edit.Message, Does.Contain("exit code 1"), "the message should carry the failure note");
     }
 
@@ -224,13 +224,13 @@ public class CreateProjectOwnWritesTests
             workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
-        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
+        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a throwing restore must not undo the project file");
         Assert.That(Directory.Exists(projectDir), Is.True, "a throwing restore must not undo the project directory");
-        Assert.That(result.IsError, Is.False, "a throwing restore must not fail the creation");
-        var edit = (ProjectEditResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var edit = (ProjectEditResult)result;
         Assert.That(edit.Message, Does.Contain("could not run"), "the message should carry the could-not-run note");
     }
 }

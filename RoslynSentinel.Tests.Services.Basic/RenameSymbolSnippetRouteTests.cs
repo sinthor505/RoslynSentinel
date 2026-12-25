@@ -117,7 +117,7 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             projectName: "InMemoryProject",
@@ -126,8 +126,7 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
             symbolName: "containingType"));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -138,10 +137,9 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", newName: "Scope", projectName: null, docCommentId: null));
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(reason: "test message", newName: "Scope", projectName: null, docCommentId: null));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -152,14 +150,13 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";", projectName: null, docCommentId: null));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -176,7 +173,7 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
         // Renaming left to right duplicates the existing parameter: the compile gate refuses it, dry run included.
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "right",
             filePath: workspace.PathOf("Pair.cs"),
@@ -184,8 +181,7 @@ public sealed class RenameSymbolSnippetRouteTests
             symbolName: "left",
             dryRun: dryRun, projectName: null, docCommentId: null));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.ValidationFailed);
+        ErrorAssert.Is(result, FailureCode.ValidationFailed);
         Assert.That(workspace.ReadText("Pair.cs"), Is.EqualTo(Crlf(pairSource)));
     }
 
@@ -288,14 +284,14 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
         // No projectName is passed: the snippet route resolves the file's own project.
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
-            symbolName: "containingType", projectName: null, docCommentId: null));
+            symbolName: "containingType", projectName: null, docCommentId: null);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(Crlf(ApiFindRenamed)));
     }
 
@@ -306,16 +302,15 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
             symbolName: "nosuch", projectName: null, docCommentId: null));
 
-        Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound);
-        var read = result.ErrorData!.Facts.OfType<ReadTargetHint>().Single();
+        ErrorAssert.Is(result, FailureCode.NotFound);
+        var read = result.Facts.OfType<ReadTargetHint>().Single();
         Assert.That(read.FilePath, Is.EqualTo(workspace.PathOf("Api.cs")));
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
@@ -327,13 +322,13 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             docCommentId: "M:TestProj.Api.Find(System.String)", projectName: null));
 
-        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
-        var search = result.ErrorData!.Facts.OfType<NameSearchHint>().Single();
+        ErrorAssert.Is(result, FailureCode.InvalidArgument);
+        var search = result.Facts.OfType<NameSearchHint>().Single();
         Assert.That((search.Mode, search.Query), Is.EqualTo((SearchMode.symbol, "Find")));
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
@@ -346,16 +341,16 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
         // "containingType" is both the label of Find's parameter and the value (Run's parameter) on this line.
-        var ambiguous = await TestCall.Run(() => tools.RenameSymbol(
+        var ambiguous = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Api.cs"),
             contextSnippet: "Find(containingType: containingType)",
             symbolName: "containingType", projectName: null, docCommentId: null));
 
-        ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
+        ErrorAssert.Is(ambiguous, FailureCode.Ambiguous);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
-        var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => r.Line).ToList();
+        var rows = ambiguous.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => r.Line).ToList();
         Assert.That(rows.Select(r => r.Line).ToList(), Is.EqualTo(new[] { FindDeclarationLine, RunDeclarationLine }));
 
         // Each row's selection is a verified retry: a fresh workspace, the selection's file and snippet, and the same
@@ -369,14 +364,14 @@ public sealed class RenameSymbolSnippetRouteTests
             var freshTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(fresh.Manager);
 
             var selection = row.Selections!.Single();
-            var result = await TestCall.Run(() => freshTools.RenameSymbol(
+            var result = await freshTools.RenameSymbol(
                 reason: "test message",
                 newName: "Scope",
                 filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
                 contextSnippet: selection.ContextSnippet,
-                symbolName: "containingType", projectName: null, docCommentId: null));
+                symbolName: "containingType", projectName: null, docCommentId: null);
 
-            Assert.That(result.IsError, Is.False, $"row at line {row.Line}: {result.ErrorData?.Message}");
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index])), $"row at line {row.Line}");
         }
     }
@@ -396,7 +391,7 @@ public sealed class RenameSymbolSnippetRouteTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
         const string snippet = "public static string Find(string? containingType = null)";
 
-        var refused = await TestCall.Run(() => tools.RenameSymbol(
+        var refused = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             projectName: "ProjectC",
             newName: "Scope",
@@ -404,21 +399,21 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: snippet,
             symbolName: "containingType", docCommentId: null));
 
-        ErrorAssert.Is(refused.ErrorData, FailureCode.InvalidArgument);
-        var retries = refused.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        ErrorAssert.Is(refused, FailureCode.InvalidArgument);
+        var retries = refused.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(retries.Select(r => r.Set["projectName"]).Order().ToList(), Is.EqualTo(new[] { "ProjectA", "ProjectB" }));
         Assert.That(retries.Select(r => r.Remove.Count), Is.All.Zero);
 
         // The retry for ProjectA succeeds as one call: the projectName picks that copy of the linked file.
-        var retry = await TestCall.Run(() => tools.RenameSymbol(
+        var retry = await tools.RenameSymbol(
             reason: "test message",
             projectName: "ProjectA",
             newName: "Scope",
             filePath: sharedPath,
             contextSnippet: snippet,
-            symbolName: "containingType", docCommentId: null));
+            symbolName: "containingType", docCommentId: null);
 
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]
@@ -452,15 +447,15 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(files);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var ambiguous = await TestCall.Run(() => tools.RenameSymbol(
+        var ambiguous = await ServiceError.ExpectAsync(() => tools.RenameSymbol(
             reason: "test message",
             newName: "Scope",
             filePath: workspace.PathOf("Caller.cs"),
             contextSnippet: "Api.Find(label: label)",
             symbolName: "label", projectName: null, docCommentId: null));
 
-        ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
-        var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => Path.GetFileName(r.FilePath)).ToList();
+        ErrorAssert.Is(ambiguous, FailureCode.Ambiguous);
+        var rows = ambiguous.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => Path.GetFileName(r.FilePath)).ToList();
         Assert.That(rows.Select(r => Path.GetFileName(r.FilePath)).ToList(), Is.EqualTo(new[] { "Api.cs", "Caller.cs" }));
 
         (string Lib, string Caller)[] expectedAfterRow = [(libRenamed, callerAfterLib), (libSource, callerRenamed)];
@@ -470,14 +465,14 @@ public sealed class RenameSymbolSnippetRouteTests
             var freshTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(fresh.Manager);
             var selection = rows[index].Selections!.Single();
 
-            var result = await TestCall.Run(() => freshTools.RenameSymbol(
+            var result = await freshTools.RenameSymbol(
                 reason: "test message",
                 newName: "Scope",
                 filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
                 contextSnippet: selection.ContextSnippet,
-                symbolName: "label", projectName: null, docCommentId: null));
+                symbolName: "label", projectName: null, docCommentId: null);
 
-            Assert.That(result.IsError, Is.False, $"row {index}: {result.ErrorData?.Message}");
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index].Lib)), $"row {index}");
             Assert.That(fresh.ReadText("Caller.cs"), Is.EqualTo(Crlf(expectedAfterRow[index].Caller)), $"row {index}");
         }
@@ -506,14 +501,14 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Money.cs", Crlf(moneySource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await tools.RenameSymbol(
             reason: "test message",
             newName: "Total",
             filePath: workspace.PathOf("Money.cs"),
             contextSnippet: "public sealed record Money(decimal Amount)",
-            symbolName: "Amount", projectName: null, docCommentId: null));
+            symbolName: "Amount", projectName: null, docCommentId: null);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Money.cs"), Is.EqualTo(Crlf(moneyRenamed)));
 
         // The member access and the record's property bind to the new name, and the project compiles.
@@ -567,14 +562,14 @@ public sealed class RenameSymbolSnippetRouteTests
         using var workspace = InMemoryWorkspace.Create(("Ext.cs", Crlf(extSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(
+        var result = await tools.RenameSymbol(
             reason: "test message",
             newName: "Double",
             filePath: workspace.PathOf("Ext.cs"),
             contextSnippet: "public static class Ext { public static string Twice(this string s) => s + s; public static string Use() => \"x\".Twice(); }",
-            symbolName: "Twice", projectName: null, docCommentId: null));
+            symbolName: "Twice", projectName: null, docCommentId: null);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Ext.cs"), Is.EqualTo(Crlf(extRenamed)));
     }
 

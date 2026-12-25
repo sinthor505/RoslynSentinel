@@ -315,9 +315,9 @@ public sealed class MoveFileCopyAndObsoleteTests
         Assert.That(applied.IsError, Is.False, applied.ErrorData?.Message);
         Assert.That(File.ReadAllText(caller), Does.Contain(NewNamespace), "The caller was migrated before the undo.");
 
-        var undone = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!));
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllText(source), Is.EqualTo(WidgetText()), "The original is back exactly.");
         Assert.That(File.ReadAllText(caller), Is.EqualTo(CallerText("Good")), "The migrated caller is back exactly.");
         Assert.That(File.Exists(destination), Is.False, "The copy is removed.");

@@ -64,10 +64,9 @@ public sealed class DocumentationFoldFactsTests
     public void ProjectDocTool_EngineRefusal_KeepsCodeAndFacts()
     {
         // A space is not a valid doc ID character, so the engine refuses the validate with the InvalidDocId fact.
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", action: DocAction.validate, docType: DocType.documentation, name: "bad id!"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "fold test: validate an invalid doc id", action: DocAction.validate, docType: DocType.documentation, name: "bad id!"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));
+        Assert.That(result.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.InvalidArgument));
+        Assert.That(result.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));
     }
 }

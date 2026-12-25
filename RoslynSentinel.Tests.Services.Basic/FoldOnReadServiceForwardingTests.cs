@@ -83,10 +83,10 @@ public class FoldOnReadServiceForwardingTests
         using var manager = NewManager(file, Original);
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-        var read = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test fold whole file read", filePath: file));
+        var read = await tools.WorkspaceFileEdit.ReadFile(reason: "test fold whole file read", filePath: file);
 
-        Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
+        Assert.That(ServiceError.IsError(read), Is.False);
+        Assert.That(((FileSourceResult)read).Source, Is.EqualTo(Variant(3)));
         Assert.That(manager.TryGetObservedHash(new FilePathWrapper(file), out var hash), Is.True);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Variant(3))));
 
@@ -105,10 +105,10 @@ public class FoldOnReadServiceForwardingTests
         using var manager = NewManager(file, Original);
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-        var read = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test fold line range read", filePath: file, startLine: 4, endLine: 4));
+        var read = await tools.WorkspaceFileEdit.ReadFile(reason: "test fold line range read", filePath: file, startLine: 4, endLine: 4);
 
-        Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That(((FileSourceResult)read.SuccessData!).Source, Does.Contain("=> 3"));
+        Assert.That(ServiceError.IsError(read), Is.False);
+        Assert.That(((FileSourceResult)read).Source, Does.Contain("=> 3"));
     }
 
     [Test]
@@ -120,10 +120,10 @@ public class FoldOnReadServiceForwardingTests
         using var manager = NewManager(file, Original);
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-        var read = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test fold member read", filePath: file, memberName: "X"));
+        var read = await tools.WorkspaceFileEdit.ReadFile(reason: "test fold member read", filePath: file, memberName: "X");
 
-        Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That(((MemberSourceViewResult)read.SuccessData!).Member.Source, Does.Contain("=> 3"));
+        Assert.That(ServiceError.IsError(read), Is.False);
+        Assert.That(((MemberSourceViewResult)read).Member.Source, Does.Contain("=> 3"));
     }
 
     [Test]
@@ -135,10 +135,10 @@ public class FoldOnReadServiceForwardingTests
         using var manager = NewManager(file, Original);
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceReadNavigation.GetMethodSource(reason: "test fold method source", filePath: file, methodName: "X"));
+        var result = await tools.WorkspaceReadNavigation.GetMethodSource(reason: "test fold method source", filePath: file, methodName: "X");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((MethodSourceResult)result.SuccessData!).Source, Does.Contain("=> 3"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((MethodSourceResult)result).Source, Does.Contain("=> 3"));
         Assert.That(manager.TryGetObservedHash(new FilePathWrapper(file), out var hash), Is.True);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Variant(3))));
     }
@@ -153,9 +153,9 @@ public class FoldOnReadServiceForwardingTests
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
         var versionBefore = manager.WorkspaceVersion;
 
-        var read = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test fold unchanged read", filePath: file));
+        var read = await tools.WorkspaceFileEdit.ReadFile(reason: "test fold unchanged read", filePath: file);
 
-        Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(read), Is.False);
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 
@@ -170,10 +170,10 @@ public class FoldOnReadServiceForwardingTests
         Assert.That(manager.IsPendingChangeForTest(file), Is.True, "Test setup: the change must be queued.");
         var tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-        var read = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test fold queued pending read", filePath: file));
+        var read = await tools.WorkspaceFileEdit.ReadFile(reason: "test fold queued pending read", filePath: file);
 
-        Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
+        Assert.That(ServiceError.IsError(read), Is.False);
+        Assert.That(((FileSourceResult)read).Source, Is.EqualTo(Variant(3)));
         Assert.That(manager.IsPendingChangeForTest(file), Is.False);
     }
 }

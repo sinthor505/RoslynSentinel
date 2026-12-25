@@ -44,10 +44,10 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task ReadFile_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Unique.cs"));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Unique.cs");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (FileSourceResult)result;
         Assert.That(data.FilePath, Does.EndWith(Path.Combine("Helpers", "Unique.cs")));
         Assert.That(data.Source, Does.Contain("class Unique"));
         Assert.That(data.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
@@ -56,42 +56,40 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Unique.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Unique.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Types, Is.Not.Empty);
-        Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Types, Is.Not.Empty);
+        Assert.That(result.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 
     [Test]
     public async Task GetMethodSource_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: "Unique.cs", methodName: "Value"));
+        var result = await _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: "Unique.cs", methodName: "Value");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Source, Does.Contain("Value"));
-        Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Source, Does.Contain("Value"));
+        Assert.That(result.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 
     [Test]
     public async Task ReadFile_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Dup.cs"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Dup.cs"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
-        Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
+        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
+        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
     }
 
     [Test]
     public async Task GetFileOutline_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
-        Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
+        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
+        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
     }
 }

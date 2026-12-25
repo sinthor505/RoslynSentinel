@@ -49,9 +49,9 @@ public class ExtractMethodEolEndToEndTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var tools = BuildExtractionDocsService(workspaceManager);
-        var result = await TestCall.Run(() => tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: "_n = a + 1;", autoStage: true));
+        var result = await tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: "_n = a + 1;", autoStage: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var bytes = await File.ReadAllBytesAsync(target);
         Assert.That(bytes.Where((b, i) => b == (byte)'\n' && (i == 0 || bytes[i - 1] != (byte)'\r')).Count(), Is.Zero, "no bare LF byte may survive");
         Assert.That(bytes.Where((b, i) => b == (byte)'\r' && (i == bytes.Length - 1 || bytes[i + 1] != (byte)'\n')).Count(), Is.Zero, "no bare CR byte may survive");

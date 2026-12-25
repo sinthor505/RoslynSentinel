@@ -260,15 +260,13 @@ public class ParameterEditToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var expected = await TestCall.Run(() => tools.Signature.MethodSignature(reason: "exclusive defaults", filePath: workspace.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
+        var expected = await ServiceError.ExpectAsync(() => tools.Signature.MethodSignature(reason: "exclusive defaults", filePath: workspace.PathOf(FixtureRelativePath), operation: MethodParameterAction.add, methodName: "Compute",
             paramName: "third", paramType: "string", defaultValue: "\"x\"", nullDefault: true, cancellationToken: default, autoStage: true));
-        var actual = await TestCall.Run(() => tools.ParameterEdit.ParameterEdit(reason: "exclusive defaults", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
+        var actual = await ServiceError.ExpectAsync(() => tools.ParameterEdit.ParameterEdit(reason: "exclusive defaults", operation: ParameterEditOperation.method, filePath: workspace.PathOf(FixtureRelativePath), action: MethodParameterAction.add,
             methodName: "Compute", paramName: "third", paramType: "string", defaultValue: "\"x\"", nullDefault: true, ct: default, className: null, fieldName: null, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!expected.IsError, Is.False);
-        Assert.That(!actual.IsError, Is.False);
-        Assert.That(actual.ErrorData!.ErrorCode, Is.EqualTo(expected.ErrorData!.ErrorCode));
-        Assert.That(actual.ErrorData.Message, Is.EqualTo(expected.ErrorData.Message));
+        Assert.That(actual.ErrorCode, Is.EqualTo(expected.ErrorCode));
+        Assert.That(actual.Message, Is.EqualTo(expected.Message));
     }
 
     [Test]
@@ -279,11 +277,11 @@ public class ParameterEditToolTests
         using var original = InMemoryWorkspace.Create((path, source));
         using var merged = InMemoryWorkspace.Create((path, source));
 
-        var expected = await TestCall.Run(() => BuildTools(original.Manager).Signature.MethodSignature(reason: "parity original", filePath: original.PathOf(path), operation: MethodParameterAction.addParams, methodName: "Sum", autoStage: true));
-        var actual = await TestCall.Run(() => BuildTools(merged.Manager).ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: merged.PathOf(path), action: MethodParameterAction.addParams, methodName: "Sum", className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false, ct: default));
+        var expected = await BuildTools(original.Manager).Signature.MethodSignature(reason: "parity original", filePath: original.PathOf(path), operation: MethodParameterAction.addParams, methodName: "Sum", autoStage: true);
+        var actual = await BuildTools(merged.Manager).ParameterEdit.ParameterEdit(reason: "parity merged", operation: ParameterEditOperation.method, filePath: merged.PathOf(path), action: MethodParameterAction.addParams, methodName: "Sum", className: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false, ct: default);
 
-        Assert.That(expected.IsError, Is.False, expected.ErrorData?.Message);
-        Assert.That(actual.IsError, Is.False, actual.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(expected), Is.False);
+        Assert.That(ServiceError.IsError(actual), Is.False);
         Assert.That(merged.ReadText(path), Is.EqualTo(original.ReadText(path)).And.Contain("params int[] values"));
     }
 
@@ -292,11 +290,10 @@ public class ParameterEditToolTests
     public async Task ParameterEdit_ConstructorParamsAction_IsInvalidArgumentAsync(MethodParameterAction action)
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).ParameterEdit.ParameterEdit(
             reason: "params on ctor", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: action, className: "ParameterTarget", methodName: null, paramName: null, paramType: null, fieldName: null, defaultValue: null, nullDefault: false, callSiteFixups: null, contextSnippet: null, lineBefore: null, lineAfter: null, dryRun: false, returnDiff: false, ct: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(FixtureSource));
     }
 

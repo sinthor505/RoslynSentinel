@@ -103,13 +103,13 @@ public sealed class MemberSourcePagingTests
 
         if (entryPoint == EntryPoint.ReadFileMemberName)
         {
-            var read = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path, memberName: "Big"));
-            Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-            return (MemberSourceViewResult)read.SuccessData!;
+            var read = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: path, memberName: "Big");
+            Assert.That(ServiceError.IsError(read), Is.False);
+            return (MemberSourceViewResult)read;
         }
 
-        var viewed = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(reason: "test message", filePath: path, operation: MemberAction.view, memberName: "Big", autoStage: true));
-        Assert.That(viewed.IsError, Is.False, viewed.ErrorData?.Message);
-        return (MemberSourceViewResult)viewed.SuccessData!;
+        var viewed = await RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(reason: "test message", filePath: path, operation: MemberAction.view, memberName: "Big", autoStage: true);
+        Assert.That(ServiceError.IsError(viewed), Is.False);
+        return (MemberSourceViewResult)viewed;
     }
 }

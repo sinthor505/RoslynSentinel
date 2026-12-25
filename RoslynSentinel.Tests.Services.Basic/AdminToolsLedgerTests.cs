@@ -62,11 +62,11 @@ public class AdminToolsLedgerTests
     [Test]
     public void LedgerList_NoLedgerOpen_SaysNoneOpen()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.LedgerList, files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
+        var result = _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.LedgerList, files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData!.LedgerOperation, Is.Null);
-        Assert.That(result.SuccessData.LedgerEntryTotal, Is.Zero);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.LedgerOperation, Is.Null);
+        Assert.That(result.LedgerEntryTotal, Is.Zero);
     }
 
     // ---- entryIds is LedgerFix-only ----
@@ -78,12 +78,11 @@ public class AdminToolsLedgerTests
     [TestCase(ExternalFileDriftOperation.LedgerRelease)]
     public void EntryIds_OnNonLedgerFixOperation_IsInvalidArgumentRefusal(ExternalFileDriftOperation operation)
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: operation, entryIds: "entry-1", files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDrift(operation: operation, entryIds: "entry-1", files: null, acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("entryIds is only used with operation: LedgerFix"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("nothing changed"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("entryIds is only used with operation: LedgerFix"));
+        Assert.That(result.Message, Does.Contain("nothing changed"));
     }
 
     // ---- ForceRelease (engine contract used by LedgerRelease) ----

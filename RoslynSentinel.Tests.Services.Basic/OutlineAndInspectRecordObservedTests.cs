@@ -75,9 +75,9 @@ public class OutlineAndInspectRecordObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWithDocuments((path, Source));
 
-        var result = await TestCall.Run(() => _tools.GetFileOutline(reason: "test observed outline", path, containingType: null, kind: ListAllKind.all));
+        var result = await _tools.GetFileOutline(reason: "test observed outline", path, containingType: null, kind: ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(Source)));
     }
 
@@ -88,9 +88,8 @@ public class OutlineAndInspectRecordObservedTests
         var missing = Path.Combine(_dir, "Missing.cs");
         UseSolutionWithDocuments((present, Source));
 
-        var result = await TestCall.Run(() => _tools.GetFileOutline(reason: "test observed outline not found", missing, containingType: null, kind: ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.GetFileOutline(reason: "test observed outline not found", missing, containingType: null, kind: ListAllKind.all));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(missing, out _), Is.False, "A not-found outline must not record an observed hash.");
         Assert.That(TryObserved(present, out _), Is.False, "A failed outline must not record any other file either.");
     }
@@ -103,10 +102,10 @@ public class OutlineAndInspectRecordObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWithDocuments((path, Source));
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
-            reason: "test observed inspect info", path, "public class Widget", InspectSymbolAspect.info));
+        var result = await _symbols.InspectSymbol(
+            reason: "test observed inspect info", path, "public class Widget", InspectSymbolAspect.info);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var hash = ObservedHashOf(path);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Source)), "The whole declaring-file hash must be recorded.");
         Assert.That(hash, Is.Not.EqualTo(ContentFingerprint.Compute("public class Widget")), "The snippet hash must never be recorded.");
@@ -119,10 +118,10 @@ public class OutlineAndInspectRecordObservedTests
         var user = Path.Combine(_dir, "User.cs");
         UseSolutionWithDocuments((lib, LibSource), (user, UserSource));
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
-            reason: "test observed inspect cross-file", user, "Compute()", InspectSymbolAspect.info));
+        var result = await _symbols.InspectSymbol(
+            reason: "test observed inspect cross-file", user, "Compute()", InspectSymbolAspect.info);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ObservedHashOf(lib), Is.EqualTo(ContentFingerprint.Compute(LibSource)), "The declaring file's whole-file hash must be recorded.");
         Assert.That(TryObserved(user, out _), Is.False, "The referencing file must not be recorded.");
     }
@@ -134,10 +133,10 @@ public class OutlineAndInspectRecordObservedTests
         var other = Path.Combine(_dir, "Unrelated.cs");
         UseSolutionWithDocuments((path, Source), (other, UnrelatedSource));
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
-            reason: "test observed inspect blast radius", path, "public class Widget", InspectSymbolAspect.blastRadius));
+        var result = await _symbols.InspectSymbol(
+            reason: "test observed inspect blast radius", path, "public class Widget", InspectSymbolAspect.blastRadius);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(TryObserved(path, out _), Is.False, "blastRadius must not record an observed hash for the declaring file.");
         Assert.That(TryObserved(other, out _), Is.False, "blastRadius must not record an observed hash for any other file.");
     }
@@ -148,10 +147,9 @@ public class OutlineAndInspectRecordObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWithDocuments((path, Source));
 
-        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+        var result = await ServiceError.ExpectAsync(() => _symbols.InspectSymbol(
             reason: "test observed inspect unresolved", path, "this snippet is not in the file", InspectSymbolAspect.info));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(path, out _), Is.False, "A failed inspect must not record an observed hash.");
     }
 }

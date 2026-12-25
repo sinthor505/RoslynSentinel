@@ -53,11 +53,10 @@ public class SemanticReplaceUnresolvedIdTests
             NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
 
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(reason: new ToolCallReason("testing an unresolved id"), operation: operation, symbol: symbol, mode: SemanticReplaceMode.apply, newName: newName, factory: factory));
+        var result = await ServiceError.ExpectAsync(() => tools.SemanticFindReplaceTool(reason: new ToolCallReason("testing an unresolved id"), operation: operation, symbol: symbol, mode: SemanticReplaceMode.apply, newName: newName, factory: factory));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        return (result.ErrorData!.Message, workspace.ReadText(FixtureRelativePath), result.ErrorData!);
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        return (result.Message, workspace.ReadText(FixtureRelativePath), result);
     }
 
     [Test]

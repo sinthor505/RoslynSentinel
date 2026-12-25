@@ -27,8 +27,8 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", SimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetTypeName: "Order")); // Sources.Order declares several top-level types; name the one matching the file
-        Assert.That(result.IsError, Is.False);
+        var result = await tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetTypeName: "Order"); // Sources.Order declares several top-level types; name the one matching the file
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(SimpleSource));
     }
 
@@ -42,9 +42,9 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "MainService"));
-        Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "MainService");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("MainService.cs")), "Should target MainService (explicitly named), not HelperResult (first-declared).");
     }
 
@@ -55,10 +55,9 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs")));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        var result = await ServiceError.ExpectAsync(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs")));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Line), Is.EquivalentTo(new[] { 3, 8 }));
         Assert.That(candidates[0].Signature, Does.Contain("HelperResult"));
@@ -73,9 +72,9 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "HelperResult"));
-        Assert.That(result.IsError, Is.False);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "HelperResult");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.AffectedFiles, Has.Some.Matches<FilePathWrapper>(p => p.Absolute.Contains("HelperResult.cs")));
     }
 
@@ -87,11 +86,10 @@ public sealed class SyncTypeAndFilenameTests
     {
         using var workspace = InMemoryWorkspace.Create(("Mismatched.cs", MismatchedSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "DoesNotExist"));
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.Message, Does.Contain("DoesNotExist"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("HelperResult"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("MainService"));
+        var result = await ServiceError.ExpectAsync(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Mismatched.cs"), targetTypeName: "DoesNotExist"));
+        Assert.That(result.Message, Does.Contain("DoesNotExist"));
+        Assert.That(result.Message, Does.Contain("HelperResult"));
+        Assert.That(result.Message, Does.Contain("MainService"));
     }
 
     // An existing file at the rename target must be refused as TargetIneligible with a next step, and must not be
@@ -110,11 +108,10 @@ public sealed class SyncTypeAndFilenameTests
             Directory.CreateDirectory(rootDir);
             File.WriteAllText(rightPath, "existing content");
             var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-            var result = await TestCall.Run(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Wrong.cs")));
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-            Assert.That(result.ErrorData!.Message, Does.Contain("refusing to overwrite"));
-            Assert.That(result.ErrorData!.Message, Does.Contain("targetTypeName"));
+            var result = await ServiceError.ExpectAsync(() => tools.SyncTypeAndFilename(reason: "test message", filePath: workspace.PathOf("Wrong.cs")));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+            Assert.That(result.Message, Does.Contain("refusing to overwrite"));
+            Assert.That(result.Message, Does.Contain("targetTypeName"));
             Assert.That(File.ReadAllText(rightPath), Is.EqualTo("existing content"), "The existing file must not be overwritten.");
         }
         finally

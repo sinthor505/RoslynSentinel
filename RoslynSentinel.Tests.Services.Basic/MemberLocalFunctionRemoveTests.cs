@@ -20,12 +20,12 @@ public sealed class MemberLocalFunctionRemoveTests
         const string src = "public class Order\n{\n    public void Run()\n    {\n        int Helper() => 1;\n    }\n\n    public int Other() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("Helper"));
         Assert.That(orderText, Does.Contain("public int Other()"));
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.Description, Does.Contain("Verified"), "A removed local function must be confirmed by the repeat lookup.");
     }
 
@@ -39,12 +39,11 @@ public sealed class MemberLocalFunctionRemoveTests
         const string src = "public class Order\n{\n    public int Run()\n    {\n        int Helper() => 1;\n        return Helper();\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true));
-        Assert.That(result.IsError, Is.True, "A local function with a call inside its enclosing method must not be removed.");
-        Assert.That(result.ErrorData?.Message, Does.Contain("usages"), "The refusal must name the usage.");
-        Assert.That(result.ErrorData?.Message, Does.Contain("inside Order.Run").And.Contain("at line 6 of this file"), "The refusal lists the usage lines.");
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true));
+        Assert.That(result?.Message, Does.Contain("usages"), "The refusal must name the usage.");
+        Assert.That(result?.Message, Does.Contain("inside Order.Run").And.Contain("at line 6 of this file"), "The refusal lists the usage lines.");
         Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
-        Assert.That(result.ErrorData?.Message, Does.Not.Contain("Search("), "Search cannot resolve a local function, so the refusal must not point at it.");
+        Assert.That(result?.Message, Does.Not.Contain("Search("), "Search cannot resolve a local function, so the refusal must not point at it.");
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Contain("int Helper() => 1;"));
         Assert.That(orderText, Does.Contain("return Helper();"));
@@ -59,8 +58,8 @@ public sealed class MemberLocalFunctionRemoveTests
         const string src = "public class Other\n{\n    public int Helper() => 1;\n    public int Use() => Helper();\n}\n\npublic class Order\n{\n    public void Run()\n    {\n        int Helper() => 2;\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", containerName: "Run", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", containerName: "Run", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("int Helper() => 2;"));
         Assert.That(orderText, Does.Contain("public int Helper() => 1;"));
@@ -76,12 +75,12 @@ public sealed class MemberLocalFunctionRemoveTests
         const string src = "public class Order\n{\n    public int Helper() => 1;\n\n    public void Run()\n    {\n        int Helper() => 2;\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("public int Helper() => 1;"));
         Assert.That(orderText, Does.Contain("int Helper() => 2;"));
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.Description, Does.Contain("retry with containerName"), "The success message must name the shadowed local function and the containerName retry.");
     }
 }

@@ -24,12 +24,11 @@ public class BuildToolFactsRouteTests
             provider.GetRequiredService<BuildEngine>(),
             provider.GetRequiredService<TestRunEngine>(), NullLogger<WorkspaceBuildTestService>.Instance);
 
-        var result = await TestCall.Run(() => impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
+        var result = await ServiceError.ExpectAsync(() => impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
-        Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<BuildHint>());
-        Assert.That(((BuildHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(BuildHintKey.ScopeResolvedNothing));
+        Assert.That(result.Facts, Has.Count.EqualTo(1));
+        Assert.That(result.Facts[0], Is.InstanceOf<BuildHint>());
+        Assert.That(((BuildHint)result.Facts[0]).Key, Is.EqualTo(BuildHintKey.ScopeResolvedNothing));
 
         workspaceManager.Dispose();
     }

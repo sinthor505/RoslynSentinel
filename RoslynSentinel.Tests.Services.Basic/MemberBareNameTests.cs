@@ -36,10 +36,10 @@ public sealed class MemberBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", TargetSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "bare name test", filePath: "Target.cs", operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true));
+        var result = await tools.Member(reason: "bare name test", filePath: "Target.cs", operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Contain("=> 2;"));
@@ -55,10 +55,10 @@ public sealed class MemberBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", TargetSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true));
+        var result = await tools.Member(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: MemberAction.replace, memberName: "Y", newMemberSource: "public int Y() => 2;", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Contain("=> 2;"));
@@ -88,17 +88,17 @@ public sealed class MemberBareNameTests
         using var workspace = CreateWorkspace(("Sub/A.cs", sourceA), ("Sub/B.cs", sourceB));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "bare name batch test",
             batchEdits:
             [
                 new AttributeEdit { FilePath = "A.cs", TargetName = "A", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
                 new AttributeEdit { FilePath = "B.cs", TargetName = "B", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/A.cs"), Does.Not.Contain("[Obsolete]"));

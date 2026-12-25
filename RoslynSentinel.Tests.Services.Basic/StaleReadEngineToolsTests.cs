@@ -211,13 +211,13 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             var tools = BuildStructuralTools(manager);
 
-            var result = await TestCall.Run(() => tools.Member(
+            var result = await tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var summary = result.SuccessData as AppliedChangeSummary;
+            var summary = result as AppliedChangeSummary;
             Assert.That(summary, Is.Not.Null);
             Assert.That((summary!.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "a never-read target must stay quiet under RefuseIfObservedStaleQuiet");
@@ -280,11 +280,11 @@ public class StaleReadEngineToolsTests
             
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
-            var retry = await TestCall.Run(() => tools.Member(
+            var retry = await tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
 
-            Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(retry), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
         }
         finally
@@ -307,17 +307,17 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildStructuralTools(manager);
 
-            var first = await TestCall.Run(() => tools.Member(
+            var first = await tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
-            Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
+            Assert.That(ServiceError.IsError(first), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await TestCall.Run(() => tools.Member(
+            var second = await tools.Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true));
+                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true);
 
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(second), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
         }
         finally
@@ -340,17 +340,17 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var snippet = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
+            var snippet = await workspaceTools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
-            Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+            Assert.That(ServiceError.IsError(snippet), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var member = await TestCall.Run(() => BuildStructuralTools(manager).Member(
+            var member = await BuildStructuralTools(manager).Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true));
+                memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true);
 
-            Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(member), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
         }
         finally
@@ -372,17 +372,17 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var member = await TestCall.Run(() => BuildStructuralTools(manager).Member(
+            var member = await BuildStructuralTools(manager).Member(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
-            Assert.That(member.IsError, Is.False, member.ErrorData?.Message);
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
+            Assert.That(ServiceError.IsError(member), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var snippet = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReplaceSnippet(
+            var snippet = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false));
+                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false);
 
-            Assert.That(snippet.IsError, Is.False, snippet.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(snippet), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
         }
         finally

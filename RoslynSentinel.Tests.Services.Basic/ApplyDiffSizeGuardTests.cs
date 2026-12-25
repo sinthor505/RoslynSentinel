@@ -69,13 +69,12 @@ public class ApplyDiffSizeGuardTests
         Assert.That(TargetContent.Split('\n').Length, Is.GreaterThan(4), "fixture file must have enough lines for a >50% shrink to be meaningful");
 
         var fragment = "using System;\n";
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = fragment }));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("re-submit"));
+        Assert.That(result.ErrorCode, Is.EqualTo("ConfirmationRequired"));
+        Assert.That(result.Message, Does.Contain("re-submit"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(TargetContent), "rejected apply must not touch the workspace");
     }
 
@@ -91,13 +90,12 @@ public class ApplyDiffSizeGuardTests
         // raw line-count guard sees 0% shrink -> only the active-code-line guard should catch this.
         var commentedOut = string.Join('\n', TargetContent.Split('\n').Select(line => "// " + line));
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [targetFile] = commentedOut }));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("active code lines"));
+        Assert.That(result.ErrorCode, Is.EqualTo("ConfirmationRequired"));
+        Assert.That(result.Message, Does.Contain("active code lines"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(TargetContent), "rejected apply must not touch the workspace");
     }
 
@@ -111,11 +109,11 @@ public class ApplyDiffSizeGuardTests
         // Use LF content - it will be normalized to CRLF (the dominant EOL of the existing workspace document)
         var lfContent = TargetContent.Replace("\r\n", "\n") + "\n// small trailing comment\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
+        var result = await wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [targetFile] = lfContent }));
+            changes: new Dictionary<string, string> { [targetFile] = lfContent });
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         // After normalization, LF content should be normalized to CRLF (the existing document's dominant EOL)
         var expectedNormalized = TargetContent + "\r\n// small trailing comment\r\n";
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(expectedNormalized));
@@ -131,11 +129,11 @@ public class ApplyDiffSizeGuardTests
         const string newRelativePath = "ContosoOrders.Core/BrandNewFile.cs";
         var content = "namespace ContosoOrders.Core;\npublic class BrandNewFile { }\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
+        var result = await wholeFileWriteTools.ApplyDiffTool(
             reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-            changes: new Dictionary<string, string> { [workspace.PathOf(newRelativePath)] = content }));
+            changes: new Dictionary<string, string> { [workspace.PathOf(newRelativePath)] = content });
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText(newRelativePath), Is.EqualTo(content));
     }
 
@@ -154,12 +152,11 @@ public class ApplyDiffSizeGuardTests
             var outsideFile = Path.Combine(tempDirectory, "OutsideSolution.cs");
             await File.WriteAllTextAsync(outsideFile, TargetContent);
 
-            var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(
+            var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
                 changes: new Dictionary<string, string> { [outsideFile] = "using System;\n" }));
 
-            Assert.That(!result.IsError, Is.False);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("ConfirmationRequired"));
+            Assert.That(result.ErrorCode, Is.EqualTo("ConfirmationRequired"));
             Assert.That(await File.ReadAllTextAsync(outsideFile), Is.EqualTo(TargetContent), "rejected apply must not touch disk");
         }
         finally

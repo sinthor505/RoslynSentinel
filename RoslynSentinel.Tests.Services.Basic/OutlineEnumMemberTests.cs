@@ -66,10 +66,10 @@ public class OutlineEnumMemberTests
     {
         var filePath = Path.Combine(_dir, "ShipProj", "ShippingKinds.cs");
 
-        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all));
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False);
-        var enumType = result.SuccessData!.Types.Single(t => t.Kind == "enum" && t.Name == "ShippingKinds");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var enumType = result.Types.Single(t => t.Kind == "enum" && t.Name == "ShippingKinds");
         var members = enumType.Members.Where(s => s.Kind == "enum member").ToList();
         Assert.That(members.Select(m => m.Name), Is.EquivalentTo(new[] { "ShippingKinds.Standard", "ShippingKinds.Overnight", "ShippingKinds.TwoDay" }));
         Assert.That(enumType.Kind, Is.EqualTo("enum"));

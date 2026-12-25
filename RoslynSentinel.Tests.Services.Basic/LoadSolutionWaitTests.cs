@@ -78,12 +78,10 @@ public class LoadSolutionWaitTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var tool = CreateService(workspaceManager);
 
-        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds));
+        var result = await ServiceError.ExpectAsync(() => tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds));
 
-        Assert.That(result.IsError, Is.True, "an out-of-range timeoutSeconds must be refused");
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
     }
 
     private static WorkspaceManagementService CreateService(IWorkspaceManager workspaceManager)

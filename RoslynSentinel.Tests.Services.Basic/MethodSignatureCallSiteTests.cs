@@ -38,8 +38,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string notes"));
     }
 
@@ -49,8 +49,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource), ("Caller.cs", Crlf(OrderCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", defaultValue: "\"\"", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", defaultValue: "\"\"", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string notes = \"\""));
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("new Order(1, \"a\")"));
     }
@@ -61,8 +61,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource), ("Caller.cs", Crlf(OrderCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", nullDefault: true, autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", nullDefault: true, autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("notes = null"));
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("new Order(1, \"a\")"));
     }
@@ -73,9 +73,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", defaultValue: "\"\"", nullDefault: true, autoStage: true));
-        Assert.That(result.IsError, Is.True, "Setting both nullDefault and defaultValue must be refused.");
-        Assert.That(result.ErrorData?.Message, Does.Contain("mutually exclusive"));
+        var result = await ServiceError.ExpectAsync(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", defaultValue: "\"\"", nullDefault: true, autoStage: true));
+        Assert.That(result?.Message, Does.Contain("mutually exclusive"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -85,8 +84,7 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource), ("Caller.cs", Crlf(OrderCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", autoStage: true));
-        Assert.That(result.IsError, Is.True, "An existing caller would break without a default, so the add must be refused.");
+        var result = await ServiceError.ExpectAsync(() => tools.ConstructorParameter(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, className: "Order", paramName: "notes", paramType: "string", autoStage: true));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(Crlf(OrderCallerSource)));
     }
@@ -98,8 +96,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.view, methodName: "GetLabel", contextSnippet: "public string GetLabel()", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.view, methodName: "GetLabel", contextSnippet: "public string GetLabel()", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource), "A view must not modify the file.");
     }
 
@@ -109,8 +107,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.add, methodName: "GetStatus", paramName: "verbose", paramType: "bool", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.add, methodName: "GetStatus", paramName: "verbose", paramType: "bool", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("GetStatus(bool verbose)"));
     }
 
@@ -120,8 +118,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource), ("Caller.cs", Crlf(StatusCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.add, methodName: "GetStatus", paramName: "verbose", paramType: "bool", defaultValue: "false", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.add, methodName: "GetStatus", paramName: "verbose", paramType: "bool", defaultValue: "false", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("GetStatus(bool verbose = false)"));
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("o.GetStatus()"));
     }
@@ -133,8 +131,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Crlf(RenameSource)), ("Caller.cs", Crlf(RenameCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.remove, methodName: "Rename", paramName: "last", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.remove, methodName: "Rename", paramName: "last", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Rename(string first)").And.Not.Contain("string last"));
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("o.Rename(\"a\")"));
     }
@@ -145,9 +143,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Dog.cs", Crlf(ProcessSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Dog.cs"), operation: MethodParameterAction.remove, methodName: "Process", paramName: "a", autoStage: true));
-        Assert.That(result.IsError, Is.True, "Removing a non-trailing parameter must be refused, not silently applied.");
-        Assert.That(result.ErrorData?.Message, Does.Contain("last parameter"));
+        var result = await ServiceError.ExpectAsync(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Dog.cs"), operation: MethodParameterAction.remove, methodName: "Process", paramName: "a", autoStage: true));
+        Assert.That(result?.Message, Does.Contain("last parameter"));
         Assert.That(workspace.ReadText("Dog.cs"), Is.EqualTo(Crlf(ProcessSource)));
     }
 
@@ -157,9 +154,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", Crlf(RenameSource)), ("Caller.cs", Crlf(NamedRenameCallerSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.remove, methodName: "Rename", paramName: "last", autoStage: true));
-        Assert.That(result.IsError, Is.True, "A named-argument call site cannot be safely rewritten and must refuse the whole operation.");
-        Assert.That(result.ErrorData?.Message, Does.Contain("named arguments"));
+        var result = await ServiceError.ExpectAsync(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MethodParameterAction.remove, methodName: "Rename", paramName: "last", autoStage: true));
+        Assert.That(result?.Message, Does.Contain("named arguments"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(Crlf(RenameSource)));
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(Crlf(NamedRenameCallerSource)));
     }
@@ -174,8 +170,8 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Adder.cs", Crlf(SumSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.addParams, methodName: "Sum", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.addParams, methodName: "Sum", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Adder.cs"), Does.Contain("params int[] values"));
     }
 
@@ -186,9 +182,8 @@ public sealed class MethodSignatureCallSiteTests
         const string caller = "namespace TestProj;\npublic class Caller { public int Use(Adder a) => a.Sum(1, 2); }";
         using var workspace = InMemoryWorkspace.Create(("Adder.cs", Crlf(SumParamsSource)), ("Caller.cs", Crlf(caller)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.removeParams, methodName: "Sum", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var result = await ServiceError.ExpectAsync(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.removeParams, methodName: "Sum", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Adder.cs"), Does.Contain("params"));
     }
 
@@ -199,8 +194,8 @@ public sealed class MethodSignatureCallSiteTests
         const string caller = "namespace TestProj;\npublic class Caller { public int Use(Adder a) => a.Sum(new[] { 1, 2 }); }";
         using var workspace = InMemoryWorkspace.Create(("Adder.cs", Crlf(SumParamsSource)), ("Caller.cs", Crlf(caller)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.removeParams, methodName: "Sum", autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.removeParams, methodName: "Sum", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Adder.cs"), Does.Not.Contain("params"));
     }
 
@@ -210,8 +205,7 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Adder.cs", Crlf(SumSource)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.addParams, methodName: "Sum", paramType: "int[]", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var result = await ServiceError.ExpectAsync(() => tools.MethodSignature(reason: "test message", filePath: workspace.PathOf("Adder.cs"), operation: MethodParameterAction.addParams, methodName: "Sum", paramType: "int[]", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

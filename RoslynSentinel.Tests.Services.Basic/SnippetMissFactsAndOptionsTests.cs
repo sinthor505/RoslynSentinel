@@ -70,25 +70,24 @@ public class SnippetMissFactsAndOptionsTests
         return new Harness(workspace, RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager));
     }
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(Harness h, string oldContent, int? matchLine = null) =>
-        TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+    private static Task<ReplaceSnippetResult> ReplaceAsync(Harness h, string oldContent, int? matchLine = null) =>
+        h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "snippet miss facts and options",
             action: ProposedChangeAction.apply,
             filePath: h.Path,
             oldContent: oldContent,
             newContent: Replacement,
-            matchLine: matchLine));
+            matchLine: matchLine);
 
     [Test]
     public async Task ReplaceSnippet_WhitespaceOnlyOldContent_StatesNothingWasSearchedAndNoCandidatesWithoutAnOrderAsync()
     {
         using var h = CreateHarness();
 
-        var result = await ReplaceAsync(h, "   ");
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(h, "   "));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("empty or whitespace only"));
         Assert.That(message, Does.Contain("nothing was searched"));
         Assert.That(message, Does.Contain("No candidates exist"));
@@ -102,11 +101,10 @@ public class SnippetMissFactsAndOptionsTests
     {
         using var h = CreateHarness();
 
-        var result = await ReplaceAsync(h, NearMissBlock);
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(h, NearMissBlock));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("Closest windows in the file, best first (the file's own text, as written in the file):"));
         Assert.That(message, Does.Contain(FileLineOne).And.Contain(FileLineTwo));
         Assert.That(message, Does.Not.Contain("copy the one you meant"));
@@ -119,11 +117,10 @@ public class SnippetMissFactsAndOptionsTests
     {
         using var h = CreateHarness();
 
-        var result = await ReplaceAsync(h, UnrelatedBlock);
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(h, UnrelatedBlock));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("No candidates: no window of the file reaches a similarity of 0.50"));
         Assert.That(message, Does.Contain("The text does not appear in the file that was searched."));
         Assert.That(message, Does.Not.Contain("re-read the file"));
@@ -137,11 +134,10 @@ public class SnippetMissFactsAndOptionsTests
     {
         using var h = CreateHarness();
 
-        var result = await ReplaceAsync(h, DuplicatedBlock, matchLine: 2);
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(h, DuplicatedBlock, matchLine: 2));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("but not at the matchLine you supplied"));
         Assert.That(message, Does.Contain("Candidates in file order (the file's own text, with the matchLine/withinMember values that select each):"));
         Assert.That(message, Does.Contain("matchLine=5").And.Contain("matchLine=11"));

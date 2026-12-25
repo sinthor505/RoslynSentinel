@@ -22,14 +22,13 @@ public class SolutionPathMissTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "relative path miss", solutionPath: "NoSuchFolder/Missing.sln"));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "relative path miss", solutionPath: "NoSuchFolder/Missing.sln"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("Could not resolve relative solution path 'NoSuchFolder/Missing.sln'."));
         Assert.That(message, Does.Contain("Tried: ").And.Contain("Missing.sln"));
-        Assert.That(result.ErrorData.Facts.OfType<SolutionSearchHint>().Single().WorkspacePath, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.Facts.OfType<SolutionSearchHint>().Single().WorkspacePath, Is.Not.Null.And.Not.Empty);
         Assert.That(message, Does.Not.Contain("Pass an absolute path"));
         Assert.That(message, Does.Not.Contain("You MUST"));
         Assert.That(message, Does.Not.Contain("tell the user"));

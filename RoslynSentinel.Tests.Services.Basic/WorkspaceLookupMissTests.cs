@@ -29,11 +29,10 @@ public sealed class WorkspaceLookupMissTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: projectName));
-        Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
-        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData.Message);
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.files, projectName: projectName));
+        Assert.That(r.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused read must not write the file.");
-        return r.ErrorData.Message;
+        return r.Message;
     }
 
     [Test]
@@ -69,13 +68,12 @@ public sealed class WorkspaceLookupMissTests
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"));
 
-        var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: missing));
+        var r = ServiceError.Expect(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: missing));
 
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(r.ErrorData.Message, Does.Contain("is not an existing directory (nothing exists at that path)."));
-        Assert.That(r.ErrorData.Message, Does.Not.Contain("Directory not found"));
-        AssertFactsAndOptionsOnly(r.ErrorData.Message);
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(r.Message, Does.Contain("is not an existing directory (nothing exists at that path)."));
+        Assert.That(r.Message, Does.Not.Contain("Directory not found"));
+        AssertFactsAndOptionsOnly(r.Message);
         Assert.That(Directory.Exists(missing), Is.False, "A refused call must not create the directory.");
     }
 
@@ -88,12 +86,11 @@ public sealed class WorkspaceLookupMissTests
         File.WriteAllText(file, "x");
         try
         {
-            var r = TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: file));
+            var r = ServiceError.Expect(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: file));
 
-            Assert.That(r.IsError, Is.True);
-            Assert.That(r.ErrorData!.Message, Does.Contain("is not an existing directory"));
-            Assert.That(r.ErrorData.Message, Does.Contain("is a file)."));
-            AssertFactsAndOptionsOnly(r.ErrorData.Message);
+            Assert.That(r.Message, Does.Contain("is not an existing directory"));
+            Assert.That(r.Message, Does.Contain("is a file)."));
+            AssertFactsAndOptionsOnly(r.Message);
         }
         finally
         {
@@ -110,16 +107,15 @@ public sealed class WorkspaceLookupMissTests
         using var manager = FakeWorkspaceManager.ReadWrite();
         var missing = Path.Combine(Path.GetTempPath(), "WorkspaceLookupMiss_" + Guid.NewGuid().ToString("n"), "Missing.cs");
 
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: missing));
+        var r = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: missing));
 
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo("NotFound"));
-        Assert.That(r.ErrorData.Message, Does.Contain($"'Missing.cs' does not exist at '{missing}'"));
-        Assert.That(r.ErrorData.Message, Does.Contain("only that exact path was checked"));
-        Assert.That(r.ErrorData.Message, Does.Contain("no search by file name or similar name ran"));
-        Assert.That(r.ErrorData.Message, Does.Contain("No solution is loaded"));
-        Assert.That(r.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)), "The option to load a solution is carried.");
-        AssertFactsAndOptionsOnly(r.ErrorData.Message);
+        Assert.That(r.ErrorCode.ToString(), Is.EqualTo("NotFound"));
+        Assert.That(r.Message, Does.Contain($"'Missing.cs' does not exist at '{missing}'"));
+        Assert.That(r.Message, Does.Contain("only that exact path was checked"));
+        Assert.That(r.Message, Does.Contain("no search by file name or similar name ran"));
+        Assert.That(r.Message, Does.Contain("No solution is loaded"));
+        Assert.That(r.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)), "The option to load a solution is carried.");
+        AssertFactsAndOptionsOnly(r.Message);
         Assert.That(File.Exists(missing), Is.False, "A refused read must not create the file.");
     }
 }

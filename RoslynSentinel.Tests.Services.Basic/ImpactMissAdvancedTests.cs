@@ -123,11 +123,10 @@ public sealed class ImpactMissAdvancedTests
             NullLogger<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>.Instance);
 
         // The engine no longer catches: the raw exception reaches the tool boundary, which is where the sanitised error is made.
-        var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
+        var result = await ServiceError.ExpectAsync(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
-        Assert.That(result.ErrorData.Message, Does.Not.Contain(@"C:\secret"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(result.Message, Does.Not.Contain(@"C:\secret"));
     }
 
     // An unexpected failure inside the analyzer is not a lookup miss, so InspectSymbol must not report NotFound.
@@ -142,10 +141,9 @@ public sealed class ImpactMissAdvancedTests
             workspace.Manager,
             NullLogger<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>.Instance);
 
-        var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
+        var result = await ServiceError.ExpectAsync(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     private sealed class ThrowingInformationLogger : Microsoft.Extensions.Logging.ILogger<ImpactAnalyzer>

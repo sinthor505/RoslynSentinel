@@ -443,9 +443,9 @@ public class SemanticFindReplaceConstructionTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
             editEffectIndexProvider: _workspaceManager.EditAttribution,
             editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replaceConstruction"), changeId));
+        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replaceConstruction"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         AssertSeedUnchanged();
     }
 
@@ -594,21 +594,21 @@ public class SemanticFindReplaceConstructionTests
     {
         CreateTool(FakeWorkspaceManager.ReadWrite());
 
-        var noFactory = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
+        var noFactory = await ServiceError.ExpectAsync(() => _tool.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing missing factory"),
             operation: SemanticReplaceOperation.replaceConstruction,
             symbol: WidgetType,
             mode: SemanticReplaceMode.preview));
-        Assert.That(noFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(noFactory.ErrorData.Message, Does.Contain("factory"));
+        Assert.That(noFactory.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(noFactory.Message, Does.Contain("factory"));
 
-        var noNewName = await TestCall.Run(() => _tool.SemanticFindReplaceTool(
+        var noNewName = await ServiceError.ExpectAsync(() => _tool.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing missing newName"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: "P:C.IsSuccess",
             mode: SemanticReplaceMode.preview));
-        Assert.That(noNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(noNewName.ErrorData.Message, Does.Contain("newName"));
+        Assert.That(noNewName.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(noNewName.Message, Does.Contain("newName"));
     }
 
     private static string GizmoConsumersFile(params string[] members) =>

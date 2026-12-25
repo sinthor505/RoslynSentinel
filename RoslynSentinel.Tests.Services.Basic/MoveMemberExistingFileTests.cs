@@ -25,13 +25,12 @@ public sealed class MoveMemberExistingFileTests
         var helperBefore = workspace.ReadText("Helper.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Helper"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Helper"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 
@@ -43,13 +42,12 @@ public sealed class MoveMemberExistingFileTests
         var helperBefore = workspace.ReadText("Helper.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Double"], targetClassName: "Helper"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Double"], targetClassName: "Helper"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 }

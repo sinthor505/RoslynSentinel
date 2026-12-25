@@ -56,9 +56,9 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await tools.RenameSymbol(reason: "rename namespace segment", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })
         {
             var text = ReadText(manager, path);
@@ -81,11 +81,10 @@ public sealed class RenameNamespaceTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
         var before = ReadText(manager, LibFoo);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced"));
+        var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(reason: "dotted new name", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Acme.Advanced"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("InvalidArgument"));
-        Assert.That(result.ErrorData.Message, Does.Contain("last segment"));
+        Assert.That(result.ErrorCode, Is.EqualTo("InvalidArgument"));
+        Assert.That(result.Message, Does.Contain("last segment"));
         Assert.That(ReadText(manager, LibFoo), Is.EqualTo(before));
     }
 
@@ -97,9 +96,9 @@ public sealed class RenameNamespaceTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
         var before = ReadText(manager, AppConsumer);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true));
+        var result = await tools.RenameSymbol(reason: "dry run namespace rename", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(ReadText(manager, AppConsumer), Is.EqualTo(before));
     }
 
@@ -110,10 +109,10 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await tools.RenameSymbol(reason: "updated handle check", projectName: "Lib", docCommentId: "N:Acme.Basic", newName: "Advanced");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("N:Acme.Advanced\""));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("N:Acme.Advanced\""));
     }
 
     // Pins what happens when the rename is invoked from the DOWNSTREAM project that re-declares the namespace:
@@ -125,9 +124,9 @@ public sealed class RenameNamespaceTests
         using var manager = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(manager);
 
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced"));
+        var result = await tools.RenameSymbol(reason: "rename from downstream project", projectName: "App", docCommentId: "N:Acme.Basic", newName: "Advanced");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         foreach (var path in new[] { LibFoo, LibBar, LibInner, AppConsumer, AppQualified, AppExtra })
         {
             Assert.That(ReadText(manager, path), Does.Not.Contain("Basic"), $"{Path.GetFileName(path)} still mentions the old segment");

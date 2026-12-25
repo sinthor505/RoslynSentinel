@@ -73,9 +73,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf("NewFile.cs");
         var content = "public class NewFile { }";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
@@ -87,10 +87,9 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: existingFile, content: "replacement content"));
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: existingFile, content: "replacement content"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
@@ -104,9 +103,9 @@ public class CreateFileDeleteFileTests
         var replacementContent = "public class Replaced { }";
 
         // validateOnApply: false -> this test only exercises the ReplaceFile exists-check + overwrite plumbing, not compilation validity.
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: existingFile, content: replacementContent, validateOnApply: false));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: existingFile, content: replacementContent, validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(replacementContent));
     }
 
@@ -121,13 +120,12 @@ public class CreateFileDeleteFileTests
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaCreateAlias.cs");
 
-        var created = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Create, filePath: newFile, content: "public class ViaCreateAlias { }"));
-        Assert.That(!created.IsError, Is.True, created.ErrorData?.Message);
+        var created = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Create, filePath: newFile, content: "public class ViaCreateAlias { }");
+        Assert.That(ServiceError.IsError(created), Is.False);
         Assert.That(File.ReadAllText(newFile), Is.EqualTo("public class ViaCreateAlias { }"));
 
-        var again = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Create, filePath: newFile, content: "public class Other { }"));
-        Assert.That(!again.IsError, Is.False);
-        Assert.That(again.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var again = await ServiceError.ExpectAsync(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Create, filePath: newFile, content: "public class Other { }"));
+        Assert.That(again.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(File.ReadAllText(newFile), Is.EqualTo("public class ViaCreateAlias { }"));
     }
 
@@ -142,12 +140,12 @@ public class CreateFileDeleteFileTests
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaReplaceAlias.cs");
 
-        var created = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Replace, filePath: newFile, content: "public class ViaReplaceAlias { }"));
-        Assert.That(!created.IsError, Is.True, created.ErrorData?.Message);
+        var created = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Replace, filePath: newFile, content: "public class ViaReplaceAlias { }");
+        Assert.That(ServiceError.IsError(created), Is.False);
         Assert.That(File.ReadAllText(newFile), Is.EqualTo("public class ViaReplaceAlias { }"));
 
-        var replaced = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Replace, filePath: newFile, content: "public class ViaReplaceAlias2 { }"));
-        Assert.That(!replaced.IsError, Is.True, replaced.ErrorData?.Message);
+        var replaced = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.Replace, filePath: newFile, content: "public class ViaReplaceAlias2 { }");
+        Assert.That(ServiceError.IsError(replaced), Is.False);
         Assert.That(File.ReadAllText(newFile), Is.EqualTo("public class ViaReplaceAlias2 { }"));
     }
 
@@ -158,9 +156,9 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(solution.Manager);
         var missingFile = solution.PathOf("DoesNotExist.cs");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: missingFile, content: "public class X { }"));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: missingFile, content: "public class X { }");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(missingFile), Is.EqualTo("public class X { }"));
     }
 
@@ -172,9 +170,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: "public class Nested { }"));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: "public class Nested { }");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo("public class Nested { }"));
     }
@@ -197,13 +195,13 @@ public class CreateFileDeleteFileTests
         var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
         var content = "plain text notes, not a Roslyn document";
 
-        var createResult = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content));
-        Assert.That(!createResult.IsError, Is.True);
+        var createResult = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content);
+        Assert.That(ServiceError.IsError(createResult), Is.False);
 
-        var readResult = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: newFile));
+        var readResult = await workspaceTools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: newFile);
 
-        Assert.That(!readResult.IsError, Is.True, readResult.ErrorData?.Message);
-        var source = ((FileSourceResult)readResult.SuccessData!).Source;
+        Assert.That(ServiceError.IsError(readResult), Is.False);
+        var source = ((FileSourceResult)readResult).Source;
         Assert.That(source, Is.EqualTo(content));
     }
 
@@ -218,9 +216,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf("Probe.txt");
         var content = "Probe = 1 +\n";
 
-        var createResult = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content));
+        var createResult = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content);
 
-        Assert.That(!createResult.IsError, Is.True, createResult.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(createResult), Is.False);
         Assert.That((await solution.Manager.ReadCommittedTextAsync(newFile))?.Trim(), Is.EqualTo(content.Trim()));
     }
 
@@ -233,9 +231,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf("Greeter.cs");
         var content = "namespace MyApp.Content;\n\npublic class Greeter\n{\n    public string Hello() => \"hello\";\n    public string Bye() => \"bye\";\n}\n";
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
@@ -247,11 +245,10 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("Mixed.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, typeKind: NewTypeKind.@class, typeName: "Foo", content: "public class Foo { }\n"));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, typeKind: NewTypeKind.@class, typeName: "Foo", content: "public class Foo { }\n"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("pass either 'content'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("pass either 'content'"));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -264,10 +261,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("NoBody.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Or pass 'content'"));
+        Assert.That(result.Message, Does.Contain("Or pass 'content'"));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -281,9 +277,8 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: existingFile, content: "public class Replacement { }\n"));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: existingFile, content: "public class Replacement { }\n"));
 
-        Assert.That(!result.IsError, Is.False);
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
@@ -297,11 +292,10 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf("Broken.cs");
         var content = "public class Broken\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.Message, Does.Contain("this content would introduce new compiler errors"));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
+        Assert.That(result.Message, Does.Contain("this content would introduce new compiler errors"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -315,9 +309,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf("Notes.txt");
         var content = "plain text notes\nsecond line\n";
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
     }
 
@@ -332,9 +326,9 @@ public class CreateFileDeleteFileTests
         var newFile = Path.Combine(fixture.SolutionDirectory, "ToDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "ToDelete.cs", "public class ToDelete { }");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile));
+        var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile);
 
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(newFile), Is.False);
     }
 
@@ -345,11 +339,10 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(solution.Manager);
         var missingFile = solution.PathOf("DoesNotExist.cs");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: missingFile));
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: missingFile));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Select(fact => fact.Key),
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Select(fact => fact.Key),
             Is.EqualTo(new[] { RoslynSentinel.Common.NotFound.TargetNotFoundHintKey.File }));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
     }
@@ -369,16 +362,16 @@ public class CreateFileDeleteFileTests
         var content = "public class Undoable { }";
         await fixture.AddFileToSolution(workspaceManager, "Undoable.cs", content);
 
-        var deleteResult = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile));
-        Assert.That(!deleteResult.IsError, Is.True);
+        var deleteResult = await wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile);
+        Assert.That(ServiceError.IsError(deleteResult), Is.False);
         Assert.That(File.Exists(newFile), Is.False);
 
-        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)deleteResult.SuccessData!).ChangeId!;
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)deleteResult).ChangeId!;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
 
-        var undoResult = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId));
+        var undoResult = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: changeId);
 
-        Assert.That(!undoResult.IsError, Is.True);
+        Assert.That(ServiceError.IsError(undoResult), Is.False);
         Assert.That(File.Exists(newFile), Is.True);
         Assert.That(await File.ReadAllTextAsync(newFile), Is.EqualTo(content));
     }
@@ -396,9 +389,9 @@ public class CreateFileDeleteFileTests
         // The agent never read this file, so there is no observed-content entry for StaleRead to compare against.
         workspaceManager.AddExternalChangeForTest(targetFile);
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: targetFile));
+        var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: targetFile);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(targetFile), Is.False);
             }
 
@@ -420,10 +413,9 @@ public class CreateFileDeleteFileTests
             await fixture.ModifyFileInSolution(workspaceManager, Path.GetRelativePath(fixture.SolutionDirectory, targetFile), observedText + "\n// drift\n", reloadSolution: false);
             workspaceManager.AddExternalChangeForTest(targetFile);
 
-            var result = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: targetFile));
+            var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: targetFile));
 
-            Assert.That(result.IsError, Is.True, "Deleting a file the agent read and that then changed must be refused.");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(File.Exists(targetFile), Is.True);
                     }
         finally
@@ -755,9 +747,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("GlobalNamespace.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, typeKind: NewTypeKind.@class, typeName: "Foo"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, typeKind: NewTypeKind.@class, typeName: "Foo");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var content = await solution.Manager.ReadCommittedTextAsync(newFile);
         Assert.That(content, Does.Contain("public class Foo"));
         Assert.That(content, Does.Not.Contain("namespace"));
@@ -772,10 +764,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("Bad.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Bad", typeKind: typeKind, typeName: typeName));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Bad", typeKind: typeKind, typeName: typeName));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -789,10 +780,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: existingFile, namespaceName: "MyApp.Whatever", typeKind: NewTypeKind.@class, typeName: "Whatever"));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: existingFile, namespaceName: "MyApp.Whatever", typeKind: NewTypeKind.@class, typeName: "Whatever"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
@@ -806,9 +796,9 @@ public class CreateFileDeleteFileTests
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Nested", typeKind: NewTypeKind.@class, typeName: "Nested"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Nested", typeKind: NewTypeKind.@class, typeName: "Nested");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Does.Contain("public class Nested"));
     }
@@ -821,9 +811,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("Notes.txt");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(""));
     }
 
@@ -840,9 +830,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf($"Foo_{typeKind}.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Typed", typeKind: typeKind, typeName: "Foo"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Typed", typeKind: typeKind, typeName: "Foo");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var content = await solution.Manager.ReadCommittedTextAsync(newFile);
         Assert.That(content, Is.EqualTo("namespace MyApp.Typed;\n\n" + expectedTypeSource));
 
@@ -864,9 +854,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Foo.cs");
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var bytes = await File.ReadAllBytesAsync(newFile);
         Assert.That(bytes.Where((b, i) => b == (byte)'\n' && (i == 0 || bytes[i - 1] != (byte)'\r')).Count(), Is.Zero, "no bare LF byte may survive");
         Assert.That(bytes.Contains((byte)'\r'), Is.True, "the file must be CRLF");
@@ -885,9 +875,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Foo.cs");
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var bytes = await File.ReadAllBytesAsync(newFile);
         Assert.That(bytes.Contains((byte)'\r'), Is.False, "the file must be LF with no carriage return");
     }
@@ -918,29 +908,29 @@ public class CreateFileDeleteFileTests
 
         var existingProjectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var newFile = Path.Combine(existingProjectDir, "Populated.cs");
-        var createResult = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Populated", typeKind: NewTypeKind.@class, typeName: "Foo"));
-        Assert.That(!createResult.IsError, Is.True, createResult.ErrorData?.Message);
+        var createResult = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Populated", typeKind: NewTypeKind.@class, typeName: "Foo");
+        Assert.That(ServiceError.IsError(createResult), Is.False);
 
         // The new file isn't part of the loaded Roslyn solution until reloaded from disk -> CreateFileTool
         // (like WriteFileTool) writes through disk, it doesn't add a Document to the in-memory workspace itself.
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         // Populate a member inside the type CreateFileTool seeded.
-        var populateResult = await TestCall.Run(() => refactoringStructuralTools.Member(
+        var populateResult = await refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: newFile,
             containerName: "Foo",
-            newMemberSource: "public int Value { get; set; }", autoStage: true));
-        Assert.That(!populateResult.IsError, Is.True, populateResult.ErrorData?.Message);
+            newMemberSource: "public int Value { get; set; }", autoStage: true);
+        Assert.That(ServiceError.IsError(populateResult), Is.False);
 
         // Add a second top-level type -> CreateFileTool only seeds the first.
-        var secondTypeResult = await TestCall.Run(() => refactoringStructuralTools.Member(
+        var secondTypeResult = await refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: newFile,
-            newMemberSource: "public class Bar { }", autoStage: true));
-        Assert.That(!secondTypeResult.IsError, Is.True, secondTypeResult.ErrorData?.Message);
+            newMemberSource: "public class Bar { }", autoStage: true);
+        Assert.That(ServiceError.IsError(secondTypeResult), Is.False);
 
         var content = await File.ReadAllTextAsync(newFile);
         Assert.That(content, Does.Contain("namespace MyApp.Populated"));
@@ -1004,9 +994,9 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "EolCreatorCrlf.cs");
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var bytes = await File.ReadAllBytesAsync(newFile);
         Assert.That(bytes.Where((b, i) => b == (byte)'\n' && (i == 0 || bytes[i - 1] != (byte)'\r')).Count(), Is.Zero, "no bare LF byte may survive");
         Assert.That(bytes.Contains((byte)'\r'), Is.True, "the file must be CRLF");
@@ -1028,13 +1018,13 @@ public class CreateFileDeleteFileTests
 
         var refactoringStructuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
 
-        var result = await TestCall.Run(() => refactoringStructuralTools.Member(
+        var result = await refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }", autoStage: true));
+            newMemberSource: "public class Bar { }", autoStage: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var bytes = await File.ReadAllBytesAsync(sourceFile);
         Assert.That(bytes.Where((b, i) => b == (byte)'\n' && (i == 0 || bytes[i - 1] != (byte)'\r')).Count(), Is.Zero, "no bare LF byte may survive");
         Assert.That(bytes.Contains((byte)'\r'), Is.True, "the file must be CRLF");
@@ -1055,11 +1045,11 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
-        var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
+        var eolFindings = PayloadOtherData(result).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings, Has.Count.EqualTo(1));
         Assert.That(eolFindings[0].Source, Is.EqualTo("WriteChokepoint"));
     }
@@ -1079,11 +1069,11 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: targetFile, content: "public class Replaced { }\n", validateOnApply: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
-        var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
+        var eolFindings = PayloadOtherData(result).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings, Is.Empty);
     }
 
@@ -1103,14 +1093,14 @@ public class CreateFileDeleteFileTests
 
         var refactoringStructuralTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
 
-        var result = await TestCall.Run(() => refactoringStructuralTools.Member(
+        var result = await refactoringStructuralTools.Member(
             reason: "test message",
             operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
-            newMemberSource: "public class Bar { }", autoStage: true));
+            newMemberSource: "public class Bar { }", autoStage: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.OtherData!.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the Member tool payload otherData");
     }
@@ -1129,10 +1119,10 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: sourceFile, symbolName: "DeadHelper"));
+        var result = await workspaceTools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: sourceFile, symbolName: "DeadHelper");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var summary = result.SuccessData as AppliedChangeSummary;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.OtherData!.Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the DeleteUnusedSymbol payload otherData");
     }
@@ -1178,11 +1168,11 @@ public class CreateFileDeleteFileTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         var newFile = Path.Combine(fixture.SolutionDirectory, "Outside.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: BrokenSource));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: BrokenSource);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(newFile), Is.True);
-        AssertOneUncheckedWarning(PayloadOtherData(result.SuccessData), newFile);
+        AssertOneUncheckedWarning(PayloadOtherData(result), newFile);
     }
 
     [Test]
@@ -1196,11 +1186,11 @@ public class CreateFileDeleteFileTests
         var projectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var newFile = Path.Combine(projectDir, "Inside.cs");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: "public class Inside { }\n"));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: "public class Inside { }\n");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData, Is.InstanceOf<ApplyChangesResult>());
-        Assert.That(UncheckedFindings(PayloadOtherData(result.SuccessData)), Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.InstanceOf<ApplyChangesResult>());
+        Assert.That(UncheckedFindings(PayloadOtherData(result)), Is.Empty);
     }
 
     [Test]
@@ -1213,11 +1203,11 @@ public class CreateFileDeleteFileTests
         var outside = workspace.PathOf("Outside.cs");
         var inside = workspace.PathOf(Path.Combine("Up", "Inside.cs"));
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.validate,
-            changes: new Dictionary<string, string> { [outside] = BrokenSource, [inside] = "public class Inside { }\n" }));
+        var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.validate,
+            changes: new Dictionary<string, string> { [outside] = BrokenSource, [inside] = "public class Inside { }\n" });
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertOneUncheckedWarning(PayloadOtherData(result.SuccessData), outside);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertOneUncheckedWarning(PayloadOtherData(result), outside);
     }
 
     [Test]
@@ -1252,13 +1242,13 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
         var diff = "--- a/EolUnifiedDiffFindingSource.cs\n+++ b/EolUnifiedDiffFindingSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff));
+        var result = await wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         // TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.
-        var eolFindings = PayloadOtherData(result.SuccessData).Where(f => !f.Message.Contains("read them first")).ToList();
+        var eolFindings = PayloadOtherData(result).Where(f => !f.Message.Contains("read them first")).ToList();
         Assert.That(eolFindings.Count(f => f.Source == "WriteChokepoint"), Is.EqualTo(1), "the mixed pre-image finding must reach the ApplyUnifiedDiff payload exactly once");
-        Assert.That(DiffPayloadProperty(result.SuccessData, "diffHunkFindings"), Is.Not.Null, "the hunk-analyzer warning must reach the ApplyUnifiedDiff payload");
+        Assert.That(DiffPayloadProperty(result, "diffHunkFindings"), Is.Not.Null, "the hunk-analyzer warning must reach the ApplyUnifiedDiff payload");
     }
 
     [Test]
@@ -1276,10 +1266,10 @@ public class CreateFileDeleteFileTests
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
         var diff = "--- a/EolApplyDiffFindingSource.cs\n+++ b/EolApplyDiffFindingSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff));
+        var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(PayloadOtherData(result.SuccessData).Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the ApplyDiff (diff format) response");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(PayloadOtherData(result).Any(f => f.Source == "WriteChokepoint"), Is.True, "the mixed pre-image finding must reach the ApplyDiff (diff format) response");
     }
 
     [Test]
@@ -1292,11 +1282,11 @@ public class CreateFileDeleteFileTests
         var sourceFile = solution.PathOf("HunkWarningSource.cs");
         var diff = "--- a/HunkWarningSource.cs\n+++ b/HunkWarningSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff));
+        var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(sourceFile), Does.Contain("public class Foo2"));
-        Assert.That(DiffPayloadProperty(result.SuccessData, "diffHunkFindings"), Is.Not.Null, "the hunk-analyzer warning must reach the ApplyDiff payload");
+        Assert.That(DiffPayloadProperty(result, "diffHunkFindings"), Is.Not.Null, "the hunk-analyzer warning must reach the ApplyDiff payload");
     }
 
     [Test]
@@ -1309,10 +1299,10 @@ public class CreateFileDeleteFileTests
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile));
+        var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
@@ -1328,10 +1318,10 @@ public class CreateFileDeleteFileTests
         var newFile = Path.Combine(fixture.SolutionDirectory, "BlobDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "BlobDelete.cs", "public class BlobDelete { }");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile));
+        var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: newFile);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
@@ -1346,10 +1336,10 @@ public class CreateFileDeleteFileTests
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Written.cs");
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: "public class Written { }"));
+        var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: "public class Written { }");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Engines.Core.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
@@ -1364,11 +1354,10 @@ public class CreateFileDeleteFileTests
         var file = solution.PathOf("RateHolder.cs");
 
         // Field rate is renamed to rate2 while the use of rate stays: CS0103 for rate, and the impact analysis pairs rate -> rate2 as Renamed.
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: "public class RateHolder\n{\n    int rate2;\n    public int Get() { return rate; }\n}\n"));
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: "public class RateHolder\n{\n    int rate2;\n    public int Get() { return rate; }\n}\n"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("this content would introduce new compiler errors"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("likely a typo"), "a name renamed away by this edit must not get a closest-name typo hint");
+        Assert.That(result.Message, Does.Contain("this content would introduce new compiler errors"));
+        Assert.That(result.Message, Does.Not.Contain("likely a typo"), "a name renamed away by this edit must not get a closest-name typo hint");
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(file), Is.EqualTo(original));
     }
@@ -1382,9 +1371,8 @@ public class CreateFileDeleteFileTests
         var file = solution.PathOf("RateTypo.cs");
 
         // Control: no declaration is renamed, so the CS0103 for rte keeps the closest-name typo hint.
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: "public class RateTypo\n{\n    int rate;\n    public int Get() { return rte; }\n}\n"));
+        var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file, content: "public class RateTypo\n{\n    int rate;\n    public int Get() { return rte; }\n}\n"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("likely a typo"));
+        Assert.That(result.Message, Does.Contain("likely a typo"));
     }
 }

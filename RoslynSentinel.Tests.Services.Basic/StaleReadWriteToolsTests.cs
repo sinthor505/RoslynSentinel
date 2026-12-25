@@ -129,11 +129,11 @@ public class StaleReadWriteToolsTests
             await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.WriteFileTool(
+            var result = await tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false));
+                content: Edited, validateOnApply: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
         }
         finally
@@ -265,13 +265,13 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.WriteFileTool(
+            var result = await tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false));
+                content: Edited, validateOnApply: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
+            var finding = PayloadOtherData(result).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
         }
@@ -294,13 +294,13 @@ public class StaleReadWriteToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.WriteFileTool(
+            var result = await tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: file,
-                content: Edited, validateOnApply: false));
+                content: Edited, validateOnApply: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            Assert.That(PayloadOtherData(result.SuccessData).Any(f => f.Message.Contains("read them first")), Is.False,
+            Assert.That(PayloadOtherData(result).Any(f => f.Message.Contains("read them first")), Is.False,
                 "An observed, unchanged target must not be reported as unobserved.");
         }
         finally
@@ -321,11 +321,11 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = BuildWholeFileWriteTools(manager);
 
-            var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "test message", filePath: file));
+            var result = await tools.DeleteFileTool(reason: "test message", filePath: file);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(File.Exists(file), Is.False);
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
+            var finding = PayloadOtherData(result).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
         }
@@ -348,13 +348,13 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             // One line changed, so the size guard (50% line and active-code shrink) does not fire first.
-            var result = await TestCall.Run(() => tools.ApplyDiffTool(
+            var result = await tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
-                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false));
+                changes: new Dictionary<string, string> { [file] = Edited }, validateOnApply: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = PayloadOtherData(result.SuccessData).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
+            var finding = PayloadOtherData(result).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
         }
@@ -437,13 +437,13 @@ public class StaleReadWriteToolsTests
             AsAgent("agentA");
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData!.Single(f => f.Source == "WriteChokepoint");
+            var finding = ((ReplaceSnippetResult)result).ReplacementResult!.OtherData!.Single(f => f.Source == "WriteChokepoint");
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
         }
@@ -467,17 +467,17 @@ public class StaleReadWriteToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
 
-            var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false));
-            Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+                oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
+            Assert.That(ServiceError.IsError(first), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
-            var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            var second = await tools.WorkspaceFileEdit.ReplaceSnippet(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false));
+                oldContent: "=> 2;", newContent: "=> 3;", validateOnApply: false);
 
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(second), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
         }
         finally
@@ -501,18 +501,18 @@ public class StaleReadWriteToolsTests
             var tools = BuildWholeFileWriteTools(manager);
 
             var firstDiff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";
-            var first = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
+            var first = await tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                unifiedDiff: firstDiff, validateOnApply: false));
-            Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+                unifiedDiff: firstDiff, validateOnApply: false);
+            Assert.That(ServiceError.IsError(first), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
             var secondDiff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 2;\n+    public int X() => 3;\n }\n";
-            var second = await TestCall.Run(() => tools.ApplyUnifiedDiffTool(
+            var second = await tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: file,
-                unifiedDiff: secondDiff, validateOnApply: false));
+                unifiedDiff: secondDiff, validateOnApply: false);
 
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(second), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(External));
         }
         finally

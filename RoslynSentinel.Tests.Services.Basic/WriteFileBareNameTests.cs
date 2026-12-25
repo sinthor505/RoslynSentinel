@@ -69,10 +69,10 @@ public sealed class WriteFileBareNameTests
         var tools = BuildTools(solution.Manager);
         const string replacement = "namespace N; public class Replaced { }";
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name replace test", operation: WriteFileOperation.ReplaceFile, filePath: "Target.cs", content: replacement, validateOnApply: false));
+        var result = await tools.WriteFileTool(reason: "bare name replace test", operation: WriteFileOperation.ReplaceFile, filePath: "Target.cs", content: replacement, validateOnApply: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
-        var otherData = ((ApplyChangesResult)result.SuccessData!).OtherData;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var otherData = ((ApplyChangesResult)result).OtherData;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await solution.Manager.ReadCommittedTextAsync(solution.RealTarget), Is.EqualTo(replacement));
@@ -89,10 +89,10 @@ public sealed class WriteFileBareNameTests
         var tools = BuildTools(solution.Manager);
         const string content = "namespace N; public class Created { }";
 
-        var result = await TestCall.Run(() => tools.WriteFileTool(reason: "bare name create test", operation: WriteFileOperation.CreateFile, filePath: "Target.cs", content: content, validateOnApply: false));
+        var result = await tools.WriteFileTool(reason: "bare name create test", operation: WriteFileOperation.CreateFile, filePath: "Target.cs", content: content, validateOnApply: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
-        var otherData = ((ApplyChangesResult)result.SuccessData!).OtherData ?? [];
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var otherData = ((ApplyChangesResult)result).OtherData ?? [];
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await solution.Manager.ReadCommittedTextAsync(solution.RootTarget), Is.EqualTo(content));

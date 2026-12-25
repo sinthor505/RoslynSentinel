@@ -52,9 +52,9 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true));
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true);
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FileName);
         Assert.That(text, Does.Not.Contain("Ping"));
         Assert.That(text, Does.Not.Contain("Pong"));
@@ -149,13 +149,13 @@ public sealed class MemberRemoveSetTests
             workspace.Manager,
             NullLogger<SemanticFindReplaceService>.Instance,
             new ValidateAndApplyService(null));
-        var redirected = await TestCall.Run(() => semantic.SemanticFindReplaceTool(reason: new ToolCallReason("following the offered call"), operation: SemanticReplaceOperation.replaceInvocation,
-            symbol: offer.Symbol, mode: SemanticReplaceMode.apply, factory: offer.Factory));
-        Assert.That(redirected.IsError, Is.False, $"error: {redirected.ErrorData?.Message}");
+        var redirected = await semantic.SemanticFindReplaceTool(reason: new ToolCallReason("following the offered call"), operation: SemanticReplaceOperation.replaceInvocation,
+            symbol: offer.Symbol, mode: SemanticReplaceMode.apply, factory: offer.Factory);
+        Assert.That(ServiceError.IsError(redirected), Is.False);
 
-        var removed = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true));
+        var removed = await tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true);
 
-        Assert.That(removed.IsError, Is.False, $"error: {removed.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(removed), Is.False);
         Assert.That(workspace.ReadText("Consumer.cs"), Does.Not.Contain("private static int Twice"));
         await AssertCompilesAsync(workspace);
     }

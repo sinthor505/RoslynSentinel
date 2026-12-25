@@ -64,15 +64,15 @@ public class ReplaceSnippetNonProjectFileTests
     {
         using var h = await CreateHarnessAsync("alpha\nbeta\ngamma\n");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a non-project md", action: ProposedChangeAction.apply, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA"));
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a non-project md", action: ProposedChangeAction.apply, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(await File.ReadAllTextAsync(h.NotesPath), Does.Contain("BETA").And.Not.Contain("beta"));
-        Assert.That(result.SuccessData!.ChangeId, Is.Not.Null.And.Not.Empty, "the apply must write an operation blob so UndoChange works");
+        Assert.That(result.ChangeId, Is.Not.Null.And.Not.Empty, "the apply must write an operation blob so UndoChange works");
 
-        var undo = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.UndoChange(reason: "undo the non-project edit", changeId: result.SuccessData.ChangeId!));
+        var undo = await h.Tools.WorkspaceFileEdit.UndoChange(reason: "undo the non-project edit", changeId: result.ChangeId!);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(await File.ReadAllTextAsync(h.NotesPath), Does.Contain("beta"));
     }
 
@@ -81,9 +81,9 @@ public class ReplaceSnippetNonProjectFileTests
     {
         using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\nbeta\ngamma\n"));
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.ReplaceSnippet(reason: "validate a non-project md edit", action: ProposedChangeAction.validate, filePath: seeded.PathOf("notes.md"), oldContent: "beta", newContent: "BETA"));
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.ReplaceSnippet(reason: "validate a non-project md edit", action: ProposedChangeAction.validate, filePath: seeded.PathOf("notes.md"), oldContent: "beta", newContent: "BETA");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "validate applies nothing");
     }
 
@@ -92,16 +92,16 @@ public class ReplaceSnippetNonProjectFileTests
     {
         using var h = await CreateHarnessAsync("alpha\nbeta\ngamma\n");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "batch edit a non-project md",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = h.NotesPath, OldContent = "alpha", NewContent = "ALPHA" },
                 new SnippetEdit { FilePath = h.NotesPath, OldContent = "gamma", NewContent = "GAMMA" },
-            ]));
+            ]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = await File.ReadAllTextAsync(h.NotesPath);
         Assert.That(text, Does.Contain("ALPHA").And.Contain("beta").And.Contain("GAMMA"));
     }
@@ -111,9 +111,9 @@ public class ReplaceSnippetNonProjectFileTests
     {
         using var h = await CreateHarnessAsync("alpha\nbeta\ngamma\ndelta\n");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceRange(reason: "replace a range in a non-project md", filePath: h.NotesPath, firstLineText: "beta", lastLineText: "gamma", newContent: "MIDDLE"));
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceRange(reason: "replace a range in a non-project md", filePath: h.NotesPath, firstLineText: "beta", lastLineText: "gamma", newContent: "MIDDLE");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = await File.ReadAllTextAsync(h.NotesPath);
         Assert.That(text, Does.Contain("alpha").And.Contain("MIDDLE").And.Contain("delta").And.Not.Contain("beta").And.Not.Contain("gamma"));
     }
@@ -123,11 +123,11 @@ public class ReplaceSnippetNonProjectFileTests
     {
         using var h = await CreateHarnessAsync("alpha\nbeta\n");
 
-        var edit = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit before delete", action: ProposedChangeAction.apply, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA"));
-        var delete = await TestCall.Run(() => h.Writer.DeleteFileTool(reason: "delete the same non-project md", filePath: h.NotesPath));
+        var edit = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit before delete", action: ProposedChangeAction.apply, filePath: h.NotesPath, oldContent: "beta", newContent: "BETA");
+        var delete = await h.Writer.DeleteFileTool(reason: "delete the same non-project md", filePath: h.NotesPath);
 
-        Assert.That(edit.IsError, Is.False, edit.ErrorData?.Message);
-        Assert.That(delete.IsError, Is.False, delete.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(edit), Is.False);
+        Assert.That(ServiceError.IsError(delete), Is.False);
         Assert.That(File.Exists(h.NotesPath), Is.False);
     }
 
@@ -144,18 +144,16 @@ public class ReplaceSnippetNonProjectFileTests
             var outsidePath = Path.Combine(outsideDir.FullName, "outside.md");
             await File.WriteAllTextAsync(outsidePath, "alpha\nbeta\n");
 
-            var edit = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a file outside the root", action: ProposedChangeAction.apply, filePath: outsidePath, oldContent: "beta", newContent: "BETA"));
+            var edit = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a file outside the root", action: ProposedChangeAction.apply, filePath: outsidePath, oldContent: "beta", newContent: "BETA"));
 
-            Assert.That(edit.IsError, Is.True);
-            Assert.That(edit.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(edit.ErrorData.Message, Does.Contain("outside the loaded solution"));
+            Assert.That(edit.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(edit.Message, Does.Contain("outside the loaded solution"));
             Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
 
             // Both tools refuse and agree (owner ruling E1): DeleteFile uses the same NonProjectFile.Classify rule as the text edit tools.
-            var delete = await TestCall.Run(() => writer.DeleteFileTool(reason: "delete a file outside the root", filePath: outsidePath));
-            Assert.That(delete.IsError, Is.True);
-            Assert.That(delete.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(delete.ErrorData.Message, Does.Contain("outside the loaded solution"));
+            var delete = await ServiceError.ExpectAsync(() => writer.DeleteFileTool(reason: "delete a file outside the root", filePath: outsidePath));
+            Assert.That(delete.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(delete.Message, Does.Contain("outside the loaded solution"));
             Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
             Assert.That(File.Exists(outsidePath), Is.True);
         }
@@ -174,13 +172,13 @@ public class ReplaceSnippetNonProjectFileTests
         using var h = await CreateHarnessAsync("notes\n", fixture => WriteUnderRoot(fixture, "loose/Orphan.cs", CodeText));
         var orphan = Path.Combine(h.Fixture.SolutionDirectory, "loose", "Orphan.cs");
 
-        var validate = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "validate an orphan cs edit", action: ProposedChangeAction.validate, filePath: orphan, oldContent: "=> 1", newContent: "=> 2"));
-        var apply = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit an orphan cs file", action: ProposedChangeAction.apply, filePath: orphan, oldContent: "=> 1", newContent: "=> 2"));
+        var validate = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "validate an orphan cs edit", action: ProposedChangeAction.validate, filePath: orphan, oldContent: "=> 1", newContent: "=> 2");
+        var apply = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit an orphan cs file", action: ProposedChangeAction.apply, filePath: orphan, oldContent: "=> 1", newContent: "=> 2");
 
-        Assert.That(validate.IsError, Is.False, validate.ErrorData?.Message);
-        Assert.That(validate.SuccessData!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
-        Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
-        Assert.That(apply.SuccessData!.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(validate), Is.False);
+        Assert.That(validate.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(apply), Is.False);
+        Assert.That(apply.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
         Assert.That(await File.ReadAllTextAsync(orphan), Does.Contain("=> 2"));
     }
 
@@ -190,10 +188,10 @@ public class ReplaceSnippetNonProjectFileTests
         using var h = await CreateHarnessAsync("notes\n", fixture => WriteUnderRoot(fixture, "loose/Orphan.cs", CodeText));
         var orphan = Path.Combine(h.Fixture.SolutionDirectory, "loose", "Orphan.cs");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceRange(reason: "replace a range in an orphan cs", filePath: orphan, firstLineText: "public int Value => 1;", lastLineText: "public int Value => 1;", newContent: "    public int Value => 2;"));
+        var result = await h.Tools.WorkspaceFileEdit.ReplaceRange(reason: "replace a range in an orphan cs", filePath: orphan, firstLineText: "public int Value => 1;", lastLineText: "public int Value => 1;", newContent: "    public int Value => 2;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
         Assert.That(await File.ReadAllTextAsync(orphan), Does.Contain("=> 2"));
     }
 
@@ -208,10 +206,9 @@ public class ReplaceSnippetNonProjectFileTests
         });
         var excluded = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Core", "Legacy", "Excluded.cs");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit an excluded cs file", action: ProposedChangeAction.apply, filePath: excluded, oldContent: "=> 1", newContent: "=> 2"));
+        var result = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit an excluded cs file", action: ProposedChangeAction.apply, filePath: excluded, oldContent: "=> 1", newContent: "=> 2"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(await File.ReadAllTextAsync(excluded), Is.EqualTo(CodeText));
     }
 
@@ -226,10 +223,9 @@ public class ReplaceSnippetNonProjectFileTests
         var probe = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Tests", "PartialLoadProbe.cs");
         Assert.That(h.Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the broken project must record a load failure");
 
-        var result = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a file of a failed project", action: ProposedChangeAction.apply, filePath: probe, oldContent: "=> 1", newContent: "=> 2"));
+        var result = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a file of a failed project", action: ProposedChangeAction.apply, filePath: probe, oldContent: "=> 1", newContent: "=> 2"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(await File.ReadAllTextAsync(probe), Is.EqualTo(CodeText));
     }
 
@@ -239,10 +235,9 @@ public class ReplaceSnippetNonProjectFileTests
         using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\n"));
         var missing = seeded.PathOf("missing.md");
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.ReplaceSnippet(reason: "edit a missing md", action: ProposedChangeAction.apply, filePath: missing, oldContent: "beta", newContent: "BETA"));
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.ReplaceSnippet(reason: "edit a missing md", action: ProposedChangeAction.apply, filePath: missing, oldContent: "beta", newContent: "BETA"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "nothing is created");
     }
 }

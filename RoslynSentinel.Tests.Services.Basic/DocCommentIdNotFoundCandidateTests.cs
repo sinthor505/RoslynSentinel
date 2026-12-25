@@ -143,10 +143,10 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
-            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDisc"));
+        var result = await tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+            projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDisc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(OrderPricingFixture.FileName);
         Assert.That(text, Does.Not.Contain("CalcDisc"), "the only method of that name was resolved and deleted");
         Assert.That(text, Does.Contain("OrderCheckout"), "the other methods are untouched");
@@ -158,17 +158,16 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create(("Overloaded.cs", OverloadSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Overloaded.cs"),
+        var result = await ServiceError.ExpectAsync(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf("Overloaded.cs"),
             projectName: "InMemoryProject", docCommentId: "M:Fixture.Overloaded.Get"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
-            Assert.That(result.ErrorData.Message, Does.Contain("M:Fixture.Overloaded.Get(System.Int32)"));
-            Assert.That(result.ErrorData.Message, Does.Contain("M:Fixture.Overloaded.Get(System.String)"));
-            Assert.That(result.ErrorData.Message, Does.Contain("the one you mean"));
+            Assert.That(result.Message, Does.Contain("missing its parameter list"));
+            Assert.That(result.Message, Does.Contain("M:Fixture.Overloaded.Get(System.Int32)"));
+            Assert.That(result.Message, Does.Contain("M:Fixture.Overloaded.Get(System.String)"));
+            Assert.That(result.Message, Does.Contain("the one you mean"));
             Assert.That(workspace.ReadText("Overloaded.cs"), Does.Contain("public int Get(string s)"), "nothing was deleted");
         }
     }
@@ -181,20 +180,19 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+        var result = await ServiceError.ExpectAsync(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
             projectName: "InMemoryProject", docCommentId: misspelt));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
-        Assert.That(result.ErrorData.Message, Does.Contain("CalcDisc"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
+        Assert.That(result.Message, Does.Contain("CalcDisc"));
         Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+            Assert.That(result.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
+            Assert.That(result.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
         }
     }
 
@@ -204,19 +202,18 @@ public class DocCommentIdNotFoundCandidateTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
+        var result = await ServiceError.ExpectAsync(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: workspace.PathOf(OrderPricingFixture.FileName),
             projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+            Assert.That(result.Message, Does.Contain("No symbol in the solution has a similar name"));
+            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
                 Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
-            Assert.That(result.ErrorData.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("DeleteUnusedSymbol("), "no candidate, so no retry call");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+            Assert.That(result.Message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
+            Assert.That(result.Message, Does.Not.Contain("DeleteUnusedSymbol("), "no candidate, so no retry call");
             Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
         }
     }

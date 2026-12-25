@@ -82,14 +82,14 @@ public class SearchModeTests
     // Positive control for "excluded" and "accepted" asserts: the declaration really is in the solution being searched.
     private static async Task AssertSearchFindsAsync(Harness h, SearchMode mode, string query, string expected, bool exactMatch = true)
     {
-        var control = await TestCall.Run(() => h.Tools.Search.Search(
+        var control = await h.Tools.Search.Search(
             reason: "search positive control for a negative assert",
             mode: mode,
             query: query,
-            exactMatch: exactMatch, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            exactMatch: exactMatch, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(control.IsError, Is.Not.True, control.ErrorData?.Message);
-        Assert.That(Serialize(control.SuccessData), Does.Contain(expected),
+        Assert.That(ServiceError.IsError(control), Is.False);
+        Assert.That(Serialize(control), Does.Contain(expected),
             $"Positive control: {mode} search for '{query}' must report '{expected}'.");
     }
 
@@ -100,13 +100,12 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search mode query required regression",
             mode: SearchMode.callers, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A blank query must be rejected for mode callers.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Facts, Is.Empty, "a missing query names the missing value and offers no example call");
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Facts, Is.Empty, "a missing query names the missing value and offers no example call");
     }
 
     [Test]
@@ -114,16 +113,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search irrelevant parameter rejection regression",
             mode: SearchMode.text,
             query: "Target",
             symbolKind: SymbolKindFilter.method, fileGlob: null, maxResults: 200, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A symbol-only parameter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("symbolKind"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("symbolKind"));
     }
 
     [Test]
@@ -131,14 +129,14 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search text context lines two-before-and-after regression",
             mode: SearchMode.text,
             query: "public class MarkedProbe",
-            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).Matches
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var hit = ((TextSearchResult)result).Matches
             .Single(m => m.Preview.Contains("public class MarkedProbe"));
         Assert.That(hit.ContextBefore, Is.EqualTo(new[]
         {
@@ -157,13 +155,13 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search text context lines omitted regression",
             mode: SearchMode.text,
-            query: "public class MarkedProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "public class MarkedProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).Matches
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var hit = ((TextSearchResult)result).Matches
             .Single(m => m.Preview.Contains("public class MarkedProbe"));
         Assert.That(hit.ContextBefore, Is.Null, "Without contextLines the match must carry no ContextBefore.");
         Assert.That(hit.ContextAfter, Is.Null, "Without contextLines the match must carry no ContextAfter.");
@@ -174,14 +172,14 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search text context lines clamp to ten regression",
             mode: SearchMode.text,
             query: "probe.Target",
-            contextLines: 50, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 50, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var hit = ((TextSearchResult)result.SuccessData!).Matches
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var hit = ((TextSearchResult)result).Matches
             .Single(m => m.Preview.Contains("probe.Target"));
         Assert.That(hit.ContextBefore, Has.Count.EqualTo(10), "contextLines above 10 must be clamped to 10 before the hit.");
         Assert.That(hit.ContextAfter, Has.Count.EqualTo(10), "contextLines above 10 must be clamped to 10 after the hit.");
@@ -192,16 +190,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search symbol contextLines rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
             contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A text-only parameter passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("contextLines"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("contextLines"));
     }
 
     [Test]
@@ -209,15 +206,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search callers mode regression",
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("Invoke"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("Invoke"),
             "Callers of ISearchModeProbe.Target must include SearchModeProbeCaller.Invoke.");
     }
 
@@ -226,15 +223,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search implementations mode regression",
             mode: SearchMode.implementations,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeImpl"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
             "Implementations of ISearchModeProbe.Target must include SearchModeProbeImpl.Target.");
     }
 
@@ -244,15 +241,15 @@ public class SearchModeTests
         // A snippet beginning at a return-type keyword must resolve the enclosing method, not System.Void.
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search callers snippet return type regression",
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var json = Serialize(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = Serialize(result);
         Assert.That(json, Does.Contain("Invoke"),
             "The snippet 'void Target();' must resolve ISearchModeProbe.Target, so its real caller SearchModeProbeCaller.Invoke is reported.");
         Assert.That(json, Does.Not.Contain("System.Void"),
@@ -265,25 +262,24 @@ public class SearchModeTests
         // The snippet resolves to Invoke, which does not match the query Target: must be NotFound, not a wrong symbol.
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search callers snippet name mismatch regression",
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
             contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A snippet resolving to a differently named symbol must return an error.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
         // Control: the same file and snippet do resolve when the query matches, so NotFound is the name mismatch.
-        var control = await TestCall.Run(() => h.Tools.Search.Search(
+        var control = await h.Tools.Search.Search(
             reason: "search callers snippet name match control",
             mode: SearchMode.callers,
             query: "Invoke",
             filePath: ProbeFilePath(h),
-            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(control.IsError, Is.Not.True, control.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(control), Is.False);
     }
 
     [Test]
@@ -291,13 +287,13 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search attribute mode regression",
             mode: SearchMode.attribute,
-            query: "ProbeMarker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "ProbeMarker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("MarkedProbe"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("MarkedProbe"));
     }
 
     [Test]
@@ -305,26 +301,26 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var withoutTests = await TestCall.Run(() => h.Tools.Search.Search(
+        var withoutTests = await h.Tools.Search.Search(
             reason: "search attribute excludes test projects regression",
             mode: SearchMode.attribute,
             query: "ProbeMarker",
-            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(withoutTests.IsError, Is.Not.True, withoutTests.ErrorData?.Message);
-        var withoutTestsJson = Serialize(withoutTests.SuccessData);
+        Assert.That(ServiceError.IsError(withoutTests), Is.False);
+        var withoutTestsJson = Serialize(withoutTests);
         Assert.That(withoutTestsJson, Does.Contain("MarkedProbe"));
         Assert.That(withoutTestsJson, Does.Not.Contain("TestMarkedProbe"),
             "includeTests=false must skip the occurrence in the test project.");
 
-        var withTests = await TestCall.Run(() => h.Tools.Search.Search(
+        var withTests = await h.Tools.Search.Search(
             reason: "search attribute includes test projects regression",
             mode: SearchMode.attribute,
             query: "ProbeMarker",
-            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(withTests.IsError, Is.Not.True, withTests.ErrorData?.Message);
-        Assert.That(Serialize(withTests.SuccessData), Does.Contain("TestMarkedProbe"),
+        Assert.That(ServiceError.IsError(withTests), Is.False);
+        Assert.That(Serialize(withTests), Does.Contain("TestMarkedProbe"),
             "includeTests=true must include the occurrence in the test project.");
     }
 
@@ -334,14 +330,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search attribute hasAttribute co-attribute filter regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
+            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var json = Serialize(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = Serialize(result);
         Assert.That(json, Does.Contain("CoBothMarked"), "The class carrying both CoFoo and CoBar must be reported.");
         Assert.That(json, Does.Not.Contain("CoFooOnly"), "A class carrying only CoFoo must be excluded by hasAttribute CoBar.");
     }
@@ -355,14 +351,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search attribute hasAttribute spelling variants regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: hasAttribute, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
+            hasAttribute: hasAttribute, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var json = Serialize(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = Serialize(result);
         Assert.That(json, Does.Contain("CoBothMarked"), $"hasAttribute '{hasAttribute}' must match CoBar, with or without the Attribute suffix or namespace.");
         Assert.That(json, Does.Not.Contain("CoFooOnly"));
     }
@@ -374,17 +370,17 @@ public class SearchModeTests
         await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoBothMarked");
         await AssertSearchFindsAsync(h, SearchMode.attribute, "CoFoo", "CoFooOnly");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search attribute hasAttribute no match regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: "NoSuchCoAttribute", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
+            hasAttribute: "NoSuchCoAttribute", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var json = Serialize(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = Serialize(result);
         Assert.That(json, Does.Not.Contain("CoBothMarked"));
         Assert.That(json, Does.Not.Contain("CoFooOnly"));
-        var payload = (SymbolRelationshipsResult)result.SuccessData!;
+        var payload = (SymbolRelationshipsResult)result;
         Assert.That(payload.Relationships, Is.Empty, "an empty hasAttribute result is an empty list, not null");
         Assert.That(payload.BroadenedKinds, Is.Null, "an empty hasAttribute result must skip broaden-on-empty, because it cannot honor the filter");
         Assert.That(payload.OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships), Is.True, "the broaden-skipped note is a QuerySymbolRelationships item on the payload");
@@ -395,16 +391,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search symbol hasAttribute rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
             hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "An attribute-only parameter passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("hasAttribute"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("hasAttribute"));
     }
 
     [Test]
@@ -412,24 +407,24 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var withoutTests = await TestCall.Run(() => h.Tools.Search.Search(
+        var withoutTests = await h.Tools.Search.Search(
             reason: "search attribute test-only attribute excluded regression",
             mode: SearchMode.attribute,
             query: "TestOnlyMarker",
-            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(withoutTests.IsError, Is.Not.True, withoutTests.ErrorData?.Message);
-        Assert.That(Serialize(withoutTests.SuccessData), Does.Not.Contain("TestOnlyUsage"),
+        Assert.That(ServiceError.IsError(withoutTests), Is.False);
+        Assert.That(Serialize(withoutTests), Does.Not.Contain("TestOnlyUsage"),
             "includeTests=false must find nothing for an attribute used only in a test project.");
 
-        var withTests = await TestCall.Run(() => h.Tools.Search.Search(
+        var withTests = await h.Tools.Search.Search(
             reason: "search attribute test-only attribute included regression",
             mode: SearchMode.attribute,
             query: "TestOnlyMarker",
-            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(withTests.IsError, Is.Not.True, withTests.ErrorData?.Message);
-        Assert.That(Serialize(withTests.SuccessData), Does.Contain("TestOnlyUsage"),
+        Assert.That(ServiceError.IsError(withTests), Is.False);
+        Assert.That(Serialize(withTests), Does.Contain("TestOnlyUsage"),
             "includeTests=true must find the attribute used in the test project.");
     }
 
@@ -452,18 +447,17 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search references fileGlob rejection regression",
             mode: SearchMode.references,
             query: "SearchModeProbeImpl",
             fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         // fileGlob applies to text, symbol and declaration-kind modes; usage modes still refuse it (TODO in FindMisplacedSearchParameters).
-        Assert.That(result.IsError, Is.True, "fileGlob passed to mode references must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("fileGlob"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("filePath"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("fileGlob"));
+        Assert.That(result?.Message, Does.Contain("filePath"));
     }
 
     [Test]
@@ -472,14 +466,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImpl", "SearchModeProbeImpl");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search class fileGlob accepted regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, "fileGlob is a valid filter for declaration-kind modes.");
-        var symbols = ((SymbolListResult)result.SuccessData!).Symbols;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var symbols = ((SymbolListResult)result).Symbols;
         Assert.That(symbols.Select(s => s.Name), Does.Contain("SearchModeProbeImpl"));
     }
 
@@ -489,14 +483,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImpl", "SearchModeProbeImpl");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search class fileGlob matching no file regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, "zero matches is not an error: " + result.ErrorData?.Message);
-        Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty,
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((SymbolListResult)result).Symbols, Is.Empty,
             "the glob excludes the declaring file, so the class must not be listed.");
     }
 
@@ -507,15 +501,15 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeIm", "SearchModeProbeImpl", exactMatch: false);
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search symbol substring hint with matching fileGlob",
             mode: SearchMode.symbol,
             query: "SearchModeProbeIm",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
-        var retries = ((SymbolSearchResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
+        var retries = ((SymbolSearchResult)result).Facts.OfType<RetryInputsHint>().ToList();
         var exactRetry = retries.Single(retry => retry.Set.ContainsKey("exactMatch"));
         Assert.That(exactRetry.Set, Is.EqualTo(new Dictionary<string, string> { ["exactMatch"] = "false" }));
         Assert.That(exactRetry.Remove, Is.Empty);
@@ -549,14 +543,14 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search symbol fileGlob accepted regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var matches = ((SymbolSearchResult)result.SuccessData!).Matches;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var matches = ((SymbolSearchResult)result).Matches;
         Assert.That(matches.Select(m => m.SymbolName), Does.Contain("SearchModeProbeImpl"));
     }
 
@@ -566,14 +560,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeImpl", "SearchModeProbeImpl");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search symbol fileGlob matching no file regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, "zero matches is not an error: " + result.ErrorData?.Message);
-        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
     }
 
     [Test]
@@ -600,16 +594,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search text containingType rejection regression",
             mode: SearchMode.text,
             query: "Target",
             containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A symbol-only containerName passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain(RoslynSentinel.Common.Resolution.SelectorParameters.ContainerName));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain(RoslynSentinel.Common.Resolution.SelectorParameters.ContainerName));
     }
 
     [Test]
@@ -618,16 +611,16 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.method, "Target", "ISearchModeProbe");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search method containingType container filter regression",
             mode: SearchMode.method,
             query: "Target",
-            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeImpl"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
             "containerName must keep the method declared in the named container.");
-        Assert.That(Serialize(result.SuccessData), Does.Not.Contain("ISearchModeProbe"),
+        Assert.That(Serialize(result), Does.Not.Contain("ISearchModeProbe"),
             "containerName must drop the same-named method declared in a different container.");
     }
 
@@ -636,15 +629,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search class pipe alternatives exact match regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImpl|SearchModeProbeCaller", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "SearchModeProbeImpl|SearchModeProbeCaller", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeImpl"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
             "the first '|' alternative must match its class declaration.");
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeCaller"),
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeCaller"),
             "the second '|' alternative must match its class declaration.");
     }
 
@@ -653,15 +646,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search method pipe alternatives exact match regression",
             mode: SearchMode.method,
-            query: "Target|Invoke", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "Target|Invoke", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("Target"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("Target"),
             "the first '|' alternative must match its method declarations.");
-        Assert.That(Serialize(result.SuccessData), Does.Contain("Invoke"),
+        Assert.That(Serialize(result), Does.Contain("Invoke"),
             "the second '|' alternative must match its method declaration.");
     }
 
@@ -670,16 +663,16 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search class pipe alternatives substring match regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImp|SearchModeProbeCall",
-            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeImpl"),
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
             "the first '|' substring alternative must match its class declaration.");
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeCaller"),
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbeCaller"),
             "the second '|' substring alternative must match its class declaration.");
     }
 
@@ -690,24 +683,24 @@ public class SearchModeTests
         await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeCaller", "SearchModeProbeCaller");
         await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImp", "SearchModeProbeImpl", exactMatch: false);
 
-        var single = await TestCall.Run(() => h.Tools.Search.Search(
+        var single = await h.Tools.Search.Search(
             reason: "search class single name without pipe regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(single.IsError, Is.Not.True, single.ErrorData?.Message);
-        Assert.That(Serialize(single.SuccessData), Does.Contain("SearchModeProbeImpl"),
+        Assert.That(ServiceError.IsError(single), Is.False);
+        Assert.That(Serialize(single), Does.Contain("SearchModeProbeImpl"),
             "a query without '|' must still match its exact class name.");
-        Assert.That(Serialize(single.SuccessData), Does.Not.Contain("SearchModeProbeCaller"),
+        Assert.That(Serialize(single), Does.Not.Contain("SearchModeProbeCaller"),
             "a query without '|' must not match other class names.");
 
-        var partial = await TestCall.Run(() => h.Tools.Search.Search(
+        var partial = await h.Tools.Search.Search(
             reason: "search class partial name without pipe exact regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImp", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            query: "SearchModeProbeImp", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(partial.IsError, Is.Not.True, partial.ErrorData?.Message);
-        Assert.That(((SymbolListResult)partial.SuccessData!).Symbols, Is.Empty,
+        Assert.That(ServiceError.IsError(partial), Is.False);
+        Assert.That(((SymbolListResult)partial).Symbols, Is.Empty,
             "without '|' and without exactMatch: false a partial name matches nothing.");
     }
 
@@ -717,14 +710,14 @@ public class SearchModeTests
         using var h = await CreateHarnessAsync();
         await AssertSearchFindsAsync(h, SearchMode.method, "Target", "SearchModeProbeImpl");
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search declaration-kind containingType no-match status regression",
             mode: SearchMode.method,
             query: "Target",
-            containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
         Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(
             i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
             "the no-declaration explanation is a Search note at Info");
@@ -736,22 +729,21 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var matching = await TestCall.Run(() => h.Tools.Search.Search(
+        var matching = await h.Tools.Search.Search(
             reason: "search references symbolKind filter regression",
             mode: SearchMode.references,
             query: "Target",
             containerName: "SearchModeProbeImpl",
-            symbolKind: SymbolKindFilter.method, fileGlob: null, maxResults: 200, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
-        var rejected = await TestCall.Run(() => h.Tools.Search.Search(
+            symbolKind: SymbolKindFilter.method, fileGlob: null, maxResults: 200, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var rejected = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search references symbolKind filter regression",
             mode: SearchMode.references,
             query: "Target",
             containerName: "SearchModeProbeImpl",
             symbolKind: SymbolKindFilter.property, fileGlob: null, maxResults: 200, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(matching.IsError, Is.Not.True, matching.ErrorData?.Message);
-        Assert.That(rejected.IsError, Is.True, "no property is named Target");
-        Assert.That(rejected.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ServiceError.IsError(matching), Is.False);
+        Assert.That(rejected?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -759,15 +751,14 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search text symbolKind rejection regression",
             mode: SearchMode.text,
             query: "Target",
             symbolKind: SymbolKindFilter.method, fileGlob: null, maxResults: 200, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A symbolKind filter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("symbolKind"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("symbolKind"));
     }
 
     [Test]
@@ -775,16 +766,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search text hasAttribute rejection regression",
             mode: SearchMode.text,
             query: "Target",
             hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "An attribute-only parameter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("hasAttribute"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("hasAttribute"));
     }
 
     [Test]
@@ -792,16 +782,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search symbol contextSnippet rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
             contextSnippet: "public class SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A references-only contextSnippet passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("contextSnippet"));
     }
 
     [Test]
@@ -809,16 +798,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search text exactMatch rejection regression",
             mode: SearchMode.text,
             query: "Target",
             exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "exactMatch false passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("exactMatch"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("exactMatch"));
     }
 
     [Test]
@@ -826,17 +814,16 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search text filePath rejection regression",
             mode: SearchMode.text,
             query: "Target",
             filePath: ProbeFilePath(h), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "A symbol-only filePath passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("filePath"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("fileGlob"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("filePath"));
+        Assert.That(result?.Message, Does.Contain("fileGlob"));
     }
 
     [Test]
@@ -844,16 +831,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search references projectName rejection regression",
             mode: SearchMode.references,
             query: "Target",
             projectName: "ContosoOrders.Core", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
-        Assert.That(result.IsError, Is.True, "projectName passed to mode references must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("projectName"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ignores"));
+        Assert.That(result?.Message, Does.Contain("projectName"));
     }
 
     [Test]
@@ -861,7 +847,7 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search text explicit default values not rejected regression",
             mode: SearchMode.text,
             query: "Target",
@@ -870,10 +856,10 @@ public class SearchModeTests
             symbolKind: SymbolKindFilter.any,
             exactMatch: true,
             filePath: null,
-            fileGlob: "", containerName: null, containingNamespace: null, projectName: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            fileGlob: "", containerName: null, containingNamespace: null, projectName: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, "Default or blank values of mode-irrelevant parameters must not be rejected.");
-        Assert.That(((TextSearchResult)result.SuccessData!).Matches, Is.Not.Empty, "The accepted call must have searched the solution.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Matches, Is.Not.Empty, "The accepted call must have searched the solution.");
     }
 
     [Test]
@@ -881,15 +867,15 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search symbol explicit default values not rejected regression",
             mode: SearchMode.symbol,
             query: "Target",
             maxResults: 200,
-            contextLines: 0, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 0, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, "Default values of text-only parameters must not be rejected in mode symbol.");
-        Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbe"), "The accepted call must have searched the solution.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(Serialize(result), Does.Contain("SearchModeProbe"), "The accepted call must have searched the solution.");
     }
 
     [Test]
@@ -897,14 +883,14 @@ public class SearchModeTests
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await TestCall.Run(() => h.Tools.Search.Search(
+        var result = await h.Tools.Search.Search(
             reason: "search text fileGlob and contextLines positive control regression",
             mode: SearchMode.text,
             query: "Target",
             fileGlob: "**/*.cs",
-            contextLines: 1, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 1, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(((TextSearchResult)result.SuccessData!).Matches, Is.Not.Empty, "The fileGlob must match documents of the solution.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((TextSearchResult)result).Matches, Is.Not.Empty, "The fileGlob must match documents of the solution.");
     }
 }

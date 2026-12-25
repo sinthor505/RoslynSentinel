@@ -24,14 +24,13 @@ public sealed class MoveMemberTargetFilePathTests
         var targetBefore = workspace.ReadText("Target.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Targets.cs")));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Targets.cs")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(targetBefore), "Target.cs must be unchanged after a refused move.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(workspace.PathOf("Targets.cs")).IsEmpty, Is.True, "No file may be created at the misspelt path.");
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 
@@ -43,13 +42,12 @@ public sealed class MoveMemberTargetFilePathTests
         var sourceBefore = workspace.ReadText("Source.cs");
         var subTargetPath = workspace.PathOf(Path.Combine("Sub", "Target.cs"));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: subTargetPath));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: subTargetPath));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(subTargetPath).IsEmpty, Is.True, "No file may be created in the other folder.");
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 
@@ -59,10 +57,10 @@ public sealed class MoveMemberTargetFilePathTests
     {
         using var workspace = InMemoryWorkspace.Create(("Source.cs", SourceStatic));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Target.cs")));
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Source", memberNames: ["Price"], targetClassName: "Target", targetFilePath: workspace.PathOf("Target.cs"));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(workspace.ReadText("Target.cs"), Does.Contain("class Target"), "The new file must declare Target.");
         }
     }

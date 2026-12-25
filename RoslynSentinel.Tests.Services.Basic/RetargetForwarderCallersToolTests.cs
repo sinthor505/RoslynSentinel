@@ -90,10 +90,9 @@ public sealed class RetargetForwarderCallersToolTests
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing"));
+        var result = await ServiceError.ExpectAsync(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -103,10 +102,9 @@ public sealed class RetargetForwarderCallersToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText("Plain.cs");
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain"));
+        var result = await ServiceError.ExpectAsync(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Plain.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -117,11 +115,11 @@ public sealed class RetargetForwarderCallersToolTests
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true));
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true);
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.Applied.DryRun, Is.True);
-        Assert.That(result.SuccessData.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Applied.DryRun, Is.True);
+        Assert.That(result.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A dry run must not write the source.");
     }
 
@@ -133,12 +131,12 @@ public sealed class RetargetForwarderCallersToolTests
         var original = workspace.ReadText(ShapesFileName);
         var sourcePath = workspace.PathOf(ShapesFileName);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old"));
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.Applied.DryRun, Is.False);
-        Assert.That(result.SuccessData.Unresolved.Count, Is.Zero, "Every call through the holder field must be retargeted.");
-        Assert.That(result.SuccessData.Applied.AffectedFiles.Select(f => f.Absolute).ToList(), Does.Contain(sourcePath), "The applied change must list the file.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Applied.DryRun, Is.False);
+        Assert.That(result.Unresolved.Count, Is.Zero, "Every call through the holder field must be retargeted.");
+        Assert.That(result.Applied.AffectedFiles.Select(f => f.Absolute).ToList(), Does.Contain(sourcePath), "The applied change must list the file.");
         Assert.That(workspace.ReadText(ShapesFileName), Is.Not.EqualTo(original), "The apply must change the source.");
         Assert.That(workspace.ReadText(ShapesFileName), Does.Contain("_current.M(1);"), "The call must move to the Target receiver.");
     }
@@ -182,21 +180,21 @@ public sealed class RetargetForwarderCallersToolTests
         var sourcePath = workspace.PathOf(ShapesFileName);
         var accessors = new Dictionary<string, string> { ["Count"] = "LoadTracking" };
 
-        var preview = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, dryRun: true, propertyAccessors: accessors));
+        var preview = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, dryRun: true, propertyAccessors: accessors);
 
-        Assert.That(preview.IsError, Is.False, $"error: {preview.ErrorData?.Message}");
-        Assert.That(preview.SuccessData!.Applied.DryRun, Is.True);
-        Assert.That(preview.SuccessData.Retargeted.Count, Is.EqualTo(2));
-        Assert.That(preview.SuccessData.Unresolved, Is.Empty);
+        Assert.That(ServiceError.IsError(preview), Is.False);
+        Assert.That(preview.Applied.DryRun, Is.True);
+        Assert.That(preview.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(preview.Unresolved, Is.Empty);
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A dry run must not write the source.");
 
-        var applied = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, propertyAccessors: accessors));
+        var applied = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old", memberNames: new[] { "Count" }, propertyAccessors: accessors);
 
-        Assert.That(applied.IsError, Is.False, $"error: {applied.ErrorData?.Message}");
-        Assert.That(applied.SuccessData!.Applied.DryRun, Is.False);
-        Assert.That(applied.SuccessData.Retargeted.Count, Is.EqualTo(2));
-        Assert.That(applied.SuccessData.Unresolved, Is.Empty);
-        Assert.That(applied.SuccessData.Forwarders.Single().Kind, Is.EqualTo(ForwarderDispositionKind.KeptRemovalNotRequested));
+        Assert.That(ServiceError.IsError(applied), Is.False);
+        Assert.That(applied.Applied.DryRun, Is.False);
+        Assert.That(applied.Retargeted.Count, Is.EqualTo(2));
+        Assert.That(applied.Unresolved, Is.Empty);
+        Assert.That(applied.Forwarders.Single().Kind, Is.EqualTo(ForwarderDispositionKind.KeptRemovalNotRequested));
         var text = workspace.ReadText(ShapesFileName);
         Assert.That(text, Does.Contain("_old.LoadTracking.Count += 1;"));
         Assert.That(text, Does.Contain("return _old.LoadTracking.Count;"));
@@ -209,13 +207,13 @@ public sealed class RetargetForwarderCallersToolTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", memberNames: new[] { "Count" }));
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", memberNames: new[] { "Count" });
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.Retargeted, Is.Empty);
-        Assert.That(result.SuccessData.Unresolved.Select(site => site.Reason), Is.All.EqualTo(RetargetRefusalReason.MissingAccessor));
-        Assert.That(result.SuccessData.Unresolved.Count, Is.EqualTo(2));
-        Assert.That(result.SuccessData.RefusedMembers.Count, Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Retargeted, Is.Empty);
+        Assert.That(result.Unresolved.Select(site => site.Reason), Is.All.EqualTo(RetargetRefusalReason.MissingAccessor));
+        Assert.That(result.Unresolved.Count, Is.EqualTo(2));
+        Assert.That(result.RefusedMembers.Count, Is.EqualTo(1));
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "Nothing was retargeted, so nothing is written.");
     }
 
@@ -228,9 +226,8 @@ public sealed class RetargetForwarderCallersToolTests
 
         // The introduced Target field gets an initializer that does not compile, so the compile gate rejects the whole change.
         var templates = new Dictionary<string, string> { ["Target"] = "new DoesNotExist({arg1})" };
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", introduceInitializers: templates));
+        var result = await ServiceError.ExpectAsync(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", introduceInitializers: templates));
 
-        Assert.That(result.IsError, Is.True, "A change whose introduced initializer does not compile must be an error.");
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A gate failure must not write the source.");
     }
 
@@ -240,20 +237,20 @@ public sealed class RetargetForwarderCallersToolTests
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSourceWithoutTargetField));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.Unresolved, Has.Count.EqualTo(1));
-        var retry = result.SuccessData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Unresolved, Has.Count.EqualTo(1));
+        var retry = result.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["deriveInitializers"] = "true" }));
         Assert.That(retry.Remove, Is.Empty);
 
-        var replay = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", deriveInitializers: true));
+        var replay = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", deriveInitializers: true);
 
-        Assert.That(replay.IsError, Is.False, $"error: {replay.ErrorData?.Message}");
-        Assert.That(replay.SuccessData!.Unresolved, Is.Empty);
-        Assert.That(replay.SuccessData.IntroducedFields, Has.Count.EqualTo(1));
-        Assert.That(replay.SuccessData.Facts, Is.Empty);
+        Assert.That(ServiceError.IsError(replay), Is.False);
+        Assert.That(replay.Unresolved, Is.Empty);
+        Assert.That(replay.IntroducedFields, Has.Count.EqualTo(1));
+        Assert.That(replay.Facts, Is.Empty);
     }
 
     [Test]
@@ -264,10 +261,10 @@ public sealed class RetargetForwarderCallersToolTests
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old"));
+        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData!.Unresolved, Has.Count.EqualTo(1));
-        Assert.That(result.SuccessData.Facts, Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Unresolved, Has.Count.EqualTo(1));
+        Assert.That(result.Facts, Is.Empty);
     }
 }

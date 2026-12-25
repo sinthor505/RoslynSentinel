@@ -61,10 +61,9 @@ public sealed class MoveMemberNotFoundTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDisc", "ApplyLoyaltyBonus"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDisc", "ApplyLoyaltyBonus"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("were not found"), "The partial-match branch is taken.");
         Assert.That(message, Does.Contain("Nothing was moved"), "The partial-match branch still says nothing was moved.");
         Assert.That(message, Does.Contain("does not exist in 'Src'"), "The does-not-exist fact is present.");

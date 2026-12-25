@@ -46,10 +46,10 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.UsingDirective(reason: "bare name test", filePath: "Target.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true));
+        var result = await tools.UsingDirective(reason: "bare name test", filePath: "Target.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Contain("using System.Text;"));
@@ -65,10 +65,10 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.UsingDirective(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true));
+        var result = await tools.UsingDirective(reason: "full path test", filePath: workspace.PathOf("Sub/Target.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Text", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Contain("using System.Text;"));
@@ -82,10 +82,10 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.CoreRefactoring.DeleteUnusedSymbol(reason: "bare name test", filePath: "Target.cs", symbolName: "Unused"));
+        var result = await tools.CoreRefactoring.DeleteUnusedSymbol(reason: "bare name test", filePath: "Target.cs", symbolName: "Unused");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Not.Contain("Unused"));
@@ -101,14 +101,14 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Target.cs", FooSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(
+        var result = await tools.ChangeSignatureTool(
             reason: "bare name test",
             filePath: "Target.cs",
             methodName: "Add",
-            parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+            parameters: [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Target.cs"), Does.Contain("Add(string b, int a)"));
@@ -124,10 +124,10 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget"));
+        var result = await tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Refactor.cs"), Does.Not.Contain("Foo"));
@@ -144,9 +144,9 @@ public sealed class ServiceBareNameTests
         using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource + "\n\npublic class NewTarget\n{\n}\n"));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", targetFilePath: "Refactor.cs"));
+        var result = await tools.MoveMemberTool(reason: "bare name test", sourceFilePath: "Refactor.cs", sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", targetFilePath: "Refactor.cs");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.OtherData!.Count(item => item.Source == OtherDataItem.Sources.FileResolved), Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.OtherData!.Count(item => item.Source == OtherDataItem.Sources.FileResolved), Is.EqualTo(1));
     }
 }

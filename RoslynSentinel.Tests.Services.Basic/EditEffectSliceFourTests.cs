@@ -68,9 +68,9 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "move two members", workspace.PathOf(MoveSourcePath), "Source", ["Get", "Other"], "Target"));
+        var result = await tools.MoveMemberTool(reason: "move two members", workspace.PathOf(MoveSourcePath), "Source", ["Get", "Other"], "Target");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(2));
         Assert.That(effects.Select(e => e.SimpleName), Is.EqualTo(new[] { "Get", "Other" }));
@@ -96,9 +96,9 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "dry run move", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target", dryRun: true));
+        var result = await tools.MoveMemberTool(reason: "dry run move", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
     }
 
@@ -110,9 +110,8 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "move a member that does not exist", workspace.PathOf(MoveSourcePath), "Source", ["NoSuchMember"], "Target"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "move a member that does not exist", workspace.PathOf(MoveSourcePath), "Source", ["NoSuchMember"], "Target"));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
 
@@ -125,9 +124,9 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "move and keep a forwarder", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var result = await tools.MoveMemberTool(reason: "move and keep a forwarder", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a keep mode leaves a forwarder under the old name, so no Moved fact is recorded");
     }
 
@@ -139,9 +138,9 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         OperationContext.Set(null);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "move with no context", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target"));
+        var result = await tools.MoveMemberTool(reason: "move with no context", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText(MoveTargetPath), Does.Contain("Get()"));
     }
 
@@ -172,13 +171,13 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(
+        var result = await tools.ChangeSignatureTool(
             reason: "swap the parameters",
             workspace.PathOf(WidgetPath),
             "Size",
-            [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+            [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
@@ -203,14 +202,14 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(
+        var result = await tools.ChangeSignatureTool(
             reason: "dry run swap",
             workspace.PathOf(WidgetPath),
             "Size",
             [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)],
-            dryRun: true));
+            dryRun: true);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
 
@@ -222,14 +221,13 @@ public class EditEffectMoveSignatureEmitterTests
         var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(
+        var result = await ServiceError.ExpectAsync(() => tools.ChangeSignatureTool(
             reason: "change a method that does not exist",
             workspace.PathOf(WidgetPath),
             "NoSuchMethod",
             [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
+        Assert.That(result?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
         Assert.That(context.TakePendingEffects(), Is.Empty);
     }
 
@@ -255,10 +253,9 @@ public class EditEffectMoveSignatureEmitterTests
         var tools = Support.Basic.TestTools.WholeFileWriteService(workspace.Manager);
         var context = StartCall("DeleteFile");
 
-        var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "delete a file that is not there", workspace.PathOf("ContosoOrders.Core/Del/NoSuchFile.cs")));
+        var result = await ServiceError.ExpectAsync(() => tools.DeleteFileTool(reason: "delete a file that is not there", workspace.PathOf("ContosoOrders.Core/Del/NoSuchFile.cs")));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty);
         Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "nothing was applied");
     }
@@ -313,9 +310,9 @@ public class EditEffectDeleteFileEmitterTests
         StartCall();
         var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "Gone.cs");
 
-        var result = await TestCall.Run(() => NewTools().DeleteFileTool(reason: "delete the file", path));
+        var result = await NewTools().DeleteFileTool(reason: "delete the file", path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(path), Is.False);
         var index = _workspaceManager.EditAttribution.EditEffects;
         var byName = index.Find("Gone");
@@ -345,8 +342,8 @@ public class EditEffectDeleteFileEmitterTests
     {
         StartCall();
         var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "Gone.cs");
-        var result = await TestCall.Run(() => NewTools().DeleteFileTool(reason: "delete the file", path));
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var result = await NewTools().DeleteFileTool(reason: "delete the file", path);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var index = _workspaceManager.EditAttribution.EditEffects;
 
         var typeNote = EditEffectEvidence.Find(index, "GoneKind", "session-1", ServerInstanceIdentity.Id, "agent-1", solution: null, solutionRoot: null, DateTime.UtcNow);
@@ -363,9 +360,9 @@ public class EditEffectDeleteFileEmitterTests
         OperationContext.Set(null);
         var path = Path.Combine(_fixture!.SolutionDirectory, "ContosoOrders.Core", "Del", "Gone.cs");
 
-        var result = await TestCall.Run(() => NewTools().DeleteFileTool(reason: "delete with no context", path));
+        var result = await NewTools().DeleteFileTool(reason: "delete with no context", path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(path), Is.False);
         Assert.That(_workspaceManager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
@@ -481,9 +478,9 @@ public class EditEffectSeedAtLoadTests
         context.AssignOperationId("a76e9f1c");
         OperationContext.Set(context);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var rename = await TestCall.Run(() => provider.GetRequiredService<RefactoringSignatureService>().RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
-        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
-        var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
+        var rename = await provider.GetRequiredService<RefactoringSignatureService>().RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        Assert.That(ServiceError.IsError(rename), Is.False);
+        var changeId = JsonSerializer.SerializeToElement(rename).GetProperty("changeId").GetString()!;
         var root = _workspaceManager.GetSolutionRoot()!;
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, root)!;
 
@@ -500,9 +497,9 @@ public class EditEffectSeedAtLoadTests
             provider.GetRequiredService<SymbolNavigationEngine>(),
 editEffectIndexProvider: _workspaceManager.EditAttribution,
  editAttributionLedgerProvider: _workspaceManager.EditAttribution);
-        var undo = await TestCall.Run(() => edit.UndoChange(new ToolCallReason("undo the rename"), changeId));
+        var undo = await edit.UndoChange(new ToolCallReason("undo the rename"), changeId);
 
-        Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undo), Is.False);
         Assert.That(OperationBlobWriter.IsUndone(blobPath), Is.True, "the undo left a marker beside the blob");
         Assert.That(File.Exists(blobPath), Is.True, "the blob itself is untouched");
         Assert.That(OperationBlobWriter.FindBlobPath(changeId, root), Is.EqualTo(blobPath), "the marker does not disturb blob lookup by change id");

@@ -24,12 +24,11 @@ public sealed class ExtractLocalVariableSnippetMissTests
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ExtractLocalVariable(reason: "snippet miss option test", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(99) + 1", variableName: "z"));
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractLocalVariable(reason: "snippet miss option test", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(99) + 1", variableName: "z"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        var message = result.ErrorData.Message;
-        Assert.That(result.ErrorData.Facts, Has.Some.InstanceOf<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>());
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var message = result.Message;
+        Assert.That(result.Facts, Has.Some.InstanceOf<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>());
         Assert.That(message, Does.Contain("lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place."));
         Assert.That(message, Does.Not.Contain("Re-check the snippet"));
         Assert.That(message, Does.Not.Contain("to disambiguate"));
@@ -43,12 +42,11 @@ public sealed class ExtractLocalVariableSnippetMissTests
         using var workspace = InMemoryWorkspace.Create(("C.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ExtractLocalVariable(
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractLocalVariable(
             reason: "adjacent line mismatch test", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(7)", variableName: "z", lineBefore: "this line is not in the file"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var message = result.Message;
         Assert.That(message, Does.Contain("but not next to the lineBefore you supplied"));
         Assert.That(message, Does.Contain("with the lineBefore/lineAfter values that select each"));
         Assert.That(message, Does.Not.Contain("copy the"));

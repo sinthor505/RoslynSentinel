@@ -39,7 +39,7 @@ public class MemberOutcomeFollowsCauseTests
         var impl = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => impl.Member(
+        var result = await ServiceError.ExpectAsync(() => impl.Member(
             reason: "test addTopLevelType non-type source outcome",
             filePath: workspace.PathOf(FixtureRelativePath),
             operation: MemberAction.addTopLevelType,
@@ -48,8 +48,7 @@ public class MemberOutcomeFollowsCauseTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a SourceInvalid engine outcome must be an error even with autoStage false");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }
@@ -61,14 +60,14 @@ public class MemberOutcomeFollowsCauseTests
         var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test enum replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Pending",
-            newMemberSource: "Pending", autoStage: true));
+            newMemberSource: "Pending", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
     }
 
@@ -79,7 +78,7 @@ public class MemberOutcomeFollowsCauseTests
         var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum replace invalid value outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -88,8 +87,7 @@ public class MemberOutcomeFollowsCauseTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a CannotEdit engine outcome must be an error, not a success");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed replace must not write");
     }
@@ -101,7 +99,7 @@ public class MemberOutcomeFollowsCauseTests
         var impl = BuildExtractionDocsService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => impl.UsingDirective(
+        var result = await ServiceError.ExpectAsync(() => impl.UsingDirective(
             reason: "test using add unknown file outcome",
             filePath: workspace.PathOf("ContosoOrders.Core/MissingFile.cs"),
             operation: AddRemoveViewAction.add,
@@ -110,8 +108,7 @@ public class MemberOutcomeFollowsCauseTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a DocumentNotFound engine outcome must be an error even with autoStage false");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "the existing fixture must be untouched");
     }
@@ -122,7 +119,7 @@ public class MemberOutcomeFollowsCauseTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildStructuralService(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum replace invalid value recovery hint",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -131,8 +128,7 @@ public class MemberOutcomeFollowsCauseTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an invalid enum value must be an error");
-            var fact = result.ErrorData?.Facts.OfType<RoslynSentinel.Engines.Basic.MemberEdit.EnumEditHint>().ToList();
+            var fact = result?.Facts.OfType<RoslynSentinel.Engines.Basic.MemberEdit.EnumEditHint>().ToList();
             Assert.That(fact?.Select(f => f.EnumName), Is.EqualTo(new[] { "OrderState" }), "the recovery fact must name the enum once");
         }
     }
@@ -145,14 +141,14 @@ public class MemberOutcomeFollowsCauseTests
         var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test method replace identical source outcome",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Existing",
-            newMemberSource: "public int Existing() => 1;", autoStage: true));
+            newMemberSource: "public int Existing() => 1;", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an already-in-state replace must not write");
     }
 
@@ -163,7 +159,7 @@ public class MemberOutcomeFollowsCauseTests
         var tools = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test addMember unparsable source outcome",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
@@ -173,8 +169,7 @@ public class MemberOutcomeFollowsCauseTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an unparsable member source must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }

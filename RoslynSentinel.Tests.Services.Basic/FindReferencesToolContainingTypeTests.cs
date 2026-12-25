@@ -97,12 +97,11 @@ public class FindReferencesToolContainingTypeTests
     {
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.FindReferences(
+        var result = await ServiceError.ExpectAsync(() => tools.FindReferences(
             reason: "containerName step 8 control: by-name Run without containerName stays ambiguous",
             symbolName: "Run",
             kind: FindReferencesKind.all, includeTests: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 }

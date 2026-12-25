@@ -26,10 +26,9 @@ public sealed class MoveMemberFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("OrderPricingCalculater.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("OrderPricingCalculater.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean"));
         Assert.That(message, Does.Contain("OrderPricingCalculator.cs"));
         Assert.That(workspace.ReadText("OrderPricingCalculator.cs"), Is.EqualTo(before), "A refused move must not write the file.");
@@ -42,10 +41,9 @@ public sealed class MoveMemberFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var before = workspace.ReadText("OrderPricingCalculator.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("ShippingLabelPrinter.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("ShippingLabelPrinter.cs"), sourceClassName: "OrderPricingCalculator", memberNames: ["Price"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No file in the solution has a similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Not.Contain("tell the user"));

@@ -62,10 +62,10 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Source\n{\n    private readonly Target _impl = new Target();\n    public int Foo(int x)\n    {\n        return x + 1;\n    }\n\n    public int Caller()\n    {\n        return Foo(2);\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Target.cs", "public class Target\n{\n}\n".ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Lf(workspace.ReadText("Refactor.cs")), Does.Contain("return this._impl.Foo(2);"));
-        Assert.That(((AppliedChangeSummary)result.SuccessData!).OtherData!.Any(f => f.Message.StartsWith("Rewrote same-class call Foo(2) -> this._impl.Foo(2) (", StringComparison.Ordinal)), Is.True, "A Caution finding must report the rewrite with old text, new text and location.");
+        Assert.That(((AppliedChangeSummary)result).OtherData!.Any(f => f.Message.StartsWith("Rewrote same-class call Foo(2) -> this._impl.Foo(2) (", StringComparison.Ordinal)), Is.True, "A Caution finding must report the rewrite with old text, new text and location.");
     }
 
     [Test]
@@ -74,8 +74,8 @@ public sealed class MoveMemberSuccessTests
         var source = "public class Source\n{\n    private string _a = \"source\";\n    public string M() { var first = _a; return first + this._a; }\n}\n\npublic class Target\n{\n    private string _b = \"target\";\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", source.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["M"], targetClassName: "Target", fieldMap: new Dictionary<string, string> { ["_a"] = "_b" }));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["M"], targetClassName: "Target", fieldMap: new Dictionary<string, string> { ["_a"] = "_b" });
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         var targetPart = From(text, "class Target");
         Assert.That(targetPart, Does.Contain("var first = _b"), "The moved body must reference the target field.");
@@ -90,9 +90,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", source.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["M"], targetClassName: "Target", dryRun: true, returnDiff: true, fieldMap: new Dictionary<string, string> { ["_a"] = "_b" }));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["M"], targetClassName: "Target", dryRun: true, returnDiff: true, fieldMap: new Dictionary<string, string> { ["_a"] = "_b" });
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("var first = _b"), "The dry-run diff must show the mapped field in the moved body.");
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
@@ -104,8 +104,8 @@ public sealed class MoveMemberSuccessTests
         var source = "public class Source\n{\n    public int Get() => 1;\n}\n\npublic class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", source.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Get"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Get"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Target"), Does.Not.Contain("Get()"), "Default remove mode deletes the source member.");
         Assert.That(From(text, "class Target"), Does.Contain("public int Get() => 1;"), "Default remove mode moves the body to the target.");
@@ -118,8 +118,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call() => Src.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Target"), Does.Contain("public static int Foo(int x) => global::Target.Foo(x);"), "The source keeps a plain forwarder to the moved member.");
         Assert.That(From(text, "class Target"), Does.Contain("public static int Foo(int x) { return x + 1; }"), "The target holds the full moved method.");
@@ -135,8 +135,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call() => Src.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("[global::System.Obsolete(\"Deprecated wrapper: call Target.Foo instead.\", DiagnosticId = \"RSDEPRECATED\")]\n    public static int Foo(int x) => global::Target.Foo(x);"), "The Obsolete attribute must precede the forwarder.");
         Assert.That(Lf(workspace.ReadText("Caller.cs")), Is.EqualTo(caller), "Keep modes leave outside callers untouched.");
@@ -154,8 +154,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call() => Src.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("public static int Foo(int x) => global::NewTarget.Foo(x);"), "The source keeps a plain forwarder to the new class.");
         var newText = Lf(workspace.ReadText("NewTarget.cs"));
@@ -172,8 +172,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Src\n{\n    public static int Foo(int x) { return x + 1; }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("[global::System.Obsolete(\"Deprecated wrapper: call NewTarget.Foo instead.\", DiagnosticId = \"RSDEPRECATED\")]\n    public static int Foo(int x) => global::NewTarget.Foo(x);"), "The Obsolete attribute must precede the forwarder to the new class.");
         Assert.That(Lf(workspace.ReadText("NewTarget.cs")), Does.Contain("class NewTarget"), "The new class is created in the new file beside the source.");
@@ -186,9 +186,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("global::Target.Foo(x)"), "The dry-run diff must show the forwarder.");
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
@@ -201,8 +201,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call(Source s) => s.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Target"), Does.Contain("public int Foo(int x) => this._impl.Foo(x);"), "The source keeps a forwarder through the single target-typed field.");
         Assert.That(From(text, "class Target"), Does.Contain("public int Foo(int x) { return x + 1; }"), "The target holds the full moved method.");
@@ -218,8 +218,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call(Source s) => s.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, forwarderReceiver: "_b"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, forwarderReceiver: "_b");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("public int Foo(int x) => this._b.Foo(x);"), "The forwarder must call through the given receiver.");
         Assert.That(text, Does.Not.Contain("this._a.Foo(x)"), "The other candidate must not be used.");
@@ -235,8 +235,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call(Source s) => s.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("[global::System.Obsolete(\"Deprecated wrapper: call Target.Foo instead.\", DiagnosticId = \"RSDEPRECATED\")]\n    public int Foo(int x) => this._impl.Foo(x);"), "The Obsolete attribute must precede the forwarder.");
         Assert.That(Lf(workspace.ReadText("Caller.cs")), Is.EqualTo(caller), "Keep modes leave outside callers untouched.");
@@ -250,8 +250,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Source\n{\n    private int _base = 1;\n    private readonly Target _impl = new Target();\n    public int Foo(int x) { return x + _base; }\n}\n\npublic class Target\n{\n    private int _b = 0;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, fieldMap: new Dictionary<string, string> { ["_base"] = "_b" }));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, fieldMap: new Dictionary<string, string> { ["_base"] = "_b" });
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         var targetPart = From(text, "class Target");
         Assert.That(targetPart, Does.Contain("return x + _b;"), "The moved body must reference the mapped target field.");
@@ -269,8 +269,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call(Source s) => s.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, autoResolveCallSites: false));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator, autoResolveCallSites: false);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Lf(workspace.ReadText("Refactor.cs")), Does.Contain("public int Foo(int x) => this._impl.Foo(x);"), "The forwarder is written with nothing to resolve.");
         Assert.That(Lf(workspace.ReadText("Caller.cs")), Is.EqualTo(caller), "Keep modes leave outside callers untouched.");
     }
@@ -281,8 +281,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Source\n{\n    private readonly Target _impl = new Target();\n    public int Foo(int x) { return x + 1; }\n    public int Bar() => Foo(1);\n}\n\npublic class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         var sourcePart = Before(text, "class Target");
         Assert.That(sourcePart, Does.Contain("public int Bar() => Foo(1);"), "The same-class bare call is left as written.");
@@ -299,8 +299,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Animal\n{\n}\n\npublic class Dog : Animal\n{\n    public string Bark() => \"woof\";\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         // Intended: pull-up emits virtual so the moved member stays overridable and call sites keep working (MoveMemberTextEdits.BuildPullUpModifierEdits).
         Assert.That(Before(text, "class Dog"), Does.Contain("public virtual string Bark() => \"woof\";"), "The pulled-up member must land in the base class, made virtual.");
@@ -314,8 +314,8 @@ public sealed class MoveMemberSuccessTests
         var original = "namespace Other\n{\n    public class Animal\n    {\n    }\n}\n\nnamespace App\n{\n    public class Animal\n    {\n    }\n\n    public class Dog : Animal\n    {\n        public string Bark() => \"woof\";\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "namespace App"), Does.Not.Contain("Bark()"), "The same-named type in the other namespace must not receive the member.");
         Assert.That(From(text, "namespace App"), Does.Contain("public virtual string Bark()"), "The member must land in the real base, App.Animal.");
@@ -329,8 +329,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Box\n{\n}\n\npublic class Box<T>\n{\n}\n\npublic class Derived : Box<int>\n{\n    public string Bark() => \"woof\";\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Derived", memberNames: ["Bark"], targetClassName: "Box"));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Derived", memberNames: ["Bark"], targetClassName: "Box");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Box<T>"), Does.Not.Contain("Bark()"), "The non-generic Box must not receive the member.");
         Assert.That(From(text, "class Box<T>"), Does.Contain("public virtual string Bark()"), "The member must land in the generic base Box<T>.");
@@ -345,8 +345,8 @@ public sealed class MoveMemberSuccessTests
         var other = "namespace Elsewhere\n{\n    public class Animal\n    {\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Source.cs", source.ReplaceLineEndings("\r\n")), ("Other.cs", other.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal", targetFilePath: workspace.PathOf("Other.cs")));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Source.cs"), sourceClassName: "Dog", memberNames: ["Bark"], targetClassName: "Animal", targetFilePath: workspace.PathOf("Other.cs"));
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Lf(workspace.ReadText("Other.cs")), Does.Contain("Bark()"), "The member must land in the Animal declared in the named target file.");
         var sourceText = Lf(workspace.ReadText("Source.cs"));
         Assert.That(Before(sourceText, "class Dog"), Does.Not.Contain("Bark()"), "The base Animal in Source.cs must not receive the member.");
@@ -360,8 +360,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "public class Caller\n{\n    public int Call(Source s) => s.Foo(1);\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Target"), Does.Contain("public int Foo(int x) => global::Target.Foo(x);"), "The source keeps an instance forwarder to the static target.");
         Assert.That(From(text, "class Target"), Does.Contain("public static int Foo(int x) { return x + 1; }"), "The static target holds the moved method, now static.");
@@ -376,8 +376,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Source\n{\n    public int Foo(int x) { return x + 1; }\n}\n\npublic static class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("[global::System.Obsolete(\"Deprecated wrapper: call Target.Foo instead.\", DiagnosticId = \"RSDEPRECATED\")]\n    public int Foo(int x) => global::Target.Foo(x);"), "The Obsolete attribute must precede the instance forwarder to the static target.");
         Assert.That(From(text, "class Target"), Does.Contain("public static int Foo(int x) { return x + 1; }"), "The static target holds the moved method, now static.");
@@ -390,8 +390,8 @@ public sealed class MoveMemberSuccessTests
         var caller = "namespace App\n{\n    public class Caller\n    {\n        public int Call(Source s) => s.Foo(1);\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")), ("Caller.cs", caller.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("public int Foo(int x) => new global::App.NewTarget().Foo(x);"), "The source keeps an instance forwarder that news the new class.");
         var newText = Lf(workspace.ReadText("NewTarget.cs"));
@@ -408,8 +408,8 @@ public sealed class MoveMemberSuccessTests
         var original = "namespace App\n{\n    public class Source\n    {\n        public int Foo(int x) { return x + 1; }\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "NewTarget", oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(text, Does.Contain("[global::System.Obsolete(").And.Contain("DiagnosticId = \"RSDEPRECATED\")]"), "The Obsolete attribute must be added to the forwarder.");
         Assert.That(text, Does.Contain("public int Foo(int x) => new global::App.NewTarget().Foo(x);"), "The forwarder must new the new class.");
@@ -423,9 +423,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Get"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Get"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("Get<T>(int id) where T : class"), "The forwarder must mirror the generic signature and its constraint.");
         Assert.That(summary.Diff, Does.Contain(".Get<T>(id)"), "The forwarder must call the target with explicit type arguments.");
@@ -439,9 +439,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Make"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Make"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("Make<T>(int id) where T : class"), "The static forwarder must mirror the generic signature and its constraint.");
         Assert.That(summary.Diff, Does.Contain("global::Target.Make<T>(id)"), "The static forwarder must call the qualified generic target.");
@@ -455,9 +455,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Pair"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Pair"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("where TKey : notnull"), "The forwarder must keep the notnull constraint on TKey.");
         Assert.That(summary.Diff, Does.Contain("where TValue : struct"), "The forwarder must keep the struct constraint on TValue.");
@@ -472,9 +472,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Build", "Raw"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Build", "Raw"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("where T : IDisposable, new()"), "The forwarder must keep the interface and new() constraints.");
         Assert.That(summary.Diff, Does.Contain("where T : unmanaged"), "The forwarder must keep the unmanaged constraint.");
@@ -489,9 +489,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Mix"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Mix"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("ref T target, out int count, in T probe"), "The forwarder must keep ref, out and in modifiers.");
         Assert.That(summary.Diff, Does.Contain("int offset = 0, string label = null, params T[] items"), "The forwarder must keep default values and params.");
@@ -506,9 +506,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["LoadAsync"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["LoadAsync"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("LoadAsync<T>(int id) where T : class"), "The async forwarder must mirror the generic signature and constraint.");
         Assert.That(summary.Diff, Does.Contain("global::Target.LoadAsync<T>(id)"), "The async forwarder must call the qualified generic target.");
@@ -522,9 +522,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Fetch"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Fetch"], targetClassName: "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepAsDeprecatedWrapper);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
         Assert.That(summary.Diff, Does.Contain("[global::System.Obsolete("), "The generic wrapper must carry the Obsolete attribute.");
         Assert.That(summary.Diff, Does.Contain("RSDEPRECATED"), "The generic wrapper must carry the RSDEPRECATED diagnostic id.");
@@ -538,8 +538,8 @@ public sealed class MoveMemberSuccessTests
         var original = "using System;\nusing System.Threading.Tasks;\n\npublic static class Src\n{\n    public static T Build<T>() where T : IDisposable, new() => new T();\n    public static T Raw<T>(T value) where T : unmanaged => value;\n    public static int Mix<T>(ref T target, out int count, in T probe, int offset = 0, string label = null, params T[] items) where T : struct\n    {\n        count = items.Length + offset + (label == null ? 0 : label.Length);\n        target = probe;\n        return items.Length;\n    }\n    public static TValue Pair<TKey, TValue>(TKey key, TValue value) where TKey : notnull where TValue : struct => value;\n    public static async Task<T> LoadAsync<T>(int id) where T : class\n    {\n        await Task.Yield();\n        return default;\n    }\n}\n\npublic static class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Build", "Raw", "Mix", "Pair", "LoadAsync"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Build", "Raw", "Mix", "Pair", "LoadAsync"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var diagnostics = await GetDiagnosticsAsync(workspace);
         Assert.That(diagnostics.Where(d => d.StartsWith("Error", StringComparison.Ordinal)), Is.Empty, "Every generated generic forwarder must compile.");
     }
@@ -550,8 +550,8 @@ public sealed class MoveMemberSuccessTests
         var original = "public class Src\n{\n    private readonly Target _impl = new Target();\n    public T Get<T>(int id) where T : class => default;\n}\n\npublic class Target\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Get"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["Get"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = Lf(workspace.ReadText("Refactor.cs"));
         Assert.That(Before(text, "class Target"), Does.Contain("Get<T>(int id) where T : class"), "The source keeps a generic forwarder.");
         var diagnostics = await GetDiagnosticsAsync(workspace);
@@ -568,10 +568,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True, $"Observed: {result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.ErrorData?.Detail, Does.Contain("CS0103").And.Contain("'Helper'").And.Contain("Source.Helper"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result?.Detail, Does.Contain("CS0103").And.Contain("'Helper'").And.Contain("Source.Helper"));
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
     }
 
@@ -582,10 +581,9 @@ public sealed class MoveMemberSuccessTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
         var before = await ReadAllDocumentsAsync(workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True, $"Observed: {result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("_count").And.Contain("memberNames"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Foo"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("_count").And.Contain("memberNames"));
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
     }
 }

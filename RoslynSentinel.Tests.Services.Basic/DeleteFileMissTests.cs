@@ -66,12 +66,11 @@ public sealed class DeleteFileMissTests
         using var manager = NewManagerWithDocument(file);
         var requested = Path.Combine(_dir, "OrderServise.cs");
 
-        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
+        var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(RetryPaths(result.ErrorData.Facts), Is.EqualTo(new[] { file }));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
+        Assert.That(RetryPaths(result.Facts), Is.EqualTo(new[] { file }));
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(Directory.GetFiles(_dir), Is.EqualTo(new[] { file }));
@@ -86,12 +85,11 @@ public sealed class DeleteFileMissTests
         using var manager = NewManagerWithDocument(file);
         var requested = Path.Combine(_dir, "Zzz.cs");
 
-        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
+        var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
-        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
+        Assert.That(RetryPaths(result.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
         Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
@@ -106,12 +104,11 @@ public sealed class DeleteFileMissTests
         var sub = Path.Combine(_dir, "Models");
         Directory.CreateDirectory(sub);
 
-        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub));
+        var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
-        AssertFactsAndOptionsOnly(result.ErrorData.Message);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(RetryPaths(result.Facts), Is.Empty);
+        AssertFactsAndOptionsOnly(result.Message);
         Assert.That(Directory.Exists(sub), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(File.Exists(file), Is.True);
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
@@ -126,14 +123,13 @@ public sealed class DeleteFileMissTests
         File.WriteAllText(existing, Source);
         using var manager = FakeWorkspaceManager.ReadWrite();
 
-        var result = await TestCall.Run(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing));
+        var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
-        var message = result.ErrorData.Message;
-        Assert.That(RetryPaths(result.ErrorData.Facts), Is.Empty);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        var message = result.Message;
+        Assert.That(RetryPaths(result.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
-        Assert.That(result.ErrorData.Facts, Does.Contain(NotLoaded()));
+        Assert.That(result.Facts, Does.Contain(NotLoaded()));
         Assert.That(File.Exists(existing), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
     }
@@ -144,13 +140,13 @@ public sealed class DeleteFileMissTests
     {
         using var manager = FakeWorkspaceManager.ReadWrite();
 
-        var diff = await TestCall.Run(() => BuildTools(manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: "Foo.cs", unifiedDiff: "@@ -1 +1 @@\n-a\n+b\n"));
-        var move = await TestCall.Run(() => BuildTools(manager).MoveFileTool(reason: "test message", moves: [new RoslynSentinel.Engines.Basic.FileMovePair { SourcePath = "Foo.cs", DestinationPath = "Bar.cs" }], namespaceHandling: MoveFileNamespaceHandling.keep));
+        var diff = await ServiceError.ExpectAsync(() => BuildTools(manager).ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: "Foo.cs", unifiedDiff: "@@ -1 +1 @@\n-a\n+b\n"));
+        var move = await ServiceError.ExpectAsync(() => BuildTools(manager).MoveFileTool(reason: "test message", moves: [new RoslynSentinel.Engines.Basic.FileMovePair { SourcePath = "Foo.cs", DestinationPath = "Bar.cs" }], namespaceHandling: MoveFileNamespaceHandling.keep));
 
-        Assert.That(diff.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(diff.ErrorData.Facts, Does.Contain(NotLoaded()));
-        Assert.That(move.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(move.ErrorData.Facts, Does.Contain(NotLoaded()));
+        Assert.That(diff.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(diff.Facts, Does.Contain(NotLoaded()));
+        Assert.That(move.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(move.Facts, Does.Contain(NotLoaded()));
     }
 
     private static RoslynSentinel.Common.NotFound.SolutionNotLoadedHint NotLoaded() =>

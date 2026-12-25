@@ -72,31 +72,30 @@ public class FindReferencesAmbiguityToolTests
     [Test]
     public async Task FindReferences_AllKind_AmbiguousName_ReturnsStructuredCandidatesThatRoundTrip()
     {
-        var ambiguous = await TestCall.Run(() => _impl.FindReferences(
+        var ambiguous = await ServiceError.ExpectAsync(() => _impl.FindReferences(
             reason: "ambiguity tool-layer test: by-name lookup of Run",
             symbolName: "Run",
             kind: FindReferencesKind.all));
 
-        Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var message = ambiguous.ErrorData.Message;
+        Assert.That(ambiguous.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var message = ambiguous.Message;
         Assert.That(message, Does.Not.Contain("FindCallers:"));
-        Assert.That(ambiguous.ErrorData.StructuredDetail, Is.Not.Null);
-        Assert.That(ambiguous.ErrorData.StructuredDetail!, Has.Count.EqualTo(2));
-        Assert.That(ambiguous.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
+        Assert.That(ambiguous.StructuredDetail, Is.Not.Null);
+        Assert.That(ambiguous.StructuredDetail!, Has.Count.EqualTo(2));
+        Assert.That(ambiguous.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
 
-        var candidates = ambiguous.ErrorData.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        var candidates = ambiguous.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         var pick = candidates[0];
         Assert.That(pick.ContextSnippet, Is.Not.Empty);
 
-        var retry = await TestCall.Run(() => _impl.FindReferences(
+        var retry = await _impl.FindReferences(
             reason: "ambiguity tool-layer test: retry with candidate filePath and snippet",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             filePath: pick.FilePath,
-            contextSnippet: pick.ContextSnippet));
+            contextSnippet: pick.ContextSnippet);
 
-        Assert.That(retry.IsError, Is.False, retry.ErrorData?.ErrorCode + ": " + retry.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     // Fix B1: a by-name kind:all lookup of a sealed type (no same-named member) resolves to the type; the

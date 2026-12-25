@@ -344,11 +344,10 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.state));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.state));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("documentation"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("documentation"));
     }
 
     [Test]
@@ -451,12 +450,10 @@ public class DocumentationToolsTests
             new SentinelHostOptions { OperatingMode = OperatingMode.Production },
             NullLogger<DocumentationService>.Instance);
 
-        var result = TestCall.Run(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
+        var result = ServiceError.Expect(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
-        Assert.That(result.ErrorData.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(result.Facts, Does.Contain(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
     }
 
     // ProjectDoc refusal from the real ToolCallRateLimiter: the fake uses it only when EnforceRateLimits is set.
@@ -478,11 +475,9 @@ public class DocumentationToolsTests
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 40 calls at a limit of 30.");
 
-        var result = TestCall.Run(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
+        var result = ServiceError.Expect(() => tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "any.md"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
     }
 
     [Test]
@@ -490,9 +485,8 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "plans", "blocked.md"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test message", action: DocAction.write, docType: DocType.plan, name: "blocked.md", content: "x"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "test message", action: DocAction.write, docType: DocType.plan, name: "blocked.md", content: "x"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
     }
 }

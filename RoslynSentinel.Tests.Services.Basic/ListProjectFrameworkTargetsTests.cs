@@ -57,10 +57,10 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message"));
+        var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (List<ProjectFrameworkSummary>)result;
         Assert.That(data, Has.Count.EqualTo(1));
         Assert.That(data[0].ProjectName, Is.EqualTo("TestProj"));
         Assert.That(data[0].TargetFramework, Is.EqualTo("net8.0"));
@@ -78,10 +78,10 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message"));
+        var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (List<ProjectFrameworkSummary>)result;
         Assert.That(data, Has.Count.EqualTo(1));
         Assert.That(data[0].TargetFramework, Is.EqualTo("unknown"));
     }
@@ -99,10 +99,10 @@ public class ListProjectFrameworkTargetsTests
             new[] { ("Foo.cs", "public class Foo { }\n", docPath) });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message"));
+        var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (List<ProjectFrameworkSummary>)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (List<ProjectFrameworkSummary>)result;
         Assert.That(data[0].TargetFramework, Is.EqualTo("unknown"));
     }
 }

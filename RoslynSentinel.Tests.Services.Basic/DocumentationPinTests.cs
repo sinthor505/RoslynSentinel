@@ -56,10 +56,10 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_ValidateUnknownId_Sentence()
     {
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", action: DocAction.validate, docType: DocType.documentation, name: "no-such-doc"));
+        var result = _tools.ProjectDocTool(reason: "pin validate of an unknown doc id", action: DocAction.validate, docType: DocType.documentation, name: "no-such-doc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var success = (DocTrailerIdResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var success = (DocTrailerIdResult)result;
         Assert.That(success.Message, Is.EqualTo(
             "No doc with ID 'no-such-doc' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; 1 docs scanned), "
             + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."));
@@ -69,34 +69,31 @@ public sealed class DocumentationPinTests
     [Test]
     public void Pin_CloseUnknownId_Sentence()
     {
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin close of an unknown doc id", action: DocAction.close, docType: DocType.documentation, name: "no-such-doc", content: "IMPLEMENTED (abcd1234)"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "pin close of an unknown doc id", action: DocAction.close, docType: DocType.documentation, name: "no-such-doc", content: "IMPLEMENTED (abcd1234)"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+        Assert.That(result.Message, Is.EqualTo(
             "No doc with ID 'no-such-doc' exists under docs/ (file name without extension, case-sensitive). Nothing was changed."));
-        Assert.That(result.ErrorData.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.CloseIdNotFound));
+        Assert.That(result.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.CloseIdNotFound));
     }
 
     [Test]
     public void Pin_InvalidDocId_Sentence()
     {
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin validate of an invalid doc id", action: DocAction.validate, docType: DocType.documentation, name: "bad id"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "pin validate of an invalid doc id", action: DocAction.validate, docType: DocType.documentation, name: "bad id"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+        Assert.That(result.Message, Is.EqualTo(
             "A doc ID is a file name without extension: letters, digits, '_', '.' and '-' only, no path separators or spaces (for example 'plan_foo')."));
-        Assert.That(result.ErrorData.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));
+        Assert.That(result.Facts.OfType<DocHint>().Select(hint => hint.Key), Does.Contain(DocHintKey.InvalidDocId));
     }
 
     [Test]
     public void Pin_ReadMiss_Sentence()
     {
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "pin read of a missing name", action: DocAction.read, docType: DocType.plan, name: "zzz-unrelated.md"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "pin read of a missing name", action: DocAction.read, docType: DocType.plan, name: "zzz-unrelated.md"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Is.EqualTo(
+        Assert.That(result.Message, Is.EqualTo(
             "No file matching 'zzz-unrelated' (with or without extension) was found under docType='plan', or anywhere else under docs/. "
             + "No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched)."));
-        Assert.That(result.ErrorData.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("plan"));
+        Assert.That(result.Facts.OfType<ProjectDocListHint>().Select(hint => hint.DocType), Does.Contain("plan"));
     }
 }

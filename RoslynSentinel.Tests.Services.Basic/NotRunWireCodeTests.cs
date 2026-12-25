@@ -20,43 +20,39 @@ public sealed class NotRunWireCodeTests
     public async Task Build_QuickBuildProjectScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project));
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (projectName) is required"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("scopeName (projectName) is required"));
     }
 
     [Test]
     public async Task Build_QuickBuildFileScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file));
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (filePath) is required"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("scopeName (filePath) is required"));
     }
 
     [Test]
     public async Task RunTest_ProjectScopeWithoutScopeName_ReturnsInvalidArgumentAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project));
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (projectName) is required"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("scopeName (projectName) is required"));
     }
 
     [Test]
     public async Task RunTest_SolutionScopeWithoutTestProject_ReturnsNoProjectsAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NoProjects));
-        Assert.That(result.ErrorData!.Message, Does.Contain("No test projects"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NoProjects));
+        Assert.That(result.Message, Does.Contain("No test projects"));
     }
 }

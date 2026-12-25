@@ -60,16 +60,16 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "T9 single remove of an attribute present once reports one removal group",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "AttributeReportTarget",
             existingAttribute: "Obsolete",
             action: AttributeModifyAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result);
         Assert.That(items, Has.Count.EqualTo(1));
     }
 
@@ -79,15 +79,15 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "T9 single remove of a name carried twice reports one group item for both",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Work",
             existingAttribute: "Conditional",
             action: AttributeModifyAction.remove,
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var newContent = workspace.ReadText(FixtureRelativePath);
         using (Assert.EnterMultipleScope())
         {
@@ -95,7 +95,7 @@ public class ModifyAttributeRemovalReportTests
             Assert.That(newContent, Does.Contain("public void Work()"));
         }
 
-        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
+        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result);
         Assert.That(items, Has.Count.EqualTo(1));
     }
 
@@ -106,17 +106,17 @@ public class ModifyAttributeRemovalReportTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "T9 batch of two removes on different targets reports one item per target",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportTarget", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportOther", ExistingAttribute = "Obsolete", Action = AttributeModifyAction.remove },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result);
         Assert.That(items, Has.Count.EqualTo(2));
     }
 
@@ -127,16 +127,16 @@ public class ModifyAttributeRemovalReportTests
         var tools = BuildTools(workspace.Manager);
         var path = workspace.PathOf(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "T9 batch with an add edit only reports no removal item",
             batchEdits:
             [
                 new AttributeEdit { FilePath = path, TargetName = "AttributeReportTarget", Action = AttributeModifyAction.add, ExistingAttribute = "Serializable" },
             ],
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result);
         Assert.That(items, Is.Empty);
     }
 
@@ -146,16 +146,16 @@ public class ModifyAttributeRemovalReportTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ModifyAttribute(
+        var result = await tools.ModifyAttribute(
             reason: "T9 single add reports no removal item",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "AttributeReportOther",
             existingAttribute: "Serializable",
             action: AttributeModifyAction.add,
-            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+            dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result.SuccessData!);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var items = ModifyAttributeItemsOf((AppliedChangeSummary)result);
         Assert.That(items, Is.Empty);
     }
 }

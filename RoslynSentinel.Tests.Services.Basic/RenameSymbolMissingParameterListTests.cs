@@ -198,10 +198,10 @@ public class RenameSymbolMissingParameterListTests
             using var manager = NewManager(file);
             var service = TestTools.RefactoringSignatureService(manager);
 
-            var result = await TestCall.Run(() => RenameBySnippetAsync(service, file));
+            var result = await RenameBySnippetAsync(service, file);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Contain("CalculateDiscountedTotal"));
+            Assert.That(ServiceError.IsError(result), Is.False);
+            Assert.That(JsonSerializer.Serialize(result), Does.Contain("CalculateDiscountedTotal"));
         }
         finally
         {

@@ -50,14 +50,14 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test replace with extra members",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
-            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";", autoStage: true));
+            newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";", autoStage: true);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
         var alpha = text.IndexOf("public int Alpha() => 10;", StringComparison.Ordinal);
         var gamma = text.IndexOf("public int Gamma() => 3;", StringComparison.Ordinal);
@@ -70,7 +70,7 @@ public class MemberSingleDeclarationTests
             Assert.That(gamma, Is.GreaterThan(alpha), "The added Gamma follows the replaced Alpha.");
             Assert.That(delta, Is.GreaterThan(gamma), "The added _delta follows Gamma in source order.");
             Assert.That(beta, Is.GreaterThan(delta), "The untouched Beta keeps its place after the additions.");
-            Assert.That(((AppliedChangeSummary)result.SuccessData!).Description, Does.Contain("Gamma").And.Contain("_delta"), "The success text names the added members.");
+            Assert.That(((AppliedChangeSummary)result).Description, Does.Contain("Gamma").And.Contain("_delta"), "The success text names the added members.");
         }
     }
 
@@ -81,18 +81,17 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test two same-name replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
             newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;", autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData!.Message;
+        var message = result.Message;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(message, Does.Contain("2 member declarations"));
             Assert.That(message, Does.Contain("Method 'Alpha'"));
             Assert.That(message, Does.Not.Contain("not a valid member declaration"),
@@ -107,19 +106,18 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test malformed single replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
             newMemberSource: "public int Alpha() { return ; + }", autoStage: true));
 
-        Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData.Message, Does.Contain("not a valid member declaration"));
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("member declarations ("));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.Message, Does.Contain("not a valid member declaration"));
+            Assert.That(result.Message, Does.Not.Contain("member declarations ("));
         }
     }
 
@@ -134,20 +132,19 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test stray brace replace",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
             memberName: "Alpha",
             newMemberSource: "public string Alpha() { return \"}\"; }\n}", autoStage: true));
 
-        Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
-            Assert.That(result.ErrorData.Message, Does.Contain("closing brace of the enclosing type"));
-            Assert.That(result.ErrorData.Message, Does.Not.Contain("not a valid member declaration"));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
+            Assert.That(result.Message, Does.Contain("closing brace of the enclosing type"));
+            Assert.That(result.Message, Does.Not.Contain("not a valid member declaration"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected replace must not write anything.");
     }
@@ -159,18 +156,17 @@ public class MemberSingleDeclarationTests
         var tools = BuildTools(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test stray brace add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
             newMemberSource: "public int Gamma() { return 3; }\n}", autoStage: true));
 
-        Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected addMember must not write anything.");
     }
@@ -183,16 +179,16 @@ public class MemberSingleDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(
+        var result = await tools.Member(
             reason: "test multi member add",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "SingleDeclTarget",
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";", autoStage: true));
+            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);
         var alpha = text.IndexOf("public int Alpha()", StringComparison.Ordinal);
         var beta = text.IndexOf("public int Beta()", StringComparison.Ordinal);
@@ -202,8 +198,7 @@ public class MemberSingleDeclarationTests
         {
             Assert.That(gamma, Is.GreaterThan(-1), "Gamma was not added.");
             Assert.That(name, Is.GreaterThan(gamma), "Name must follow Gamma.");
-            Assert.That(result.IsError, Is.False);
-            var description = (result.SuccessData as RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
+            var description = (result as RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
             Assert.That(description, Does.Contain("Added 2 members"));
         }
         if (insertAfterMemberName is null && insertBeforeMemberName is null)

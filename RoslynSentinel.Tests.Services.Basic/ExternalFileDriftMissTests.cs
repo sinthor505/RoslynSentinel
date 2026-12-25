@@ -52,16 +52,15 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.StartWith("Nothing cleared: 'OrderServise.cs' match no tracked change"));
         Assert.That(message, Does.Contain("Did you mean 'OrderService.cs'? Retry with files: 'OrderService.cs'."));
         Assert.That(message, Does.Contain("Tracked changes: OrderService.cs."));
-        Assert.That(RetryInputs(result.ErrorData.Facts), Is.EqualTo(new[] { KeyValuePair.Create("files", "OrderService.cs") }));
-        Assert.That(result.ErrorData.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)), "The List option stays.");
+        Assert.That(RetryInputs(result.Facts), Is.EqualTo(new[] { KeyValuePair.Create("files", "OrderService.cs") }));
+        Assert.That(result.Facts, Does.Contain(new DriftHint(DriftHintKey.ListFiles)), "The List option stays.");
         AssertFactsAndOptionsOnly(message);
         Assert.That(_manager.Drift.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }
@@ -71,16 +70,15 @@ public sealed class ExternalFileDriftMissTests
     {
         _manager.ExternalFileChanges.Add(TrackedPath);
 
-        var result = TestCall.Run(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDrift(operation: ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs", acknowledgeScope: RoslynSentinel.Services.Basic.FileEdits.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, entryIds: null));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("No tracked change has a name similar to 'Zzz.cs'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Contain("Tracked changes: OrderService.cs."));
         // The mapper appends a fallback fact to every not-found error; it renders only when nothing else does.
-        Assert.That(result.ErrorData.Facts.Where(f => f is not IFallbackHint), Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles) }));
+        Assert.That(result.Facts.Where(f => f is not IFallbackHint), Is.EqualTo(new[] { new DriftHint(DriftHintKey.ListFiles) }));
         AssertFactsAndOptionsOnly(message);
         Assert.That(_manager.Drift.GetExternalFileChanges(), Is.EqualTo(new[] { TrackedPath }), "A refused Acknowledge must clear nothing.");
     }

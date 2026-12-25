@@ -96,19 +96,17 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReadFile_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NearPath));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NearPath));
 
-        Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     [Test]
     public async Task ReadFile_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NonePath));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: NonePath));
 
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     // ReadFile of a missing absolute path in a folder of the solution, with the workspace current (plan_error_policy_pointer Step 11g arm I: the folder list is always on). The symbol switch is forced per async flow to prove it does not matter; the ambient context is cleared in the finally.
@@ -127,10 +125,9 @@ public class FileNotFoundConsumerPathTests
             OperationContext.Set(new OperationContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = root });
             using var scope = NotFoundInventoryOptions.OverrideForCurrentContext(symbolInventorySwitch);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: Path.Combine(root, "Helpers", "Missing.cs")));
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: Path.Combine(root, "Helpers", "Missing.cs")));
 
-            Assert.That(result.IsError, Is.True);
-            return result.ErrorData?.Message;
+            return result?.Message;
         }
         finally
         {
@@ -153,19 +150,17 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NearPath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NearPath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
-        Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     [Test]
     public async Task GetFileOutline_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NonePath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NonePath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
 
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditService.ReplaceSnippet) ----
@@ -174,29 +169,27 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetSingle_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NearPath,
             oldContent: "CalcDisc",
             newContent: "CalcDiscount"));
 
-        Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     [Test]
     public async Task ReplaceSnippetSingle_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             filePath: NonePath,
             oldContent: "Price",
             newContent: "Cost"));
 
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     // ---- ReplaceSnippet batch (batchEdits path in WorkspaceFileEditService.ReplaceSnippetBatch) ----
@@ -204,25 +197,23 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task ReplaceSnippetBatch_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]));
 
-        Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     [Test]
     public async Task ReplaceSnippetBatch_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message",
             action: ProposedChangeAction.validate,
             batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]));
 
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     // ---- Member (MemberRefactoringEngine.AddMemberAsync, DocumentLookup.RequireDocument at MemberRefactoringEngine.cs:2434) ----
@@ -230,28 +221,26 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task MemberAddMember_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await TestCall.Run(() => _structuralTools.Member(
+        var result = await ServiceError.ExpectAsync(() => _structuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NearPath,
             containerName: "OrderPricingCalculator",
             newMemberSource: "public void Noop() { }", autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
 
     [Test]
     public async Task MemberAddMember_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await TestCall.Run(() => _structuralTools.Member(
+        var result = await ServiceError.ExpectAsync(() => _structuralTools.Member(
             reason: "test message",
             operation: MemberAction.addMember,
             filePath: NonePath,
             containerName: "OrderPricingCalculator",
             newMemberSource: "public void Noop() { }", autoStage: true));
 
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
+        AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }
 }

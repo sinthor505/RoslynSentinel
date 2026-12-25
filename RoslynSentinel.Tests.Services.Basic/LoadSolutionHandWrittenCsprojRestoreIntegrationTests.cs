@@ -52,9 +52,9 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var reload = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("force-reloads a solution whose referenced project B was never restored"), solutionPath, forceReload: true, timeoutSeconds: 120));
+        var reload = await tool.LoadSolution(new ToolCallReason("force-reloads a solution whose referenced project B was never restored"), solutionPath, forceReload: true, timeoutSeconds: 120);
 
-        Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(reload), Is.False);
         Assert.That(workspaceManager.Status.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
         var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         Assert.That(solution!.Projects.Select(p => p.Name), Is.SupersetOf(new[] { "A", "B" }));
@@ -68,9 +68,9 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var load = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("loads a solution whose referenced project B has no assets file"), solutionPath, timeoutSeconds: 120));
+        var load = await tool.LoadSolution(new ToolCallReason("loads a solution whose referenced project B has no assets file"), solutionPath, timeoutSeconds: 120);
 
-        Assert.That(load.IsError, Is.False, load.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(load), Is.False);
         Assert.That(workspaceManager.Status.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
         var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         Assert.That(solution!.Projects.Select(p => p.Name), Is.SupersetOf(new[] { "A", "B" }));

@@ -43,10 +43,9 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersAsync("NoSuchProject", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default));
+        var result = await ServiceError.ExpectAsync(() => tool.TypeConsumersAsync("NoSuchProject", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -55,7 +54,7 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersAsync(
+        var result = await ServiceError.ExpectAsync(() => tool.TypeConsumersAsync(
             "ProjA",
             kinds: [ListAllKind.method],
             includeTests: false,
@@ -63,8 +62,7 @@ public class TypePlacementToolsTests
             progress: null,
             cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -73,10 +71,10 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.TypeConsumersAsync("ProjA", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default));
+        var result = await tool.TypeConsumersAsync("ProjA", kinds: null, includeTests: false, treatAsTestProjects: null, progress: null, cancellationToken: default);
 
-        Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = result;
         Assert.That(data.Project, Is.EqualTo("ProjA"));
         Assert.That(data.TypeCount, Is.EqualTo(2));
         Assert.That(data.Types.Any(t => t.TypeName == "Alpha.Shared" && t.Placement == Placement.Stays), Is.True);
@@ -92,12 +90,12 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
-            projects: ["ProjB", "ProjC"], cancellationToken: default));
+        var result = await tool.SuggestTypePlacementAsync(
+            projects: ["ProjB", "ProjC"], cancellationToken: default);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData!.PlacementCandidates, Is.Not.Empty);
-        Assert.That(result.SuccessData!.PlacementCandidates, Does.Contain("ProjA"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.PlacementCandidates, Is.Not.Empty);
+        Assert.That(result.PlacementCandidates, Does.Contain("ProjA"));
     }
 
     [Test]
@@ -106,11 +104,10 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
+        var result = await ServiceError.ExpectAsync(() => tool.SuggestTypePlacementAsync(
             projects: ["ProjB", "NoSuchProject"], cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -119,10 +116,9 @@ public class TypePlacementToolsTests
     {
         var tool =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.TypePlacementService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tool.SuggestTypePlacementAsync(
+        var result = await ServiceError.ExpectAsync(() => tool.SuggestTypePlacementAsync(
             projects: [], cancellationToken: default));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

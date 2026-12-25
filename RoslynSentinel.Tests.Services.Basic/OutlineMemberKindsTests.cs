@@ -75,10 +75,10 @@ public class Money
     {
         var filePath = Path.Combine(_dir, "ShapeProj", "Money.cs");
 
-        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all));
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False);
-        var members = result.SuccessData!.Types.Single(t => t.Name == "Money").Members.Select(m => (m.Kind, m.Name)).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var members = result.Types.Single(t => t.Name == "Money").Members.Select(m => (m.Kind, m.Name)).ToList();
         Assert.That(members, Is.SupersetOf(new[]
         {
             ("event", "Changed"),
@@ -101,10 +101,10 @@ public class Money
     {
         var filePath = Path.Combine(_dir, "ShapeProj", "Money.cs");
 
-        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: kind));
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: kind);
 
-        Assert.That(result.IsError, Is.False);
-        var members = result.SuccessData!.Types.SelectMany(t => t.Members).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var members = result.Types.SelectMany(t => t.Members).ToList();
         Assert.That(members, Is.Not.Empty);
         Assert.That(members.All(m => m.Kind == expectedKind), Is.True);
         Assert.That(members.Select(m => m.Name), Does.Contain(expectedName));

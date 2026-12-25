@@ -56,18 +56,18 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call the tool in preview mode
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing preview mode"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
             newName: "HasError",
-            mode: SemanticReplaceMode.preview));
+            mode: SemanticReplaceMode.preview);
 
         // Assert preview mode returns success with data
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         // SuccessData is an anonymous { mode, sites } object; sites are SemanticReplaceSite rows (PascalCase keys, Role as the enum's
         // number under a plain JsonSerializer). Preview carries no changeId: nothing was applied, so there is nothing to undo.
-        var payload = System.Text.Json.JsonSerializer.SerializeToNode(result.SuccessData)!.AsObject();
+        var payload = System.Text.Json.JsonSerializer.SerializeToNode(result)!.AsObject();
         Assert.That(payload["mode"]!.GetValue<string>(), Is.EqualTo("preview"));
         Assert.That(payload.ContainsKey("changeId"), Is.False, "a preview applies nothing, so it has no changeId");
 
@@ -168,7 +168,7 @@ public class Usage
         var docCommentId = "P:C.UnknownMember";
 
         // Call with unknown symbol
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await ServiceError.ExpectAsync(() => tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing unknown symbol"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
@@ -176,9 +176,7 @@ public class Usage
             mode: SemanticReplaceMode.preview));
 
         // Assert NotFound error
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -205,7 +203,7 @@ public class Usage
         var docCommentId = $"P:C.IsSuccess";
 
         // Call with unsupported site in preview mode
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await ServiceError.ExpectAsync(() => tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing unsupported site"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
@@ -213,12 +211,10 @@ public class Usage
             mode: SemanticReplaceMode.preview));
 
         // Assert failure with proper error code
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
 
         // Verify error message contains the file name and line number (line 11 is the |= line)
-        var message = result.ErrorData.Message;
+        var message = result.Message;
         var fileName = Path.GetFileName(targetFile);
         Assert.That(message, Does.Contain(fileName), $"Error should mention the file name ({fileName})");
         Assert.That(message, Does.Contain(":11"), "Error should contain the line number (line 11 is the |= line)");
@@ -256,33 +252,32 @@ public class Usage
         var docCommentId = "P:C.IsSuccess";
 
         // Renaming in place stays refused, and the message teaches the alias-retarget form.
-        var refused = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var refused = await ServiceError.ExpectAsync(() => tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing alias in-place refusal"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
             newName: "HasSucceeded",
             mode: SemanticReplaceMode.preview));
-        Assert.That(!refused.IsError, Is.False);
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(refused.ErrorData.Message, Does.Contain("alias retarget"));
-        Assert.That(refused.ErrorData.Message, Does.Contain("'IsError'"));
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(refused.Message, Does.Contain("alias retarget"));
+        Assert.That(refused.Message, Does.Contain("'IsError'"));
 
-        var preview = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var preview = await tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing alias retarget preview"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
             newName: "IsError",
-            mode: SemanticReplaceMode.preview));
-        Assert.That(!preview.IsError, Is.True, preview.ErrorData?.Message);
+            mode: SemanticReplaceMode.preview);
+        Assert.That(ServiceError.IsError(preview), Is.False);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent), "File should be unchanged after preview");
 
-        var apply = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var apply = await tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing alias retarget apply"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: docCommentId,
             newName: "IsError",
-            mode: SemanticReplaceMode.apply));
-        Assert.That(!apply.IsError, Is.True, apply.ErrorData?.Message);
+            mode: SemanticReplaceMode.apply);
+        Assert.That(ServiceError.IsError(apply), Is.False);
 
         var expected = originalContent
             .Replace("if (_c.IsSuccess)", "if (!_c.IsError)")
@@ -302,15 +297,15 @@ public class Usage
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, originalContent));
         var tools = BuildTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing default value gap"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: "F:S.IsSuccess",
             newName: "HasError",
-            mode: SemanticReplaceMode.apply));
+            mode: SemanticReplaceMode.apply);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var site = System.Text.Json.JsonSerializer.SerializeToNode(result.SuccessData)!["sites"]!.AsArray().Single()!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var site = System.Text.Json.JsonSerializer.SerializeToNode(result)!["sites"]!.AsArray().Single()!;
         Assert.That(site["DefaultValueGap"]!.GetValue<string>(), Is.EqualTo(nameof(DefaultValueGap.StructWithoutConstructor)));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent.Replace("IsSuccess", "HasError")));
     }
@@ -342,18 +337,17 @@ public class Usage
             NullLogger<SemanticFindReplaceService>.Instance,
             Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager));
 
-        var result = await TestCall.Run(() => tools.SemanticFindReplaceTool(
+        var result = await ServiceError.ExpectAsync(() => tools.SemanticFindReplaceTool(
             reason: new ToolCallReason("testing a compile-breaking apply"),
             operation: SemanticReplaceOperation.invertBoolean,
             symbol: "P:C.IsSuccess",
             newName: "HasError",
             mode: SemanticReplaceMode.apply));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
-        Assert.That(result.ErrorData.StructuredDetail, Has.Count.EqualTo(1));
-        Assert.That(result.ErrorData.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "without the describer the items are the bare diagnostics");
-        Assert.That(() => System.Text.Json.JsonDocument.Parse(result.ErrorData.Detail!), Throws.InstanceOf<System.Text.Json.JsonException>(), "without the describer the detail is the diagnostics as JSON");
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.StructuredDetail, Has.Count.EqualTo(1));
+        Assert.That(result.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "without the describer the items are the bare diagnostics");
+        Assert.That(() => System.Text.Json.JsonDocument.Parse(result.Detail!), Throws.InstanceOf<System.Text.Json.JsonException>(), "without the describer the detail is the diagnostics as JSON");
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(ShadowedNewNameSource));
     }
 

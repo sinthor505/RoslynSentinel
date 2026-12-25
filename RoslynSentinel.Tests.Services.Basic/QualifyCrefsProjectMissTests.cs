@@ -21,14 +21,14 @@ public sealed class QualifyCrefsProjectMissTests
     private static QualifyCrefsService ToolFor(InMemoryWorkspace workspace) => new(
         Support.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, new ValidateAndApplyService(null));
 
-    private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsService tool, string scopeName) =>
-        TestCall.Run(() => tool.QualifyAsync(
+    private static Task<object> QualifyProjectAsync(QualifyCrefsService tool, string scopeName) =>
+        tool.QualifyAsync(
             scope: ScopeLevel.project,
             scopeName: scopeName,
             containingType: null,
             dryRun: false,
             returnDiff: false,
-            cancellationToken: CancellationToken.None));
+            cancellationToken: CancellationToken.None);
 
     [Test]
     public async Task ScopeProject_MisspeltProject_OffersTheNearProjectWithItsRetryAndWritesNothing()
@@ -36,11 +36,10 @@ public sealed class QualifyCrefsProjectMissTests
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
 
-        var result = await QualifyProjectAsync(ToolFor(workspace), "InMemoryProjct");
+        var result = await ServiceError.ExpectAsync(() => QualifyProjectAsync(ToolFor(workspace), "InMemoryProjct"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'? Retry with scopeName: 'InMemoryProject'."));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));
         Assert.That(message, Does.Not.Contain("No loaded project has a similar name"));
@@ -55,11 +54,10 @@ public sealed class QualifyCrefsProjectMissTests
         using var workspace = InMemoryWorkspace.Create(("Types.cs", Source));
         var before = workspace.ReadText("Types.cs");
 
-        var result = await QualifyProjectAsync(ToolFor(workspace), "Zzz.Missing");
+        var result = await ServiceError.ExpectAsync(() => QualifyProjectAsync(ToolFor(workspace), "Zzz.Missing"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'."));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));
         Assert.That(message, Does.Not.Contain("Did you mean"));

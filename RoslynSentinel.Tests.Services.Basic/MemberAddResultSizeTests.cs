@@ -50,24 +50,24 @@ public class MemberAddResultSizeTests
         return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
-    private static Task<SentinelCallToolResult<object>> AddMemberAsync(
+    private static Task<object> AddMemberAsync(
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        TestCall.Run(() => tools.Member(
+        tools.Member(
             reason: "test add member result size",
             operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
             containerName: "MemberAddTarget",
             newMemberSource: "public int Added() => 42;",
-            dryRun: dryRun, autoStage: true));
+            dryRun: dryRun, autoStage: true);
 
-    private static Task<SentinelCallToolResult<object>> AddTopLevelTypeAsync(
+    private static Task<object> AddTopLevelTypeAsync(
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
-        TestCall.Run(() => tools.Member(
+        tools.Member(
             reason: "test add top level type result size",
             operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
             newMemberSource: "public class AddedTopLevelType\n{\n    public int Value => 7;\n}",
-            dryRun: dryRun, autoStage: true));
+            dryRun: dryRun, autoStage: true);
 
     [Test]
     public async Task Member_AddMember_AppliedResultDoesNotEchoWholeFileAsync()
@@ -77,8 +77,8 @@ public class MemberAddResultSizeTests
 
         var result = await AddMemberAsync(tools, workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);
@@ -98,8 +98,8 @@ public class MemberAddResultSizeTests
 
         var result = await AddMemberAsync(tools, workspace, dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.True);
@@ -117,8 +117,8 @@ public class MemberAddResultSizeTests
 
         var result = await AddTopLevelTypeAsync(tools, workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary.DryRun, Is.False);

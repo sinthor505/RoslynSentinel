@@ -239,10 +239,9 @@ public sealed class SymbolNavigationMissTests
     public async Task InspectSymbol_MisspeltFile_ReturnsFileNearMatchAsync()
     {
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
-        var result = await TestCall.Run(() => NavigationTools(workspace).InspectSymbol(reason: "test message", filePath: "OrderPricingCalculater.cs", contextSnippet: "ComputeTotal", aspect: InspectSymbolAspect.info));
-        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.Message, Does.Contain(OrderPricingFixture.FileName));
+        var result = await ServiceError.ExpectAsync(() => NavigationTools(workspace).InspectSymbol(reason: "test message", filePath: "OrderPricingCalculater.cs", contextSnippet: "ComputeTotal", aspect: InspectSymbolAspect.info));
+        Assert.That(result?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result?.Message);
+        Assert.That(result?.Message, Does.Contain(OrderPricingFixture.FileName));
     }
 
     [Test]

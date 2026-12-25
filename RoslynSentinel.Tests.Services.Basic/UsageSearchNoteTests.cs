@@ -50,10 +50,10 @@ public class UsageSearchNoteTests
     {
         using var h = Create(FamilySource);
 
-        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "Impl"));
+        var result = await h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "Impl");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var data = (CallersSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (CallersSearchResult)result;
         var engine = TestTools.Create<SymbolNavigationEngine>(h.Workspace);
         var hits = await engine.FindCallersWithTargetAsync(null, "Run", containingType: "Impl");
         Assert.That(hits.HiddenCount, Is.EqualTo(1));
@@ -74,10 +74,10 @@ public class UsageSearchNoteTests
             public class Consumer { public void ViaInterface(IRunner runner) { runner.Run(); } }
             """);
 
-        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "IRunner"));
+        var result = await h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "IRunner");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var data = (CallersSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (CallersSearchResult)result;
         Assert.That(data.Callers, Has.Count.EqualTo(1));
         Assert.That(SearchNotes(data.OtherData), Is.Empty);
     }
@@ -87,10 +87,10 @@ public class UsageSearchNoteTests
     {
         using var h = Create("public interface IFoo { void M(); }");
 
-        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "M", FindReferencesKind.implementations));
+        var result = await h.Service.FindReferences(Reason, "M", FindReferencesKind.implementations);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var data = (ImplementationsSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (ImplementationsSearchResult)result;
         Assert.That(data.Implementations, Is.Empty);
         Assert.That(data.ResolvedTargetDocCommentId, Is.EqualTo("M:IFoo.M"));
     }
@@ -101,11 +101,11 @@ public class UsageSearchNoteTests
     {
         using var h = Create(FamilySource);
 
-        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", kind));
+        var result = await h.Service.FindReferences(Reason, "Run", kind);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData, Is.InstanceOf<ISelectionResult>());
-        Assert.That(((ISelectionResult)result.SuccessData!).Selection?.Rule, Is.EqualTo(SelectionRules.Family));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.InstanceOf<ISelectionResult>());
+        Assert.That(((ISelectionResult)result).Selection?.Rule, Is.EqualTo(SelectionRules.Family));
     }
 
     [TestCase(FindReferencesKind.callers, typeof(CallersSearchResult))]
@@ -115,10 +115,10 @@ public class UsageSearchNoteTests
     {
         using var h = Create("public class Svc { public Svc() { } }");
 
-        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Svc", kind));
+        var result = await h.Service.FindReferences(Reason, "Svc", kind);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData, Is.InstanceOf(resultType));
-        Assert.That(((ISelectionResult)result.SuccessData!).Selection?.Rule, Is.EqualTo(SelectionRules.TypeOverOwnConstructor));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.InstanceOf(resultType));
+        Assert.That(((ISelectionResult)result).Selection?.Rule, Is.EqualTo(SelectionRules.TypeOverOwnConstructor));
     }
 }

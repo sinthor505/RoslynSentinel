@@ -77,8 +77,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var message = refusal.ErrorData?.Message ?? string.Empty;
         var example = QuotedExample(message);
         Assert.That(PrintedSignatures(message), Does.Contain(example));
-        var moved = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: [example], targetClassName: "Target"));
-        Assert.That(moved.IsError, Is.False, $"error: {moved.ErrorData?.Message}");
+        var moved = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: [example], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(moved), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(CountOf(TargetPart(text), "Save"), Is.EqualTo(1), "Exactly one overload should move into Target.");
         Assert.That(CountOf(SourcePart(text), "Save"), Is.EqualTo(5), "The other five overloads should stay in Source.");
@@ -97,8 +97,8 @@ public sealed class MoveMemberOverloadSelectionTests
         {
             using var workspace = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
             var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-            var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: [signature], targetClassName: "Target"));
-            Assert.That(result.IsError, Is.False, $"{signature}: {result.ErrorData?.Message}");
+            var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: [signature], targetClassName: "Target");
+            Assert.That(ServiceError.IsError(result), Is.False);
             var text = workspace.ReadText("Refactor.cs");
             Assert.That(CountOf(TargetPart(text), "Save"), Is.EqualTo(1), $"{signature} should move exactly one overload into Target.");
             Assert.That(CountOf(SourcePart(text), "Save"), Is.EqualTo(5), $"{signature} should leave five overloads in Source.");
@@ -111,8 +111,8 @@ public sealed class MoveMemberOverloadSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("Save(int a)"));
         Assert.That(TargetPart(text), Does.Not.Contain("Save(string s)"));
@@ -126,8 +126,8 @@ public sealed class MoveMemberOverloadSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)", "Save(string)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)", "Save(string)"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("Save(int a)"));
         Assert.That(TargetPart(text), Does.Contain("Save(string s)"));
@@ -142,8 +142,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = "public static class Source\r\n{\r\n    public static int Only() => 1;\r\n    public static int Other() => 2;\r\n}\r\n\r\npublic static class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Only"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Only"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("Only()"));
         Assert.That(SourcePart(text), Does.Not.Contain("Only()"));
@@ -157,8 +157,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = "public static class Source\r\n{\r\n    public static int Count = 1;\r\n    public static int Prop => 2;\r\n    public static class Nested\r\n    {\r\n    }\r\n}\r\n\r\npublic static class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Count", "Prop", "Nested"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Count", "Prop", "Nested"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("Count = 1"));
         Assert.That(TargetPart(text), Does.Contain("Prop =>"));
@@ -175,11 +175,10 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = SaveFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(long)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(long)"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(long)"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result?.Message, Does.Contain("Save(long)"));
+        Assert.That(result?.Message, Does.Contain("Save(int)"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -190,10 +189,9 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = SaveFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)", "Save(long)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(long)"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(int)", "Save(long)"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result?.Message, Does.Contain("Save(long)"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "The valid half must not move when the other half is unmatched.");
     }
 
@@ -204,8 +202,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = "using System.Collections.Generic;\r\n\r\npublic static class Source\r\n{\r\n    public static int Save(int a) => a;\r\n    public static int Lookup(Dictionary<string, int> map) => map.Count;\r\n}\r\n\r\npublic static class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save( int )", "Lookup(Dictionary< string , int >)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save( int )", "Lookup(Dictionary< string , int >)"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Refactor.cs");
         Assert.That(TargetPart(text), Does.Contain("Save(int a)"));
         Assert.That(TargetPart(text), Does.Contain("Lookup(Dictionary<string, int> map)"));
@@ -220,9 +218,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = "public static class Source\r\n{\r\n    public static int Save(int a) => a;\r\n}\r\n\r\npublic static class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(System.Int32)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(System.Int32)"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -233,15 +230,14 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = "#nullable enable\r\npublic static class Source\r\n{\r\n    public static int Save(string? s) => s?.Length ?? 0;\r\n}\r\n\r\npublic static class Target\r\n{\r\n}\r\n";
         using var nonNullWorkspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(nonNullWorkspace.Manager);
-        var nonNull = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: nonNullWorkspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(string)"], targetClassName: "Target"));
-        Assert.That(nonNull.IsError, Is.True);
-        Assert.That(nonNull.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var nonNull = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: nonNullWorkspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(string)"], targetClassName: "Target"));
+        Assert.That(nonNull?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(nonNullWorkspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
 
         using var nullableWorkspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var nullableTools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(nullableWorkspace.Manager);
-        var nullable = await TestCall.Run(() => nullableTools.MoveMemberTool(reason: "test message", sourceFilePath: nullableWorkspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(string?)"], targetClassName: "Target"));
-        Assert.That(nullable.IsError, Is.False, $"error: {nullable.ErrorData?.Message}");
+        var nullable = await nullableTools.MoveMemberTool(reason: "test message", sourceFilePath: nullableWorkspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save(string?)"], targetClassName: "Target");
+        Assert.That(ServiceError.IsError(nullable), Is.False);
         Assert.That(TargetPart(nullableWorkspace.ReadText("Refactor.cs")), Does.Contain("Save(string? s)"));
     }
 
@@ -252,9 +248,8 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = SaveFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save", "Save(int)"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save", "Save(int)"], targetClassName: "Target"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 }

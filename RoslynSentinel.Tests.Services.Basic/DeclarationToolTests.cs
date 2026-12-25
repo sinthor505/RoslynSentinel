@@ -130,11 +130,11 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "type target", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
-            accessibility: AccessibilityLevel.@internal, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
+            accessibility: AccessibilityLevel.@internal, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("internal class DeclarationTarget"));
     }
 
@@ -165,13 +165,12 @@ public class DeclarationToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "invalid level", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
             accessibility: AccessibilityLevel.@private, ct: default, modifier: null, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
-        var retry = result.ErrorData.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.Message);
+        var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
         Assert.That(retry.Set["accessibility"], Is.EqualTo("internal"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before));
     }
@@ -198,13 +197,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "missing accessibility", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             ct: default, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("'accessibility'").And.Contain("'filePath'").And.Contain("'targetName'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("'accessibility'").And.Contain("'filePath'").And.Contain("'targetName'"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("public void MethodOne"));
     }
 
@@ -213,13 +211,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.accessibility, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             accessibility: AccessibilityLevel.@public, modifier: NonAccessibilityModifier.@static, ct: default, action: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("does not take 'modifier'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("does not take 'modifier'"));
     }
 
     [Test]
@@ -227,13 +224,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.modifier, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             modifier: NonAccessibilityModifier.@static, action: DeclarationAction.add, accessibility: AccessibilityLevel.@public, ct: default, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("does not take 'accessibility'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("does not take 'accessibility'"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("static void MethodOne"));
     }
 
@@ -244,12 +240,11 @@ public class DeclarationToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
 
-        var expected = await TestCall.Run(() => tools.Structural.ModifyModifier(reason: "missing params", dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
-        var actual = await TestCall.Run(() => tools.Declaration.Declaration(reason: "missing params", operation: DeclarationOperation.modifier, ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
+        var expected = await ServiceError.ExpectAsync(() => tools.Structural.ModifyModifier(reason: "missing params", dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
+        var actual = await ServiceError.ExpectAsync(() => tools.Declaration.Declaration(reason: "missing params", operation: DeclarationOperation.modifier, ct: default, filePath: null, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!actual.IsError, Is.False);
-        Assert.That(actual.ErrorData!.ErrorCode, Is.EqualTo(expected.ErrorData!.ErrorCode));
-        Assert.That(actual.ErrorData.Message, Is.EqualTo(expected.ErrorData.Message));
+        Assert.That(actual.ErrorCode, Is.EqualTo(expected.ErrorCode));
+        Assert.That(actual.Message, Is.EqualTo(expected.Message));
     }
 
     [Test]
@@ -347,12 +342,11 @@ public class DeclarationToolTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
         var tools = BuildTools(workspace.Manager);
 
-        var expected = await TestCall.Run(() => tools.Structural.ModifyAttribute(reason: "missing newAttribute", filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: AttributeModifyAction.replace, cancellationToken: default, autoStage: true));
-        var actual = await TestCall.Run(() => tools.Declaration.Declaration(reason: "missing newAttribute", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
+        var expected = await ServiceError.ExpectAsync(() => tools.Structural.ModifyAttribute(reason: "missing newAttribute", filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: AttributeModifyAction.replace, cancellationToken: default, autoStage: true));
+        var actual = await ServiceError.ExpectAsync(() => tools.Declaration.Declaration(reason: "missing newAttribute", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", existingAttribute: "Marker", action: DeclarationAction.replace, ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!actual.IsError, Is.False);
-        Assert.That(actual.ErrorData!.ErrorCode, Is.EqualTo(expected.ErrorData!.ErrorCode));
-        Assert.That(actual.ErrorData.Message, Is.EqualTo(expected.ErrorData.Message));
+        Assert.That(actual.ErrorCode, Is.EqualTo(expected.ErrorCode));
+        Assert.That(actual.Message, Is.EqualTo(expected.Message));
     }
 
     [Test]
@@ -360,12 +354,11 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "missing params", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne", ct: default, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("'existingAttribute'").And.Contain("'action'").And.Contain("'attributeBatchEdits'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("'existingAttribute'").And.Contain("'action'").And.Contain("'attributeBatchEdits'"));
     }
 
     [Test]
@@ -373,14 +366,13 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "both forms", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             existingAttribute: "Marker", action: DeclarationAction.remove, attributeBatchEdits: [new AttributeEdit { FilePath = workspace.PathOf(FixtureRelativePath), TargetName = "MethodOne", ExistingAttribute = "Marker" }],
             ct: default, modifier: null, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("not both"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("not both"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("[Marker]"));
     }
 
@@ -389,13 +381,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "mixed params", operation: DeclarationOperation.attribute, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             existingAttribute: "Marker", action: DeclarationAction.remove, modifier: NonAccessibilityModifier.@static, ct: default, accessibility: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("does not take 'modifier'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("does not take 'modifier'"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("[Marker]"));
     }
 
@@ -404,12 +395,11 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "missing params", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), ct: default, targetName: null, modifier: null, action: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("'typeName'").And.Contain("'baseTypeName'").And.Contain("'baseTypeBatchEdits'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("'typeName'").And.Contain("'baseTypeName'").And.Contain("'baseTypeBatchEdits'"));
     }
 
     [Test]
@@ -417,13 +407,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "wrong name param", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), targetName: "DeclarationTarget",
             baseTypeName: "IOther", action: DeclarationAction.add, ct: default, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("does not take 'targetName'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("does not take 'targetName'"));
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Not.Contain("IOther,"));
     }
 
@@ -432,13 +421,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "replace action", operation: DeclarationOperation.modifier, filePath: workspace.PathOf(FixtureRelativePath), targetName: "MethodOne",
             modifier: NonAccessibilityModifier.@static, action: DeclarationAction.replace, ct: default, accessibility: null, existingAttribute: null, newAttribute: null, typeName: null, baseTypeName: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("only valid for operation 'attribute'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("only valid for operation 'attribute'"));
     }
 
     [Test]
@@ -446,13 +434,12 @@ public class DeclarationToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, RichSource));
 
-        var result = await TestCall.Run(() => BuildTools(workspace.Manager).Declaration.Declaration(
+        var result = await ServiceError.ExpectAsync(() => BuildTools(workspace.Manager).Declaration.Declaration(
             reason: "replace action", operation: DeclarationOperation.baseType, filePath: workspace.PathOf(FixtureRelativePath), typeName: "DeclarationTarget",
             baseTypeName: "IOther", action: DeclarationAction.replace, ct: default, targetName: null, modifier: null, accessibility: null, existingAttribute: null, newAttribute: null, contextSnippet: null, lineBefore: null, lineAfter: null, modifierBatchEdits: null, attributeBatchEdits: null, baseTypeBatchEdits: null, dryRun: false, returnDiff: false));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("only valid for operation 'attribute'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("only valid for operation 'attribute'"));
     }
 
     // Runs the original tool on one InMemoryWorkspace and DeclarationService on a second identical one, asserts the same outcome
