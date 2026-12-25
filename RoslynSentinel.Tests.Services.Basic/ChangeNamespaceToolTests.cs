@@ -149,14 +149,14 @@ public sealed class ChangeNamespaceToolTests
         var noPath = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A", [" "] = "ContosoOrders.Core.B" };
         var withoutBad = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
 
-        var first = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noNamespace, dryRun: true));
-        var second = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noPath, dryRun: true));
+        var first = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noNamespace, dryRun: true));
+        var second = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: noPath, dryRun: true));
         var retry = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: withoutBad, dryRun: true);
         // The folder-path form the caller can use instead of a namespace for an entry's path.
         var folderForm = await tools.ChangeNamespaceTool(reason: "test message", filePath: two, matchFolder: true, dryRun: true);
 
-        Assert.That(first.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(second.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(second.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ServiceError.IsError(retry), Is.False);
         Assert.That(ServiceError.IsError(folderForm), Is.False);
     }
@@ -171,10 +171,10 @@ public sealed class ChangeNamespaceToolTests
         var twice = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A", [again] = "ContosoOrders.Core.B" };
         var firstOnly = new Dictionary<string, string> { [one] = "ContosoOrders.Core.A" };
 
-        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: twice, dryRun: true));
+        var result = await ServiceError.ExpectAsync(() => tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: twice, dryRun: true));
         var retry = await tools.ChangeNamespaceTool(reason: "test message", filePath: null, mappings: firstOnly, dryRun: true);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
@@ -186,13 +186,12 @@ public sealed class ChangeNamespaceToolTests
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText), (notesRelative, notes));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
+        var view = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var view = result.SuccessData!;
+        Assert.That(ServiceError.IsError(view), Is.False);
         Assert.That(view.ResidualMentions?.Total, Is.EqualTo(2));
         Assert.That(view.ResidualMentions!.ByBucket, Is.EquivalentTo(new Dictionary<string, int> { ["comment"] = 1, ["string"] = 1 }));
-        var wire = JsonSerializer.SerializeToNode(result, RoslynSentinel.Common.Envelope.WireJson.Options)!["successData"]!;
+        var wire = JsonSerializer.SerializeToNode(view, RoslynSentinel.Common.Envelope.WireJson.Options)!;
         Assert.That(wire["residualMentions"]?["total"]?.GetValue<int>(), Is.EqualTo(2), "The declared result type carries the view's properties to the wire.");
         Assert.That(wire["residualMentionsNote"], Is.Not.Null);
     }

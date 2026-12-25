@@ -59,16 +59,8 @@ public sealed class DiscoveryMissTests
         return error;
     }
 
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message)>> call)
-    {
-        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var before = workspace.ReadText(FileName);
-        var (isError, code, message) = await call(workspace);
-        Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
-        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return message ?? string.Empty;
-    }
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<ResultError?>> call) =>
+        (await RunMissErrorAsync(call)).Message;
 
     // ---- QuerySymbolRelationships(attributeUsages, projectName): FindAttributeUsagesAsync ----
 
@@ -78,8 +70,7 @@ public sealed class DiscoveryMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).QuerySymbolRelationships(reason: "test message", name: "Obsolete", searchKind: FindUsagesSearchKind.attributeUsages, projectName: "InMemoryProjct"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return await ServiceError.CaptureAsync(() => RelationshipTools(w).QuerySymbolRelationships(reason: "test message", name: "Obsolete", searchKind: FindUsagesSearchKind.attributeUsages, projectName: "InMemoryProjct"));
         });
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'? Retry with projectName: 'InMemoryProject'."));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));
@@ -92,8 +83,7 @@ public sealed class DiscoveryMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).QuerySymbolRelationships(reason: "test message", name: "Obsolete", searchKind: FindUsagesSearchKind.attributeUsages, projectName: "Zzz.Missing"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return await ServiceError.CaptureAsync(() => RelationshipTools(w).QuerySymbolRelationships(reason: "test message", name: "Obsolete", searchKind: FindUsagesSearchKind.attributeUsages, projectName: "Zzz.Missing"));
         });
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -124,8 +114,7 @@ public sealed class DiscoveryMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf("Zzzqqq.cs"), containerName: "OrderPricingCalculator", memberKind: InsertionMemberKind.method));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return await ServiceError.CaptureAsync(() => RelationshipTools(w).GetBestInsertionPoint(reason: "test message", filePath: w.PathOf("Zzzqqq.cs"), containerName: "OrderPricingCalculator", memberKind: InsertionMemberKind.method));
         });
         Assert.That(message, Does.Contain("No file in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -152,12 +141,11 @@ public sealed class DiscoveryMissTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var r = await TestCall.Run(() => RelationshipTools(workspace).GetBestInsertionPoint(reason: "test message", filePath: workspace.PathOf(FileName), containerName: AlienName, memberKind: InsertionMemberKind.method));
-        Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = r.ErrorData?.Message ?? string.Empty;
+        var r = await ServiceError.ExpectAsync(() => RelationshipTools(workspace).GetBestInsertionPoint(reason: "test message", filePath: workspace.PathOf(FileName), containerName: AlienName, memberKind: InsertionMemberKind.method));
+        Assert.That(r.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = r.Message ?? string.Empty;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
-        Assert.That(r.ErrorData!.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
+        Assert.That(r.Facts.OfType<RetryTargetHint>(), Is.Empty, "no similar name, so no retry fact");
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
@@ -171,8 +159,7 @@ public sealed class DiscoveryMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).PreviewRenameImpact(reason: "test message", filePath: w.PathOf("Calcs.cs"), symbolName: "ComputeTotal"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return await ServiceError.CaptureAsync(() => RelationshipTools(w).PreviewRenameImpact(reason: "test message", filePath: w.PathOf("Calcs.cs"), symbolName: "ComputeTotal"));
         });
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
         Assert.That(message, Does.Contain("Did you mean one of these?"));
@@ -186,8 +173,7 @@ public sealed class DiscoveryMissTests
     {
         var message = await RunMissAsync(async w =>
         {
-            var r = await TestCall.Run(() => RelationshipTools(w).PreviewRenameImpact(reason: "test message", filePath: w.PathOf("Zzzqqq.cs"), symbolName: "ComputeTotal"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return await ServiceError.CaptureAsync(() => RelationshipTools(w).PreviewRenameImpact(reason: "test message", filePath: w.PathOf("Zzzqqq.cs"), symbolName: "ComputeTotal"));
         });
         Assert.That(message, Does.Contain("No file in the solution has a similar name."));
         Assert.That(message, Does.Not.Contain("Did you mean"));

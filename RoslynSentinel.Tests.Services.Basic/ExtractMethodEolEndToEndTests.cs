@@ -78,8 +78,8 @@ public class ExtractMethodEolEndToEndTests
         "}\r\n";
 
     /// <summary>Writes <see cref="WholeBodySource"/> into a fresh solution copy, runs ExtractMethod on it and returns the result with the file text afterwards.</summary>
-    private static async Task<(SentinelCallToolResult<AppliedChangeSummary> Result, string Content)> ExtractFromSampleAsync(
-        string? exactSourceBlock, string? wholeBodyOf)
+    private static async Task<(T Result, string Content)> ExtractFromSampleAsync<T>(
+        Func<RefactoringExtractionDocsService, string, Task<T>> extract)
     {
         using var fixture = new TestSolutionFixture();
         var target = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "WholeBodySample.cs");
@@ -89,16 +89,19 @@ public class ExtractMethodEolEndToEndTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var tools = BuildExtractionDocsService(workspaceManager);
-        var result = await TestCall.Run(() => tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: exactSourceBlock, wholeBodyOf: wholeBodyOf, autoStage: true));
+        var result = await extract(tools, target);
         return (result, await File.ReadAllTextAsync(target));
     }
+
+    private static Task<AppliedChangeSummary> ExtractStepAsync(RefactoringExtractionDocsService tools, string target, string? exactSourceBlock, string? wholeBodyOf) =>
+        tools.ExtractMethod(reason: "test message", filePath: target, newMethodName: "Step", exactSourceBlock: exactSourceBlock, wholeBodyOf: wholeBodyOf, autoStage: true);
 
     [Test]
     public async Task ExtractMethodTool_WholeBodyOf_MovesEveryStatementIntoTheNewMethodAsync()
     {
-        var (result, content) = await ExtractFromSampleAsync(exactSourceBlock: null, wholeBodyOf: "Sum");
+        var (result, content) = await ExtractFromSampleAsync((tools, target) => ExtractStepAsync(tools, target, exactSourceBlock: null, wholeBodyOf: "Sum"));
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(content, Does.Contain("return Step(a, b);"));
         Assert.That(content, Does.Contain("int Step(int a, int b)"));
         Assert.That(content.IndexOf("var total", StringComparison.Ordinal), Is.GreaterThan(content.IndexOf("int Step(", StringComparison.Ordinal)));
@@ -112,10 +115,10 @@ public class ExtractMethodEolEndToEndTests
     public async Task ExtractMethodTool_RefusedSelection_ReturnsCodeAndLeavesFileUnchangedAsync(
         string? exactSourceBlock, string? wholeBodyOf, string expected)
     {
-        var (result, content) = await ExtractFromSampleAsync(exactSourceBlock, wholeBodyOf);
+        var (error, content) = await ExtractFromSampleAsync((tools, target) =>
+            ServiceError.ExpectAsync(() => ExtractStepAsync(tools, target, exactSourceBlock, wholeBodyOf)));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expected));
+        Assert.That(error.ErrorCode, Is.EqualTo(expected));
         Assert.That(content, Is.EqualTo(WholeBodySource));
     }
 }

@@ -308,17 +308,16 @@ public class DocumentationToolsTests
         Assert.That(File.ReadAllText(second.FullPath!), Is.EqualTo("a" + Environment.NewLine + "b" + Environment.NewLine));
     }
 
-    // ProjectDocTool envelope (SentinelCallToolResult): success payload is the DTO, failures use ErrorData.
+    // ProjectDocTool: success returns the DTO, failures map to a ResultError.
     [Test]
     public void Wrapper_ReadExistingPlan_ReturnsDocReadResultAsSuccessData()
     {
         WriteDoc(Path.Combine("current", "plans", "wrapper-plan.md"), "wrapper content");
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "wrapper-plan.md"));
+        var result = _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "wrapper-plan.md");
 
-        Assert.That(result.IsError, Is.False, result.Message);
-        Assert.That(result.ErrorData, Is.Null);
-        var read = result.SuccessData as DocReadResult;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var read = result as DocReadResult;
         Assert.That(read, Is.Not.Null);
         Assert.That(read!.Found, Is.True);
         Assert.That(read.Content, Is.EqualTo("wrapper content"));
@@ -329,14 +328,11 @@ public class DocumentationToolsTests
     {
         Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "current", "plans"));
 
-        var result = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "does-not-exist.md"));
+        var result = ServiceError.Expect(() => _tools.ProjectDocTool(reason: "test", action: DocAction.read, docType: DocType.plan, name: "does-not-exist.md"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData, Is.Not.Null);
         // DocReadResult.Code carries the NotFound code that ReadFile sets when the file is missing.
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("docType='plan'"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("docType='plan'"));
     }
 
     [Test]
@@ -353,15 +349,15 @@ public class DocumentationToolsTests
     [Test]
     public void Wrapper_WriteThenList_ListSuccessDataContainsFile()
     {
-        var write = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.write, docType: DocType.documentation,
-            name: "wrapper-list.md", content: "x\n"));
-        Assert.That(write.IsError, Is.False, write.Message);
-        Assert.That(write.SuccessData, Is.TypeOf<DocWriteResult>());
+        var write = _tools.ProjectDocTool(reason: "test", action: DocAction.write, docType: DocType.documentation,
+            name: "wrapper-list.md", content: "x\n");
+        Assert.That(ServiceError.IsError(write), Is.False);
+        Assert.That(write, Is.TypeOf<DocWriteResult>());
 
-        var list = TestCall.Run(() => _tools.ProjectDocTool(reason: "test", action: DocAction.list, docType: DocType.documentation));
+        var list = _tools.ProjectDocTool(reason: "test", action: DocAction.list, docType: DocType.documentation);
 
-        Assert.That(list.IsError, Is.False, list.Message);
-        var listed = list.SuccessData as DocListResult;
+        Assert.That(ServiceError.IsError(list), Is.False);
+        var listed = list as DocListResult;
         Assert.That(listed, Is.Not.Null);
         Assert.That(listed!.Files, Has.Some.EndsWith("wrapper-list.md"));
     }

@@ -112,12 +112,12 @@ public class FindReferencesAmbiguityToolTests
             [("Gadget.cs", sealedSource, gadgetPath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _impl.FindReferences(
+        var result = await _impl.FindReferences(
             reason: "sealed type by-name kind all regression: implementations must be skipped, not thrown",
             symbolName: "Gadget",
-            kind: FindReferencesKind.all));
+            kind: FindReferencesKind.all);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var json = System.Text.Json.JsonSerializer.Serialize(result);
         Assert.That(json, Does.Contain("Use"), "Callers of Gadget (Consumer.Use) must be returned");
         Assert.That(json, Does.Contain("Implementations skipped"), "The implementations half must be reported as skipped for a sealed type");

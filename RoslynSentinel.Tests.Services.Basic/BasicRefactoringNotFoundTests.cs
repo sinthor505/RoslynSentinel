@@ -31,11 +31,10 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calculator.cs"), methodName: "ApplyLoyaltyBonus", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
-        Assert.That(result.IsError, Is.True);
+        var result = await ServiceError.ExpectAsync(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calculator.cs"), methodName: "ApplyLoyaltyBonus", parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Calculator.cs"));
-        Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"));
-        Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean").And.Not.Contain("You MUST"));
+        Assert.That(result.Message, Does.Not.Contain("tell the user"));
+        Assert.That(result.Message, Does.Not.Contain("Did you mean").And.Not.Contain("You MUST"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");
     }
 

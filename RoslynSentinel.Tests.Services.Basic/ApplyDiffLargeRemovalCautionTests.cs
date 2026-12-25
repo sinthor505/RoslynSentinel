@@ -34,11 +34,11 @@ public class ApplyDiffLargeRemovalCautionTests
     {
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
         var result = unified
-            ? await TestCall.Run(() => tools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff))
-            : await TestCall.Run(() => tools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff));
+            ? await tools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff)
+            : await tools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply, filePath: targetFile, unifiedDiff: diff);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var payload = (ApplyChangesResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var payload = (ApplyChangesResult)result;
         return (payload.OtherData ?? []).Where(item => item.Source == OtherDataItem.Sources.LargeRemoval).ToList();
     }
 
