@@ -4,7 +4,8 @@ using System.Text;
 
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Services.Advanced;

@@ -5,7 +5,7 @@ namespace RoslynSentinel.Common.Envelope;
 /// Stamp keys stay on their stamps (HaltStamp, WorkspaceStaleStamp, TransportStamp, ToolCallEcho,
 /// WirePathRewriter solutionRoot), not here.
 /// </summary>
-// TODO: stays in Common because Services.Basic (RenameSymbolView, NamedArgumentsResult), Services.Advanced SubAgentChildServerLauncher, AgentLoop and Common readers use it; re-check in 6e
+// TODO: stays in Common because Services.Basic (RenameSymbolView, NamedArgumentsResult), SubAgent.Harness SubAgentChildServerLauncher, AgentLoop and Common readers use it; re-check in 6e
 public static class WireKeys
 {
     public const string IsError = "isError";

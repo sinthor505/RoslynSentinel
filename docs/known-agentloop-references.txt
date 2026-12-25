@@ -3,4 +3,3 @@
 # Growth fails: AgentLoop uses the MCP SDK, so only Tools.* and above may reference it.
 # Refresh after a deliberate change: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test; it keeps existing reasons.
 # Line format: <project> | <reason>
-RoslynSentinel.Services.Advanced | Services.Advanced hosts the SubAgent feature, which runs the AgentLoop; stays until the 6f SubAgent feature move

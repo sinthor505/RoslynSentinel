@@ -154,6 +154,7 @@ public class WhitespaceRatchetTests
         || projectName == "RoslynSentinel.Git"
         || projectName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
         || projectName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
+        || projectName == "RoslynSentinel.SubAgent.Harness"
         || projectName == "RoslynSentinel.Rendering"
         || projectName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
 

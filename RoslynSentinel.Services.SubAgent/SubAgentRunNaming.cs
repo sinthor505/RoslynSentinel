@@ -1,9 +1,8 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Git.Worktrees;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>
 /// Mints the run id, run directory and branch name for one SubAgentTool/SubAgentEvalTool call.
@@ -49,21 +48,6 @@ public static class SubAgentRunNaming
 
     /// <summary>The disposable git branch the run's worktree is checked out on.</summary>
     public static string BranchName(string runId) => "subagent/" + runId;
-}
-
-/// <summary>
-/// The single pseudo-step a SubAgentTool run hands to <see cref="GitWorktreeManager"/>, which is keyed by
-/// a step file name. Its only job is to fix the worktree's folder name (<c>&lt;runDir&gt;/subagent/Worktree</c>).
-/// </summary>
-public sealed class SubAgentWorktreeStep : IWorktreeStep
-{
-    /// <summary>Folder name (without extension) holding Worktree, Logs and Build under the run directory.</summary>
-    public const string FolderName = "subagent";
-
-    /// <summary>Shared instance; the step carries no state.</summary>
-    public static SubAgentWorktreeStep Instance { get; } = new();
-
-    public string FileName => FolderName + ".md";
 }
 
 /// <summary>

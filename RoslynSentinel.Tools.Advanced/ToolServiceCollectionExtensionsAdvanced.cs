@@ -9,8 +9,9 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
-using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Engines.Core.Support;
 

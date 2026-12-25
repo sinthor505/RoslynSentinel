@@ -1,10 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ResultContract;
 
-using System.Text.Json;
-using RoslynSentinel.Common.Envelope;
-
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>
 /// Structured outcome of one SubAgentEval call: did the dispatched model converge, and does what it
@@ -110,120 +107,5 @@ public sealed record SubAgentEvalResult : IOperationResult
             RepeatedFailureSignature = outcome.RepeatedFailureSignature,
             Notes = verification.Notes,
         };
-    }
-
-    // TODO: move ResolveOffloadedResult to SubAgentSnapshotReader when the reader leaves Services.* (phase 6f step 5)
-    /// <summary>
-    /// A child tool result over the inline-size threshold (a full-solution Build or RunTest easily
-    /// is) arrives as a pointer, not data: either <c>largeResult.resultId</c> (a typed result) or
-    /// <c>offloaded</c> + <c>resultId</c> (the generic backstop). The child wrote the payload to a
-    /// <c>.roslynsentinel/largeresults</c> file under its solution root; this finds that file by id and
-    /// returns an envelope text with an inline <c>successData</c>, so <see cref="SubAgentSnapshotReader.Read"/> can parse it
-    /// exactly as it parses an inline result. Returns <paramref name="toolText"/> unchanged when it is
-    /// not a pointer, or when the file is missing or unreadable - the caller then reports the result as
-    /// unreadable rather than guessing.
-    /// </summary>
-    /// <param name="toolText">Raw text of the child tool result, or null.</param>
-    /// <param name="allowedRoot">The child worktree. The pointer's <c>solutionRoot</c> is used only when inside it.</param>
-    public static string? ResolveOffloadedResult(string? toolText, string allowedRoot)
-    {
-        if (toolText is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(toolText);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return toolText;
-            }
-
-            string? resultId = null;
-            if (TryGetPropertyIgnoreCase(root, WireKeys.LargeResult, out var large) && large.ValueKind == JsonValueKind.Object)
-            {
-                resultId = ReadString(large, "resultId");
-            }
-            else if (TryGetPropertyIgnoreCase(root, "offloaded", out var offloaded) && offloaded.ValueKind == JsonValueKind.True)
-            {
-                resultId = ReadString(root, "resultId");
-            }
-
-            // Letters and digits only: the id goes into a file search pattern.
-            if (string.IsNullOrEmpty(resultId) || !resultId.All(char.IsAsciiLetterOrDigit))
-            {
-                return toolText;
-            }
-
-            var directory = Path.Combine(ResultStoreRoot(root, allowedRoot), ".roslynsentinel", "largeresults");
-            var file = Directory.Exists(directory)
-                ? Directory.EnumerateFiles(directory, $"largeresult_*_{resultId}.json").FirstInOrderOrDefault()
-                : null;
-            if (file is null)
-            {
-                return toolText;
-            }
-
-            using var fileDocument = JsonDocument.Parse(File.ReadAllText(file));
-            if (!TryGetPropertyIgnoreCase(fileDocument.RootElement, "data", out var data) || data.ValueKind != JsonValueKind.Object)
-            {
-                return toolText;
-            }
-
-            // An Envelope file (the result marshaller's store) holds the full wire envelope, successData or errorData:
-            // return it whole, never wrapped as a payload.
-            if (TryGetPropertyIgnoreCase(fileDocument.RootElement, "type", out var wrapperType) &&
-                wrapperType.ValueKind == JsonValueKind.String &&
-                string.Equals(wrapperType.GetString(), nameof(ResultWrapperType.Envelope), StringComparison.OrdinalIgnoreCase))
-            {
-                return data.GetRawText();
-            }
-
-            // The generic backstop stores the whole envelope; a typed large result stores the payload alone.
-            return TryGetPropertyIgnoreCase(data, WireKeys.SuccessData, out _)
-                ? data.GetRawText()
-                : "{\"" + WireKeys.SuccessData + "\":" + data.GetRawText() + "}";
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return toolText;
-        }
-    }
-
-    // The child stores results under its solution root, which is below the worktree root when the solution is in a
-    // subfolder. The pointer states it; a stated root outside the worktree is ignored.
-    private static string ResultStoreRoot(JsonElement pointer, string allowedRoot)
-    {
-        var stated = ReadString(pointer, "solutionRoot");
-        if (string.IsNullOrEmpty(stated))
-        {
-            return allowedRoot;
-        }
-
-        var allowed = Path.GetFullPath(allowedRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var full = Path.GetFullPath(stated).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return full.StartsWith(allowed + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? full : allowedRoot;
-    }
-
-    private static string? ReadString(JsonElement element, string name) =>
-    TryGetPropertyIgnoreCase(element, name, out var value) && value.ValueKind == JsonValueKind.String
-        ? value.GetString()
-        : null;
-
-    private static bool TryGetPropertyIgnoreCase(JsonElement element, string name, out JsonElement value)
-    {
-        foreach (var property in element.EnumerateObject())
-        {
-            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                value = property.Value;
-                return true;
-            }
-        }
-
-        value = default;
-        return false;
     }
 }

@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Ratchets;
 // Ratchet for the success condition of the service-test move (Decision Q5, Q10). A test file outside the Tests.Services.*
 // projects is flagged when one of its methods is a test, it names a class declared in a RoslynSentinel.Services.* project,
 // and it names no tool class. Such a file is a service test and moves to Tests.Services.Basic (Tests.Services.Advanced when the
-// class is in Services.Advanced). A file that stays outside is listed with a reason in
+// class is in Services.Advanced or Services.SubAgent). A file that stays outside is listed with a reason in
 // docs/known-service-tests-outside-services.txt; that baseline is hand-kept and may only shrink.
 [TestFixture]
 [Category("Ratchet")]
@@ -19,7 +19,7 @@ public class ServiceTestPlacementRatchetTests
 {
     private const string BaselineRelativePath = "docs/known-service-tests-outside-services.txt";
     private const string ServicesProjectGlob = "RoslynSentinel.Services.*";
-    private const string ServicesAdvancedProject = "RoslynSentinel.Services.Advanced";
+    private static readonly string[] AdvancedServiceProjects = { "RoslynSentinel.Services.Advanced", "RoslynSentinel.Services.SubAgent" };
     private const string TestProjectGlob = "RoslynSentinel.Tests*";
     private const string ServiceTestsPrefix = "RoslynSentinel.Tests.Services.";
     private const string SupportPrefix = "RoslynSentinel.Tests.Support.";
@@ -273,7 +273,7 @@ public class ServiceTestPlacementRatchetTests
 
     private static string OffenderMessage(string relative, IReadOnlyList<string> matches, IReadOnlyDictionary<string, string> serviceClasses)
     {
-        var advanced = matches.Any(name => serviceClasses[name] == ServicesAdvancedProject);
+        var advanced = matches.Any(name => AdvancedServiceProjects.Contains(serviceClasses[name]));
         var destination = advanced ? AdvancedServiceTestProject : BasicServiceTestProject;
         return $"{relative} names service class {string.Join(", ", matches)} and no tool class, so it is a service test. "
             + $"One-call move: MoveFile(reason: \"move service test to {destination}\", moves: [{{ sourcePath: \"{relative}\", destinationPath: \"{destination}/{Path.GetFileName(relative)}\" }}], "

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>Opens and checks the sub-agent child server a sub-agent run talks to.</summary>
 public interface ISubAgentHarness

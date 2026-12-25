@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>A sub-agent run that failed unexpectedly: which run it was and where its logs are.</summary>
 /// <param name="RunId">The id of the failed run.</param>

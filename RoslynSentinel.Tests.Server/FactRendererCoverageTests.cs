@@ -25,6 +25,7 @@ public class FactRendererCoverageTests
             "RoslynSentinel.Services.Core",
             "RoslynSentinel.Services.Basic",
             "RoslynSentinel.Services.Advanced",
+            "RoslynSentinel.Services.SubAgent",
             "RoslynSentinel.Rendering",
         }), "the production assembly walk is missing an expected assembly");
 

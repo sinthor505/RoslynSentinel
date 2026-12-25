@@ -53,4 +53,8 @@
   <ItemGroup>
     <Compile Include="..\RoslynSentinel.Tests.Harness\SubAgentChildArguments.cs" Link="SubAgentChildArguments.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.SubAgent.Harness\RoslynSentinel.SubAgent.Harness.csproj" />
+  </ItemGroup>
 </Project>

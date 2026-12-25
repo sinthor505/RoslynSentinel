@@ -16,7 +16,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 
@@ -25,7 +25,7 @@ namespace RoslynSentinel.Tests.Server;
 /// <summary>
 /// plan_wire_result_marshaller.md Step 4: <see cref="ToolResultMarshaller"/> in mode <c>on</c> (fit, store the full
 /// envelope, add the <c>largeResult</c> pointer), the Envelope store and its second reader
-/// (<see cref="SubAgentEvalResult.ResolveOffloadedResult"/>), and the hooked-tool registry the filter's miss detector reads.
+/// (<see cref="SubAgentSnapshotReader.ResolveOffloadedResult"/>), and the hooked-tool registry the filter's miss detector reads.
 /// </summary>
 [TestFixture]
 [Category("SentinelToolFactory")]
@@ -725,7 +725,7 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(pointerBlock["resultId"], Is.Not.Null, "the pointer names the stored result");
         Assert.That(pointerBlock.ContainsKey("filePath"), Is.False, "stored results are addressed by resultId only");
 
-        string? resolved = SubAgentEvalResult.ResolveOffloadedResult(toolText, _root);
+        string? resolved = SubAgentSnapshotReader.ResolveOffloadedResult(toolText, _root);
 
         Assert.That(resolved, Is.Not.Null.And.Not.EqualTo(toolText), "the pointer was followed");
         var full = JsonNode.Parse(resolved!)!.AsObject();
@@ -750,7 +750,7 @@ public class ToolResultMarshallerOnModeTests
 
         foreach (string pointer in new[] { typedPointer, backstopPointer })
         {
-            string? resolved = SubAgentEvalResult.ResolveOffloadedResult(pointer, _root);
+            string? resolved = SubAgentSnapshotReader.ResolveOffloadedResult(pointer, _root);
 
             Assert.That(JsonNode.DeepEquals(JsonNode.Parse(resolved!), JsonNode.Parse(errorEnvelope)), Is.True, pointer);
         }

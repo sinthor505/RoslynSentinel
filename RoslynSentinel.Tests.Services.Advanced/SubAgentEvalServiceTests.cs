@@ -4,7 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 

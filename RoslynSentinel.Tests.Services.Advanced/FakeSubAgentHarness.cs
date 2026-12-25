@@ -1,5 +1,5 @@
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
 
 namespace RoslynSentinel.Tests.Services.Advanced;
 

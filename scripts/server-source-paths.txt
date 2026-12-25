@@ -8,6 +8,7 @@ RoslynSentinel.Git/
 RoslynSentinel.Rendering/
 RoslynSentinel.Engines.
 RoslynSentinel.Services.
+RoslynSentinel.SubAgent.
 RoslynSentinel.Tools.
 RoslynSentinel.Server.
 Directory.Build.props

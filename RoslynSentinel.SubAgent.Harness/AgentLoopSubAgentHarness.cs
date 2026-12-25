@@ -3,8 +3,9 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Services.SubAgent;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.SubAgent.Harness;
 
 /// <summary>
 /// The <see cref="ISubAgentHarness"/> over <c>AgentLoop</c>: checks the model host, launches the child server
@@ -148,7 +149,7 @@ public sealed class AgentLoopSubAgentHarness(ILogger logger) : ISubAgentHarness
                 // pointer to a file in its worktree; ResolveOffloadedResult reads it back.
                 ["maxDetails"] = 1,
             }, cancellationToken);
-            buildText = SubAgentEvalResult.ResolveOffloadedResult(buildText, child.WorktreePath);
+            buildText = SubAgentSnapshotReader.ResolveOffloadedResult(buildText, child.WorktreePath);
 
             var verification = SubAgentSnapshotReader.Read(buildText, testResultJson: null);
             if (verification.BuildSucceeded)
@@ -159,7 +160,7 @@ public sealed class AgentLoopSubAgentHarness(ILogger logger) : ISubAgentHarness
                     ["summary"] = false, // Must stay false: SubAgentSnapshotReader.Read reads results[0] for FirstFailedTestName, which summary=true omits.
                     ["maxDetails"] = 1,
                 }, cancellationToken);
-                testText = SubAgentEvalResult.ResolveOffloadedResult(testText, child.WorktreePath);
+                testText = SubAgentSnapshotReader.ResolveOffloadedResult(testText, child.WorktreePath);
                 verification = SubAgentSnapshotReader.Read(buildText, testText);
             }
 

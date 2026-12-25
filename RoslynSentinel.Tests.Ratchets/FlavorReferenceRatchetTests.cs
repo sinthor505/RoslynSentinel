@@ -18,6 +18,8 @@ public class FlavorReferenceRatchetTests
     {
         "RoslynSentinel.Engines.Advanced",
         "RoslynSentinel.Services.Advanced",
+        "RoslynSentinel.Services.SubAgent",
+        "RoslynSentinel.SubAgent.Harness",
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Tools.Experimental",
         "RoslynSentinel.Engines.BuildTest",

@@ -9,13 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- LoggerFactory (SubAgentModelRun) used to arrive transitively through the Engines.Basic reference. -->
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
-    <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\RoslynSentinel.AgentLoop\RoslynSentinel.AgentLoop.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Git\RoslynSentinel.Git.csproj" />
     <ProjectReference Include="..\RoslynSentinel.Engines.Core\RoslynSentinel.Engines.Core.csproj" />

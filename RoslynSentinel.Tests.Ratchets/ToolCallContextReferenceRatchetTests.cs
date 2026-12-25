@@ -129,7 +129,8 @@ public class ToolCallContextReferenceRatchetTests
         dirName is "RoslynSentinel.Common" or "RoslynSentinel.Git" or "RoslynSentinel.Rendering"
         || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
         || dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
-        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
+        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal)
+        || dirName == "RoslynSentinel.SubAgent.Harness";
 
     private static SyntaxNode Parse(string source) => CSharpSyntaxTree.ParseText(source).GetRoot();
 

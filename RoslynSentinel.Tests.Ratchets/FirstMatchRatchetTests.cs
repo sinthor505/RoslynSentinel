@@ -28,6 +28,7 @@ public class FirstMatchRatchetTests
     || projectName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal)
     || projectName.StartsWith("RoslynSentinel.Server.", StringComparison.Ordinal)
     || projectName == "RoslynSentinel.AgentLoop"
+        || projectName == "RoslynSentinel.SubAgent.Harness"
     || projectName.StartsWith("RoslynSentinel.Utilities.", StringComparison.Ordinal)
     || projectName == "RoslynSentinel.CodeFixAnalyzer";
 

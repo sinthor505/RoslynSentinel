@@ -8,7 +8,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.ErrorVocabulary;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>
 /// Plain DI-constructed implementation backing <see cref="SubAgentTools"/>: dispatches a prompt to a

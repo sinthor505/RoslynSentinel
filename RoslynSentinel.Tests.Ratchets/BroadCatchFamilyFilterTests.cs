@@ -48,7 +48,8 @@ public class BroadCatchFamilyFilterTests
 
     private static bool IncludeScannedProject(string dirName) =>
         dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
-        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
+        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal)
+        || dirName == "RoslynSentinel.SubAgent.Harness";
 
     private static bool IncludeProductProject(string dirName) =>
         dirName.StartsWith("RoslynSentinel.", StringComparison.Ordinal)

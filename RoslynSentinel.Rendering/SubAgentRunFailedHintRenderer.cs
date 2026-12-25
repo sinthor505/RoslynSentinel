@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
 
 namespace RoslynSentinel.Rendering;
 

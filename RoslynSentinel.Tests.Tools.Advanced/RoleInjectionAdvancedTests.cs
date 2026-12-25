@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Advanced;
 

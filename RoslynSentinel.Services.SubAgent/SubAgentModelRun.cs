@@ -2,7 +2,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Services.Advanced.SubAgent;
+namespace RoslynSentinel.Services.SubAgent;
 
 /// <summary>
 /// What both SubAgentTool and SubAgentEvalTool calls share before a model runs: argument validation,

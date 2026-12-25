@@ -6,4 +6,3 @@
 RoslynSentinel.AgentLoop/IAgentToolHost.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move
 RoslynSentinel.AgentLoop/McpClientToolHost.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move
 RoslynSentinel.AgentLoop/ModelAgentRunner.cs | AgentLoop is the MCP client loop and uses McpClient types; allowlisted (plan Q1) until the 6f AgentLoop interface move
-RoslynSentinel.Services.Advanced/SubAgent/SubAgentChildServerLauncher.cs | SubAgent feature code drives an McpClient child server; allowlisted (plan Q1) until the 6f SubAgent move

@@ -1,5 +1,6 @@
 using RoslynSentinel.Git.Worktrees;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 

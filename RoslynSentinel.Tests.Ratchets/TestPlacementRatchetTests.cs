@@ -26,6 +26,8 @@ public class TestPlacementRatchetTests
     {
         "RoslynSentinel.Engines.Advanced",
         "RoslynSentinel.Services.Advanced",
+        "RoslynSentinel.Services.SubAgent",
+        "RoslynSentinel.SubAgent.Harness",
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Server.Advanced",
         "RoslynSentinel.Tests.Support.Advanced",

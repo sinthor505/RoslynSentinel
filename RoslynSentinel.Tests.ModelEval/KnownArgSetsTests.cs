@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;

@@ -69,4 +69,8 @@
     <None Include="..\RoslynSentinel.Tests.ModelEval\error-policy.md" Link="error-policy.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.SubAgent.Harness\RoslynSentinel.SubAgent.Harness.csproj" />
+  </ItemGroup>
 </Project>

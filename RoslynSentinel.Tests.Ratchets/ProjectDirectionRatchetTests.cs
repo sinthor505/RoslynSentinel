@@ -40,6 +40,8 @@ public class ProjectDirectionRatchetTests
         ["Services.Core"] = 3,
         ["Services.Basic"] = 3,
         ["Services.Advanced"] = 3,
+        ["Services.SubAgent"] = 3,
+        ["SubAgent.Harness"] = 4,
         ["Tools.Core"] = 4,
         ["Tools.Basic"] = 4,
         ["Tools.Advanced"] = 4,

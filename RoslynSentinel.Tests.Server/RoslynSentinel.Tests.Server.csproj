@@ -59,4 +59,8 @@
     <Using Include="RoslynSentinel.Tests.Support.Basic" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Services.SubAgent\RoslynSentinel.Services.SubAgent.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.SubAgent.Harness\RoslynSentinel.SubAgent.Harness.csproj" />
+  </ItemGroup>
 </Project>

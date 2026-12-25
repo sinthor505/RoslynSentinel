@@ -78,7 +78,8 @@ public class EnvelopeReferenceRatchetTests
 
     private static bool IncludeProject(string dirName) =>
         dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
-        || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal);
+        || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
+        || dirName == "RoslynSentinel.SubAgent.Harness";
 
     private static SyntaxNode Parse(string source) => CSharpSyntaxTree.ParseText(source).GetRoot();
 

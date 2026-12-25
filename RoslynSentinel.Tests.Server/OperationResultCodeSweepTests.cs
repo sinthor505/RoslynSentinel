@@ -32,6 +32,8 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Services.Core",
         "RoslynSentinel.Services.Basic",
         "RoslynSentinel.Services.Advanced",
+        "RoslynSentinel.Services.SubAgent",
+        "RoslynSentinel.SubAgent.Harness",
         "RoslynSentinel.Tools.Core",
         "RoslynSentinel.Tools.Basic",
         "RoslynSentinel.Tools.Advanced",

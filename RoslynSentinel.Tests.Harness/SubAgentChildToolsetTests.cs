@@ -7,7 +7,7 @@ using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Harness;

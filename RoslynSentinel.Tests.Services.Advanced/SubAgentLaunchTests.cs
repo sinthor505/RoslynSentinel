@@ -2,12 +2,12 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Services.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.Services.Advanced;

@@ -59,6 +59,8 @@ $testAttributeNames = @('Test', 'TestCase', 'TestCaseSource', 'Theory')
 $moveSources = @('RoslynSentinel.Tests.Tools.Basic', 'RoslynSentinel.Tests.Tools.Advanced', 'RoslynSentinel.Tests.Asyncify')
 $destinationBasic = 'RoslynSentinel.Tests.Services.Basic'
 $destinationAdvanced = 'RoslynSentinel.Tests.Services.Advanced'
+# Service projects whose tests live in Tests.Services.Advanced and are built by TestServicesAdvanced.
+$advancedServiceProjects = @('RoslynSentinel.Services.Advanced', 'RoslynSentinel.Services.SubAgent')
 
 function Get-CsFiles([string]$projectName) {
     $dir = Join-Path $repoRoot $projectName
@@ -183,7 +185,7 @@ $toolRows = foreach ($c in $tools) {
 $held = @($tools | ForEach-Object { $_.Services } | Sort-Object -Unique)
 $factoryRows = foreach ($name in $held) {
     $s = $services[$name]
-    $factory = if ($s.Project -eq 'RoslynSentinel.Services.Advanced') {
+    $factory = if ($advancedServiceProjects -contains $s.Project) {
         'RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create'
     } else {
         'RoslynSentinel.Tests.Support.Basic.TestServices.Create'
@@ -248,7 +250,7 @@ if ($Mode -eq 'MoveList') {
 
         $destination = ''; $destinationProject = ''; $collision = ''
         if ($failed.Count -eq 0) {
-            $advanced = @($t.Services | Where-Object { $services[$_].Project -eq 'RoslynSentinel.Services.Advanced' })
+            $advanced = @($t.Services | Where-Object { $advancedServiceProjects -contains $services[$_].Project })
             $destinationProject = if ($advanced.Count -gt 0) { $destinationAdvanced } else { $destinationBasic }
             $inProject = $t.FullPath.Substring((Join-Path $repoRoot $t.Project).Length + 1).Replace('\', '/')
             $destination = "$destinationProject/$inProject"

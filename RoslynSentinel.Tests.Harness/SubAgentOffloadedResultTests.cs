@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
 
 using RoslynSentinel.AgentLoop;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 
 namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
-/// <see cref="SubAgentEvalResult.ResolveOffloadedResult"/>: a child BuildTool/RunTestTool result that was too
+/// <see cref="SubAgentSnapshotReader.ResolveOffloadedResult"/>: a child BuildTool/RunTestTool result that was too
 /// large to return inline is a pointer to a file in the child's worktree. Found by the live smoke
 /// run, where a full-solution BuildTool came back as a pointer and BuildSucceeded was reported false.
 /// </summary>
@@ -41,7 +41,7 @@ public class SubAgentOffloadedResultTests
         var file = Path.Combine(_largeResults, "largeresult_20261001T221837Z_9ec8361b2614411fa7c69d895dd5e5eb.json");
         File.WriteAllText(file, """{"Type":"Raw","Data":{"Outcome":"Succeeded","ErrorCount":0,"WarningCount":110}}""");
 
-        var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("9ec8361b2614411fa7c69d895dd5e5eb"), _worktree);
+        var resolved = SubAgentSnapshotReader.ResolveOffloadedResult(LargeResultPointer("9ec8361b2614411fa7c69d895dd5e5eb"), _worktree);
         var result = SubAgentEvalFromRun.Build(AgentRun(), resolved, null, []);
 
         using (Assert.EnterMultipleScope())
@@ -59,7 +59,7 @@ public class SubAgentOffloadedResultTests
             """{"Type":"Raw","Data":{"isError":false,"successData":{"outcome":"TestsFailed","passedCount":9,"failedCount":1}}}""");
         var pointer = """{"offloaded":true,"resultId":"4c74d82908f845e4a294755f2c044019","sizeBytes":31231,"isError":false}""";
 
-        var resolved = SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree);
+        var resolved = SubAgentSnapshotReader.ResolveOffloadedResult(pointer, _worktree);
         var result = SubAgentEvalFromRun.Build(AgentRun(), """{"successData":{"outcome":"Succeeded","errorCount":0}}""", resolved, []);
 
         using (Assert.EnterMultipleScope())
@@ -78,7 +78,7 @@ public class SubAgentOffloadedResultTests
         File.WriteAllText(Path.Combine(outsideStore, "largeresult_20261001T221837Z_abc123.json"), """{"Type":"Raw","Data":{"Outcome":"Succeeded"}}""");
         var pointer = LargeResultPointer("abc123", outsideRoot);
 
-        Assert.That(SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree), Is.EqualTo(pointer));
+        Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult(pointer, _worktree), Is.EqualTo(pointer));
     }
 
     [Test]
@@ -89,7 +89,7 @@ public class SubAgentOffloadedResultTests
         Directory.CreateDirectory(store);
         File.WriteAllText(Path.Combine(store, "largeresult_20261001T221837Z_abc123.json"), """{"Type":"Raw","Data":{"outcome":"Succeeded","errorCount":0}}""");
 
-        var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("abc123", solutionRoot), _worktree);
+        var resolved = SubAgentSnapshotReader.ResolveOffloadedResult(LargeResultPointer("abc123", solutionRoot), _worktree);
 
         Assert.That(SubAgentEvalFromRun.Build(AgentRun(), resolved, null, []).BuildSucceeded, Is.True);
     }
@@ -102,10 +102,10 @@ public class SubAgentOffloadedResultTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(SubAgentEvalResult.ResolveOffloadedResult(missing, _worktree), Is.EqualTo(missing));
-            Assert.That(SubAgentEvalResult.ResolveOffloadedResult(inline, _worktree), Is.EqualTo(inline));
-            Assert.That(SubAgentEvalResult.ResolveOffloadedResult("not json", _worktree), Is.EqualTo("not json"));
-            Assert.That(SubAgentEvalResult.ResolveOffloadedResult(null, _worktree), Is.Null);
+            Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult(missing, _worktree), Is.EqualTo(missing));
+            Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult(inline, _worktree), Is.EqualTo(inline));
+            Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult("not json", _worktree), Is.EqualTo("not json"));
+            Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult(null, _worktree), Is.Null);
         }
     }
 
@@ -114,7 +114,7 @@ public class SubAgentOffloadedResultTests
     {
         const string pointer = """{"offloaded":true,"resultId":"..\\..\\x"}""";
 
-        Assert.That(SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree), Is.EqualTo(pointer));
+        Assert.That(SubAgentSnapshotReader.ResolveOffloadedResult(pointer, _worktree), Is.EqualTo(pointer));
     }
 
     private static AgentRunResult AgentRun() => new()

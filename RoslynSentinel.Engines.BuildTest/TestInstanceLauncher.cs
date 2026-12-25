@@ -678,6 +678,7 @@ public sealed class TestInstanceLauncher
                     || name == "RoslynSentinel.Rendering"
                     || name.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
                     || name.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
+                || name.StartsWith("RoslynSentinel.SubAgent.", StringComparison.Ordinal)
                     || name.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal)
                     || name.StartsWith("RoslynSentinel.Server.", StringComparison.Ordinal))
                 {
@@ -801,7 +802,7 @@ public sealed class TestInstanceLauncher
         // Dirty is "any change under these pathspecs"; null when git could not answer.
         var changes = reader.GetStatus(
             solutionDirectory,
-            ["RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.Engines.*", "RoslynSentinel.Services.*", "RoslynSentinel.Tools.*", "RoslynSentinel.Server.*"],
+            ["RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.Engines.*", "RoslynSentinel.Services.*", "RoslynSentinel.SubAgent.*", "RoslynSentinel.Tools.*", "RoslynSentinel.Server.*"],
             TimeSpan.FromSeconds(20));
         bool? dirty = changes is null ? null : changes.Count > 0;
 

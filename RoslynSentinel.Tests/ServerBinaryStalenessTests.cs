@@ -131,6 +131,7 @@ public class ServerBinaryStalenessTests
     [TestCase("RoslynSentinel.Common/x.cs")]
     [TestCase("RoslynSentinel.Git/x.cs")]
     [TestCase("RoslynSentinel.Services.Basic/x.cs")]
+    [TestCase("RoslynSentinel.SubAgent.Harness/x.cs")]
     public void FilterServerSourceCommits_ServerSourcePath_IsIncludedWithHashAndSubject(string path)
     {
         var commits = ServerBinaryStaleness.FilterServerSourceCommits([Commit("def5678", path)], ServerBinaryStaleness.SourcePathPrefixes);

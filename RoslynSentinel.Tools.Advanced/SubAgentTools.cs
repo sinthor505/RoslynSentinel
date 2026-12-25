@@ -4,10 +4,10 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;

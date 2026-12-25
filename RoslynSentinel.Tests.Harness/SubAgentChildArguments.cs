@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Support;
-using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Harness;

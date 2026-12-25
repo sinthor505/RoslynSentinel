@@ -96,7 +96,8 @@ public class TransportFieldSetterRatchetTests
     private static bool IncludeProject(string dirName) =>
         dirName.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
         || dirName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
-        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal);
+        || dirName.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal)
+        || dirName == "RoslynSentinel.SubAgent.Harness";
 
     private static SyntaxNode Parse(string source) => CSharpSyntaxTree.ParseText(source).GetRoot();
 
