@@ -110,9 +110,7 @@ public class GitHintInlineGoldenWorktreeTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var added = (GitWorktreeResult)result;
-        Assert.That(added.Note, Is.EqualTo(
-            "Working in the new worktree needs a .slnx inside " + path
-            + " to be the loaded solution; mutating git operations always target the loaded solution's repo."));
+        Assert.That(added.Note, Is.EqualTo("Mutating git operations always target the loaded solution's repo, not this worktree."));
         Assert.That(added.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
     }
 
@@ -187,8 +185,8 @@ public class GitHintInlineGoldenWorktreeTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var removed = (GitWorktreeResult)result;
-        Assert.That(removed.Note, Is.EqualTo("The branch 'golden-clean' was kept."));
-        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
+        Assert.That(removed.Note, Is.EqualTo("The branch was kept."));
+        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) { Name = "golden-clean" } }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)

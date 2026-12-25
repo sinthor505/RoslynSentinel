@@ -109,6 +109,43 @@ public class GitHintRenderSeamTests
         }
     }
 
+    [Test]
+    public async Task HunksHint_CarriesListedIdsAndFingerprint_AndStagesThemAsGiven()
+    {
+        var file = Path.Combine(_repoDir, "a.txt");
+        var lines = Enumerable.Range(1, 30).Select(number => "line " + number).ToList();
+        File.WriteAllLines(file, lines);
+        GitTestRepo.CommitAll(_repoDir, "numbered file");
+        lines[2] = "first edit";
+        lines[20] = "second edit";
+        File.WriteAllLines(file, lines);
+        var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
+        var git = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+
+        // count 1 cuts the list, so the hint must name only the listed hunk.
+        var listed = await ToolCall.RunAsync("test", NullLogger.Instance, () => git.GitTool(
+            reason: "render seam hunk list", operation: GitOperation.hunks, paths: "a.txt", count: 1));
+        var rendered = await RenderedAsync(listed);
+
+        var hint = rendered.Hints!.Single(candidate => candidate.Arguments!.ContainsKey("hunkIds"));
+        Assert.That(hint.Tool, Is.EqualTo("Git"));
+        Assert.That(hint.Arguments!["operation"].ToString(), Is.EqualTo("stage"));
+        Assert.That(hint.Arguments["paths"].ToString(), Is.EqualTo("a.txt"));
+        Assert.That(hint.Arguments["hunkIds"].ToString(), Is.EqualTo("1"));
+        Assert.That(hint.Arguments["hunkFingerprint"].ToString(), Is.Not.Empty);
+
+        var staged = await ToolCall.RunAsync("test", NullLogger.Instance, () => git.GitTool(
+            reason: "render seam stage as hinted",
+            operation: GitOperation.stage,
+            paths: hint.Arguments["paths"].ToString(),
+            hunkIds: hint.Arguments["hunkIds"].ToString(),
+            hunkFingerprint: hint.Arguments["hunkFingerprint"].ToString()));
+
+        Assert.That(staged.IsError, Is.False);
+        var cached = GitTestRepo.RunGit(_repoDir, "diff", "--cached");
+        Assert.That(cached, Does.Contain("first edit").And.Not.Contain("second edit"));
+    }
+
     // Routes the result through the rendering decorator (the marshaller the server registers in mode on), over a pass-through
     // inner marshaller so the envelope comes back unserialized.
     private static async Task<SentinelCallToolResult<object>> RenderedAsync(SentinelCallToolResult<object> refusal)

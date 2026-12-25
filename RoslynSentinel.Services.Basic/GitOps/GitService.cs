@@ -176,6 +176,12 @@ public class GitService
 
         if (!((GitResult)result).IsError)
         {
+            // stage only acts on the loaded solution's repo, so a listing of another repo offers no stage call.
+            if (operation == GitOperation.hunks && !string.IsNullOrWhiteSpace(repoPath))
+            {
+                result.Facts = [.. result.Facts.Where(fact => fact is not GitHint { Key: GitHintKey.HunksListed })];
+            }
+
             var findings = new List<OtherDataItem>();
             if (operation == GitOperation.status && result is GitStatusResult statusResult)
             {

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Git hunks and worktree-add notes carry advice - resolved (2026-12-25)
+
+Git hunks and worktree-add notes carry advice (2026-11-30) - move the advice text into `GitHintRenderer`; the other notes are narration and stay; `AppliedChangeSummary.Note` stays with roadmap D-Q54; effort S - [done plan](plans/closed/plan_typed_response_hints_slot.md)
+
+Evidence: this commit: hunk, worktree, tag and revert advice moved to hints or cut; the hunks hint carries hunkIds and hunkFingerprint; plan side_channel_batch_2026_12_25
+
 ## Tool-surface controller stage G, P4: legacy flags removed - resolved (2026-12-25)
 
 Tool-surface controller stage G, P4 (2026-12-01) - remove the legacy tool-surface flags; plan approved 2026-12-23 (12 steps, Batched; not beside the service-tests move plan); effort L - [plan](plans/closed/plan_toolset_legacy_flag_removal.md), [proposal](proposals/proposal_json_toolset_definitions.md)

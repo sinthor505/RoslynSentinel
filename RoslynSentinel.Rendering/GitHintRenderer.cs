@@ -56,7 +56,8 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
     private const string PickAgainFingerprintPurpose = "to pick again with the new hunkFingerprint";
     private const string SelectAgainPurpose = "to list the current hunks and select again";
     private const string PickAgainPurpose = "to list the hunks again and pick again";
-    private const string StageChosenPurpose = "to stage the chosen hunks";
+    private const string StageChosenPurpose = "to stage these hunks; narrow hunkIds to stage only some of them";
+    private const string UndoAnnotatedTagDeletePurpose = "to undo the delete; add message to recreate it as an annotated tag";
     private const string VerifyStagedPurpose = "to verify what was staged";
     private const string CheckAlreadyStagedPurpose = "to check whether the change is already staged";
     private const string CheckRepositoryStatePurpose = "to check the repository state before retrying";
@@ -131,6 +132,8 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
         Name = "Sample",
         Hash = "0000000",
         Path = "Sample.cs",
+        HunkIds = "1",
+        HunkFingerprint = "0000000",
         Operation = GitRemoteOperation.branch,
     };
 
@@ -187,7 +190,7 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
             ],
             GitHintKey.TagDeleted =>
             [
-                Remote(UndoTagDeletePurpose, GitRemoteOperation.tag, GitRemoteCallArgs.Action(GitAction.create), GitRemoteCallArgs.TagName(fact.Name!), GitRemoteCallArgs.Ref(fact.Hash!)),
+                Remote(fact.Annotated ? UndoAnnotatedTagDeletePurpose : UndoTagDeletePurpose, GitRemoteOperation.tag, GitRemoteCallArgs.Action(GitAction.create), GitRemoteCallArgs.TagName(fact.Name!), GitRemoteCallArgs.Ref(fact.Hash!)),
             ],
             GitHintKey.StashIndexMissing =>
             [
@@ -222,7 +225,7 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
             [
                 Remote(CheckWorktreeStatePurpose, GitRemoteOperation.worktree, GitRemoteCallArgs.Action(GitAction.list)),
             ],
-            GitHintKey.WorktreeAdded => [Load(WorkInWorktreePurpose, LoadSolutionCallArgs.SolutionPath(SolutionPlaceholder))],
+            GitHintKey.WorktreeAdded => [Load(WorkInWorktreePurpose, LoadSolutionCallArgs.SolutionPath(fact.SolutionPath ?? SolutionPlaceholder))],
             GitHintKey.WorktreeRemoveMain =>
             [
                 Remote(SeeNonMainEntryPurpose, GitRemoteOperation.worktree, GitRemoteCallArgs.Action(GitAction.list)),
@@ -234,7 +237,7 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
             ],
             GitHintKey.WorktreeBranchKept =>
             [
-                Remote(DeleteKeptBranchPurpose, GitRemoteOperation.branch, GitRemoteCallArgs.DeleteBranch()),
+                Remote(DeleteKeptBranchPurpose, GitRemoteOperation.branch, GitRemoteCallArgs.BranchName(fact.Name!), GitRemoteCallArgs.DeleteBranch()),
             ],
             GitHintKey.PathNotFound => [Git(ListChangedAndUntrackedPurpose, GitOperation.status)],
             GitHintKey.NothingToCommit =>
@@ -262,7 +265,13 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
                 Git(PickAgainPurpose, GitOperation.hunks, GitCallArgs.Paths(PathPlaceholder)),
                 Git(StageWholePurpose, GitOperation.stage, GitCallArgs.Paths(PathPlaceholder)),
             ],
-            GitHintKey.HunksListed => [Git(StageChosenPurpose, GitOperation.stage, GitCallArgs.Paths(fact.Path!))],
+            // A path holding a comma would be split as CSV, so it goes as a one-item JSON array.
+            GitHintKey.HunksListed =>
+            [
+                Git(StageChosenPurpose, GitOperation.stage,
+                    GitCallArgs.Paths(fact.Path!.Contains(',') ? System.Text.Json.JsonSerializer.Serialize(new[] { fact.Path }) : fact.Path),
+                    GitCallArgs.HunkIds(fact.HunkIds!), GitCallArgs.HunkFingerprint(fact.HunkFingerprint!)),
+            ],
             GitHintKey.StagedCountMismatch => [Git(VerifyStagedPurpose, GitOperation.diff, GitCallArgs.Ref("staged"))],
             GitHintKey.NoUnstagedChanges =>
             [

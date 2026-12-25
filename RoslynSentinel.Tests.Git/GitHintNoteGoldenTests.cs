@@ -100,8 +100,8 @@ public class GitHintNoteGoldenTests
         var data = (GitTagResult)result;
         Assert.That(data.Deleted, Is.EqualTo("v2"));
         Assert.That(data.Note, Is.EqualTo(
-            "Deleted locally only. The tag was annotated; recreating it does not restore its message and tagger (pass message to make the recreated tag annotated)."));
-        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.TagDeleted) { Name = "v2", Hash = shortHead } }));
+            "Deleted locally only. The tag was annotated; recreating it does not restore its message and tagger."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.TagDeleted) { Name = "v2", Hash = shortHead, Annotated = true } }));
     }
 
     [Test]
@@ -206,9 +206,23 @@ public class GitHintNoteGoldenTests
         Assert.That(ServiceError.IsError(result), Is.False);
         var data = (GitHunksResult)result;
         Assert.That(data.TotalHunks, Is.EqualTo(1));
-        Assert.That(data.Note, Is.EqualTo(
-            "To stage by hunk, pass hunkIds with this hunkFingerprint, or lineRange. "
-            + "Hunks are zero-context: adjacent edits are separate hunks."));
-        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunksListed) { Path = "README.md" } }));
+        Assert.That(data.Note, Is.EqualTo("Hunks are zero-context: adjacent edits are separate hunks."));
+        Assert.That(data.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunksListed) { Path = "README.md", HunkIds = "1", HunkFingerprint = data.Fingerprint } }));
+    }
+
+    // stage has no repoPath, so a stage call would act on the loaded repo, not the listed one.
+    [Test]
+    public async Task Hunks_WithRepoPath_OffersNoStageFactAsync()
+    {
+        File.WriteAllText(Path.Combine(_repoDir, "README.md"), "changed");
+
+        var result = await _gitTools.GitTool(
+            reason: "hunks of a named repo",
+            operation: GitOperation.hunks,
+            paths: "README.md",
+            repoPath: _repoDir);
+
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitHunksResult)result).Facts, Is.Empty);
     }
 }

@@ -15,6 +15,12 @@ public sealed class GitCallArgs : IToolCallArgs
     /// <summary>The <c>paths</c> argument.</summary>
     public static CallArg<GitCallArgs> Paths(string value) => new("paths", value);
 
+    /// <summary>The <c>hunkIds</c> argument.</summary>
+    public static CallArg<GitCallArgs> HunkIds(string value) => new("hunkIds", value);
+
+    /// <summary>The <c>hunkFingerprint</c> argument.</summary>
+    public static CallArg<GitCallArgs> HunkFingerprint(string value) => new("hunkFingerprint", value);
+
     /// <summary>The <c>ref</c> argument.</summary>
     public static CallArg<GitCallArgs> Ref(string value) => new("ref", value);
 }

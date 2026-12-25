@@ -538,7 +538,7 @@ public class GitEngine : IGitOperations
 
         var note = "Deleted locally only.";
         if (wasAnnotated)
-            note += " The tag was annotated; recreating it does not restore its message and tagger (pass message to make the recreated tag annotated).";
+            note += " The tag was annotated; recreating it does not restore its message and tagger.";
         // A tag on a tree or blob has no commit to name, and tag create accepts only commit refs, so no undo call is offered.
         if (previous.Length == 0)
             note += " The tag did not point at a commit, so this tool cannot recreate it.";
@@ -549,7 +549,7 @@ public class GitEngine : IGitOperations
             Deleted = name,
             PreviousTargetHash = previous,
             Note = note,
-            Facts = previous.Length == 0 ? [] : [new GitHint(GitHintKey.TagDeleted) { Name = name, Hash = previous }],
+            Facts = previous.Length == 0 ? [] : [new GitHint(GitHintKey.TagDeleted) { Name = name, Hash = previous, Annotated = wasAnnotated }],
         };
     }
 
@@ -1179,9 +1179,18 @@ public class GitEngine : IGitOperations
             IsError = false,
             Added = path,
             Branch = branch,
-            Note = $"Working in the new worktree needs a .slnx inside {path} to be the loaded solution; mutating git operations always target the loaded solution's repo.",
-            Facts = [new GitHint(GitHintKey.WorktreeAdded)],
+            Note = "Mutating git operations always target the loaded solution's repo, not this worktree.",
+            Facts = [new GitHint(GitHintKey.WorktreeAdded) { SolutionPath = FindRootSolution(target) }],
         };
+    }
+
+    /// <summary>The single .slnx (else single .sln) at the top of <paramref name="root"/>, or null when there is none or several.</summary>
+    private static string? FindRootSolution(string root)
+    {
+        var found = Directory.GetFiles(root, "*.slnx");
+        if (found.Length == 0)
+            found = Directory.GetFiles(root, "*.sln");
+        return found.Length == 1 ? Path.GetFullPath(found[0]) : null;
     }
 
     /// <summary>Up to 10 paths, comma-separated, then "and N more" when there are more.</summary>
@@ -1281,7 +1290,7 @@ public class GitEngine : IGitOperations
 
         var kept = entry.Branch is null
             ? "The worktree was on a detached HEAD, so there is no branch to delete."
-            : $"The branch '{entry.Branch}' was kept.";
+            : "The branch was kept.";
         return new GitWorktreeResult
         {
             Action = "remove",
@@ -1289,10 +1298,8 @@ public class GitEngine : IGitOperations
             Removed = path,
             Branch = entry.Branch,
             DiscardedPaths = force ? changed : null,
-            Note = force
-                ? $"Removed '{path}' and discarded uncommitted changes in {changed.Count} path(s). They are not recoverable. {kept}"
-                : kept,
-            Facts = entry.Branch is null ? [] : [new GitHint(GitHintKey.WorktreeBranchKept)],
+            Note = force ? $"The discarded changes are not recoverable. {kept}" : kept,
+            Facts = entry.Branch is null ? [] : [new GitHint(GitHintKey.WorktreeBranchKept) { Name = entry.Branch }],
         };
     }
 
@@ -1653,15 +1660,15 @@ public class GitEngine : IGitOperations
     private static GitHunksResult BuildHunksResult(string path, GitFileDiff diff, int count)
     {
         var limit = Math.Clamp(count, 1, 100);
+        var listed = diff.Hunks.Take(limit).Select(ToHunkEntry).ToList();
         return new GitHunksResult
         {
             Path = path,
             Fingerprint = diff.Fingerprint,
             TotalHunks = diff.Hunks.Count,
-            Hunks = diff.Hunks.Take(limit).Select(ToHunkEntry).ToList(),
-            Note = "To stage by hunk, pass hunkIds with this hunkFingerprint, or lineRange. " +
-                   "Hunks are zero-context: adjacent edits are separate hunks.",
-            Facts = [new GitHint(GitHintKey.HunksListed) { Path = path }]
+            Hunks = listed,
+            Note = "Hunks are zero-context: adjacent edits are separate hunks.",
+            Facts = [new GitHint(GitHintKey.HunksListed) { Path = path, HunkIds = string.Join(",", listed.Select(h => h.Index)), HunkFingerprint = diff.Fingerprint }]
         };
     }
 
@@ -3667,7 +3674,7 @@ public class GitEngine : IGitOperations
             {
                 IsError = false,
                 CommitHash = newHash,
-                Message = noCommit ? "Revert staged." : revertRaw.Stdout.Trim(),
+                Message = noCommit ? "" : revertRaw.Stdout.Trim(),
                 PendingCommit = noCommit,
                 Facts = noCommit ? [new GitHint(GitHintKey.RevertStaged)] : [],
             };

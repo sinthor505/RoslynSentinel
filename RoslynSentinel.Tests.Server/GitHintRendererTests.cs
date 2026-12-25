@@ -69,7 +69,7 @@ public class GitHintRendererTests
         [GitHintKey.WorktreeRemoveMain] = ["GitRemote|operation=worktree;action=list|to see which entry has IsMain false"],
         [GitHintKey.WorktreeRemoveCurrent] = ["LoadSolution|solutionPath=<path to .slnx>|to load a solution in a different worktree, then remove this one from there"],
         [GitHintKey.WorktreeRemoveDirty] = ["GitRemote|operation=worktree;action=remove;worktreePath=src/A.cs;discardUncommittedChanges=true|to delete it anyway and permanently lose those changes"],
-        [GitHintKey.WorktreeBranchKept] = ["GitRemote|operation=branch;deleteBranch=true|to delete the kept branch once merged"],
+        [GitHintKey.WorktreeBranchKept] = ["GitRemote|operation=branch;branchName=v2;deleteBranch=true|to delete the kept branch once merged"],
         [GitHintKey.PathNotFound] = ["Git|operation=status|to list changed and untracked paths"],
         [GitHintKey.NothingToCommit] =
         [
@@ -96,7 +96,7 @@ public class GitHintRendererTests
             "Git|operation=hunks;paths=<path>|to list the hunks again and pick again",
             "Git|operation=stage;paths=<path>|to stage the whole file",
         ],
-        [GitHintKey.HunksListed] = ["Git|operation=stage;paths=src/A.cs|to stage the chosen hunks"],
+        [GitHintKey.HunksListed] = ["Git|operation=stage;paths=src/A.cs;hunkIds=1,2;hunkFingerprint=f00d|to stage these hunks; narrow hunkIds to stage only some of them"],
         [GitHintKey.StagedCountMismatch] = ["Git|operation=diff;ref=staged|to verify what was staged"],
         [GitHintKey.NoUnstagedChanges] =
         [
@@ -174,6 +174,20 @@ public class GitHintRendererTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Render(key, _ => true));
     }
 
+    // The two optional inputs a fact can carry each change one call; without them the plain call above is rendered.
+    [Test]
+    public void Render_AnnotatedTagAndFoundSolution_UseTheirValues()
+    {
+        IFactRenderer renderer = new GitHintRenderer();
+        var context = new RenderContext(CallingTool, _ => true);
+
+        var undo = renderer.Render(new GitHint(GitHintKey.TagDeleted) { Name = "v2", Hash = "abc1234", Annotated = true }, context).Single();
+        var load = renderer.Render(new GitHint(GitHintKey.WorktreeAdded) { SolutionPath = "C:/wt/A.slnx" }, context).Single();
+
+        Assert.That(undo.Text, Is.EqualTo("to undo the delete; add message to recreate it as an annotated tag"));
+        Assert.That(load.Arguments!["solutionPath"].ToString(), Is.EqualTo("C:/wt/A.slnx"));
+    }
+
     private static IReadOnlyList<ResponseHint> Render(GitHintKey key, Func<string, bool> isCallable)
     {
         IFactRenderer renderer = new GitHintRenderer();
@@ -182,6 +196,8 @@ public class GitHintRendererTests
             Name = "v2",
             Hash = "abc1234",
             Path = "src/A.cs",
+            HunkIds = "1,2",
+            HunkFingerprint = "f00d",
             Operation = GitRemoteOperation.stash,
         };
 

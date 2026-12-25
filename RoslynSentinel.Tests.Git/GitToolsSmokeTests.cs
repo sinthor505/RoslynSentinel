@@ -2452,7 +2452,6 @@ public class GitToolsSmokeTests
         var added = (GitWorktreeResult)result;
         Assert.That(added.Added, Is.Not.Null.And.Not.Empty);
         Assert.That(added.Branch, Is.EqualTo("wt-feature"));
-        Assert.That(added.Note, Does.StartWith("Working in the new worktree"));
         Assert.That(added.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
         Assert.That(File.Exists(Path.Combine(WorktreeDir, "README.md")), Is.True, "the worktree must be checked out on disk.");
         Assert.That(GitOutStrict("branch", "--list", "wt-feature"), Does.Contain("wt-feature"));
@@ -2545,7 +2544,7 @@ public class GitToolsSmokeTests
         var removed = (GitWorktreeResult)result;
         Assert.That(removed.Removed, Is.Not.Null.And.Not.Empty);
         Assert.That(removed.DiscardedPaths, Is.Null.Or.Empty);
-        Assert.That(removed.Note, Does.Contain("wt-clean"));
+        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) { Name = "wt-clean" } }));
         Assert.That(Directory.Exists(WorktreeDir), Is.False);
         Assert.That(GitOutStrict("branch", "--list", "wt-clean"), Does.Contain("wt-clean"), "the branch must be kept.");
     }
@@ -2721,7 +2720,7 @@ public class GitToolsSmokeTests
         Assert.That(hunks.Hunks.Select(h => h.Added), Is.EqualTo(new[] { 1, 1, 0 }));
         Assert.That(hunks.Hunks.Select(h => h.Removed), Is.EqualTo(new[] { 1, 0, 1 }));
         Assert.That(hunks.Hunks[0].Preview, Does.Contain("line 3 changed"));
-        Assert.That(hunks.Note, Does.Contain("hunkFingerprint"));
+        Assert.That(hunks.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.HunksListed) { Path = "a.txt", HunkIds = "1,2,3", HunkFingerprint = hunks.Fingerprint } }));
     }
 
     [Test]

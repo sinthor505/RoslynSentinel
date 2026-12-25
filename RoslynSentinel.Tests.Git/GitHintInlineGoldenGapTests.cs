@@ -133,10 +133,8 @@ public class GitHintInlineGoldenGapTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var removed = (GitWorktreeResult)result;
-        Assert.That(removed.Note, Is.EqualTo(
-            "Removed '" + path + "' and discarded uncommitted changes in 1 path(s). They are not recoverable. "
-            + "The branch 'golden-discard' was kept."));
-        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
+        Assert.That(removed.Note, Is.EqualTo("The discarded changes are not recoverable. The branch was kept."));
+        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) { Name = "golden-discard" } }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)

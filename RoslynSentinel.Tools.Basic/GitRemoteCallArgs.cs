@@ -33,6 +33,9 @@ public sealed class GitRemoteCallArgs : IToolCallArgs
     /// <summary>The <c>discardUncommittedChanges</c> flag, set to true.</summary>
     public static CallArg<GitRemoteCallArgs> DiscardUncommittedChanges() => new("discardUncommittedChanges", "true");
 
+    /// <summary>The <c>branchName</c> argument.</summary>
+    public static CallArg<GitRemoteCallArgs> BranchName(string value) => new("branchName", value);
+
     /// <summary>The <c>deleteBranch</c> flag, set to true.</summary>
     public static CallArg<GitRemoteCallArgs> DeleteBranch() => new("deleteBranch", "true");
 }

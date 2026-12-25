@@ -79,6 +79,30 @@ public sealed record GitHint(GitHintKey Key) : IEngineHint
         get; init;
     }
 
+    /// <summary>Comma-separated ids of the listed hunks, for HunksListed.</summary>
+    public string? HunkIds
+    {
+        get; init;
+    }
+
+    /// <summary>Fingerprint of the diff the ids belong to, for HunksListed.</summary>
+    public string? HunkFingerprint
+    {
+        get; init;
+    }
+
+    /// <summary>The one solution file at the root of a new worktree, or null when there is none or several.</summary>
+    public string? SolutionPath
+    {
+        get; init;
+    }
+
+    /// <summary>Whether the deleted tag was annotated, for TagDeleted.</summary>
+    public bool Annotated
+    {
+        get; init;
+    }
+
     /// <summary>The GitRemote operation, for the keys that read it.</summary>
     public GitRemoteOperation? Operation
     {
