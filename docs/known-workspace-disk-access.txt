@@ -1,0 +1,32 @@
+# Known direct disk calls in Engines.Core.Workspace: ratchet baseline for WorkspaceDiskAccessRatchetTests.
+# These calls do not go through IFileSystem. This file may only shrink. A repeated call is a repeated line.
+# Refresh after removing a call: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# WorkspaceDiskAccessRatchetTests.DirectDiskCalls_MatchBaseline. Line format: <file> | <call>
+RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs | Directory.CreateDirectory
+RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs | File.Delete
+RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs | File.ReadAllText
+RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs | File.WriteAllText
+RoslynSentinel.Engines.Core.Workspace/CrossProcessWriteLock.cs | new FileStream
+RoslynSentinel.Engines.Core.Workspace/DebouncedFileWatcher.cs | new FileSystemWatcher
+RoslynSentinel.Engines.Core.Workspace/EditEffectSeeder.cs | Directory.EnumerateFiles
+RoslynSentinel.Engines.Core.Workspace/EditEffectSeeder.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/EditEffectSeeder.cs | File.ReadAllBytes
+RoslynSentinel.Engines.Core.Workspace/EditEffectSeeder.cs | new FileInfo
+RoslynSentinel.Engines.Core.Workspace/EolPrePass.cs | DiskFileSystem.Instance
+RoslynSentinel.Engines.Core.Workspace/FileBaseline.cs | DiskFileSystem.Instance
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | Directory.EnumerateFiles
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | File.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | new DirectoryInfo
+RoslynSentinel.Engines.Core.Workspace/SolutionCandidateSource.cs | Directory.GetCurrentDirectory
+RoslynSentinel.Engines.Core.Workspace/SolutionFolderItemReader.cs | File.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionFolderItemReader.cs | File.ReadLines
+RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.Exists
+RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.GetCurrentDirectory
+RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | File.Exists
+RoslynSentinel.Engines.Core.Workspace/ToolCallRateLimiter.cs | File.Exists
+RoslynSentinel.Engines.Core.Workspace/ToolCallRateLimiter.cs | File.ReadAllText
+RoslynSentinel.Engines.Core.Workspace/WorkspaceKernel.cs | DiskFileSystem.Instance

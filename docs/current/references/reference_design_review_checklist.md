@@ -65,8 +65,9 @@ owner-approved exception in the plan's `## Decision` log.
    the layer that owns the behaviour (`reference_nunit5_test_conventions.md`, "Which layer a test
    belongs to"); a tool- or service-level row that tests an engine edge case fails this item.
 9. **Lightweight fixtures.** In-process fakes first (`FakeWorkspaceManager` in
-   `RoslynSentinel.Tests/Fakes/`, not `PersistentWorkspaceManager`). A heavier fixture is justified
-   in the step.
+   `RoslynSentinel.Tests/Fakes/`: the real workspace manager over an in-memory file system, so the
+   write path and its guards run without a solution load or workspace disk I/O). A
+   `PersistentWorkspaceManager` over the real disk, or any heavier fixture, is justified in the step.
 10. **No out-of-process work unless needed.** A test that runs `dotnet build`, `dotnet test`, git or
     another process is justified in the step (what it proves that an in-process test cannot).
 11. **No text asserts.** Assert on structured fields (error code, enum, DTO property, count). This

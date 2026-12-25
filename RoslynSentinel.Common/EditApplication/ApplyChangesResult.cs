@@ -66,7 +66,7 @@ public record ApplyChangesResult(
     public ResultStatus Status => ResultStatus.Success;
 
     /// <summary>
-    /// The <see cref="Summary"/> text of a write, shared by the real workspace manager and the test fake so the wording
+    /// The <see cref="Summary"/> text of a write, built by the write chokepoint so the wording
     /// lives in one place; a failed write's exception carries the same text. <paramref name="rolledBackCount"/> above zero
     /// gives the partial-failure text; otherwise the normal text. File names (not paths) are expected in
     /// <paramref name="failedFileNames"/> and <paramref name="noOpFileNames"/>.

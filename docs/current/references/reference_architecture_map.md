@@ -236,6 +236,14 @@ carries `[WorkspaceView]` (`WorkspaceViewRatchetTests`).
 (`NotLoaded`, `Loading`, `Loaded`, `Failed`); a load that exceeds its timeout (`LoadSolution(timeoutSeconds)`,
 default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 
+**File-system seam and test double.** The workspace's disk access goes through `IFileSystem`
+(`Engines.Core/WorkspaceManagement/IFileSystem.cs`; `DiskFileSystem` is the default, an optional last constructor
+parameter of the manager replaces it). The test double `FakeWorkspaceManager` (`RoslynSentinel.Tests/Fakes/`) is the
+real manager over `InMemoryFileSystem`, plus test controls. The disk calls left outside the seam in
+`Engines.Core.Workspace` are listed in `docs/known-workspace-disk-access.txt`
+(`Tests.Server/WorkspaceDiskAccessRatchetTests`); the tool layer's own `File.*` calls in `WholeFileWriteService` and
+`WorkspaceFileEditService` are outside it too and do not see in-memory files.
+
 ### Write chokepoint
 
 `PersistentWorkspaceManager.ApplyProposedChangesAsync` (interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`) is a

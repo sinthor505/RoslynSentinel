@@ -65,6 +65,7 @@ public class WholeFileWriteService
             ? await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)
             : new WriteTargetPath(_workspaceManager.ResolveFromWire(filePath), null);
         FilePathWrapper filePathResolved = writeTarget.Path;
+        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
         bool exists = File.Exists(filePathResolved);
         if (operation is WriteFileOperation.CreateFile or WriteFileOperation.Create && exists)
         {
@@ -74,6 +75,7 @@ public class WholeFileWriteService
         var directory = Path.GetDirectoryName((string)filePathResolved);
         if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
         {
+            // TODO: direct Directory.CreateDirectory bypasses IFileSystem, so it touches the real disk under the test double.
             Directory.CreateDirectory(directory);
         }
 
@@ -179,6 +181,7 @@ public class WholeFileWriteService
             : $"DeleteFile: '{path}' does not exist on disk.",
         $"Searched {solution.Projects.Count()} loaded project(s) by exact path, bare file name and similar file name; path comparison ignores case.",
     };
+        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
         var candidates = DocumentLookup.FindFileCandidates(solution, path).Where(c => File.Exists(c.Path)).Take(MaxDeleteFileCandidates).ToList();
         if (candidates.Count == 0)
         {
@@ -834,6 +837,7 @@ public class WholeFileWriteService
         var names = edges.Select(e => e.FromProject)
             .Concat(edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference).Select(e => e.ToProject))
             .Distinct();
+        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
         return names.FirstInOrderOrDefault(name => ProjectLookup.FindProject(committed, name)?.FilePath is not { } path || !File.Exists(path));
     }
 
@@ -851,6 +855,7 @@ public class WholeFileWriteService
             }
 
             var directory = Path.GetDirectoryName(csprojPath)!;
+            // TODO: direct File.ReadAllBytesAsync bypasses IFileSystem, so it does not see the test double's in-memory files.
             var bytes = await File.ReadAllBytesAsync(csprojPath, cancellationToken);
             var text = CsprojEdgeWriter.Splice(
                 bytes,

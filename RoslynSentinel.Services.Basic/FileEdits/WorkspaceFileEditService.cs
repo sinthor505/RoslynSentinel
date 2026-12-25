@@ -418,6 +418,7 @@ public class WorkspaceFileEditService
             if (item.Created)
             {
                 var createdPath = new FilePathWrapper(item.FilePath);
+                // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
                 if (File.Exists(createdPath.Absolute))
                 {
                     deletePaths.Add(createdPath);
@@ -447,6 +448,7 @@ public class WorkspaceFileEditService
         {
             foreach (var (revertPath, restoredText) in revertChanges)
             {
+                // TODO: direct File.Exists and File.ReadAllTextAsync bypass IFileSystem, so they do not see the test double's in-memory files.
                 if (!File.Exists(revertPath.Absolute))
                 {
                     continue;
@@ -629,6 +631,7 @@ public class WorkspaceFileEditService
                 }
 
                 var absolute = new FilePathWrapper(item.FilePath).Absolute;
+                // TODO: direct File.Exists and File.ReadAllText bypass IFileSystem, so they do not see the test double's in-memory files.
                 if (!File.Exists(absolute))
                 {
                     // A created file that is already gone has nothing left to delete: the undo reports it as already absent instead of refusing.
@@ -2372,6 +2375,7 @@ public class WorkspaceFileEditService
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
+        // TODO: direct File.Exists and File.ReadAllTextAsync bypass IFileSystem, so they do not see the test double's in-memory files.
         var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
         if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
         {
@@ -2414,6 +2418,7 @@ public class WorkspaceFileEditService
         var directory = Path.GetDirectoryName((string)filePathResolved.Absolute);
         if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
         {
+            // TODO: direct Directory.CreateDirectory bypasses IFileSystem, so it touches the real disk under the test double.
             Directory.CreateDirectory(directory);
         }
 
