@@ -119,8 +119,10 @@ public static class WriteRefusal
             entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, null));
         }
 
+        // A file a rollback could not restore is in both lists; it is reported once, as NotRestored.
         var noOp = failure.NoOpFiles ?? [];
-        foreach (var path in (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p)))
+        var notRestored = failure.RollbackFailedFiles ?? [];
+        foreach (var path in (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p) && !notRestored.Contains(p)))
         {
             entries.Add(new WriteFailureFile(path, WriteFailureFileState.Written, null));
         }

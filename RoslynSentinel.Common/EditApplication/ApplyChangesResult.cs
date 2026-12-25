@@ -71,9 +71,11 @@ public record ApplyChangesResult(
     /// gives the partial-failure text; otherwise the normal text. File names (not paths) are expected in
     /// <paramref name="failedFileNames"/> and <paramref name="noOpFileNames"/>.
     /// </summary>
-    public static string BuildSummary(int succeededCount, int deleteCount, int failedCount, int rolledBackCount, IEnumerable<string> failedFileNames, IReadOnlyCollection<string> noOpFileNames)
+    public static string BuildSummary(int succeededCount, int deleteCount, int failedCount, int rolledBackCount, IEnumerable<string> failedFileNames, IReadOnlyCollection<string> noOpFileNames, int notRestoredCount = 0)
     {
-        var summary = rolledBackCount > 0
+        var summary = notRestoredCount > 0
+            ? $"Partial write failure - {rolledBackCount} already-written/deleted file(s) rolled back, {notRestoredCount} could not be restored and stay changed. {failedCount} file(s) failed: {string.Join(", ", failedFileNames)}."
+            : rolledBackCount > 0
             ? $"Partial write failure - {rolledBackCount} already-written/deleted file(s) rolled back to keep the change atomic. {failedCount} file(s) failed: {string.Join(", ", failedFileNames)}."
             : $"Applied changes to {succeededCount} file(s) successfully ({deleteCount} delete(s)). {failedCount} failures.";
         if (noOpFileNames.Count > 0)

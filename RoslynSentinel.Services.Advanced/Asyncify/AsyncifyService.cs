@@ -311,7 +311,7 @@ public class AsyncifyService
         {
             try
             {
-                await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -1201,7 +1201,7 @@ public class AsyncifyService
             string? refusedReason = null;
             try
             {
-                applyResult941 = await _workspaceManager.ApplyProposedChangesAsync(allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                applyResult941 = await _workspaceManager.ApplyProposedChangesAsync(allChanges, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -1627,7 +1627,7 @@ public class AsyncifyService
                     try
                     {
                         applyResult1126 = await _workspaceManager.ApplyProposedChangesAsync(
-                            engineResult.Changes, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            engineResult.Changes, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
                     {
@@ -1781,7 +1781,7 @@ public class AsyncifyService
                     try
                     {
                         applyResult1223 = await _workspaceManager.ApplyProposedChangesAsync(
-                            allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            allChanges, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
                     {
@@ -2169,7 +2169,7 @@ public class AsyncifyService
                 try
                 {
                     applyResult1317 = await _workspaceManager.ApplyProposedChangesAsync(
-                        flagResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        flagResult.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
                 catch (Exception ex) when (ex is IWriteFailure)
                 {
@@ -2340,7 +2340,7 @@ public class AsyncifyService
                     try
                     {
                         applyResult1421 = await _workspaceManager.ApplyProposedChangesAsync(
-                            allChanges, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            allChanges, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception ex) when (ex is IWriteFailure)
                     {
@@ -2826,7 +2826,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                             stripped = true;
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2867,7 +2867,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2883,7 +2883,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(neeReviewResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(neeReviewResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         flagged = true;
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2931,7 +2931,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2947,7 +2947,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {

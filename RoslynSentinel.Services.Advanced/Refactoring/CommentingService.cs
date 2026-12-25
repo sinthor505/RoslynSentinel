@@ -117,7 +117,7 @@ public class CommentingService
         {
             try
             {
-                await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {

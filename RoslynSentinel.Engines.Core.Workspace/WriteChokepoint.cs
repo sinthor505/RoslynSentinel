@@ -61,6 +61,9 @@ internal sealed class WriteAttempt(WriteRequest request)
     // Keys whose pre-image read returned null without throwing, i.e. the file did not exist (a failed read leaves this set alone).
     internal HashSet<string> MissingBeforeWrite { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    // Keys whose pre-image read threw: their pre-image is null but they may exist, so a rollback leaves them alone.
+    internal HashSet<string> UnreadableBeforeWrite { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     internal bool NeedsFullReload { get; set; }
 
     internal bool FoldFailed { get; set; }
@@ -816,6 +819,7 @@ internal sealed class WriteChokepoint(
                 // for this specific file is unavailable, but do not abort the whole batch.
                 // TODO: an unreadable target stays writable and the guards reading a null pre-image (FoldPending, EOL) skip it; decide fail-closed
                 preImages[key] = null;
+                attempt.UnreadableBeforeWrite.Add(key);
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning("Pre-image capture failed for {FilePathWrapper}: {Message}", key, ex.Message);
@@ -1070,6 +1074,7 @@ internal sealed class WriteChokepoint(
 
             if (!success)
             {
+                // TODO: a failed write can leave a half-written file that is neither restored nor re-read into the workspace (unverified)
                 write.Failed[filePath] = lastError;
                 _failedChangesCache[filePath] = newContent; // Cache for efficient retry
             }
@@ -1087,6 +1092,17 @@ internal sealed class WriteChokepoint(
         {
             foreach (var filePath in write.Succeeded)
             {
+                // A null pre-image means "did not exist" only when the read worked; deleting an unreadable file would destroy it.
+                if (attempt.UnreadableBeforeWrite.Contains(filePath))
+                {
+                    if (_logger.IsEnabled(LogLevel.Error))
+                    {
+                        _logger.LogError("Rollback cannot restore {FilePathWrapper}: its content before the write could not be read. The file is left as written.", filePath);
+                    }
+                    write.RollbackFailed.Add(filePath);
+                    continue;
+                }
+
                 try
                 {
                     preImages.TryGetValue(filePath, out var original);
@@ -1122,10 +1138,14 @@ internal sealed class WriteChokepoint(
             {
                 _failedChangesCache.TryRemove(key, out _);
             }
-            // TODO: Succeeded is cleared before the in-memory sync, so files whose restore failed may be left stale in the workspace (unverified).
-            write.Succeeded.Clear();
-            write.PostImages.Clear();
-            write.CreatedFiles.Clear();
+
+            var stillChanged = new HashSet<string>(write.RollbackFailed, StringComparer.OrdinalIgnoreCase);
+            write.Succeeded.RemoveAll(path => !stillChanged.Contains(path));
+            write.CreatedFiles.RemoveAll(path => !stillChanged.Contains(path));
+            foreach (var path in write.PostImages.Keys.Where(path => !stillChanged.Contains(path)).ToList())
+            {
+                write.PostImages.Remove(path);
+            }
         }
     }
 
@@ -1218,7 +1238,7 @@ internal sealed class WriteChokepoint(
     {
         var summary = ApplyChangesResult.BuildSummary(
             write.Succeeded.Count, attempt.Request.DeletePaths.Count, write.Failed.Count, write.RolledBack.Count,
-            write.Failed.Keys.Select(f => Path.GetFileName(f)), write.NoOp.Select(f => Path.GetFileName(f)).ToList());
+            write.Failed.Keys.Select(f => Path.GetFileName(f)), write.NoOp.Select(f => Path.GetFileName(f)).ToList(), write.RollbackFailed.Count);
 
         // Merge EOL findings with the unobserved-target finding; the list stays empty (null on the result) when neither applies.
         var resultFindings = new List<OtherDataItem>(attempt.EolFindings);

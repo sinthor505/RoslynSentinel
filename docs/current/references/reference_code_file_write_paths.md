@@ -108,9 +108,15 @@ In order, the method:
     creates the writer's entry for every file it wrote (not for no-op writes), so engine and anchor writers are protected against a
     later external change to a file they wrote. A delete creates no entry and drops the path's entries for every agent.
     A rolled-back batch also removes its failed files from `_failedChangesCache` (`RollbackAsync`; the caller repeats the edit, not
-    `RetryFailedChanges`); files whose restore failed are reported in `WriteFailure.RollbackFailedFiles`.
+    `RetryFailedChanges`). A file whose restore failed is reported in `WriteFailure.RollbackFailedFiles` and STAYS in
+    `SucceededFiles`, `PostImages` and `CreatedFiles`, so the observed state, the edit attribution and the in-memory sync see it
+    (restored files are dropped from all three); messages and `PartialWriteException.Files` list it once, as not restored.
+    A file whose pre-image read threw is never deleted or rewritten by a rollback: it is left as written and counted as
+    not restored. A partial write records no undo blob (owner decision 2026-12-25).
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
-    the rename lift, the near-miss corrector, `UndoChange` and `ValidateAndApplyService`.
+    the rename lift, the near-miss corrector, `UndoChange`, `ValidateAndApplyService`, and the asyncify, batch-engine and
+    comment-seed writes of engine-built change sets. Left out: the single-file writes, and `RetryFailedChanges` (its cache can
+    hold unrelated files from several earlier calls).
 11. Resyncs the in-memory workspace (`ApplyInMemoryDocumentUpdatesAsync`, bumps `_workspaceVersion`; this call never takes the OS
     lock, it runs under the one step 7a holds) and returns `ApplyChangesResult` when the whole request landed, else throws. The `finally` then releases the OS write lock (7a)
     and the workspace write lock (`WorkspaceKernel`), in that order, and starts the background full reload if one is needed.

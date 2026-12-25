@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Partial-write rollback bookkeeping - resolved (2026-12-25)
+
+Partial-write rollback bookkeeping (2026-12-25) - keep restore-failed files in Succeeded/PostImages so memory, attribution and observed state see them, never delete on rollback a file whose pre-image read failed, and pass `rollbackOnPartialFailure: true` on multi-file batch writes; decided 2026-12-25 (owner): no undo record for partial writes until one is observed; check: a test with a failing restore sees memory equal to disk; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: overnight batch G slice G1 commit "fix: rollback bookkeeping for partial writes"; RoslynSentinel.Tests/PartialWriteRollbackTests.cs
+
 ## A cancel never leaves a half-written batch - resolved (2026-12-25)
 
 A cancel never leaves a half-written batch (2026-12-25) - decided 2026-12-25 (owner): cancellation works until the first file is touched and returns `Cancelled`; from then on the write, rollback and undo record run without the token, because undo records of applied files must survive a cancel; `WriteChokepoint` delete and write loops and `RetryFailedChangesAsync`, `ValidateAndApplyService`, `OperationBlobWriter` (TODO markers there); check: a cancel before the first write returns `Cancelled` with nothing written, a cancel during the loop writes every file; effort M - [proposal](proposals/proposal_throw_typed_exceptions_not_failure_results.md)

@@ -793,7 +793,7 @@ public class AsyncBatchEngine
                                     {
                                         try
                                         {
-                                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                                         }
                                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                                         {
@@ -850,7 +850,7 @@ public class AsyncBatchEngine
                             cancellationToken: cancellationToken);
                         try
                         {
-                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -888,7 +888,7 @@ public class AsyncBatchEngine
                             cancellationToken: cancellationToken);
                         try
                         {
-                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -999,7 +999,7 @@ public class AsyncBatchEngine
                             cancellationToken: cancellationToken);
                         try
                         {
-                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                            wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                             flagOutcome = "flagged NeedsManualReview";
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2283,7 +2283,7 @@ public class AsyncBatchEngine
                                     cancellationToken: cancellationToken);
                                 try
                                 {
-                                    wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                                    wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                                 }
                                 catch (Exception writeEx) when (writeEx is IWriteFailure)
                                 {
@@ -2515,7 +2515,7 @@ public class AsyncBatchEngine
                 cancellationToken: cancellationToken);
             try
             {
-                wrote = WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                wrote = WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                 flagOutcome = "flagged NeedsManualReview";
             }
             catch (Exception writeEx) when (writeEx is IWriteFailure)
