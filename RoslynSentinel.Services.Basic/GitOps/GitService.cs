@@ -13,6 +13,7 @@ namespace RoslynSentinel.Services.Basic.GitOps;
 public class GitService
 {
     private readonly IGitOperations _gitOperations;
+    private readonly GitRootLocator _gitRootLocator;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly IEditAttributionLedgerProvider? _editAttributionLedgerProvider;
 
@@ -21,6 +22,7 @@ public class GitService
         IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
+        _gitRootLocator = new GitRootLocator(workspaceManager);
         _workspaceManager = workspaceManager;
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
@@ -94,9 +96,7 @@ public class GitService
             throw new InvalidArgumentException($"repoPath is only supported for status/log/diff/show/hunks - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or switch to a read-only operation.");
         }
 
-        var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
-        if (gitRoot is null)
-            throw GitResultErrors.RootNotFound(rootError, rootFailure);
+        var gitRoot = _gitRootLocator.Locate(isReadOnlyOperation ? repoPath : null);
 
         // `ref` is the single spelling for "a git ref" (target/commitHash/branchName/files are renamed to
         // ref/paths by ToolArgumentValidator.ParameterAliases before binding).

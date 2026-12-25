@@ -812,8 +812,8 @@ public class GitLogToolParityTests
         Write(worktree, "w.txt", "w\n");
         Commit(worktree, "only in worktree\n");
 
-        var worktreeRoot = EngineWith(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
-        Assert.That(worktreeRoot, Is.Not.Null, error);
+        using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly);
+        var worktreeRoot = new GitRootLocator(workspaceManager).Locate(worktree);
         var inWorktree = await BothBackendsAsync(worktreeRoot!);
         var inWorktreePath = await BothBackendsAsync(worktreeRoot!, paths: "w.txt");
         var inPrimary = await BothBackendsAsync(_repo);

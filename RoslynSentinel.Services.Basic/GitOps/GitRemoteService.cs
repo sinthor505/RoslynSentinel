@@ -18,6 +18,7 @@ namespace RoslynSentinel.Services.Basic.GitOps;
 public class GitRemoteService
 {
     private readonly IGitOperations _gitOperations;
+    private readonly GitRootLocator _gitRootLocator;
     private readonly IWorkspaceManager _workspaceManager;
 
     public GitRemoteService(IWorkspaceManager workspaceManager,
@@ -25,6 +26,7 @@ public class GitRemoteService
     {
         _workspaceManager = workspaceManager;
         _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
+        _gitRootLocator = new GitRootLocator(workspaceManager);
     }
 
     public async Task<object> GitRemoteTool(
@@ -66,9 +68,7 @@ public class GitRemoteService
             throw new InvalidArgumentException($"repoPath is only supported for list actions (tag/stash/worktree) and config get - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or use action: list.");
         }
 
-        var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
-        if (gitRoot is null)
-            throw GitResultErrors.RootNotFound(rootError, rootFailure);
+        var gitRoot = _gitRootLocator.Locate(isReadOnlyOperation ? repoPath : null);
 
         string? resolvedRef = string.IsNullOrWhiteSpace(@ref) ? null : @ref.Trim();
         if (resolvedRef is not null && operation != GitRemoteOperation.tag)

@@ -408,9 +408,9 @@ public class GitStatusToolParityTests
         Write(worktree, "a.txt", "worktree change\n");
         Write(worktree, "only-in-worktree.txt", "w\n");
 
-        // The primary checkout stays clean; the worktree is the one with changes, found the way repoPath is: through TryGetGitRoot.
-        var worktreeRoot = EngineWith(new CliGitReader()).TryGetGitRoot(out var error, out _, worktree);
-        Assert.That(worktreeRoot, Is.Not.Null, error);
+        // The primary checkout stays clean; the worktree is the one with changes, found the way repoPath is: through the root locator.
+        using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly);
+        var worktreeRoot = new GitRootLocator(workspaceManager).Locate(worktree);
         var inWorktree = await BothBackendsAsync(worktreeRoot!);
         var inPrimary = await BothBackendsAsync(_repo);
 
