@@ -2162,13 +2162,13 @@ public class GitEngine : IGitOperations
     /// Rename facts for a <c>status</c> result: each unclaimed deleted path paired with the unclaimed untracked file that holds exactly its HEAD
     /// content (see <see cref="GitIdenticalContentRenames"/>), ordered by deleted then untracked path. Paths are repo-root-relative with '/'. Fail-open.
     /// </summary>
-    public IReadOnlyList<(string Deleted, string Untracked)> FindIdenticalContentRenames(
+    public GitIdenticalContentRenamesResult FindIdenticalContentRenames(
         string gitRoot,
         IReadOnlyList<string> deleted,
         IReadOnlyList<string> untracked,
         ISet<string> claimedDeleted,
         ISet<string> claimedUntracked) =>
-        GitIdenticalContentRenames.Find(_gitReader, gitRoot, deleted, untracked, claimedDeleted, claimedUntracked);
+        new(GitIdenticalContentRenames.Find(_gitReader, gitRoot, deleted, untracked, claimedDeleted, claimedUntracked));
 
     /// <summary>
     /// Presents a reader's commit as the tool always has. The message gets what the old text pipeline gave it: every line break

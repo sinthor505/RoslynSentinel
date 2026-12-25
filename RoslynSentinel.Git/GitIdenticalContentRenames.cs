@@ -7,7 +7,6 @@ namespace RoslynSentinel.Git;
 /// after the same BOM drop the readers apply), bounded to <see cref="MaxCandidates"/> deleted and <see cref="MaxCandidates"/> untracked paths and
 /// files of at most <see cref="MaxFileBytes"/> bytes. Empty files are never paired (every empty file equals every other). Fail-open: any
 /// IO or argument failure yields no pairs. The caller renders the pairs; this class only reads blobs and working files.
-/// DTO-EXEMPT: no new data type; a pair is a value tuple (repo-relative deleted path, repo-relative untracked path).
 /// </summary>
 internal static class GitIdenticalContentRenames
 {
@@ -23,7 +22,7 @@ internal static class GitIdenticalContentRenames
     /// Pairs each unclaimed deleted path with the first (path order) unclaimed untracked file holding exactly its HEAD content, ordered by
     /// deleted then untracked path. A deleted content pairs at most once. Paths are repo-root-relative with '/'. Never throws for IO or argument failures.
     /// </summary>
-    internal static IReadOnlyList<(string Deleted, string Untracked)> Find(
+    internal static IReadOnlyList<IdenticalContentRename> Find(
         IGitReader reader,
         string gitRoot,
         IReadOnlyList<string> deleted,
@@ -71,7 +70,8 @@ internal static class GitIdenticalContentRenames
 
             return [.. pairs
                 .OrderBy(p => p.Deleted, StringComparer.Ordinal)
-                .ThenBy(p => p.Untracked, StringComparer.Ordinal)];
+                .ThenBy(p => p.Untracked, StringComparer.Ordinal)
+                .Select(p => new IdenticalContentRename(p.Deleted, p.Untracked))];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
         {

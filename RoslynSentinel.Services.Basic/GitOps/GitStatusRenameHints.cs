@@ -114,7 +114,7 @@ internal static class GitStatusRenameHints
         ISet<string> claimedDeleted,
         ISet<string> claimedUntracked,
         bool offerStage) =>
-        [.. git.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked)
+        [.. git.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked).Pairs
             .Select(p => offerStage
                 ? new OtherDataItem(FindingSource, $"{p.Deleted} -> {p.Untracked}: renamed (identical content)", FindingSeverity.Info)
                 {
