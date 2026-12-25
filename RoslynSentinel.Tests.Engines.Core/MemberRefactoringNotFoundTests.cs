@@ -350,36 +350,57 @@ public sealed class MemberRefactoringNotFoundTests
     }
 
     [Test]
-    public void ModifierMessage_NearMissModifier_RanksTheModifiersOfTheTarget()
+    public void ModifierMessage_NearMissModifier_ReportsTheRetryAsAFact()
     {
-        var message = MemberRefactoringNotFound.ModifierMessage("Static", "CalcDisc", CalcDisc);
-        AssertCandidate(message, "static", "modifier");
-        Assert.That(message, Does.Contain("Declared in 'CalcDisc': public, static."));
+        var miss = MemberRefactoringNotFound.ModifierMessage("Static", "CalcDisc", CalcDisc);
+        AssertRetryInputs(miss.Facts, "modifier", "static");
+        Assert.That(miss.Message, Does.Not.Contain("Retry with"));
+        Assert.That(miss.Message, Does.Contain("Declared in 'CalcDisc': public, static."));
+    }
+
+    // An accessibility keyword is not a value of the modifier parameter, so the near name stays in the text and no retry is offered.
+    [Test]
+    public void ModifierMessage_NearNameTheParameterDoesNotTake_GivesNoRetryFact()
+    {
+        var miss = MemberRefactoringNotFound.ModifierMessage("Public", "CalcDisc", CalcDisc);
+        Assert.That(miss.Facts, Is.Empty);
+        Assert.That(miss.Message, Does.Contain("'public'"));
+    }
+
+    // One RetryInputsHint setting exactly the one input to the near name.
+    private static void AssertRetryInputs(IReadOnlyList<IEngineHint> facts, string input, string value)
+    {
+        var retry = (RetryInputsHint)facts.Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { [input] = value }));
+        Assert.That(retry.Remove, Is.Empty);
     }
 
     [Test]
     public void ModifierMessage_AbsentModifier_StatesNoSimilarModifier()
     {
-        var message = MemberRefactoringNotFound.ModifierMessage("sealed", "OrderCheckout", OrderCheckout);
-        AssertNoCandidate(message);
-        Assert.That(message, Does.Contain("Declared in 'OrderCheckout': public."));
+        var miss = MemberRefactoringNotFound.ModifierMessage("sealed", "OrderCheckout", OrderCheckout);
+        AssertNoCandidate(miss.Message);
+        Assert.That(miss.Facts, Is.Empty);
+        Assert.That(miss.Message, Does.Contain("Declared in 'OrderCheckout': public."));
     }
 
     [Test]
-    public void BaseTypeMessage_NearMissBaseType_RanksTheBaseList()
+    public void BaseTypeMessage_NearMissBaseType_ReportsTheRetryAsAFact()
     {
-        var message = MemberRefactoringNotFound.BaseTypeMessage("IPriceed", "OrderPricingCalculator", Calculator);
-        AssertCandidate(message, "IPriced", "baseTypeName");
-        Assert.That(message, Does.Contain("Declared in the base list of 'OrderPricingCalculator': PricingBase, IPriced."));
+        var miss = MemberRefactoringNotFound.BaseTypeMessage("IPriceed", "OrderPricingCalculator", Calculator);
+        AssertRetryInputs(miss.Facts, "baseTypeName", "IPriced");
+        Assert.That(miss.Message, Does.Not.Contain("Retry with"));
+        Assert.That(miss.Message, Does.Contain("Declared in the base list of 'OrderPricingCalculator': PricingBase, IPriced."));
     }
 
     [Test]
     public void BaseTypeMessage_TypeWithoutBaseList_SaysNoBaseTypesAreDeclared()
     {
         var money = Root.DescendantNodes().OfType<StructDeclarationSyntax>().First();
-        var message = MemberRefactoringNotFound.BaseTypeMessage("IPriced", "Money", money);
-        Assert.That(message, Does.Contain("No base types are declared in the base list of 'Money'."));
-        AssertFactsAndOptionsOnly(message);
+        var miss = MemberRefactoringNotFound.BaseTypeMessage("IPriced", "Money", money);
+        Assert.That(miss.Facts, Is.Empty);
+        Assert.That(miss.Message, Does.Contain("No base types are declared in the base list of 'Money'."));
+        AssertFactsAndOptionsOnly(miss.Message);
     }
 
     [Test]

@@ -1470,7 +1470,7 @@ public class RefactoringStructuralService
             var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
                 ? new DocumentChangeSet()
                 : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} '{modifierText}' modifier on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} '{modifierText}' modifier on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false) with { ExtraFacts = updated.Facts });
         }
         if (RefactoringToolHelpers.CheckUpdatedText(updated, "ModifyModifier", filePathResolved) is { } noWrite)
             return WithFileFinding(noWrite, writeTarget);
@@ -1542,7 +1542,7 @@ public class RefactoringStructuralService
             var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
                 ? new DocumentChangeSet()
                 : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} base type '{baseTypeName}' on '{typeName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} base type '{baseTypeName}' on '{typeName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false) with { ExtraFacts = updated.Facts });
         }
         if (RefactoringToolHelpers.CheckUpdatedText(updated, "ModifyBaseType", filePathResolved) is { } noWrite)
             return WithFileFinding(noWrite, writeTarget);

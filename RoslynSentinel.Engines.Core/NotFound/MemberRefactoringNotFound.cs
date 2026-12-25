@@ -243,18 +243,32 @@ public static class MemberRefactoringNotFound
     }
 
     /// <summary>
-    /// Result message for RemoveModifier when the target does not carry <paramref name="modifier"/>: the modifiers it does carry, with a
-    /// prefilled retry for a near name. Not a throw: the edit outcome stays AlreadyInTargetState.
+    /// Result message for RemoveModifier when the target does not carry <paramref name="modifier"/>: the modifiers it does carry and the
+    /// near names, with one <see cref="RetryInputsHint"/> fact per near name that is a <see cref="NonAccessibilityModifier"/> (an
+    /// accessibility keyword is not a value the parameter takes). Not a throw: the edit outcome stays AlreadyInTargetState.
     /// </summary>
-    public static string ModifierMessage(string modifier, string targetName, MemberDeclarationSyntax? target, string paramName = "modifier")
-        => ScopedMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", null).Message;
+    public static DeclarationNotFoundText ModifierMessage(string modifier, string targetName, MemberDeclarationSyntax? target, string paramName = "modifier")
+        => NoEffectMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", name => System.Enum.IsDefined(typeof(RoslynSentinel.Common.NonAccessibilityModifier), name));
 
     /// <summary>
     /// Result message for RemoveBaseType when the type's base list does not name <paramref name="baseTypeName"/>: the base types it does
-    /// name (or that it has none), with a prefilled retry for a near name. Not a throw: the edit outcome stays AlreadyInTargetState.
+    /// name (or that it has none) and the near names, with one <see cref="RetryInputsHint"/> fact per near name. Not a throw: the edit
+    /// outcome stays AlreadyInTargetState.
     /// </summary>
-    public static string BaseTypeMessage(string baseTypeName, string typeName, BaseTypeDeclarationSyntax? container, string paramName = "baseTypeName")
-        => ScopedMessage("base type", baseTypeName, paramName, BaseTypeNames(container), $"the base list of '{typeName}'", null).Message;
+    public static DeclarationNotFoundText BaseTypeMessage(string baseTypeName, string typeName, BaseTypeDeclarationSyntax? container, string paramName = "baseTypeName")
+        => NoEffectMessage("base type", baseTypeName, paramName, BaseTypeNames(container), $"the base list of '{typeName}'", _ => true);
+
+    // A removal that found nothing to remove: the retry is the same call with the one input changed, so it is a RetryInputsHint.
+    private static DeclarationNotFoundText NoEffectMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, Func<string, bool> isAcceptedValue)
+    {
+        var miss = ScopedMessage(kindLabel, wanted, paramName, declaredNames, scope, null, retrySentence: false);
+        var retries = miss.Facts.OfType<RetryTargetHint>()
+            .Select(hint => hint.CorrectedValue!)
+            .Where(name => name != wanted && isAcceptedValue(name))
+            .Select(name => (RoslynSentinel.Common.EngineHints.IEngineHint)new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { [paramName] = name }, []))
+            .ToList();
+        return new DeclarationNotFoundText(miss.Message, retries);
+    }
 
     // ---- Rendering ----
 
@@ -262,14 +276,18 @@ public static class MemberRefactoringNotFound
         => new(miss.Message, missingTargetKind, name) { Facts = miss.Facts };
 
     // A lookup inside one named declaration: candidates (retry prefilled) or the no-similar-name fact, and what the scope declares.
-    private static DeclarationNotFoundText ScopedMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, string? filePath)
+    // retrySentence false: the text only names the near names; the caller reports the retry as facts alone.
+    // TODO: the enum member, constructor parameter and attribute misses still repeat their RetryTargetHint as a "Retry with" sentence.
+    private static DeclarationNotFoundText ScopedMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, string? filePath, bool retrySentence = true)
     {
         var names = Distinct(declaredNames);
         var candidates = NameCandidates.Rank(wanted, names, name => name);
         var parts = new List<string> { $"{Capitalize(kindLabel)} '{wanted}' was not found in {scope}." };
         if (candidates.Count > 0)
         {
-            parts.AddRange(candidates.Select(candidate => $"Did you mean '{candidate.Item}'? Retry with {paramName}: '{candidate.Item}'."));
+            parts.AddRange(candidates.Select(candidate => retrySentence
+                ? $"Did you mean '{candidate.Item}'? Retry with {paramName}: '{candidate.Item}'."
+                : $"Did you mean '{candidate.Item}'?"));
         }
         else if (names.Count == 0)
         {

@@ -205,7 +205,8 @@ public sealed class MemberRefactoringMissTargetTests
         var result = await CreateModifierEditEngine(workspace).RemoveModifierAsync(workspace.PathOf(FileName), "ApplyDiscount", "statik");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         var message = result.Message ?? string.Empty;
-        AssertCandidate(message, "static", "modifier");
+        var retry = (RetryInputsHint)result.Facts.Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["modifier"] = "static" }));
         Assert.That(message, Does.Contain("Declared in 'ApplyDiscount': public, static."));
     }
 

@@ -97,11 +97,13 @@ public class BaseTypeEditEngine
 
         if (container.BaseList == null)
         {
+            var noBaseList = MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container);
             return new DocumentEditResult
             {
                 Outcome = EditOutcome.AlreadyInTargetState,
                 FilePath = filePath,
-                Message = MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container),
+                Message = noBaseList.Message,
+                Facts = noBaseList.Facts,
                 UpdatedText = root.ToFullString()
             };
         }
@@ -110,11 +112,13 @@ public class BaseTypeEditEngine
         var remaining = container.BaseList.Types.Where(t => !matches.Contains(t)).ToList();
         if (remaining.Count == container.BaseList.Types.Count)
         {
+            var miss = MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container);
             return new DocumentEditResult
             {
                 Outcome = EditOutcome.AlreadyInTargetState,
                 FilePath = filePath,
-                Message = MemberRefactoringNotFound.BaseTypeMessage(baseTypeName, typeName, container),
+                Message = miss.Message,
+                Facts = miss.Facts,
                 UpdatedText = root.ToFullString()
             };
         }

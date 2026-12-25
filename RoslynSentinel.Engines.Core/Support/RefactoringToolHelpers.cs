@@ -55,7 +55,7 @@ public static class RefactoringToolHelpers
         if (updated.Outcome == EditOutcome.AlreadyInTargetState)
         {
             var description = AlreadyInStateMessage(operationName, $"'{filePath}'", SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength));
-            return AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: description, dryRun: false);
+            return AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: description, dryRun: false) with { ExtraFacts = updated.Facts };
         }
 
         if (updated.Outcome == EditOutcome.NoCandidatesFound)

@@ -241,11 +241,13 @@ public class ModifierEditEngine
 
         if (!target.Modifiers.Any(m => m.IsKind(kind)))
         {
+            var miss = MemberRefactoringNotFound.ModifierMessage(modifier, targetName, target);
             return new DocumentEditResult
             {
                 Outcome = EditOutcome.AlreadyInTargetState,
                 FilePath = filePath,
-                Message = MemberRefactoringNotFound.ModifierMessage(modifier, targetName, target),
+                Message = miss.Message,
+                Facts = miss.Facts,
                 UpdatedText = root.ToFullString()
             };
         }

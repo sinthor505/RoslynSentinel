@@ -45,6 +45,10 @@ namespace RoslynSentinel.Engines.Core.EditApplication
 
         public string Message { get; init; } = ""; // for error details in case of failure
 
+        /// <summary>Typed facts behind <see cref="Message"/> (for example a retry); the tool layer renders them as hints. Not serialized.</summary>
+        [JsonIgnore]
+        public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
         /// <summary><see cref="Code"/>: the <see cref="FailureCode"/> for <see cref="Outcome"/>; null when not an error. Not serialized.</summary>
         [JsonIgnore]
         public string? Code => Outcome.ToErrorCode();

@@ -20,4 +20,8 @@ public sealed record AttributeRemovalResult(DocumentEditResult Edit, IReadOnlyLi
     /// <summary><see cref="IOperationResult.Code"/>: the code of <see cref="Edit"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => Edit.Code;
+
+    /// <summary>The facts of <see cref="Edit"/>. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => Edit.Facts;
 }

@@ -24,7 +24,7 @@ public static class RefusalRetryCallAssertions
     {
         var marshaller = new RenderingResultMarshaller(
             new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance),
-            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer(), new RetryTargetHintRenderer() }),
+            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer(), new RetryTargetHintRenderer(), new RetryInputsHintRenderer() }),
             null);
         if (callArguments is not null)
         {

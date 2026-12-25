@@ -246,4 +246,32 @@ public class RefusalRetryCallRenderingTests
             Assert.That(arguments.GetProperty("matchLine").ToString(), Is.EqualTo("5"));
         });
     }
+
+    // The near-miss removal writes nothing; the rendered hint repeats the call with the near name, and that call removes it.
+    [Test]
+    public async Task ModifyBaseType_RemoveNearName_RenderedRetryRemovesTheBaseType()
+    {
+        var path = SetSource("public interface IPriced { }\npublic class Calculator : IPriced { }\n", "Calculator.cs");
+        using var container = TestTools.ToolContainer(_workspaceManager);
+        var tools = ActivatorUtilities.CreateInstance<RefactoringStructuralTools>(container);
+
+        var miss = await tools.ModifyBaseTypeTool("test message", path, "Calculator", "IPriceed", AddRemoveAction.remove);
+
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(SentinelCallToolResult<object>.Ok(miss), "ModifyBaseType", new Dictionary<string, object?>
+        {
+            ["reason"] = "test message",
+            ["filePath"] = path,
+            ["typeName"] = "Calculator",
+            ["baseTypeName"] = "IPriceed",
+            ["action"] = "remove",
+        });
+        var arguments = RefusalRetryCallAssertions.CallArguments(wire, "ModifyBaseType");
+        var corrected = arguments.GetProperty("baseTypeName").GetString()!;
+        Assert.That(corrected, Is.EqualTo("IPriced"));
+
+        var retried = await tools.ModifyBaseTypeTool(
+            "test message", arguments.GetProperty("filePath").GetString(), arguments.GetProperty("typeName").GetString(), corrected, AddRemoveAction.remove);
+
+        Assert.That(retried.AffectedFiles, Has.Count.EqualTo(1));
+    }
 }
