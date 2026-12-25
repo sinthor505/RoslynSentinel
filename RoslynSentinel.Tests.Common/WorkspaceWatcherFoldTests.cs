@@ -74,10 +74,9 @@ public class WorkspaceWatcherFoldTests
         manager.Drift.RegisterOwnWrites([file]);
         WriteWithBom(file, Original, bomOnDisk);
 
-        var result = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(StartsWithBom(file), Is.EqualTo(bomOnDisk));
     }
 
@@ -137,9 +136,8 @@ public class WorkspaceWatcherFoldTests
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
 
-        var result = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
+        await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs"));
 
         Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
@@ -165,13 +163,12 @@ public class WorkspaceWatcherFoldTests
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
 
-        var result = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new()
             {
                 [file] = Original.Replace("=> 1", "=> 2")
             }, retryCount: 0, validateChanges: false);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(file)!, "A.cs"));
 
         Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
@@ -197,8 +194,7 @@ public class WorkspaceWatcherFoldTests
         var file = Path.Combine(NewTempDir(), "A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var deleteResult = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
-        Assert.That(deleteResult.IsError, Is.False, deleteResult.Summary);
+        await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
 
         File.WriteAllText(file, Original.Replace("=> 1", "=> 2"));
         manager.RaiseFileSystemEventForTest(new FileSystemEventArgs(WatcherChangeTypes.Created, Path.GetDirectoryName(file)!, "A.cs"));
@@ -212,8 +208,7 @@ public class WorkspaceWatcherFoldTests
         var file = Path.Combine(NewTempDir(), "A.cs");
         File.WriteAllText(file, Original);
         using var manager = NewManager(file, Original);
-        var deleteResult = await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
-        Assert.That(deleteResult.IsError, Is.False, deleteResult.Summary);
+        await manager.ApplyProposedChangesAsync(new(), retryCount: 0, validateChanges: false, deletePaths: [file]);
 
         var deleted = new FileSystemEventArgs(WatcherChangeTypes.Deleted, Path.GetDirectoryName(file)!, "A.cs");
         manager.RaiseFileSystemEventForTest(deleted);

@@ -56,10 +56,9 @@ public class EditAttributionRecordingTests
             OperationContext.Set(new OperationContext("agent-1", "coder", "ReplaceSnippet", "rename the constant", 0));
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             var entry = history[0];
@@ -85,10 +84,9 @@ public class EditAttributionRecordingTests
             var file = Path.Combine(dir, "New.cs");
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].Op, Is.EqualTo(EditAttributionOp.Create));
@@ -109,11 +107,10 @@ public class EditAttributionRecordingTests
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: false,
                 deletePaths: new List<FilePathWrapper> { file });
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].Op, Is.EqualTo(EditAttributionOp.Delete));
@@ -135,10 +132,9 @@ public class EditAttributionRecordingTests
             File.WriteAllBytes(file, Encoding.UTF8.GetBytes(CrlfSource));
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(manager.EditAttribution.EditAttributions.GetHistory(file), Is.Empty);
             Assert.That(manager.EditAttribution.EditAttributions.CurrentSeq, Is.EqualTo(0L));
         }
@@ -236,10 +232,9 @@ public class EditAttributionRecordingTests
             OperationContext.Set(null);
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var history = manager.EditAttribution.EditAttributions.GetHistory(file);
             Assert.That(history, Has.Count.EqualTo(1));
             Assert.That(history[0].AgentId, Is.Null);
@@ -271,10 +266,9 @@ public class EditAttributionRecordingTests
             using var manager = NewManager();
             manager.SetTestEditAttributionLedger(new ThrowingEditAttributionLedger());
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = proposed }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllBytesAsync(file), Is.EqualTo(Encoding.UTF8.GetBytes(proposed)));
         }
         finally

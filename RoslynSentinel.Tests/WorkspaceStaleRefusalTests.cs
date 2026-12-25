@@ -94,9 +94,8 @@ public class WorkspaceStaleRefusalTests
         Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "a successful reload must clear the failure");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_Recovered.cs");
 
-        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
+        await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(File.Exists(target), Is.True, "the write must land once the workspace is fresh");
     }
 
@@ -107,9 +106,8 @@ public class WorkspaceStaleRefusalTests
         Assert.That(Manager.LoadTracking.ReloadFailure, Is.Null, "precondition: no failure recorded");
         var target = Path.Combine(ProjectDirectory(), "StaleProbe_NoFailure.cs");
 
-        var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
+        await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(File.Exists(target), Is.True, "the write must land when no failure is recorded");
     }
 

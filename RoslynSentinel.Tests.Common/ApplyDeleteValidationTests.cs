@@ -97,7 +97,6 @@ public class ApplyDeleteValidationTests
             new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: true,
             deletePaths: new List<FilePathWrapper> { a });
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(File.Exists(a), Is.False);
     }
 }

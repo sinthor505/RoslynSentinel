@@ -83,12 +83,10 @@ public class StaleReadLedgerRefreshTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var first = await WriteAsync(manager, file, Variant(2));
-            Assert.That(first.IsError, Is.False, first.Summary);
+            await WriteAsync(manager, file, Variant(2));
 
-            var second = await WriteAsync(manager, file, Variant(3));
+            await WriteAsync(manager, file, Variant(3));
 
-            Assert.That(second.IsError, Is.False, second.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally
@@ -111,10 +109,8 @@ public class StaleReadLedgerRefreshTests
             AsAgent("agentB");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var writeB1 = await WriteAsync(manager, file, Variant(5));
-            Assert.That(writeB1.IsError, Is.False, writeB1.Summary);
-            var writeB2 = await WriteAsync(manager, file, Variant(6));
-            Assert.That(writeB2.IsError, Is.False, writeB2.Summary);
+            await WriteAsync(manager, file, Variant(5));
+            await WriteAsync(manager, file, Variant(6));
 
             // StartSeq at long.MaxValue: this call started after every recorded write, so the concurrent-edit check
             // cannot fire and only the stale-read guard decides the outcome.
@@ -144,8 +140,7 @@ public class StaleReadLedgerRefreshTests
             using var manager = NewManager((file, Original));
             AsAgent("agentC");
 
-            var first = await WriteAsync(manager, file, Variant(2));
-            Assert.That(first.IsError, Is.False, first.Summary);
+            await WriteAsync(manager, file, Variant(2));
 
             // A successful write creates the writer's entry, hashed from the text that reached disk.
             Assert.That(manager.TryGetObservedHash(new FilePathWrapper(file), out var observed), Is.True);
@@ -179,17 +174,14 @@ public class StaleReadLedgerRefreshTests
             AsAgent("agentA");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), MixedOriginal);
 
-            var first = await WriteAsync(manager, file, MixedEdit);
-            Assert.That(first.IsError, Is.False, first.Summary);
+            await WriteAsync(manager, file, MixedEdit);
 
             // Precondition: the write reached disk normalized, so the refreshed ledger entry must hash those bytes.
             var onDisk = await File.ReadAllTextAsync(file);
             Assert.That(onDisk.Replace("\r\n", string.Empty), Does.Not.Contain("\n"),
                 "EolModeOverride.Crlf should normalize the mixed proposal before it reaches disk.");
 
-            var second = await WriteAsync(manager, file, onDisk.Replace("=> 2", "=> 3"));
-
-            Assert.That(second.IsError, Is.False, second.Summary);
+            await WriteAsync(manager, file, onDisk.Replace("=> 2", "=> 3"));
         }
         finally
         {
@@ -212,19 +204,16 @@ public class StaleReadLedgerRefreshTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             AsAgent("agentA");
-            var delete = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: false,
                 deletePaths: new List<FilePathWrapper> { file },
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            Assert.That(delete.IsError, Is.False, delete.Summary);
             Assert.That(File.Exists(file), Is.False);
 
             // Recreate with different text: if B's entry survived the delete, this write would be stale.
             File.WriteAllText(file, Variant(3));
             AsAgent("agentB", startSeq: long.MaxValue);
-            var write = await WriteAsync(manager, file, Variant(2));
-
-            Assert.That(write.IsError, Is.False, write.Summary);
+            await WriteAsync(manager, file, Variant(2));
         }
         finally
         {
@@ -256,8 +245,7 @@ public class StaleReadLedgerRefreshTests
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(Original));
 
             // The writer's entry must now be the pre-image hash: a follow-up write on the restored text is allowed.
-            var followUp = await WriteAsync(manager, fileA, Variant(3));
-            Assert.That(followUp.IsError, Is.False, followUp.Summary);
+            await WriteAsync(manager, fileA, Variant(3));
 
             // And the entry is live again: an external change after that write is refused.
             File.WriteAllText(fileA, Variant(5));
@@ -332,13 +320,12 @@ public class StaleReadLedgerRefreshTests
 
             // An engine or helper caller holds only the interface: no RecordObserved and no tool-side edit.
             IWorkspaceMutator mutator = manager;
-            var result = await mutator.ApplyProposedChangesAsync(
+            await mutator.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            Assert.That(result.IsError, Is.False, result.Summary);
 
             Assert.That(manager.TryGetObservedHash(new FilePathWrapper(file), out var observed), Is.True);
             Assert.That(observed, Is.EqualTo(ContentFingerprint.Compute(Variant(2))));

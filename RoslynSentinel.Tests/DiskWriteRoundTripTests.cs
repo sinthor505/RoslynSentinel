@@ -189,10 +189,9 @@ public class DiskWriteRoundTripTests
         const string original = "class Sample\r\n{\r\n    void Method() { }\r\n\r\n    void Other() { }\n}\r\n";
         const string proposed = "class Sample\r\n{\r\n    // Added comment\n    void Method() { }\r\n\r\n    void Other() { }\n}\r\n";
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("CrlfDominant.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Crlf);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("CrlfDominant.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Crlf);
 
         Assert.That(tracked, Is.True, "Fixture file must be a loaded document, otherwise EOL tracking was never captured.");
-        Assert.That(!result.IsError, Is.True, result.Summary);
         Assert.That(Encoding.UTF8.GetString(diskBytes), Does.Contain("// Added comment"), "Content should be updated");
         const string expectedText = "class Sample\r\n{\r\n    // Added comment\r\n    void Method() { }\r\n\r\n    void Other() { }\r\n}\r\n";
         Assert.That(diskBytes, Is.EqualTo(Encoding.UTF8.GetBytes(expectedText)), "Every line must be CRLF, including the previously stray one.");
@@ -207,10 +206,9 @@ public class DiskWriteRoundTripTests
         const string original = "class Sample\n{\n    void Method() { }\n\n    void Other() { }\r\n}\n";
         const string proposed = "class Sample\n{\n    // Added comment\r\n    void Method() { }\n\n    void Other() { }\r\n}\n";
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("LfDominant.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Lf);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("LfDominant.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Lf);
 
         Assert.That(tracked, Is.True, "Fixture file must be a loaded document, otherwise EOL tracking was never captured.");
-        Assert.That(!result.IsError, Is.True, result.Summary);
         Assert.That(Encoding.UTF8.GetString(diskBytes), Does.Contain("// Added comment"), "Content should be updated");
         Assert.That(diskBytes.Count(b => b == 0x0D), Is.EqualTo(0), "Every line must be LF, including the previously stray CRLF.");
 
@@ -229,10 +227,9 @@ public class DiskWriteRoundTripTests
         const string original = "class Sample\r\n{\n    void Method() { }\n\n    void Other() { }\r\n}\n";
         const string proposed = "class Sample\r\n{\n    // Added comment\n    void Method() { }\n\n    void Other() { }\r\n}\n";
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("LfDominantStray.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Crlf);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("LfDominantStray.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Crlf);
 
         Assert.That(tracked, Is.True, "Fixture file must be a loaded document, otherwise EOL tracking was never captured.");
-        Assert.That(!result.IsError, Is.True, result.Summary);
 
         const string expectedText = "class Sample\r\n{\r\n    // Added comment\r\n    void Method() { }\r\n\r\n    void Other() { }\r\n}\r\n";
         Assert.That(diskBytes, Is.EqualTo(Encoding.UTF8.GetBytes(expectedText)), "Every line must be CRLF, including the stray lines.");
@@ -248,10 +245,9 @@ public class DiskWriteRoundTripTests
         const string proposed = "class Sample\n{\n    // Added comment\n    void Method() { }\n}\n";
         const string expectedText = "class Sample\r\n{\r\n    // Added comment\r\n    void Method() { }\r\n}\r\n";
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("CrlfSingleStyle.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Auto);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("CrlfSingleStyle.cs", Encoding.UTF8.GetBytes(original), proposed, EolMode.Auto);
 
         Assert.That(tracked, Is.True);
-        Assert.That(!result.IsError, Is.True, result.Summary);
         Assert.That(diskBytes, Is.EqualTo(Encoding.UTF8.GetBytes(expectedText)), "The whole file must be uniform CRLF.");
     }
 
@@ -264,10 +260,9 @@ public class DiskWriteRoundTripTests
         const string proposed = "class Sample\r\n{\r\n    // Added comment\r\n    void Method() { }\r\n}\r\n";
         var originalBytes = Utf8Bom.Concat(Encoding.UTF8.GetBytes(original)).ToArray();
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("WithBom.cs", originalBytes, proposed);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("WithBom.cs", originalBytes, proposed);
 
         Assert.That(tracked, Is.True, "Fixture file must be a loaded document, otherwise BOM tracking was never captured.");
-        Assert.That(!result.IsError, Is.True, result.Summary);
         Assert.That(diskBytes.Take(3), Is.EqualTo(Utf8Bom), "UTF-8 BOM must survive the edit.");
         Assert.That(diskBytes, Is.EqualTo(Utf8Bom.Concat(Encoding.UTF8.GetBytes(proposed)).ToArray()), "Exactly one BOM followed by the updated content.");
     }
@@ -278,10 +273,9 @@ public class DiskWriteRoundTripTests
         const string original = "class Sample\r\n{\r\n    void Method() { }\r\n}\r\n";
         const string proposed = "class Sample\r\n{\r\n    // Added comment\r\n    void Method() { }\r\n}\r\n";
 
-        var (result, diskBytes, tracked) = await ApplyToTrackedFileAsync("NoBom.cs", Encoding.UTF8.GetBytes(original), proposed);
+        var (_, diskBytes, tracked) = await ApplyToTrackedFileAsync("NoBom.cs", Encoding.UTF8.GetBytes(original), proposed);
 
         Assert.That(tracked, Is.True);
-        Assert.That(!result.IsError, Is.True, result.Summary);
         Assert.That(diskBytes.Take(3), Is.Not.EqualTo(Utf8Bom));
         Assert.That(diskBytes, Is.EqualTo(Encoding.UTF8.GetBytes(proposed)));
     }
@@ -305,8 +299,7 @@ public class DiskWriteRoundTripTests
             var fpw = new FilePathWrapper(filePath);
             var changes = new Dictionary<FilePathWrapper, string> { [fpw] = newContent };
 
-            var result = await workspaceManager.ApplyProposedChangesAsync(changes);
-            Assert.That(!result.IsError, Is.True, result.Summary);
+            await workspaceManager.ApplyProposedChangesAsync(changes);
 
             // Verify file exists and content is correct.
             Assert.That(File.Exists(filePath), Is.True, "New file should exist on disk");

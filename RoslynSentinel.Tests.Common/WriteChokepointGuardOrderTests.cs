@@ -106,7 +106,7 @@ public class WriteChokepointGuardOrderTests
     {
         OperationContext.Set(new OperationContext("agent-a", null, "WriteFile", null, 0));
         var result = await Manager.ApplyProposedChangesAsync(changes, retryCount: 0, validateChanges: false);
-        Assert.That(result.IsError, Is.False, result.Summary);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False, result.Summary);
     }
 
     // A scoped operation ledger that tracks A. Opened with no OperationContext, so it has no opener agent and no opener conflict.

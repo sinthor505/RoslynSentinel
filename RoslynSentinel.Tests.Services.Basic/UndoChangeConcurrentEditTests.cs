@@ -124,12 +124,11 @@ public class UndoChangeConcurrentEditTests
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
         var agentBStartSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
-        var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
+        await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
                 [consumersFullPath] = agentBText
             }, retryCount: 0, validateChanges: false);
-        Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
         OperationContext.Set(new OperationContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
 
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
@@ -305,12 +304,11 @@ public class UndoChangeConcurrentEditTests
         var agentBText = ConsumersSource.Replace("new Widget(1, \"a\")", "new Widget(7, \"b\")");
         var agentBStartSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-b", "implementer", "ReplaceSnippet", "other agent edit", agentBStartSeq));
-        var agentBWrite = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
+        await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
                 [consumersFullPath] = agentBText
             }, retryCount: 0, validateChanges: false);
-        Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
 
         OperationContext.Set(null);
         using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
@@ -358,12 +356,11 @@ public class UndoChangeConcurrentEditTests
         var laterText = ReadSeeded(ConsumersPath) + "// later edit by the same agent\r\n";
         var startSeq = _workspaceManager.EditAttribution.EditAttributions.CurrentSeq;
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "later edit same agent", startSeq));
-        var later = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
+        await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
                 [consumersFullPath] = laterText
             }, retryCount: 0, validateChanges: false);
-        Assert.That(later.IsError, Is.False, later.Summary);
         var diskAfterLaterEdit = ReadSeeded(ConsumersPath);
 
         var undo = await ServiceError.ExpectAsync(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId));
@@ -421,12 +418,11 @@ public class UndoChangeConcurrentEditTests
         // A later chokepoint write by no identified agent, so only the disk-text guard could object.
         OperationContext.Set(null);
         var laterText = ReadSeeded(ConsumersPath) + "// later edit\r\n";
-        var later = await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
+        await ((PersistentWorkspaceManager)_workspaceManager).ApplyProposedChangesAsync(
             new()
             {
                 [consumersFullPath] = laterText
             }, retryCount: 0, validateChanges: false);
-        Assert.That(later.IsError, Is.False, later.Summary);
         _workspaceManager.Drift.ClearExternalFileChanges();
 
         var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId);

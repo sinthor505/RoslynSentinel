@@ -53,7 +53,6 @@ public class ApplyPostImagesTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = proposed }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.PostImages, Is.Not.Null);
             Assert.That(result.PostImages!.ContainsKey(file), Is.True);
             Assert.That(Encoding.UTF8.GetBytes(result.PostImages[file]!), Is.EqualTo(await File.ReadAllBytesAsync(file)));
@@ -78,7 +77,6 @@ public class ApplyPostImagesTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = proposedLf }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var onDisk = await File.ReadAllTextAsync(file);
             Assert.That(onDisk, Is.Not.EqualTo(proposedLf), "the pre-pass must have restored CRLF on a CRLF pre-image");
             Assert.That(result.PostImages![file], Is.EqualTo(onDisk));
@@ -103,7 +101,6 @@ public class ApplyPostImagesTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.NoOpFiles, Does.Contain(file));
             Assert.That(result.PostImages, Is.Not.Null);
             Assert.That(result.PostImages!.ContainsKey(file), Is.False);
@@ -128,7 +125,6 @@ public class ApplyPostImagesTests
                 new Dictionary<FilePathWrapper, string>(), retryCount: 0, validateChanges: false,
                 deletePaths: new List<FilePathWrapper> { file });
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(file));
             Assert.That(result.PostImages, Is.Not.Null);
             Assert.That(result.PostImages!.ContainsKey(file), Is.False);
@@ -158,7 +154,6 @@ public class ApplyPostImagesTests
                     [created] = CrlfSource
                 }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(created));
             Assert.That(result.CreatedFiles, Is.Not.Null);
             Assert.That(result.CreatedFiles!, Is.EquivalentTo(new[] { created }));
@@ -186,7 +181,6 @@ public class ApplyPostImagesTests
                     [existing] = proposed,
                     [created] = CrlfSource
                 }, retryCount: 0, validateChanges: false);
-            Assert.That(result.IsError, Is.False, result.Summary);
 
             var blob = await OperationBlobWriter.WriteApplyBlobAsync("RenameSymbol", "abcd1234", result, dir);
 

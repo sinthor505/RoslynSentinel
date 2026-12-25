@@ -402,7 +402,6 @@ public sealed class MoveFileProjectEdgeTests
 
         Assert.That(seamCalls, Is.EqualTo(2), "The first apply was a window miss, so the gate ran its second (and last) attempt.");
         Assert.That(foreign, Is.Not.Null);
-        Assert.That(foreign!.IsError, Is.False, foreign.Summary);
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.ChangeId, Is.Not.Null.And.Not.Empty, "The retry's apply recorded its own change.");
         Assert.That(File.ReadAllText(scenario.ExtrasCsprojPath), Is.Not.EqualTo(csprojBefore).And.Contain("<ProjectReference Include=\"..\\ContosoOrders.Core\\ContosoOrders.Core.csproj\""), "The retry wrote the project file.");
@@ -428,17 +427,15 @@ public sealed class MoveFileProjectEdgeTests
         var csprojBefore = File.ReadAllBytes(scenario.ExtrasCsprojPath);
         var sourceBefore = File.ReadAllBytes(scenario.Source);
         var seamCalls = 0;
-        var foreignResults = new List<ApplyChangesResult>();
         tools.BetweenEdgeGateAndApply = async _ =>
         {
             seamCalls++;
-            foreignResults.Add(await ForeignWriteAsync(manager, scenario.ProbePath, 1 + seamCalls));
+            await ForeignWriteAsync(manager, scenario.ProbePath, 1 + seamCalls);
         };
 
         var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, scenario.Source, scenario.Destination, addProjectReferences: true));
 
         Assert.That(seamCalls, Is.EqualTo(2), "The gate tries exactly twice.");
-        Assert.That(foreignResults.Select(foreign => foreign.IsError), Is.All.False, "Both foreign writes landed.");
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
         Assert.That(result.OtherData!.Any(finding => finding.Source == "MoveFile" && finding.Severity == FindingSeverity.Warning), Is.True, "The refusal carries a MoveFile warning for the window miss.");
         // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.

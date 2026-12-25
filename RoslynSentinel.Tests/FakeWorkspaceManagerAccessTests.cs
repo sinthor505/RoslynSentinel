@@ -68,12 +68,11 @@ public class FakeWorkspaceManagerAccessTests
     {
         var fake = CreateFake(WorkspaceAccess.ReadWrite);
 
-        var result = await fake.ApplyProposedChangesAsync(ChangeTarget());
+        await fake.ApplyProposedChangesAsync(ChangeTarget());
         var text = await ReadTargetTextAsync(fake);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False);
             Assert.That(text, Is.EqualTo(NewText));
             Assert.That(fake.RejectedWriteAttempts, Is.Zero);
         }

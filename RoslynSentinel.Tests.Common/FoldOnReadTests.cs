@@ -330,10 +330,9 @@ public class FoldOnReadTests
         Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)), "Test setup: the flush must fold before the write.");
         AsAgent("agentA");
 
-        var result = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
     }
 

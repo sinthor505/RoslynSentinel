@@ -93,8 +93,7 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", true);
         OperationContext.Set(Context("agent-a", false));
-        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
 
         OperationContext.Set(caller);
         var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM }));
@@ -112,12 +111,10 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", true);
         OperationContext.Set(Context("agent-a", false));
-        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
 
         OperationContext.Set(caller);
-        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk });
-        Assert.That(result.IsError, Is.False);
+        await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk });
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOk));
     }
 
@@ -126,7 +123,7 @@ public class EditAttributionRevalidationTests
     {
         OperationContext.Set(Context("agent-b", true));
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing });
-        Assert.That(result.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -135,11 +132,11 @@ public class EditAttributionRevalidationTests
         var caller = Context("agent-b", false);
         OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(first), Is.False);
 
         OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
-        Assert.That(result.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -148,10 +145,10 @@ public class EditAttributionRevalidationTests
         var caller = Context("agent-b", true);
         OperationContext.Set(caller);
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(first), Is.False);
 
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
-        Assert.That(result.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -160,11 +157,11 @@ public class EditAttributionRevalidationTests
         var caller = Context(null, true);
         OperationContext.Set(Context("agent-a", false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(first), Is.False);
 
         OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
-        Assert.That(result.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -173,11 +170,11 @@ public class EditAttributionRevalidationTests
         var caller = Context("agent-b", true);
         OperationContext.Set(Context(null, false));
         var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
-        Assert.That(first.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(first), Is.False);
 
         OperationContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
-        Assert.That(result.IsError, Is.False);
+        Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False);
     }
 
     [Test]

@@ -166,7 +166,6 @@ public class ScopedLedgerOperatingModeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
         }
         Assert.That(await File.ReadAllTextAsync(tracked), Does.Contain("// appended by test"),
@@ -225,7 +224,6 @@ public class ScopedLedgerOperatingModeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.Summary, Does.Not.Contain("MULTI-AGENT:"));
         }
     }

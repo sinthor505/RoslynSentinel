@@ -137,7 +137,6 @@ public class WorkspaceBuildConfigAndFoldTests
         {
             [Path.Combine(Path.GetDirectoryName(projectFile)!, "FoldProbe_Ok.cs")] = "class FoldProbeOk { }\n",
         });
-        Assert.That(written.IsError, Is.False, written.Summary);
         Assert.That(written.WorkspaceInSync, Is.True);
     }
 

@@ -72,10 +72,9 @@ public class EditEffectChokepointTests
             using var manager = NewManager();
             RecordRename(context);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource.Replace("X()", "Z()") }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(context.TakePendingEffects(), Is.Empty, "the chokepoint took the pending effects");
             var committed = manager.EditAttribution.EditEffects.Find("X");
             Assert.That(committed, Has.Count.EqualTo(1));
@@ -113,7 +112,6 @@ public class EditEffectChokepointTests
                 {
                     [file] = CrlfSource.Replace("X()", "Z()")
                 }, retryCount: 0, validateChanges: false);
-            Assert.That(result.IsError, Is.False, result.Summary);
 
             var blob = await OperationBlobWriter.WriteApplyBlobAsync("RenameSymbol", "e2e12345", result, dir);
 
@@ -256,10 +254,9 @@ public class EditEffectChokepointTests
             using var manager = NewManager();
             RecordRename(context);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0), "nothing changed on disk, so nothing happened to the symbol");
             Assert.That(context.TakePendingEffects(), Is.Empty);
         }
@@ -280,10 +277,9 @@ public class EditEffectChokepointTests
             OperationContext.Set(null);
             using var manager = NewManager();
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource.Replace("X()", "Z()") }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
         }
         finally

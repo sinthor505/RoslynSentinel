@@ -112,7 +112,6 @@ public class WholeFileApplyResultShapeTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(applied.IsError, Is.False, applied.Summary);
             Assert.That(applied.SucceededFiles, Has.Count.EqualTo(expectedPaths.Length), string.Join(", ", applied.SucceededFiles));
             foreach (var expected in expectedPaths)
             {

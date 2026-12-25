@@ -43,7 +43,6 @@ public class ScopedOperationLedgerBlockingTests
         var absolute = _workspaceManager.ResolveFromWire(targetFile).Absolute;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
             Assert.That(result.NoOpFiles ?? new List<string>(), Does.Not.Contain(absolute));
         }

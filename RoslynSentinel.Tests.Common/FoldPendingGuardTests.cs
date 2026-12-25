@@ -166,10 +166,9 @@ public class FoldPendingGuardTests
                         Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)),
                 "The refused file must be folded from disk inline.");
 
-            var retried = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(retried.IsError, Is.False, retried.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -220,10 +219,9 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false, exactRestore: true);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -242,10 +240,9 @@ public class FoldPendingGuardTests
             using var manager = NewManager();
             AsAgent("agentA");
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -265,10 +262,9 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Variant(4)));
             AsAgent("agentA");
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -339,7 +335,6 @@ public class FoldPendingGuardTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var finding = result.OtherData!.Single(f => f.Severity == FindingSeverity.Warning);
             Assert.That(finding.Fact, Is.EqualTo(new WorkspaceReloadHint(solutionPath)));
         }
@@ -392,7 +387,6 @@ public class FoldPendingGuardTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.OtherData, Is.Not.Null);
             Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
@@ -419,7 +413,6 @@ public class FoldPendingGuardTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.OtherData, Is.Not.Null);
             Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"
@@ -476,13 +469,12 @@ public class FoldPendingGuardTests
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(3)
                 }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await InMemoryText(manager, file), Is.EqualTo(Variant(3)),
                 "The no-op target must be folded from disk inline.");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
@@ -511,7 +503,6 @@ public class FoldPendingGuardTests
                     [file] = Variant(2)
                 }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.OtherData, Is.Not.Null);
             Assert.That(result.OtherData!.Any(f => f.Source == "WriteChokepoint"

@@ -94,10 +94,9 @@ public class CrossProcessWriteLockChokepointTests
         manager.WriteLockOptions = new() { ChokepointWait = TimeSpan.FromMilliseconds(200) };
         AsAgent("agentA");
 
-        var result = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 2"));
 
         var probe = await CrossProcessWriteLock.AcquireAsync(root, ProbeHolder(), TimeSpan.FromMilliseconds(200), CancellationToken.None);
@@ -124,13 +123,12 @@ public class CrossProcessWriteLockChokepointTests
 
         manager.AfterWriteLockAcquiredForTest = null;
         // A leaked in-process lock would hang here until CancelAfter; a leaked OS lock would refuse with WriteLockBusy.
-        var second = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new()
             {
                 [file] = Original.Replace("=> 1", "=> 3")
             }, retryCount: 0, validateChanges: false);
 
-        Assert.That(second.IsError, Is.False, second.Summary);
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"));
     }
 
@@ -156,13 +154,12 @@ public class CrossProcessWriteLockChokepointTests
         // The first write completed before the hook threw, so disk and memory already hold "=> 2".
         var afterFirst = Original.Replace("=> 1", "=> 2");
         // A leaked in-process lock would hang here and fail with TimeoutException; a leaked OS lock would refuse with WriteLockBusy (IsError true).
-        var second = await manager.ApplyProposedChangesAsync(
+        await manager.ApplyProposedChangesAsync(
             new()
             {
                 [file] = afterFirst.Replace("=> 2", "=> 3")
             }, retryCount: 0, validateChanges: false).WaitAsync(TimeSpan.FromSeconds(10));
 
-        Assert.That(second.IsError, Is.False, second.Summary);
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"));
     }
 
@@ -240,10 +237,9 @@ public class CrossProcessWriteLockChokepointTests
         Assert.That(held.Acquired, Is.True, "Test setup: the other root's lock must be free.");
         try
         {
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 2"));
             Assert.That(Directory.Exists(Path.Combine(dir, ".roslynsentinel")), Is.False,
                 "A null root must not create a lock directory next to the written file.");

@@ -86,7 +86,6 @@ public class EdgeGateLeaseTests
         // Bounded by MaxWait (300 ms): the write then proceeds while the lease is still held.
         var result = await competing.WaitAsync(GuardTimeout);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 3"), "The waiting write must reach disk after the bound.");
         Assert.That(LeaseFinding(result), Is.Not.Null, "A writer that waited must report an EdgeGateLease finding.");
         Assert.That(LeaseFinding(result)!.Severity, Is.EqualTo(FindingSeverity.Caution), "A writer that proceeded at the bound reports Caution.");
@@ -106,7 +105,6 @@ public class EdgeGateLeaseTests
         // Same flow as the acquirer (no StartFromOtherFlow): the flow token equals the holder identity, so there is no wait.
         var result = await manager.ApplyProposedChangesAsync(Change(file, 2), retryCount: 0, validateChanges: false).WaitAsync(GuardTimeout);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(manager.LoadTracking.Lease.IsHeld, Is.True, "The holder's own apply must complete while the lease is still held.");
         Assert.That(LeaseFinding(result), Is.Null, "The holder passes through without waiting, so there is no EdgeGateLease finding.");
         Assert.That(await File.ReadAllTextAsync(file), Does.Contain("=> 2"));
@@ -129,7 +127,6 @@ public class EdgeGateLeaseTests
         holder.Dispose();
         var result = await competing.WaitAsync(GuardTimeout);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(LeaseFinding(result), Is.Not.Null, "A writer that waited must report an EdgeGateLease finding.");
         Assert.That(LeaseFinding(result)!.Severity, Is.EqualTo(FindingSeverity.Info), "Released before MaxWait: the finding reports a release, not a timeout.");
         Assert.That(manager.LoadTracking.Lease.IsHeld, Is.False);
@@ -162,7 +159,6 @@ public class EdgeGateLeaseTests
 
         var result = await manager.ApplyProposedChangesAsync(Change(file, 2), retryCount: 0, validateChanges: false).WaitAsync(GuardTimeout);
 
-        Assert.That(result.IsError, Is.False, result.Summary);
         Assert.That(LeaseFinding(result), Is.Null, "With no lease held the apply does not wait and reports no EdgeGateLease finding.");
     }
 

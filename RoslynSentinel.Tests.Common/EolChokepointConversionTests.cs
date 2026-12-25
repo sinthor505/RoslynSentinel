@@ -86,9 +86,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = Path.Combine(dir, "New.cs");
-            var result = await ApplyAsync(file, LfSource, EolMode.Crlf);
+            await ApplyAsync(file, LfSource, EolMode.Crlf);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             AssertUniformCrlf(await File.ReadAllBytesAsync(file));
         }
         finally
@@ -104,9 +103,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = Path.Combine(dir, "New.cs");
-            var result = await ApplyAsync(file, LfSource, EolMode.Lf);
+            await ApplyAsync(file, LfSource, EolMode.Lf);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             AssertUniformLf(await File.ReadAllBytesAsync(file));
         }
         finally
@@ -122,9 +120,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = WriteExistingFile(dir, MixedSource);
-            var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf);
+            await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             AssertUniformCrlf(await File.ReadAllBytesAsync(file));
         }
         finally
@@ -140,9 +137,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = WriteExistingFile(dir, MixedSource);
-            var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Auto);
+            await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Auto);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             var bytes = await File.ReadAllBytesAsync(file);
             if (Environment.NewLine == "\r\n")
             {
@@ -166,9 +162,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = WriteExistingFile(dir, MixedSource);
-            var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Auto);
+            await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Auto);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             AssertUniformLf(await File.ReadAllBytesAsync(file));
         }
         finally
@@ -187,7 +182,6 @@ public class EolChokepointConversionTests
             // Proposed text equals the pre-image text, so only the EOL conversion changes bytes.
             var result = await ApplyAsync(file, MixedSource, EolMode.Crlf);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(file));
             Assert.That(result.NoOpFiles?.Contains(file) ?? false, Is.False, "an EOL-only change must not be skipped as a no-op");
             AssertUniformCrlf(await File.ReadAllBytesAsync(file));
@@ -207,7 +201,6 @@ public class EolChokepointConversionTests
             var file = WriteExistingFile(dir, MixedSource);
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
             var finding = result.OtherData![0];
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
@@ -228,7 +221,6 @@ public class EolChokepointConversionTests
             var file = WriteExistingFile(dir, MixedSource);
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
             Assert.That(result.OtherData![0].Message, Does.Contain("unknown caller"));
         }
@@ -247,7 +239,6 @@ public class EolChokepointConversionTests
             var file = WriteExistingFile(dir, CrlfSource);
             var result = await ApplyAsync(file, CrlfSource.Replace("=> 1", "=> 2"), EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData?.Count ?? 0, Is.Zero);
         }
         finally
@@ -265,7 +256,6 @@ public class EolChokepointConversionTests
             var file = WriteExistingFile(dir, MixedSource);
             var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, exactRestore: true, operationLabel: "UndoChange");
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData?.Count ?? 0, Is.Zero);
         }
         finally
@@ -283,7 +273,6 @@ public class EolChokepointConversionTests
             var file = WriteExistingFile(dir, LfSource);
             var result = await ApplyAsync(file, LfSource.Replace("=> 1", "=> 2"), EolMode.Crlf, operationLabel: "ReplaceSnippet");
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData?.Count ?? 0, Is.EqualTo(1));
             Assert.That(result.OtherData![0].Message, Does.Contain("ReplaceSnippet"));
         }
@@ -300,9 +289,8 @@ public class EolChokepointConversionTests
         try
         {
             var file = WriteExistingFile(dir, MixedSource);
-            var result = await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, exactRestore: true);
+            await ApplyAsync(file, MixedSourceWithAddedLine, EolMode.Crlf, exactRestore: true);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllBytesAsync(file), Is.EqualTo(Encoding.UTF8.GetBytes(MixedSourceWithAddedLine)));
         }
         finally

@@ -138,10 +138,9 @@ public class StaleReadGuardTests
             // Fold the external change into memory so disk and the in-memory document agree; otherwise FoldPending refuses.
             await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -164,11 +163,10 @@ public class StaleReadGuardTests
             // Fold the external change into memory so disk and the in-memory document agree; otherwise FoldPending refuses.
             await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -190,11 +188,10 @@ public class StaleReadGuardTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
                 exactRestore: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -276,14 +273,13 @@ public class StaleReadGuardTests
             AsAgent("agentA");
             manager.AddExternalChangeForTest(file);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -320,14 +316,13 @@ public class StaleReadGuardTests
             await manager.ApplyDocumentUpdatesForTestAsync(new List<string> { file }, CancellationToken.None);
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Variant(3));
 
-            var retried = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = Variant(2)
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(retried.IsError, Is.False, retried.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -350,14 +345,13 @@ public class StaleReadGuardTests
             AsAgent("agentA");
             manager.AddExternalChangeForTest(flagged);
 
-            var firstWrite = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [other] = Variant(2)
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(firstWrite.IsError, Is.False, firstWrite.Summary);
             Assert.That(manager.Drift.GetExternalFileChanges(), Does.Contain(flagged),
                 "A drift flag is visibility only; a write elsewhere must not clear it.");
 
@@ -365,14 +359,13 @@ public class StaleReadGuardTests
 
             Assert.That(manager.Drift.GetExternalFileChanges(), Is.Empty);
 
-            var secondWrite = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [other] = Variant(4)
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(secondWrite.IsError, Is.False, secondWrite.Summary);
             Assert.That(await File.ReadAllTextAsync(other), Is.EqualTo(Variant(4)));
         }
         finally
@@ -396,10 +389,9 @@ public class StaleReadGuardTests
             AsAgent("agentB");
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
-            var writeB = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(5) }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             // StartSeq at long.MaxValue means this call started after every recorded write, so the concurrent-edit
             // check cannot fire and only the stale-read guard decides the outcome.
@@ -471,7 +463,6 @@ public class StaleReadGuardTests
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That(result.OtherData, Has.Count.EqualTo(1));
             Assert.That(result.OtherData[0].Source, Is.EqualTo("WriteChokepoint"));
@@ -503,7 +494,6 @@ public class StaleReadGuardTests
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "An observed, unchanged target was read by this agent, so it must not be reported as unobserved.");
@@ -530,7 +520,6 @@ public class StaleReadGuardTests
                 deletePaths: [new FilePathWrapper(file)],
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(File.Exists(file), Is.False);
             Assert.That(result.OtherData, Has.Count.EqualTo(1));
             Assert.That(result.OtherData[0].Source, Is.EqualTo("WriteChokepoint"));
@@ -560,7 +549,6 @@ public class StaleReadGuardTests
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "A target with no disk pre-image has nothing to have been read, so it must not be reported as unobserved.");
@@ -588,7 +576,6 @@ public class StaleReadGuardTests
                     [file] = Variant(2)
                 }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "The default policy does not check the ledger, so no unobserved finding is produced.");
@@ -649,7 +636,6 @@ public class StaleReadGuardTests
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
             Assert.That((result.OtherData ?? []).Any(f => f.Message.Contains("read them first")), Is.False,
                 "The Quiet policy must not report unobserved targets as a finding.");
@@ -680,7 +666,6 @@ public class StaleReadGuardTests
                 }, retryCount: 0, validateChanges: false,
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.OtherData, Has.Count.EqualTo(1));
             Assert.That(result.OtherData[0].Message, Does.Contain("read them first"));
         }

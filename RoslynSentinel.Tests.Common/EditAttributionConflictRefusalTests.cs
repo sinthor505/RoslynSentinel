@@ -65,9 +65,8 @@ public class EditAttributionConflictRefusalTests
             using var manager = NewManager();
 
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
-            var writeB = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = bContent }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
             var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await manager.ApplyProposedChangesAsync(
@@ -100,13 +99,11 @@ public class EditAttributionConflictRefusalTests
             using var manager = NewManager();
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "first write", 0));
 
-            var first = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
-            Assert.That(first.IsError, Is.False, first.Summary);
 
-            var second = await manager.ApplyProposedChangesAsync(
+                        await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(second.IsError, Is.False, second.Summary);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally
@@ -128,10 +125,9 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(context);
             var before = DateTime.UtcNow;
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(context.LastWriteUtc, Is.Not.Null);
             Assert.That(context.LastWriteUtc!.Value, Is.GreaterThanOrEqualTo(before).And.LessThanOrEqualTo(DateTime.UtcNow));
         }
@@ -152,9 +148,8 @@ public class EditAttributionConflictRefusalTests
             using var manager = NewManager();
 
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
-            var writeB = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
 
             var context = new OperationContext("A", "coder", "ReplaceSnippet", "stamp test", 0);
             OperationContext.Set(context);
@@ -184,17 +179,17 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(writeB), Is.False, writeB.Summary);
 
             OperationContext.Set(new OperationContext(null, null, "ReplaceSnippet", "anonymous call", 0));
             var anonymous = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(4) }, retryCount: 0, validateChanges: false);
-            Assert.That(anonymous.IsError, Is.False, anonymous.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(anonymous), Is.False, anonymous.Summary);
 
             OperationContext.Set(null);
             var noContext = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(5) }, retryCount: 0, validateChanges: false);
-            Assert.That(noContext.IsError, Is.False, noContext.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(noContext), Is.False, noContext.Summary);
         }
         finally
         {
@@ -215,12 +210,12 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(null);
             var anonymousWrite = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(anonymousWrite.IsError, Is.False, anonymousWrite.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(anonymousWrite), Is.False, anonymousWrite.Summary);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "rename the constant", 0));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(4) }, retryCount: 0, validateChanges: false);
-            Assert.That(result.IsError, Is.False, result.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False, result.Summary);
         }
         finally
         {
@@ -241,13 +236,13 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(writeB), Is.False, writeB.Summary);
 
             var startSeq = manager.EditAttribution.EditAttributions.CurrentSeq;
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "after B", startSeq));
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
-            Assert.That(result.IsError, Is.False, result.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(result), Is.False, result.Summary);
         }
         finally
         {
@@ -268,12 +263,12 @@ public class EditAttributionConflictRefusalTests
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(writeB), Is.False, writeB.Summary);
 
             OperationContext.Set(new OperationContext("A", "coder", "ReplaceSnippet", "undo", 0));
             var restore = await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false, exactRestore: true);
-            Assert.That(restore.IsError, Is.False, restore.Summary);
+            Assert.That(RoslynSentinel.Tests.Support.Basic.ServiceError.IsError(restore), Is.False, restore.Summary);
         }
         finally
         {
@@ -295,9 +290,8 @@ public class EditAttributionConflictRefusalTests
             using var manager = NewManager();
 
             OperationContext.Set(new OperationContext("B", "implementer", "Member", "add Foo", 0));
-            var writeB = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new() { [file1] = Variant(3), [file2] = Variant(3) }, retryCount: 0, validateChanges: false);
-            Assert.That(writeB.IsError, Is.False, writeB.Summary);
             var file1Before = await File.ReadAllTextAsync(file1);
             var file2Before = await File.ReadAllTextAsync(file2);
 

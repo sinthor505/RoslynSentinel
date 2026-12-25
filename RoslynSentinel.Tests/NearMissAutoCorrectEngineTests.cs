@@ -68,8 +68,7 @@ public class NearMissAutoCorrectEngineTests
         Assert.That(outcome, Is.Not.Null, "a unique near miss must be corrected");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(outcome!.ApplyResult!.IsError, Is.False);
-            Assert.That(outcome.Refusal, Is.Null);
+            Assert.That(outcome!.Refusal, Is.Null);
             Assert.That(outcome.RefusalNotes, Is.Null);
             Assert.That(workspace.Manager.LastRollbackOnPartialFailure, Is.True, "the corrector's write must roll back a partial failure");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));

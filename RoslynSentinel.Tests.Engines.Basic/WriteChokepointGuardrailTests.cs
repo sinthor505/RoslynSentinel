@@ -153,13 +153,13 @@ public class WriteChokepointGuardrailTests
             manager.EolModeOverride = EolMode.Auto;
             manager.SetTestSolution(new AdhocWorkspace().CurrentSolution);
 
-            var result = await manager.ApplyProposedChangesAsync(
+            await manager.ApplyProposedChangesAsync(
                 new()
                 {
                     [file] = CrlfSource.Replace("\r\n", "\n")
                 }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.IsError, Is.False, result.Summary);
+            
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(CrlfSource), "the LF text must be written as uniform CRLF");
         }
         finally

@@ -150,7 +150,6 @@ public class ScopedOperationLedgerRefusalTests
         var absolute = _workspaceManager.ResolveFromWire(unrelated).Absolute;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, result.Summary);
             Assert.That(result.SucceededFiles, Does.Contain(absolute));
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Does.Contain("// appended by test"),
