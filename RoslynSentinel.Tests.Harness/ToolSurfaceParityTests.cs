@@ -137,7 +137,7 @@ public class ToolSurfaceParityTests
     /// <summary>
     /// The case matrix. Each case name is also the golden file name.
     /// One case per <see cref="ToolsetSurfaceParityTests.ModeGoldenCases"/> entry, then the Basic, child,
-    /// PlanStepRunner, inline-list and transcript-replay surfaces.
+    /// inline-list and transcript-replay surfaces.
     /// </summary>
     private static IEnumerable<TestCaseData> Cases()
     {
@@ -153,13 +153,6 @@ public class ToolSurfaceParityTests
         yield return Case("claude-lean+subagenteval", "--toolset=claude-lean,subagenteval");
 
         yield return Case("subagent-child", "--toolset=subagent-child");
-
-        // The class list the runner passed before it got its own toolset. Not --toolset=planstep-runner: that shipped file is
-        // eval-lean plus GetDiagnostics and serves a much narrower list than this golden.
-        yield return Case(
-            "planstep-default-include",
-            "--tools=WorkspaceTools,WorkspaceManagementTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
-            + "RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools");
 
         // A single tool-class name in the inline list.
         yield return Case("include-WorkspaceTools", "--tools=WorkspaceTools");

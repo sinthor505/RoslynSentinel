@@ -529,3 +529,11 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 - Why removed: replaced by `FileNotFoundMessage.Compose` (diagnosis text plus typed `FileNotFoundHint` facts) and the Rendering hint renderers; no callers (plan_shared_text_builders_typed_facts Step 41). The `isCallable` parameters of `DocumentLookupResult.Describe/GetDocumentOrThrow/ToResultError` went with them.
 - Bring back if: a layer without access to the Rendering hint renderers must emit tool-call hint text directly.
 - Last commit containing it: the commit before the one that removed it (see git log for the file).
+
+### scripts/Get-ToolMigrationInventory.ps1
+- Removed: 2026-12-25
+- Was: `scripts/Get-ToolMigrationInventory.ps1`
+- Did: inventoried tool classes, their tools and dependencies into CSVs under the scratch root for the tool-migration slices.
+- Why removed: the tool migration is finished (plan_tool_migration closed) and its hard-coded class lists had gone stale; no caller.
+- Bring back if: another bulk move of tool classes between projects needs the same inventory (see also `scripts/Get-ToolTestInventory.ps1`).
+- Last commit containing it: 8b7f3555e.
