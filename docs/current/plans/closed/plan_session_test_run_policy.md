@@ -1,8 +1,8 @@
 # Plan: sessions never run the full test suite; the nightly run covers it, and a hook enforces it
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (637af43d, 826a95f2, d1fe0fa1, ef483138, 258b1edd, cab18836); only the Step 7 measurement is left, due 2026-12-26.
+**Status:** IMPLEMENTED 2026-12-25. Steps 1-6 done 2026-12-12 (637af43d, 826a95f2, d1fe0fa1, ef483138, 258b1edd, cab18836); the Step 7 measurement held (Decision log).
 
-**Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md),
+**Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../../proposals/proposal_isolate_heavy_test_areas_by_project.md),
 the selection rule (plan A of three: A policy and enforcement, B `affected` test selection, C Tests.Git internal/boundary split).
 
 ## Problem
@@ -113,6 +113,11 @@ one rule that costs the most - no solution-wide unfiltered run in a session - wi
 
 - 2026-12-12 Run: Step 3's edit of `plan_build_runtest_result_dtos.md` Step 10 is dropped; its owning session reports the
   closing full run already started and the plan closes with it.
+- 2026-12-25 Step 7 measurement: **held**. Window 2026-12-13T02:21Z to 2026-12-25 (one day short of 14). Unapproved
+  solution-wide unfiltered `RunTest` calls: 0 (baseline 10, 307 min). Hook: 2 `test-scope` refusals, 0 approvals.
+  Worktree runs in `_results`: 26 unfiltered `-Suite full` outside the nightly, 1 of them all-project (44baccf9,
+  2026-12-24 23:35, 25 projects, 1,687 s; baseline about 66). `RunTest` total about 2,542 min over 2,939 calls, all
+  scopes (baseline 1,493 min in 15 days): more project-scope testing, not solution-wide runs.
 
 ## Execution rules
 

@@ -141,6 +141,10 @@ It validates everything before writing anything and handles:
   open question is left, else it stays `[OPEN]`; remove the DRAFT marker from the doc's status line.
   Unconfirmed drafts are deleted or left unlinked, say which.
 - **Stale / dropped:** `Close-TodoItem` evidence (commit, test, or "dropped by owner <date>: <reason>").
+- **Leave as-is / won't fix / by design:** the decision needs a `// NOTE:` at the code spot (behaviour, reason,
+  date), or it is lost and gets re-raised. Add one `[READY]` entry per review that lists the spots and the
+  reason for each; an INBOX or TODO line it covers may be closed once it is listed there. Before applying an
+  older ruling to a new case, check what the behaviour loses there.
 - **Parked / unparked:** the tag changes; the line says why and what would unpark it.
 - A source outside TODO.md (memory PARKED line, tracker deferred decision) that is now settled: put the
   result into TODO.md or close it, and update or close the memory entry by hand.

@@ -12,7 +12,7 @@ project, `RoslynSentinel.Engines.BuildTest` (owner goal 2026-11-26: one job per 
 [reference_splitting_functionality_out_of_common.md](../../references/reference_splitting_functionality_out_of_common.md).
 
 The heavy Build/RunTest fixtures already have their own test project, `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` (dbd42f71), and the test-run
-policy ([plan_session_test_run_policy.md](../plan_session_test_run_policy.md), D2) runs it at `suite: full` only when the area changed. Five
+policy ([plan_session_test_run_policy.md](plan_session_test_run_policy.md), D2) runs it at `suite: full` only when the area changed. Five
 `OutOfProcess` area fixtures still sit in other projects, so under D2 an area change runs them only in the nightly.
 
 ### Facts (grounding and probe, 2026-12-12)

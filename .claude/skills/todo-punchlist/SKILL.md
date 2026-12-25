@@ -63,7 +63,8 @@ entries by text later, as lines shift.
   parked items last.
 - Brief additions to the reference's orchestrator contract: commit messages name the item numbers;
   close finished entries with `scripts/Close-TodoItem.ps1 -Prefix -Title -Evidence`; shrink partial
-  entries in TODO.md to what is left.
+  entries in TODO.md to what is left. An item settled as "leave as-is" or "by design" closes only with a
+  `// NOTE:` at the code spot (behaviour, reason, date).
 - Read the report, update the tracker.
 - Every progress update to the owner leads with done/total, remaining, time so far and a rough time
   left, e.g. "7 of 16 items done, 9 remaining; ~50 min so far, ~2 h left (about 17 min/batch)". Log

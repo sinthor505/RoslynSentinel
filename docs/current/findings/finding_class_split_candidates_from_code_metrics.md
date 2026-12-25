@@ -1,6 +1,6 @@
 # Finding: 20 production classes are split candidates by complexity, coupling or size (code metrics 2026-12-17)
 
-**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. The pilot landed 2026-12-18 (InvocationReplacer and ConstructionReplacer helper extraction, DeclarationModifierEngine split into per-aspect engines, IntroduceParameterObject moved out of item 7; metrics re-export by the owner still open): [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md), results under "Pilot results (2026-12-18)". No other split is decided; each other candidate needs its own plan-design pass.
+**Status:** OPEN 2026-12-17. Item 6 (SignatureEditEngine) is partly done: the ChangeSignature class and the decomposition landed in [plan_change_signature_phase_extraction.md](../plans/closed/plan_change_signature_phase_extraction.md) (IMPLEMENTED 2026-12-18); its open parts are listed under item 6. The pilot landed 2026-12-18 (InvocationReplacer and ConstructionReplacer helper extraction, DeclarationModifierEngine split into per-aspect engines, IntroduceParameterObject moved out of item 7; metrics measured 2026-12-25, see "Metrics deltas"): [plan_class_split_pilot_small_engines.md](../plans/closed/plan_class_split_pilot_small_engines.md), results under "Pilot results (2026-12-18)". No other split is decided; each other candidate needs its own plan-design pass.
 
 ## Context
 
@@ -248,8 +248,8 @@ Side note: SyntaxUpgradeEngine (`RoslynSentinel.Engines.Modernization`) and Thre
 
 ## Pilot results (2026-12-18)
 
-Source: [plan_class_split_pilot_small_engines.md](../plans/plan_class_split_pilot_small_engines.md), Steps 2-13, all text-neutral (gate tests unchanged;
-Gates A, B and C and the ratchets ran green with the Step 1 counts at the end of each lane and again at Step 14). Metrics deltas wait for the owner's re-export (Step 15).
+Source: [plan_class_split_pilot_small_engines.md](../plans/closed/plan_class_split_pilot_small_engines.md), Steps 2-13, all text-neutral (gate tests unchanged;
+Gates A, B and C and the ratchets ran green with the Step 1 counts at the end of each lane and again at Step 14). Metrics are under "Metrics deltas (2026-12-25)".
 
 - **Item A (replacers), S as estimated but not trivial.** The three verbatim copies went to shared `internal static` helpers in `ConstructionReplacer`; both `PlanAsync`
   methods are orchestrators over phase methods (longest 68 lines, `InvocationScanState` and `ConstructionScanState` hold the shared collections); `GetSkipReason`
@@ -268,7 +268,40 @@ Gates A, B and C and the ratchets ran green with the Step 1 counts at the end of
 - **Corrected estimates for the other candidates.** Treat a class split with a constructor ripple as M even when the clusters share nothing; budget a shell-class
   step first and test-class receiver fields before any `MoveMember`; expect the move to need hand fixes at the test call sites that use helper receivers. The
   "single becomes batch of one" idea (#19) was not tried. The cheapest wins were phase extraction inside one method (A) and a move-out with one nested type (C).
-- **Not measured:** CC and class coupling per class (owner re-export, Step 15 of the plan). `RefactoringStructuralService` coupling is expected to rise.
+- **Measured 2026-12-25:** CC and class coupling per class, see the next section.
+
+## Metrics deltas (2026-12-25)
+
+Baseline `2026-12-18.csv` (before the pilot) against `2026-12-20_v1.csv`, the first export after it. The pilot classes are practically
+the same in `2026-12-25_v1.csv`. The two that moved again did so through later work: `StructuralRefactoringEngine` is at CC 403 and
+`RefactoringStructuralService` at CC 312 there.
+
+| Class or method | CC | Cpl | LOC | MI |
+| --- | --- | --- | --- | --- |
+| `InvocationReplacer.PlanAsync` | 66 -> 2 | 61 -> 18 | 294 -> 21 | 17 -> 59 |
+| `InvocationReplacer` | 243 -> 267 | 114 -> 125 | 905 -> 1027 | 53 -> 56 |
+| `ConstructionReplacer.PlanAsync` | 42 -> 5 | 51 -> 19 | 239 -> 31 | 22 -> 55 |
+| `ConstructionReplacer.GetSkipReason` -> `DecideSite` | 29 -> 5 | 40 -> 9 | 138 -> 36 | 32 -> 57 |
+| `ConstructionReplacer` | 117 -> 130 | 83 -> 96 | 561 -> 647 | 54 -> 60 |
+| `DeclarationModifierEngine` -> four engines | 163 -> 60, 42, 34, 30 (sum 166) | 95 -> 57, 61, 50, 54 | 1130 -> 423, 263, 243, 233 (sum 1162) | 41 -> 45, 43, 43, 45 |
+| `IntroduceParameterObjectAsync` | 92 -> 7 | 94 -> 31 | 391 -> 53 | 8 -> 40 |
+| `StructuralRefactoringEngine` | 546 -> 438 | 206 -> 198 | 2574 -> 2016 | 45 -> 47 |
+| `ParameterObjectEngine` (new) | 127 | 110 | 702 | 55 |
+| `RefactoringStructuralService` | 324 -> 334 | 132 -> 138 | 1539 -> 1598 | 48 -> 49 |
+
+Outcome per item, in the plan's outcome classes:
+
+- **Item A (replacers): partly improved.** The hot methods are far simpler, but each class grew by 10 to 16 percent in CC, coupling and lines.
+  Phase extraction makes methods readable; it does not take a class off this list.
+- **Item B (modifier engine): partly improved.** Coupling per class fell by a third or more. The hot methods moved unchanged
+  (`ModifyEnumAsync` CC 30, `ApplyAttributeBatchAsync` CC 25), so total complexity is the same.
+- **Item C (parameter object): improved.** Moving one feature out and extracting its phases lowered both the hot method and the old class.
+  This is the kind of split to repeat; the next lever in that class is `InlineMethodAsync` (CC 51, coupling 83).
+- `RefactoringStructuralService` coupling rose by 6, as expected, and is back at 131 on 2026-12-25.
+
+New top 10 on `2026-12-25_v1.csv` by the same rank sum (project filter rebuilt from the Context section): AntiPatternEngine,
+MemberMoveEngine, SymbolNavigationEngine, AsyncOptimizationEngine, WorkspaceFileEditService, GitEngine, StructuralRefactoringEngine,
+Libgit2GitReader, AsyncifyService, ChangeSignatureEngine. PersistentWorkspaceManager left the list (CC 587 -> 102).
 
 ## Root cause
 

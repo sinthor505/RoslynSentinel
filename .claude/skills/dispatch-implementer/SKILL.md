@@ -190,10 +190,12 @@ Put two more lines in the brief:
 | `SIGNAL-GAP:` (line in a report, also from `test-writer`) | a failure has no code or typed field a test can assert | see below; not a failure of the dispatch |
 
 **`SIGNAL-GAP:` handling.** Check the claim against `FailureCode` and the result type first. If an existing
-code fits or the missing field is a small additive change, dispatch it in the same batch, then the test that
-asserts it. A new `FailureCode`, a wire-shape change or anything that needs design: append one
-`docs/current/INBOX.md` line starting `SIGNAL-GAP` with the production `file:line` and the suggested signal,
-and continue. Never answer a gap by telling the agent to pin the message text.
+code or field fits, tell the agent to assert that. Add a typed field only when a production consumer reads the
+fact (`reference_nunit5_test_conventions.md`); a small additive one goes in the same batch. With no such
+consumer, an existing text check stays with its `// SIGNAL-GAP:` comment and nothing is recorded. A consumer that needs a new
+`FailureCode`, a wire-shape change or design: append one `docs/current/INBOX.md` line starting `SIGNAL-GAP`
+with the production `file:line`, the consumer and the suggested signal, and continue. Never answer a gap by
+telling the agent to add a new check on the message text.
 
 **`TOOL-GAP:` handling.** Do not let the agent do it by hand and do not do it by hand yourself. Record
 the gap as a one-line `docs/current/TODO.md` item, or a proposal doc if the fix needs design, quoting

@@ -1,10 +1,10 @@
 # Plan: class-split pilot - replacer PlanAsync helpers, DeclarationModifierEngine split, IntroduceParameterObject move-out
 
-**Status:** IMPLEMENTED 2026-12-18 except Step 15 (owner metrics re-export, out of run). Steps 1-14 done: b91cd70a9, 5fbb072b7, f38024ec8, 53b37771b, 695a9531a, 4f9ac0292, b522c9415, 16d373e26, 9dcdc4efd, 8b880e640, 60bd8488c, b82254e5e, b9055937b, close commit. Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
+**Status:** IMPLEMENTED 2026-12-25. Step 15 compared the owner's metrics export with the baseline: the hot methods are far simpler, the classes are not smaller overall (numbers in the finding, "Metrics deltas"). Steps 1-14 done 2026-12-18: b91cd70a9, 5fbb072b7, f38024ec8, 53b37771b, 695a9531a, 4f9ac0292, b522c9415, 16d373e26, 9dcdc4efd, 8b880e640, 60bd8488c, b82254e5e, b9055937b, close commit. Pilot of three small class splits (replacer phase helpers, DeclarationModifierEngine into per-aspect engines, IntroduceParameterObject into ParameterObjectEngine); 14 in-run steps, 3 lanes, no behaviour change.
 
 ## Problem
 
-[finding_class_split_candidates_from_code_metrics.md](../findings/finding_class_split_candidates_from_code_metrics.md)
+[finding_class_split_candidates_from_code_metrics.md](../../findings/finding_class_split_candidates_from_code_metrics.md)
 (OPEN 2026-12-17) ranks production classes as split candidates by cyclomatic complexity (CC), class coupling (Cpl) and
 lines of source (LOC). No other split is decided. Its proposed splits come from member-level metric rows and member
 names, not from reading the source, so field sharing between the proposed groups was unverified. This plan is a pilot of
@@ -23,7 +23,7 @@ has not otherwise edited it.**
 
 - **Goal:** reduce the complexity and coupling hotspots of the three items, with no behaviour change, and learn which
   split techniques and MCP tools (`MoveMember`, phase-helper extraction, the pattern of
-  [plan_change_signature_phase_extraction.md](closed/plan_change_signature_phase_extraction.md)) work on small cases
+  [plan_change_signature_phase_extraction.md](plan_change_signature_phase_extraction.md)) work on small cases
   before larger candidates (MemberMoveEngine, WorkspaceFileEditService, BasicRefactoringEngine) get plans.
 - **Non-goals:** every other candidate in the finding; behaviour, wire or text changes; the cross-class consolidation of
   the async engines; the `SemanticReplaceEngine` split (#17); the `InlineMethod` inliner split (#7);

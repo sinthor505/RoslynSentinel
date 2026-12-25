@@ -3,7 +3,7 @@
 **Status:** DRAFT 2026-12-12. plan-design phase 4: 6 of 9 questions open (Q2, Q3, Q4, Q5, Q8, Q9).
 
 **Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md),
-the selection rule (plan B of three; plan A is [plan_session_test_run_policy.md](plan_session_test_run_policy.md)).
+the selection rule (plan B of three; plan A is [plan_session_test_run_policy.md](closed/plan_session_test_run_policy.md)).
 
 ## Problem
 

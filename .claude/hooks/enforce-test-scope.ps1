@@ -1,6 +1,6 @@
 # PreToolUse hook: refuses solution-wide unfiltered test runs in a session (main and subagents).
 # The nightly run covers them. Policy: docs/current/references/reference_autonomous_run_conventions.md,
-# "Which tests to run". Plan: docs/current/plans/plan_session_test_run_policy.md (D5, D13, D15, D16).
+# "Which tests to run". Plan: docs/current/plans/closed/plan_session_test_run_policy.md (D5, D13, D15, D16).
 #
 # Refused: RunTest with scope solution/unset and no filter; Invoke-WorktreeTests -Suite full without
 # -Projects or -Filter; Test-Parallel without -Filter; build.ps1 -Mode Test/Both without -Fast;

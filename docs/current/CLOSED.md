@@ -8,6 +8,48 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Class-split pilot follow-up (metrics) - resolved (2026-12-25)
+
+Class-split pilot follow-up (2026-12-18): owner exports Visual Studio code metrics and compares them with `RoslynSentinel-ScratchDir/CodeMetrics/2026-12-18.csv` (rows named in Step 15), then records the deltas in the finding; steps 1-14 are implemented, effort S - [plan](plans/closed/plan_class_split_pilot_small_engines.md), [finding](findings/finding_class_split_candidates_from_code_metrics.md)
+
+Evidence: The owner's export 2026-12-25_v1.csv was compared with 2026-12-18.csv; the deltas are in findings/finding_class_split_candidates_from_code_metrics.md ("Metrics deltas"). Hot methods improved, only the feature move-out (item C) made its class smaller. plan_class_split_pilot_small_engines is closed.
+
+## Session test-run policy, Step 7 measurement - resolved (2026-12-25)
+
+Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/closed/plan_session_test_run_policy.md)
+
+Evidence: Outcome HELD, measured 2026-12-25 for the window from 2026-12-13T02:21Z: 0 unapproved solution-wide unfiltered RunTest calls (baseline 10), 2 refusals, 0 approvals, 1 non-nightly all-project worktree run (baseline about 66).
+
+## Remove the dead external-drift session halt - resolved (2026-12-25)
+
+Remove the dead external-drift session halt (2026-11-15) - nothing set `_sessionHalted`, harmless dead code (the field no longer exists in PWM source as of 2026-12-20, so the code TODO is gone; only a test name still mentions it); unpark when it misleads a reader or blocks a change to its callers - [plan](plans/closed/plan_tool_experience_journal_fixes.md)
+
+Evidence: Obsolete: _sessionHalted no longer exists; the remaining SessionHaltedException is the live unrecoverable breaker (WriteChokepoint.ThrowIfHalted).
+
+## Snippet not-found wording leftovers - resolved (2026-12-25)
+
+Snippet not-found wording leftovers (2026-11-02) - left after the snippet-matching rewrite: `contextSnippet` deprecation tracking; the NearMissList hint shows at most 3 candidates (`SymbolNavigationEngine.cs:2192`); the `ExtractMethodSafeAsync` not-found site has no test; `RealProjectPatternTests` asserts only the message prefix, not the node kind found; the "position resolved but wrong node kind" labeling sweep (Category B) in the remaining engines such as `MappingEngine` and `MsToolAugmentEngine`; not re-verified 2026-12-24, carried over from the doc cleanup - [finding](findings/closed/finding_snippet_notfound_wording_confusion_audit.md)
+
+Evidence: Todo review 2026-12-25: ambiguity refusals replaced the deprecation tracking; the 3-candidate cap is deliberate and shows "+N more" (its NOTE is in the TODO.md entry "NOTE comments for leave-as-is decisions"); the Category B sweep is done (SnippetNodeKindError.Describe); only a nearly unreachable ExtractMethodSafeAsync site has no test.
+
+## SymbolRelationshipService includeTests notes are text only - resolved (2026-12-25)
+
+`SymbolRelationshipService` includeTests notes are text only (2026-12-23) - `DroppedTestHitsNote` and `HiddenTestHitsHint` become a typed `RetryInputsHint` as `HiddenFamilyFacts` does; `PreviewRenameImpact`'s hint stays (intentional, commented); check: with includeTests false the response carries the retry input; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: 271576613 (payload pruning step 9): the includeTests retry is a typed RetryInputsHint; the remaining note text carries counts only.
+
+## Refresh docs/known-long-message-pins.txt - resolved (2026-12-25)
+
+Refresh `docs/known-long-message-pins.txt` (2026-12-23) - run `MessageTextRatchetTests` with `ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1`; check: the diff shows only decreases; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: 4d755ea69 lowered the baseline to the measured counts (2801 to 2763), decreases only.
+
+## Nightly red: 3 CompilerErrorLookupHelperTests - resolved (2026-12-25)
+
+Nightly red: 3 `CompilerErrorLookupHelperTests` (2026-12-23) - the CS0101 "declared twice" hint sees one location of a merged duplicate type (`SymbolNavigationEngine.cs:341` keeps the first only); give the helper every declaring location and flatten that `foreach`; check: the three tests pass; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: 0cc8869ff (LocateSymbolAsync everyDeclaration, used by the CS0101/CS0102 hint); nightly 2026-12-24 at 040d890e4: 0 failed.
+
 ## Phase 6f: SubAgent feature into `Services.SubAgent` / `Tools.SubAgent` - resolved (2026-12-25)
 
 Phase 6f: SubAgent feature into `Services.SubAgent` / `Tools.SubAgent` (AgentLoop layering, 2026-12-13) - approved 2026-12-24, 8 steps; starts after the service-tests and legacy-flag-removal plans land; effort L - [plan](plans/closed/plan_subagent_layering_phase6f.md), [issue](issues/closed/issue_agentloop_layering.md)
@@ -70,7 +112,7 @@ Evidence: d25d01dc4..172c204988; 59 of 123 files moved, 64 stay under a ratchet 
 
 ## PWM drift, status and candidate finding moved off the manager - resolved (2026-12-24)
 
-PWM: move drift tracking, status reporting and candidate finding off the manager and mark the views (2026-12-23); effort M - [plan](plans/plan_pwm_extract_drift_status_candidates.md)
+PWM: move drift tracking, status reporting and candidate finding off the manager and mark the views (2026-12-23); effort M - [plan](plans/closed/plan_pwm_extract_drift_status_candidates.md)
 
 Evidence: d05bc0c63..b63786f16; plans/closed/plan_pwm_extract_drift_status_candidates.md
 
