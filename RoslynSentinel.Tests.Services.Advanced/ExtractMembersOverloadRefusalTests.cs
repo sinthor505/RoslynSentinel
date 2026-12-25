@@ -26,11 +26,10 @@ public sealed class ExtractMembersOverloadRefusalTests
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "Source", newType: ExtractAsType.partialClass, memberNames: ["Save"]));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "Source", newType: ExtractAsType.partialClass, memberNames: ["Save"]));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("Save(int)"));
+        Assert.That(result.Message, Does.Contain("Save(string)"));
         var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
         Assert.That(retry.Set["memberNames"], Is.EqualTo("[\"Save(int)\"]"));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");

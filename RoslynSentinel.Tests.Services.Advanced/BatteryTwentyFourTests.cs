@@ -163,16 +163,13 @@ public class BatteryTwentyFourTests
             File.WriteAllText(oldPath, mismatchedSource);
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Mismatched.cs", mismatchedSource, oldPath)]);
             _workspaceManager.SetTestSolution(solution);
-            var result = await TestCall.Run(() => _refactoringStructuralTools.SyncTypeAndFilename(reason: "test message", filePath: oldPath, dryRun: true));
-            Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+            var result = await _refactoringStructuralTools.SyncTypeAndFilename(reason: "test message", filePath: oldPath, dryRun: true);
+            Assert.That(ServiceError.IsError(result), Is.False);
             var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Not.Empty, "dryRun must never delete the original document.");
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(newPath), Is.Empty, "dryRun must never add the renamed document.");
-            if (!result.IsError)
-            {
-                var data = (AppliedChangeSummary)result.SuccessData!;
-                Assert.That(data.DryRun, Is.True);
-            }
+            var data = (AppliedChangeSummary)result;
+            Assert.That(data.DryRun, Is.True);
         }
         finally
         {
@@ -237,9 +234,9 @@ public class BatteryTwentyFourTests
     {
         const string src = @"namespace TestProj; public class C { public string GetLabel() { return ""hello""; } }";
         SetSource(src, "C.cs");
-        var result = await TestCall.Run(() => _advTools.IntroduceSymbolTool(reason: "test message", filePath: "C.cs", contextSnippet: @"""hello""", newName: "HelloLabel", newType: IntroduceAsType.@constant, returnDiff: true));
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("const string HelloLabel"));
+        var result = await _advTools.IntroduceSymbolTool(reason: "test message", filePath: "C.cs", contextSnippet: @"""hello""", newName: "HelloLabel", newType: IntroduceAsType.@constant, returnDiff: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(System.Text.Json.JsonSerializer.Serialize<object>(result), Does.Contain("const string HelloLabel"));
     }
 
 }

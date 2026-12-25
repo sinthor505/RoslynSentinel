@@ -76,17 +76,13 @@ public class BlobIntegrityInvariantTests
     /// <summary>
     /// The invariant itself: the apply issued a changeId and that changeId is redeemable.
     /// </summary>
-    // Generic over TSuccess: this repo's ongoing de-genericization (see
-    // docs/current/blockers/blocking_error_membershaped_success_types_not_unified.md) is moving
-    // tools one at a time from SentinelCallToolResult<object> to SentinelCallToolResult
-    // <AppliedChangeSummary>, so the five tools this invariant covers no longer share one exact
-    // return type. Both shapes carry AppliedChangeSummary as (or via) Data, so a single
-    // generic assertion covers either without duplicating the cast logic per shape.
-    private void AssertChangeIdIsRedeemable<TSuccess>(SentinelCallToolResult<TSuccess> result, string toolName)
+    // Takes object: the five tools this invariant covers do not share one exact return type (see
+    // docs/current/blockers/blocking_error_membershaped_success_types_not_unified.md).
+    private void AssertChangeIdIsRedeemable(object? payload, string toolName)
     {
-        var changeId = (result.SuccessData as AppliedChangeSummary)?.ChangeId;
+        var changeId = (payload as AppliedChangeSummary)?.ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty,
-            $"{toolName} must change the probe source and issue a changeId. IsError={result.IsError}; Code={result.Code}; Message={result.Message}");
+            $"{toolName} must change the probe source and issue a changeId. IsError={ServiceError.IsError(payload)}; Payload={payload}");
 
         Assert.That(
             OperationBlobWriter.FindBlobPath(changeId, _workspace.Manager.GetSolutionRoot()),
@@ -103,9 +99,9 @@ public class BlobIntegrityInvariantTests
         var lines = ProbeSource.Split('\n');
         var firstBodyLine = Array.FindIndex(lines, l => l.Contains("var value")) + 1;
 
-        var result = await TestCall.Run(() => _advancedRefactoringTools.WrapRangeTool(
+        var result = await _advancedRefactoringTools.WrapRangeTool(
             reason: "test message", filePath: _targetFile, startLine: firstBodyLine, endLine: firstBodyLine + 1,
-            wrapper: WrapRangeWrapper.region, name: "TestRegion", dryRun: false));
+            wrapper: WrapRangeWrapper.region, name: "TestRegion", dryRun: false);
 
         AssertChangeIdIsRedeemable(result, "WrapRange");
     }
@@ -115,8 +111,8 @@ public class BlobIntegrityInvariantTests
     {
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
-        var result = await TestCall.Run(() => _advancedRefactoringTools.MoveTypeTool(
-            reason: "test message", filePath: _targetFile, typeName: "SecondProbe", destination: "ownFile", dryRun: false));
+        var result = await _advancedRefactoringTools.MoveTypeTool(
+            reason: "test message", filePath: _targetFile, typeName: "SecondProbe", destination: "ownFile", dryRun: false);
 
         AssertChangeIdIsRedeemable(result, "MoveType");
     }
@@ -127,9 +123,9 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("BlobExtractProbe.cs",
             "public class BlobExtractProbe { public int Value() { return 1; } public void Run() { } }\n");
 
-        var result = await TestCall.Run(() => _advancedRefactoringTools.ExtractMembersTool(
+        var result = await _advancedRefactoringTools.ExtractMembersTool(
             reason: "test message", filePath: _targetFile, className: "BlobExtractProbe", newType: ExtractAsType.@interface,
-            newTypeName: "IExtractedForTest", dryRun: false));
+            newTypeName: "IExtractedForTest", dryRun: false);
 
         AssertChangeIdIsRedeemable(result, "ExtractMembers");
     }
@@ -141,9 +137,9 @@ public class BlobIntegrityInvariantTests
         CreateWorkspace("BlobSyncProbe.cs",
             "public interface IBlobSyncProbe { void A(); }\npublic class BlobSyncProbeImpl : IBlobSyncProbe { public void A() { } public void B() { } }\n");
 
-        var result = await TestCall.Run(() => _advancedRefactoringTools.SyncInterfaceTool(
+        var result = await _advancedRefactoringTools.SyncInterfaceTool(
             reason: "test message", filePath: _targetFile, interfaceName: "IBlobSyncProbe", action: SyncInterfaceAction.sync,
-            className: "BlobSyncProbeImpl", dryRun: false));
+            className: "BlobSyncProbeImpl", dryRun: false);
 
         AssertChangeIdIsRedeemable(result, "SyncInterface");
     }
@@ -153,8 +149,8 @@ public class BlobIntegrityInvariantTests
     {
         CreateWorkspace("OrderProbe.cs", ProbeSource);
 
-        var result = await TestCall.Run(() => _advancedRefactoringTools.InlineSymbolTool(
-            reason: "test message", filePath: _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false));
+        var result = await _advancedRefactoringTools.InlineSymbolTool(
+            reason: "test message", filePath: _targetFile, targetName: "value", kind: InlineKind.variable, dryRun: false);
 
         AssertChangeIdIsRedeemable(result, "Inline");
     }

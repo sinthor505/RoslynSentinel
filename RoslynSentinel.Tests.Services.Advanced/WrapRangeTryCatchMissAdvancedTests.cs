@@ -51,19 +51,18 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
     }
 
     // Runs one refused call and returns the error text; asserts NotFound, the file's line count, a prefilled GetFileOutline and an untouched file.
-    private static async Task<string> RunMissAsync(Func<AdvancedRefactoringService, InMemoryWorkspace, Task<SentinelCallToolResult<AppliedChangeSummary>>> call)
+    private static async Task<string> RunMissAsync<T>(Func<AdvancedRefactoringService, InMemoryWorkspace, Task<T>> call)
     {
         using var workspace = InMemoryWorkspace.Create((WorkerFile, WorkerSource));
         var before = workspace.ReadText(WorkerFile);
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
 
-        var result = await call(tools, workspace);
+        var error = await ServiceError.ExpectAsync(() => call(tools, workspace));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);
-        var message = result.ErrorData.Message;
+        Assert.That(error.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), error.Message);
+        var message = error.Message;
         Assert.That(message, Does.Match(@"has \d+ line\(s\)"));
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf(WorkerFile));
+        DeclarationNotFoundAssert.HasHint(error.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf(WorkerFile));
         AssertFactsAndOptionsOnly(message);
         Assert.That(workspace.ReadText(WorkerFile), Is.EqualTo(before), "A refused range must not write the file.");
         return message;
@@ -74,7 +73,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
     public async Task WrapRangeTryCatch_RangeInsideNoBlockBody_StatesTheRangeAndTheLineCountAsync()
     {
         // Line 5 is the Limit property: no block body contains it.
-        var message = await RunMissAsync((tools, w) => TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), startLine: 5, endLine: 5, wrapper: WrapRangeWrapper.tryCatch)));
+        var message = await RunMissAsync((tools, w) => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), startLine: 5, endLine: 5, wrapper: WrapRangeWrapper.tryCatch));
 
         Assert.That(message, Does.Contain("No block body of"));
         Assert.That(message, Does.Contain("contains lines 5-5"));
@@ -85,7 +84,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
     public async Task WrapRangeTryCatch_RangeInsideABlockWithoutStatements_StatesTheRangeAndTheLineCountAsync()
     {
         // Lines 8-10 are the Noop body: the block contains the range but holds no statement.
-        var message = await RunMissAsync((tools, w) => TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), startLine: 8, endLine: 10, wrapper: WrapRangeWrapper.tryCatch)));
+        var message = await RunMissAsync((tools, w) => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), startLine: 8, endLine: 10, wrapper: WrapRangeWrapper.tryCatch));
 
         Assert.That(message, Does.Contain("No statement of the block body that contains lines 8-10 of"));
         Assert.That(message, Does.Contain("overlaps that range"));
@@ -95,7 +94,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
     [Category("BasicRefactoringEngine")]
     public async Task WrapRangeTryCatch_SnippetOutsideEveryBlockBody_StatesTheMatchedLineAndTheLineCountAsync()
     {
-        var message = await RunMissAsync((tools, w) => TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), wrapper: WrapRangeWrapper.tryCatch, contextSnippet: "public int Limit")));
+        var message = await RunMissAsync((tools, w) => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), wrapper: WrapRangeWrapper.tryCatch, contextSnippet: "public int Limit"));
 
         Assert.That(message, Does.Contain("The snippet matched at line 5 of"));
         Assert.That(message, Does.Contain("no block body contains that line"));
@@ -105,7 +104,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
     [Category("BasicRefactoringEngine")]
     public async Task WrapRangeTryCatch_SnippetInABlockWithoutStatements_StatesTheMatchedLineAndTheLineCountAsync()
     {
-        var message = await RunMissAsync((tools, w) => TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), wrapper: WrapRangeWrapper.tryCatch, contextSnippet: "idle marker")));
+        var message = await RunMissAsync((tools, w) => tools.WrapRangeTool(reason: "test message", filePath: w.PathOf(WorkerFile), wrapper: WrapRangeWrapper.tryCatch, contextSnippet: "idle marker"));
 
         Assert.That(message, Does.Contain("The snippet matched at line 9 of"));
         Assert.That(message, Does.Contain("inside a block body, but no statement of that block contains it"));

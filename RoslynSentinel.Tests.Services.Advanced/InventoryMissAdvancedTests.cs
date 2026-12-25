@@ -36,15 +36,14 @@ public sealed class InventoryMissAdvancedTests
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message)>> call)
+    private static async Task<string> RunMissAsync<T>(Func<InMemoryWorkspace, Task<T>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var (isError, code, message) = await call(workspace);
-        Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
+        var error = await ServiceError.ExpectAsync(() => call(workspace));
+        Assert.That(error.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), error.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return message ?? string.Empty;
+        return error.Message ?? string.Empty;
     }
 
     // ---- GetCodeInventory: GetCodeInventoryAsync ----
@@ -53,11 +52,7 @@ public sealed class InventoryMissAdvancedTests
     [Category("InventoryEngine")]
     public async Task GetCodeInventory_MisspeltFile_OffersTheNearFileAndKeepsTheDiskFactsAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Calcs.cs")));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Calcs.cs")));
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
         Assert.That(message, Does.Contain("Did you mean one of these?"));
         Assert.That(message, Does.Contain("Calc.cs"));
@@ -69,11 +64,7 @@ public sealed class InventoryMissAdvancedTests
     [Category("InventoryEngine")]
     public async Task GetCodeInventory_NoSimilarFile_StatesTheNoCandidateFactAndKeepsTheDiskFactsAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Zzzqqq.cs")));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(w.Manager).GetCodeInventoryTool(reason: "test message", filePath: w.PathOf("Zzzqqq.cs")));
         Assert.That(message, Does.Contain("No file in the solution has a similar name."));
         Assert.That(message, Does.Contain("existsOnDisk=False, projectsLoaded=1."));
         Assert.That(message, Does.Not.Contain("Did you mean"));

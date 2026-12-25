@@ -32,10 +32,9 @@ public sealed class ExtractInterfaceNotFoundTests
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "OrderPricingCalculater", newType: ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData?.Message, Does.Contain("'OrderPricingCalculator'"));
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "OrderPricingCalculater", newType: ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("'OrderPricingCalculator'"));
         var hints = result.Facts.OfType<RetryTargetHint>().Select(h => (h.Selection.Name, h.FailedValue, h.CorrectedValue)).ToList();
         Assert.That(hints, Does.Contain(("OrderPricingCalculator", "OrderPricingCalculater", "OrderPricingCalculator")));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -48,11 +47,10 @@ public sealed class ExtractInterfaceNotFoundTests
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "ShippingLabelPrinter", newType: ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var result = await ServiceError.ExpectAsync(() => tools.ExtractMembersTool(reason: "test message", filePath: workspace.PathOf("Source.cs"), className: "ShippingLabelPrinter", newType: ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Source.cs"));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("has a similar name"));
         Assert.That(message, Does.Contain("does not exist"));
         Assert.That(message, Does.Not.Contain("Did you mean"));

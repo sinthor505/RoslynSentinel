@@ -48,15 +48,14 @@ public sealed class ProjectStructureMissAdvancedTests
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
-    private static async Task<string> RunMissAsync(Func<ScanService, Task<SentinelCallToolResult<object>>> call)
+    private static async Task<string> RunMissAsync<T>(Func<ScanService, Task<T>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
-        var result = await call(RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace.Manager));
-        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
+        var error = await ServiceError.ExpectAsync(() => call(RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace.Manager)));
+        Assert.That(error.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), error.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused call must not write the file.");
-        return result.ErrorData?.Message ?? string.Empty;
+        return error.Message ?? string.Empty;
     }
 
     // ---- RunScanDetector unused_references: FindUnusedReferencesAsync ----
@@ -64,14 +63,14 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task RunScanDetectorUnusedReferences_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.project, scopeName: "InMemoryProjct")));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.project, scopeName: "InMemoryProjct"));
         AssertCandidate(message);
     }
 
     [Test]
     public async Task RunScanDetectorUnusedReferences_NoSimilarProject_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.project, scopeName: "Zzz.Missing")));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.project, scopeName: "Zzz.Missing"));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 
@@ -80,14 +79,14 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task RunScanDetectorLayerViolations_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ScopeLevel.project, scopeName: "InMemoryProjct")));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ScopeLevel.project, scopeName: "InMemoryProjct"));
         AssertCandidate(message);
     }
 
     [Test]
     public async Task RunScanDetectorLayerViolations_NoSimilarProject_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ScopeLevel.project, scopeName: "Zzz.Missing")));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ScopeLevel.project, scopeName: "Zzz.Missing"));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 
@@ -96,14 +95,14 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task GetPublicApiSurfaceBaseline_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "InMemoryProjct", persistBaseline: true)));
+        var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "InMemoryProjct", persistBaseline: true));
         AssertCandidate(message);
     }
 
     [Test]
     public async Task GetPublicApiSurfaceBaseline_NoSimilarProject_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "Zzz.Missing", persistBaseline: true)));
+        var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "Zzz.Missing", persistBaseline: true));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 
@@ -112,7 +111,7 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task GetPublicApiSurface_MisspeltProject_OffersTheNearProjectAndKeepsTheMessageUnprefixedAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "InMemoryProjct")));
+        var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "InMemoryProjct"));
         Assert.That(message, Does.StartWith("Project 'InMemoryProjct' was not found among the "));
         AssertCandidate(message);
     }
@@ -120,7 +119,7 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task GetPublicApiSurface_NoSimilarProject_StatesTheNoCandidateFactAndKeepsTheMessageUnprefixedAsync()
     {
-        var message = await RunMissAsync(t => TestCall.Run(() => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "Zzz.Missing")));
+        var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "Zzz.Missing"));
         Assert.That(message, Does.StartWith("Project 'Zzz.Missing' was not found among the "));
         AssertNoCandidate(message, "Zzz.Missing");
     }

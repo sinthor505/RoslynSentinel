@@ -74,10 +74,10 @@ public class BatteryTwentyTwoTests
     public async Task GetComprehensiveHealthReport_ValidSolution_ReturnsReport()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetComprehensiveHealthReportTool(reason: "test message", timeoutSeconds: 5));
+        var result = await _tools.GetComprehensiveHealthReportTool(reason: "test message", timeoutSeconds: 5);
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var report = (ComprehensiveHealthReport)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var report = (ComprehensiveHealthReport)result;
         Assert.That(report.ProjectSummaries, Has.Count.EqualTo(1));
         Assert.That(report.HasMoreData, Is.False);
         Assert.That(report.NextProjectOffset, Is.Null);
@@ -90,10 +90,10 @@ public class BatteryTwentyTwoTests
     {
         const string fieldSource = "using System.Collections.Generic;\nclass C { public static readonly IReadOnlySet<string> Names = new HashSet<string>(new[] { \"a\" }); void M() { var n = Names; } }";
         SetSource(fieldSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "public static readonly IReadOnlySet<string> Names = new HashSet<string>(", aspect: InspectSymbolAspect.blastRadius));
+        var result = await _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "public static readonly IReadOnlySet<string> Names = new HashSet<string>(", aspect: InspectSymbolAspect.blastRadius);
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var report = (ImpactReport)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var report = (ImpactReport)result;
         Assert.That(report.SymbolKind, Is.EqualTo("Field"));
         Assert.That(report.SymbolName, Does.Contain("Names"));
         Assert.That(report.TotalCallSites, Is.GreaterThanOrEqualTo(1));
@@ -104,10 +104,10 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_ValidMethod_ReturnsReport()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius));
+        var result = await _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius);
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var report = (ImpactReport)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var report = (ImpactReport)result;
         Assert.That(report.SymbolName, Does.Contain("ProcessAsync"));
     }
 
@@ -116,10 +116,10 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_ValidMethod_ReportHasNoErrorAndNamesSymbol()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius));
+        var result = await _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.blastRadius);
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var report = (ImpactReport)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var report = (ImpactReport)result;
         Assert.That(report.SymbolName, Does.Contain("ProcessAsync"));
     }
 
@@ -128,12 +128,10 @@ public class BatteryTwentyTwoTests
     public async Task GetBlastRadius_UnresolvableSnippet_ReturnsNotFoundError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
+        var result = await ServiceError.ExpectAsync(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
-        Assert.That(result.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
+        Assert.That(result.Message, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -168,10 +166,10 @@ public class BatteryTwentyTwoTests
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
     public async Task FindMethodsByReturnType_ValidType_ReturnsList()
     {
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "List<string>", searchKind: FindUsagesSearchKind.methodsByReturnType));
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "List<string>", searchKind: FindUsagesSearchKind.methodsByReturnType);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
-        Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(RelationshipRowCount(result), Is.EqualTo(1));
     }
 
     // --- GetSolutionMetricsTool ---
@@ -180,10 +178,10 @@ public class BatteryTwentyTwoTests
     public async Task GetSolutionMetrics_LoadedSolution_ReturnsMetrics()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message"));
+        var result = await _tools.GetSolutionMetricsTool(reason: "test message");
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var metrics = (SolutionMetrics)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var metrics = (SolutionMetrics)result;
         Assert.That(metrics.ProjectCount, Is.EqualTo(1));
         Assert.That(metrics.TotalFiles, Is.EqualTo(1));
         Assert.That(metrics.TotalTypes, Is.EqualTo(3));
@@ -197,10 +195,10 @@ public class BatteryTwentyTwoTests
     public async Task GetSolutionMetrics_WithProjectName_ReturnsMetrics()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetSolutionMetricsTool(reason: "test message", projectName: "TestProj"));
+        var result = await _tools.GetSolutionMetricsTool(reason: "test message", projectName: "TestProj");
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
-        var metrics = (SolutionMetrics)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var metrics = (SolutionMetrics)result;
         Assert.That(metrics.ProjectCount, Is.EqualTo(1));
         Assert.That(metrics.TotalFiles, Is.EqualTo(1));
         Assert.That(metrics.TotalTypes, Is.EqualTo(3));
@@ -213,10 +211,10 @@ public class BatteryTwentyTwoTests
     public async Task GetCodeInventory_ValidFile_ReturnsInventory()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCodeInventoryTool(reason: "test message", filePath: "Test.cs"));
+        var result = await _tools.GetCodeInventoryTool(reason: "test message", filePath: "Test.cs");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((CodeInventoryReport)result.SuccessData!).Methods.Count, Is.GreaterThanOrEqualTo(5));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((CodeInventoryReport)result).Methods.Count, Is.GreaterThanOrEqualTo(5));
     }
 
     // --- GenerateCallTree (via GetCallGraphTool "tree") ---
@@ -237,7 +235,7 @@ public class BatteryTwentyTwoTests
     public async Task GetSymbolInfo_ValidSymbolSnippet_ReturnsInfo()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.info));
+        var result = await _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ProcessAsync", aspect: InspectSymbolAspect.info);
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -247,9 +245,9 @@ public class BatteryTwentyTwoTests
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
     public async Task FindAllImplementations_ValidInterface_ReturnsList()
     {
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.implementorsOf));
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.implementorsOf);
         Assert.That(result, Is.Not.Null);
-        Assert.That(RelationshipRowCount(result.SuccessData), Is.GreaterThan(0));
+        Assert.That(RelationshipRowCount(result), Is.GreaterThan(0));
     }
 
     // --- FindDiRegistrations (now GetDiRegistrationsTool) ---
@@ -258,7 +256,7 @@ public class BatteryTwentyTwoTests
     public async Task FindDiRegistrations_ValidSolution_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetDiRegistrationsTool(reason: "test message"));
+        var result = await _tools.GetDiRegistrationsTool(reason: "test message");
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -269,7 +267,7 @@ public class BatteryTwentyTwoTests
     public async Task GetTypeMembersDetail_ValidType_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolNavigationTools.GetTypeInfo(reason: "test message", typeName: "Order", include: TypeInfoInclude.members));
+        var result = await _symbolNavigationTools.GetTypeInfo(reason: "test message", typeName: "Order", include: TypeInfoInclude.members);
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -280,10 +278,10 @@ public class BatteryTwentyTwoTests
     public async Task FindExtensionMethods_ValidType_ReturnsList()
     {
         SetSource(RichSource + "\r\n\r\npublic static class OrderExtensions\r\n{\r\n    public static string Describe(this Order order) => order.CustomerName;\r\n}\r\n");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.extensionsFor));
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.extensionsFor);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
-        var rows = ((SymbolRelationshipsResult)result.SuccessData!).Relationships!.Cast<ExtensionMethodInfo>().ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var rows = ((SymbolRelationshipsResult)result).Relationships!.Cast<ExtensionMethodInfo>().ToList();
         Assert.That(rows.Select(r => r.MethodName), Is.EqualTo(new[] { "Describe" }));
     }
 
@@ -293,7 +291,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync"));
+        var result = await _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync");
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -312,9 +310,9 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_ValidMethod_ReturnsCallGraph()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "GetStatus", direction: "reverse"));
+        var result = await _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "GetStatus", direction: "reverse");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [Test]
@@ -331,10 +329,9 @@ public class BatteryTwentyTwoTests
     public async Task PreviewMoveFileToNamespaceFolder_ValidFile_ReturnsPreview()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", filePath: "Test.cs"));
+        var result = await _tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", filePath: "Test.cs");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     // --- FindObjectCreationSites (via FindByName) ---
@@ -343,9 +340,9 @@ public class BatteryTwentyTwoTests
     public async Task FindObjectCreationSites_ValidType_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations));
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations);
         Assert.That(result, Is.Not.Null);
-        Assert.That(RelationshipRowCount(result.SuccessData), Is.EqualTo(1));
+        Assert.That(RelationshipRowCount(result), Is.EqualTo(1));
     }
 
     // --- GetPublicApiSurfaceTool ---
@@ -354,7 +351,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_ValidProject_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "TestProj"));
+        var result = await _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "TestProj");
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -388,9 +385,9 @@ public class BatteryTwentyTwoTests
     public async Task FindBestInsertionPoint_ValidClass_ReturnsResult()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.GetBestInsertionPoint(reason: "test message", filePath: "Test.cs", containerName: "Order", memberKind: InsertionMemberKind.method));
+        var result = await _symbolRelationshipTools.GetBestInsertionPoint(reason: "test message", filePath: "Test.cs", containerName: "Order", memberKind: InsertionMemberKind.method);
         Assert.That(result, Is.Not.Null);
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     // --- PreviewRenameImpactTool ---
@@ -399,7 +396,7 @@ public class BatteryTwentyTwoTests
     public async Task PreviewRenameImpact_ValidSymbol_ReturnsPreview()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.PreviewRenameImpact(reason: "test message", filePath: "Test.cs", symbolName: "ProcessAsync"));
+        var result = await _symbolRelationshipTools.PreviewRenameImpact(reason: "test message", filePath: "Test.cs", symbolName: "ProcessAsync");
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -410,7 +407,7 @@ public class BatteryTwentyTwoTests
     public async Task FindCallersSafe_ValidSymbol_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, filePath: "Test.cs", includeTests: false));
+        var result = await _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, filePath: "Test.cs", includeTests: false);
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -421,7 +418,7 @@ public class BatteryTwentyTwoTests
     public async Task FindImplementationsSafe_ValidInterface_ReturnsList()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "IOrderService", kind: FindReferencesKind.implementations, filePath: "Test.cs", includeTests: false));
+        var result = await _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "IOrderService", kind: FindReferencesKind.implementations, filePath: "Test.cs", includeTests: false);
         Assert.That(result, Is.Not.Null);
         //Assert.That(result.TotalRecords > 0);
     }
@@ -446,9 +443,9 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_ObjectCreationsForRealType_ReturnsResult()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations));
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Order", searchKind: FindUsagesSearchKind.objectCreations);
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [Test]

@@ -32,9 +32,8 @@ public sealed class ToolsAdvancedFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(tool, workspace, workspace.PathOf("OrderPricingCalculater.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean"));
         Assert.That(message, Does.Contain("OrderPricingCalculator.cs"));
     }
@@ -47,9 +46,8 @@ public sealed class ToolsAdvancedFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(tool, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No file in the solution has a similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Not.Contain("tell the user"));
@@ -88,8 +86,7 @@ public sealed class ToolsAdvancedFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(FileMissTool.GenerateHttpClient, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
@@ -99,16 +96,15 @@ public sealed class ToolsAdvancedFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(FileMissTool.IntroduceParameterObject, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
-    private static Task<SentinelCallToolResult<object>> CallAsync(FileMissTool tool, InMemoryWorkspace workspace, string path) => tool switch
+    private static Task<ResultError> CallAsync(FileMissTool tool, InMemoryWorkspace workspace, string path) => tool switch
     {
-        FileMissTool.GenerateHttpClient => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateHttpClientTool(reason: "test message", filePath: path, controllerName: "OrderPricingCalculator")),
-        FileMissTool.InterpolateStringSafe => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).InterpolateStringSafeTool(reason: "test message", filePath: path, contextSnippet: "string.Format(")),
-        FileMissTool.IntroduceParameterObject => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", filePath: path, methodName: "Price")),
-        _ => TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).SyncInterfaceTool(reason: "test message", filePath: path, interfaceName: "IOrderPricingCalculator", action: SyncInterfaceAction.implement, className: "OrderPricingCalculator")),
+        FileMissTool.GenerateHttpClient => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateHttpClientTool(reason: "test message", filePath: path, controllerName: "OrderPricingCalculator")),
+        FileMissTool.InterpolateStringSafe => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).InterpolateStringSafeTool(reason: "test message", filePath: path, contextSnippet: "string.Format(")),
+        FileMissTool.IntroduceParameterObject => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).IntroduceParameterObjectTool(reason: "test message", filePath: path, methodName: "Price")),
+        _ => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager).SyncInterfaceTool(reason: "test message", filePath: path, interfaceName: "IOrderPricingCalculator", action: SyncInterfaceAction.implement, className: "OrderPricingCalculator")),
     };
 }
