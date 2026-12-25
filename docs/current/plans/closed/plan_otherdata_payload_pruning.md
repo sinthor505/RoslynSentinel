@@ -174,9 +174,26 @@ project errors; `HowToCall.Note`; `EditImpactResult.NextStep`; `DocCloseResult.W
 
 Other plans own `DocumentEditResult` members, the write result and `ApplyChangesResult.Summary`.
 
-**Not reviewed** (added by step 13): rows of `scripts/Get-SideChannelInventory.ps1` that no verdict above names.
-No verdict was given and no code changed for them. `otherData` rows are not listed: the first sentence of this
-section covers them. Project names omit `RoslynSentinel.`; the script over-reports (helpers and constants too).
+**Reviewed after the close** (2026-12-25, by reading, about a dozen from the declaration alone): the 322 rows of
+`scripts/Get-SideChannelInventory.ps1` listed below, which no verdict above names. 199 are result data and 83 never
+reach a tool response: no action. 40 are side channels (they repeat a field or give next-call advice):
+
+- Fixed (trailer `side_channel_batch_2026_12_25`): the `Note` of `GitHunksResult`, `GitTagResult` and
+  `GitWorktreeResult`, `GitRevertResult.Message`, `ModifierMessage`, `BaseTypeMessage`, `AmbiguityAdvice`,
+  `MethodLookupHint`, `ClassLookupHint`, `DeclarationNotFoundText.Message` (the batch form keeps its retry sentence),
+  `FileNotFoundText.Message`, `DescribeTypeMatchHint`, `BuildShadowedLocalFunctionHint` and `ReplaceWarnings` (replace
+  keeps a fact sentence), `RejectedOriginNote`, `DriftMessages.BuildHint`, `DocTrailerIdResult.Message`,
+  `GetUnknownParameterHint` (`toolListing` keeps its call), `ControlTestInstancesValueAsync:note`.
+- Left: `BuildRemovalHint`, `BuildSummaryTargetHint` and `TypeNameLookup.AmbiguousMessage` (candidate calls do not carry
+  `preferredTarget` or `projectName`; INBOX), `ResidualMentionSummarizer.NamespaceNote` (roadmap Phase 6e).
+- Kept on purpose: the `GetLargeResult` sentences (`ToolResultMarshaller`, `OffloadPointerResult`, `LargeResultInfo`),
+  `ToolLoopLatch` next step, `ToolCallHint.Next`, `MoveFact.Detail`, `MoveSetPlanner.KeptNamespaceDetail`.
+- Left until one bites (advanced tools): `BuildUpliftDirective`, `TopCandidateSummaryEntry.Summary`,
+  `BatchResultSummary.FailuresByReason`, `AsyncBatchEngine.DiagSummary`, `MigrationCandidateFinding.Summary`,
+  `AddUsingsPreview.Warning`, `OperationSummary.Directive`.
+
+`otherData` rows are not listed: the first sentence of this section covers them. Project names omit
+`RoslynSentinel.`; the script over-reports (helpers and constants too).
 
 - `AgentLoop/AgentTranscript.cs`: AgentTranscript.IncompleteReason, AgentTranscript.FinalMessage
 - `AgentLoop/LmStudioAgentClient.cs`: LmStudioAgentClient.IncompleteDetailsObject.Reason,
