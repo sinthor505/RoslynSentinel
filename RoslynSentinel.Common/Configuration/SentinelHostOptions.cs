@@ -4,9 +4,8 @@ namespace RoslynSentinel.Common.Configuration;
 /// Whether this server process is serving real work or an automated evaluation run.
 /// </summary>
 /// <remarks>
-/// Deliberately NOT called just "mode": <c>--mode</c> already means tool activation
-/// (<c>--mode=Workspace</c>, <c>--mode=Admin</c>, see <c>ToolClassRegistry</c>), so the CLI switch
-/// for this is <c>--testing</c> and only the type carries the "OperatingMode" name.
+/// The CLI switch for this is <c>--testing</c>; only the type carries the "OperatingMode" name. It does not
+/// select tools (the tool surface flags do that).
 /// </remarks>
 public enum OperatingMode
 {
@@ -23,7 +22,7 @@ public enum OperatingMode
 }
 
 /// <summary>
-/// Process-wide host settings that aren't tool-activation (<c>--mode</c>/<c>--include-tools</c>)
+/// Process-wide host settings that aren't tool-activation (<c>--toolset</c>/<c>--toolset-file</c>/<c>--tools</c>)
 /// and aren't refactoring-feature toggles (<see cref="SentinelConfiguration"/>).
 /// </summary>
 /// <remarks>

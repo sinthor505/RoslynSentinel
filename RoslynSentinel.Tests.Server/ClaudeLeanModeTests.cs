@@ -48,7 +48,7 @@ public class ClaudeLeanModeTests
         "McpToolsetControl",
     ];
 
-    /// <summary>The Advanced server's tool set for --mode claude, captured before claude-lean existed.</summary>
+    /// <summary>The Advanced server's tool set for the claude toolset, captured before claude-lean existed.</summary>
     private static readonly string[] ClaudeAdvancedBaseline =
     [
         "ApplyDiff", "ApplyUnifiedDiff", "Build", "ChangeAccessibility",

@@ -36,12 +36,12 @@
     Diagnostic: clone/pull <root>\source, log, and exit 0 without launching anything.
 
 .EXAMPLE
-    "args": ["-NoProfile","-ExecutionPolicy","Bypass","-File","<repo>\scripts\roslynsentinel-mcp-launch-shim.ps1","--mode=...", ...]
+    "args": ["-NoProfile","-ExecutionPolicy","Bypass","-File","<repo>\scripts\roslynsentinel-mcp-launch-shim.ps1","--toolset=...", ...]
     with "env": { "ROSLYNSENTINEL_INSTANCES_ROOT": "C:\\Users\\<you>\\RoslynSentinelInstances" }
 #>
 # PositionalBinding = $false is REQUIRED: without it Windows PowerShell 5.1 binds the first passthrough server args
-# (--mode=..., --include-tools=...) positionally to the first named string parameter instead of
-# ServerArgs (confirmed with a splatted array; the server then starts with no --mode).
+# (--toolset=..., --additional-tools=...) positionally to the first named string parameter instead of
+# ServerArgs (confirmed with a splatted array; the server then starts with no --toolset).
 [CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$InstancesRoot,

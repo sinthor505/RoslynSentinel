@@ -109,7 +109,7 @@ does not exist yet, add the factory and use it.
 ## 7. The dto-justification hook
 
 A `PreToolUse` hook (`.claude/hooks/enforce-dto-justification.ps1`) inspects type-creating MCP calls
-(`Member` addTopLevelType/addMember/replace, `CreateFile`, `WriteFile`, `ReplaceSnippet` including each
+(`Member` addTopLevelType/addMember/replace, `CreateFile`, `ReplaceSnippet` including each
 `batchEdits[]` entry, `ApplyDiff` in both formats) on production `.cs` files. A type counts as new only if
 its name is not already declared in that file on disk and not in the same edit's removed text; a type moved
 into another file is new there. When the call declares a new record, or a non-static class/struct whose name does not look like a service (Engine,

@@ -32,6 +32,32 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### Mode table (ToolClassRegistry mode sets and their helpers)
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs` (`ModeToToolClasses`, `ClaudeLeanMode`, `ExperimentalMode`,
+  `ExclusiveModes`, `OptInModes`, `ClaudeLeanToolNames`, `ClaudeLeanToolClasses`, `ClaudeLeanOnDemandToolClasses`,
+  `ClaudeLeanOnlyToolClasses`, `SelectStartupToolTypes`, `BuildClassToModes`) and
+  `RoslynSentinel.Server.Advanced/ServerStartupHelpers.cs` (`ToolsetAliases`, `ResolveActiveToolClasses`,
+  `ExpandAllModes`, `AllModeClasses`)
+- Did: mapped each mode name to tool classes, held the claude-lean allow list, and expanded `all` and the `Toolset1`
+  alias into class names.
+- Why removed: a toolset is a JSON file under `Server.Advanced/ToolSurface/Shipped/`; `*` is the declared tool classes
+  minus `OptInClasses` and the always-on classes (plan_toolset_legacy_flag_removal, Step 11).
+- Bring back if: never; add or edit a toolset file.
+- Last commit containing it: 5af28714b
+
+### Legacy tool-surface flags path (LegacyModeToolset.Build, BuildLegacy, ParseHideTools, no-active-tools diagnostics)
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Server.Advanced/ToolSurfaceArgs.cs` (`LegacyModeToolset.Build`, `ToolSurfaceSettings.BuildLegacy`)
+  and `RoslynSentinel.Server.Advanced/ServerStartupHelpers.cs` (`ParseHideTools`, `HandleNoActiveTools`,
+  `DescribeNoActiveToolsFailure` and the class-name normalisation for the include/exclude lists)
+- Did: composed the served surface from `--mode`/`--modes`, `--include-tools`, `--exclude-tools` and `--hide-tools`,
+  and explained a launch that would serve no tools.
+- Why removed: one surface source (`--toolset`, `--toolset-file` or `--tools`); a removed flag or no surface flag halts
+  with a configuration problem naming the replacement (plan_toolset_legacy_flag_removal, Step 10).
+- Bring back if: never; a toolset file with `extends` and `exclude` covers the composition.
+- Last commit containing it: c1f396e68
+
 ### FailureRouter.DescribeReason, StackOverflowEngine.BuildSummary, AsyncifyService.WriteStatusNote
 - Removed: 2026-12-24
 - Was: `RoslynSentinel.Common/FailureRouter.cs`, `RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs`, `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`

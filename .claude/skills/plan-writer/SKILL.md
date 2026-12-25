@@ -68,12 +68,12 @@ body of `throw new NotImplementedException(); // TODO: implement (Step <n>)`. Th
 errors an edit introduces, so once the skeleton is in, bodies, callers and tests can be written in any
 order and in parallel lanes, with no co-dependent edit ordering.
 
-- One write per file (`CreateFile`/`WriteFile` for a new file, one `batchEdits` call for an existing
+- One write per file (`CreateFile` for a new file, one `batchEdits` call for an existing
   one), definitions before users. Name that call in the step.
 - Signatures in the skeleton are the contract the later slices rely on. A signature you are unsure of
   goes in "Risks and open decisions" with the slices that depend on it.
 - A new `[McpServerTool]` attribute goes on only when the body is implemented (discovery registers it); that
-  and the class's `ToolClassRegistry.ModeToToolClasses` entry are their own later step.
+  and any toolset file edit (`Server.Advanced/ToolSurface/Shipped/*.json`) are their own later step.
 - The last step searches for leftover stubs (`Search(mode: text, query: "NotImplementedException")`
   over the plan's files) and fails if any remain. Stubs compile and build clean, so nothing else
   catches them.
@@ -133,5 +133,6 @@ implementers never run tests.
   plan overlaps, the owning session, held files and baseline pin.
 - Open questions are in "Risks and open decisions" with options and a recommendation, not routed around.
 - DTO additions follow the `dto-conventions` skill (reuse or a NEW-DTO justification in the step).
-- A new MCP tool step lists both parts (CLAUDE.md, Architecture): its class in a `Tools.*` project and the class's
-  `ToolClassRegistry.ModeToToolClasses` entry.
+- A new MCP tool step lists both parts (CLAUDE.md, Architecture): its class in a `Tools.*` project and the toolset
+  file that must serve it (`Server.Advanced/ToolSurface/Shipped/*.json`; a `*` toolset serves a new class unless it is
+  in `ToolClassRegistry.OptInClasses`).

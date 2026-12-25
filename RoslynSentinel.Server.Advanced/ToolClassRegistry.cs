@@ -1,4 +1,3 @@
-
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>

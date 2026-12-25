@@ -17,7 +17,7 @@ respawned, so restart it before verifying fixes live.
   launcher-started server saves them per Claude Code tab (`<instancesRoot>\tabstate\<repoHash>-claude-<pid>-<created>\toolsets.json`)
   and sends `tools/list_changed` after a restored start, so restored tools appear without a reconnect.
   `StopServer` options: `additionalTools: "a,b"` adds tools, classes or toolsets to the next process; `keepToolsets: false` restarts
-  from the configured `--toolsets` and clears the saved state. Limit: after a restart with fewer sets
+  from the configured `--additional-tools` and clears the saved state. Limit: after a restart with fewer sets
   the client keeps listing the dropped tools until a later `tools/list_changed` (a call to one fails
   `TargetIneligible`; enabling any set refreshes the list).
 - Before restarting, make sure no subagent is mid-operation against the same server.
@@ -107,8 +107,8 @@ Built by `docs/current/plans/closed/plan_prebuild_and_idle_stale_server_restart.
 `McpServerControl(operation: LaunchTestInstance)` runs the throwaway build output on a free loopback port
 (`--port=0 --bind=loopback --respawn=none`) and returns the URL plus paste-ready PowerShell requests.
 Pick its tools with `toolset: "<shipped toolset>"` or `tools: "<tool or class names, or *>"` (not both), and add to
-them with `additionalTools`. With neither, the instance gets this server's shipped toolset, else its `--mode`, else
-`claude-lean`; the result's `toolset` or `mode` field says which.
+them with `additionalTools`. With neither, the instance gets this server's shipped toolset (or list), else
+`claude-lean`; the result's `toolset` field says which (the inline-surface name for a `tools` list).
 Your session keeps its own stdio server (a session cannot add or reconnect an MCP server); drive the test
 instance with raw JSON-RPC. The Streamable HTTP endpoint needs `Content-Type: application/json`
 and `Accept: application/json, text/event-stream` (both, else HTTP 406) and always answers as SSE (`data:`

@@ -102,12 +102,13 @@
     Max wall-clock minutes per step before giving up without converging. Default: 30.
 
 .PARAMETER ToolSet
-    Toolset each step's server instance starts with (passed through as --toolset). The model
+    Toolset each step's server instance starts with (passed through as --toolset; a comma list of
+    toolset names serves their union). The model
     sees what that server serves. Default: planstep-runner (applied by the runner when neither
     -ToolSet nor -Tools is given). Mutually exclusive with -Tools.
 
 .PARAMETER Tools
-    CSV of tool or class names each step's server instance serves instead of a toolset (passed
+    Comma list of tool or class names each step's server instance serves instead of a toolset (passed
     through as --tools). The runner itself needs ListSolutionItems, Build and RunTest to be
     served. Mutually exclusive with -ToolSet.
 
@@ -170,9 +171,9 @@ param(
 
     [int]$WallClockCapMinutes = 30,
 
-    [string]$ToolSet,
+    [string[]]$ToolSet,
 
-    [string]$Tools,
+    [string[]]$Tools,
 
     [double]$Temperature,
 
@@ -264,10 +265,11 @@ $runnerArgs = @(
 )
 
 if ($ToolSet) {
-    $runnerArgs += @('--toolset', $ToolSet)
+    # [string[]] plus -join: an interactive a,b binds as an array, pwsh -File passes the one string "a,b".
+    $runnerArgs += @('--toolset', ($ToolSet -join ','))
 }
 if ($Tools) {
-    $runnerArgs += @('--tools', $Tools)
+    $runnerArgs += @('--tools', ($Tools -join ','))
 }
 if ($Clean) {
     $runnerArgs += @('--clean')

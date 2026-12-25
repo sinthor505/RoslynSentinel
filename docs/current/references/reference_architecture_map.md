@@ -65,10 +65,10 @@ Tool-class shapes vary: some tools are a thin class over an `*Service` (e.g. `Wo
 7. `PostStartupActions.Schedule` (both transports): the one place for work that must not delay the first answer.
    It registers the optional solution load now (status `Loading`, so early calls wait) and runs after
    `ApplicationStarted`: the load itself, the git backend warm-up and `ConsoleMode.WriteStartupDump`
-   (`tool_list_<mode>.json` and `tool_list_simple_<mode>.json` in `ServerInstancePaths.Current.WorkingDir`).
+   (`tool_list_<toolset>.json` and `tool_list_simple_<toolset>.json` in `ServerInstancePaths.Current.WorkingDir`).
 8. `host.RunAsync()` starts the hosted services; `Server.Advanced/ToolSurfaceStartup.cs` takes the first
    tool-surface snapshot (`ToolSurfaceController.Refresh("startup")`), after `ApplyStartupToolsets`
-   (`--toolsets`). Test hosts share this step, not steps 1-7.
+   (`--additional-tools`). Test hosts share this step, not steps 1-7.
 
 Other startup args (own parsers in `ServerStartupHelpers`, not `ParseArgs`): `--transport=stdio|http`,
 `--port=N` (0 = OS-assigned; the HTTP host prints `listening: http://127.0.0.1:<port>/mcp`, not first on
@@ -100,10 +100,10 @@ collection and `initialize` clients get `tools/list_changed`.
 `exclude`, `extends`; entries are tool names, class names or `"*"`. `ToolsetResolver` computes the enabled names;
 excluded names are locked (cannot be enabled at runtime). Startup flags: `--toolset=<shipped name>`,
 `--toolset-file=<path>`, `--tools=<a,b>` (exactly one; resolution runs in `ToolSurfaceSettings.ResolveSurface`, a
-failure halts the server to `McpServerStatus` only); the legacy `--mode`/`--include-tools`/`--exclude-tools`/
-`--hide-tools` path computes the same name set through `LegacyModeToolset`; a legacy flag beside a new one is
-ignored with a startup warning. `claude-lean` is `claude-lean.json`
-(`McpToolsetControl` is listed there; `ToolClassRegistry.ClaudeLean*` still feed the legacy path until P4).
+failure halts the server to `McpServerStatus` only). Giving none of the three, or a removed startup flag, is
+such a failure and names the replacement (`RemovedFlag` on `ToolSurfaceSettings`). `--additional-tools=<names>`
+switches further tool, class or toolset names on at startup. `claude-lean` is `claude-lean.json`
+(`McpToolsetControl` is listed there).
 The subagent child (`subagent-child`), PlanStepRunner (`planstep-runner`), ModelEval (`eval-lean` plus additions
 built in code, `Tests.Harness/ModelEvalSurface`) and test instance launches (`toolset`/`tools`) choose their
 surface this way; no client filters a tool list.
@@ -139,7 +139,7 @@ that need it install the hook or a fixture catalog). `McpProgressAdapter` lives 
   `tools/list_changed` per real call) through the `ToolSurfaceFilter`. A tool enabled beyond the filter's startup
   set has `RuntimeToolset` origin and is listed in `RuntimeToolNames`; its `ToolSet` is the toolset name the
   call asked for, if any (the attribution behind `exposedBy`). `ToolsetService.SetEnabled` (called by
-  `McpToolsetControl`, `--toolsets` and tab-state restore) delegates to it. Lock order is `_applyGate -> _lock`;
+  `McpToolsetControl`, `--additional-tools` and tab-state restore) delegates to it. Lock order is `_applyGate -> _lock`;
   `Refresh` never takes `_applyGate`.
 - `McpServerStatus` reads it (`toolSurface.surfaceVersion/surfaceTrigger/schemaPatches`, tool counts) and so does
   `McpToolSearch` (per-tool `exposedBy`, hidden parameters):
@@ -173,7 +173,7 @@ that need it install the hook or a fixture catalog). `McpProgressAdapter` lives 
   startup-only rule) and population of the collection by the controller (stage F); see
   [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md).
 - Hand-kept tool lists: facts about tools beyond the method and `[McpServerTool]` live in separate tables, each with its own guard or none:
-  `Server.Advanced/ToolSurface/Shipped/*.json` (toolsets; `ToolClassRegistry.ModeToToolClasses` and `ClaudeLean*` still feed the legacy path until P4), `ErrorPolicyIntentTable`
+  `Server.Advanced/ToolSurface/Shipped/*.json` (toolsets), `ToolClassRegistry.OptInClasses`/`AlwaysOnToolClasses` (classes `*` skips / selected in every launch), `ErrorPolicyIntentTable`
   (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice), `FailureRouter` (failure -> producing tool via `[Produces]`),
   `SubAgentChildServerLauncher.ExcludedToolClasses`. What each stores, its readers and guards, and what reflection could derive instead:
   [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md).
@@ -375,18 +375,18 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | I want to... | Go to |
 | --- | --- |
 | Add a tool | The class (registration above); then `McpToolSearch(mode: showList, nameFilter: <name>)` to confirm it is active |
-| Change which tools a mode exposes | The mode's file in `Server.Advanced/ToolSurface/Shipped/` (the legacy `--mode` path still reads `ToolClassRegistry.ModeToToolClasses` until P4; keep both equal) |
+| Change which tools a toolset exposes | The toolset's file in `Server.Advanced/ToolSurface/Shipped/` |
 | Expose a tool in claude-lean | `Server.Advanced/ToolSurface/Shipped/claude-lean.json` (always on); otherwise `McpToolsetControl(names)` at runtime |
 | Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` fails a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
 | Persist a source edit | `ValidateAndApplyService.ValidateAndApplyAsync` (inject the service) -> `ApplyProposedChangesAsync` |
 | Get the line ending for engine-built text | `IEolResolver.ResolveEol(path, preImageText)` / `await workspace.ResolveEolAsync(document, ct)`; never a `"\n"` literal or `DetectDominantEol` on the source |
 | Add request-level behaviour, or change a tool response or its paging | [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md): a filter sees text only, the marshaller sees the typed result |
 | Let a new read-only tool run during an unrecoverable halt | Put `[UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]` on the tool method; update the golden set in `Tests.Server/UnrecoverableBreakerPolicyTests.cs` |
-| See every tool, its class, modes and breaker status | `docs/generated/architecture_tools.md` (generated; do not edit) |
+| See every tool, its class and breaker status | `docs/generated/architecture_tools.md` (generated; do not edit) |
 | See project-to-project references | `docs/generated/architecture_projects.md` (generated; do not edit) |
 | Add a startup option | Static options class in `Common` + `Configure(args)` at every `ServerStdio`/`ServerHttp` entry point |
 | Understand a tool's result/error shape | `Tools.Core/Envelope/SentinelCallToolResult.cs`, `Common/ResultContract/ResultContract.cs` (`FailureCode`, `ResultError`); the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
-| See what the server exposes right now | `McpToolSearch(mode: showList)` (live snapshot, includes runtime toolsets; `showSchemas` for input schemas) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
+| See what the server exposes right now | `McpToolSearch(mode: showList)` (live snapshot, includes runtime toolsets; `showSchemas` for input schemas) or the `tool_list_<toolset>.json` in the server's working folder (startup only) |
 | Change which parameters a schema hides | A rule in a `ParameterSurface` (`--hide-params`/`--schema-profile` at startup, or a host/harness registration of its own surface) |
 | Change how a schema is patched | An `IToolSchemaPatch` (`Server.Advanced/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |
 
@@ -399,6 +399,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 - `docs/generated/*.md` are produced by `Tests.Server/ArchitectureDocGenerator.cs` and guarded by
   `ArchitectureDocFreshnessTests`. A stale file fails that test; regenerate with `scripts/Generate-ArchitectureMap.ps1`
   (sets `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1`). Adding a tool class or changing the registry will require it.
-- A tool class that is in no `ModeToToolClasses` entry and is not always-on fails `DeclaredToolCatalogTests`, as
-  does a `Tools.*` assembly with no anchor type in `DeclaredToolCatalog` (see registration above).
+- A new tool class is served by every `*` toolset unless it is listed in `ToolClassRegistry.OptInClasses`. A stale
+  name there or in `AlwaysOnToolClasses` fails `DeclaredToolCatalogTests`, as does a `Tools.*` assembly with no
+  anchor type in `DeclaredToolCatalog` (see registration above).
 - Changed server source does not change the running server: check `isServerBinaryStale` / see CLAUDE.md Verification.

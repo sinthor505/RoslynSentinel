@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tools.Basic;
 /// <c>TagTestCategoriesTool</c>: plans category attributes for test methods and fixtures (<c>[Category("X")]</c> /
 /// <c>[Trait("Category", "X")]</c> / <c>[TestCategory("X")]</c>) from the production types each test references.
 /// Dry run by default (read-only plan); <c>dryRun: false</c> applies it through the validated write path. On-demand only in claude-lean
-/// (the <c>testCategories</c> toolset), opt-in elsewhere via <c>--mode=TestCategories</c>.
+/// (the <c>testCategories</c> toolset); elsewhere served by a toolset that names it or uses <c>*</c>.
 /// </summary>
 [McpServerToolType]
 public class TestCategoryTaggingTools

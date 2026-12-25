@@ -20,11 +20,11 @@
     default (--bind=loopback; pass -Bind any to listen on all interfaces) and has no authentication.
 
 .PARAMETER ToolSet
-    Maps to --toolset=<value>: the name of a shipped toolset. Default: all. Not used when -Tools is given;
-    mutually exclusive with -Tools.
+    Maps to --toolset=<value>: shipped toolset names; several (claude-lean,subagenteval) serve their union.
+    Default: all. Not used when -Tools is given; mutually exclusive with -Tools.
 
 .PARAMETER Tools
-    Maps to --tools=<value>: comma-separated tool names (Git, ReadFile) or tool class names (GitTools).
+    Maps to --tools=<value>: a comma list of tool names (Git, ReadFile) or tool class names (GitTools).
     Exactly the named tools are served (plus McpServerStatus and McpToolSearch), not the default toolset. Mutually exclusive
     with -ToolSet.
 
@@ -54,8 +54,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ToolSet = 'all',
-    [string]$Tools,
+    [string[]]$ToolSet = 'all',
+    [string[]]$Tools,
     [int]$Port = 5100,
     [ValidateSet('loopback', 'any')]
     [string]$Bind = 'loopback',
@@ -86,8 +86,9 @@ $project  = Join-Path $repoRoot 'RoslynSentinel.Server.Advanced\RoslynSentinel.S
 $exe      = Join-Path $outDir 'RoslynSentinel.Server.Advanced.exe'
 
 $serverArgs = @('--transport=http', "--port=$Port", "--bind=$Bind")
-if ($Tools)    { $serverArgs += "--tools=$Tools" }
-else           { $serverArgs += "--toolset=$ToolSet" }
+# [string[]] plus -join: an interactive a,b binds as an array, pwsh -File passes the one string "a,b".
+if ($Tools)    { $serverArgs += "--tools=$($Tools -join ',')" }
+else           { $serverArgs += "--toolset=$($ToolSet -join ',')" }
 if ($Solution) { $serverArgs += "--solution=$Solution" }
 
 if ($Bind -eq 'any') {

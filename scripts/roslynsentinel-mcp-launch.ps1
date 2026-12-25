@@ -49,7 +49,7 @@
          no mtime/staleness check. MSBuild's own incremental up-to-date check already makes a no-op
          rebuild cheap.
       4. Launches the built exe with --transport=stdio plus whatever args this script itself was
-         given (typically --include-tools=...); when no --solution arg was passed, the cwd is inside
+         given (typically --toolset=...); when no --solution arg was passed, the cwd is inside
          the repo, and RoslynSentinel.slnx exists, automatically appends --solution=<repoRoot>\RoslynSentinel.slnx.
          C:\Users\Administrator\.mcp.json's command line stays the one place the arg list is kept,
          not duplicated here.
@@ -127,7 +127,7 @@
     If VS Code never seems to launch this script at all (no entry appears in
     launch-startup.log, not even a "Script launched" line), the fault is usually one
     level up: check C:\Users\Administrator\.mcp.json first. It invokes this script via
-    powershell.exe -File plus a hand-edited JSON "args" array (--include-tools=... and the
+    powershell.exe -File plus a hand-edited JSON "args" array (--toolset=... and the
     --replace-snippet-max-* flags) - a missing comma or a truncated flag there is invalid JSON, so
     VS Code's MCP client silently never gets a valid launch command and this script never runs.
     Validate it (e.g. any JSON parser) before assuming this script itself is broken.
@@ -143,8 +143,8 @@
     Runs under Windows PowerShell 5.1 (what the MCP config's powershell.exe is): no PowerShell 7-only syntax.
 #>
 # PositionalBinding = $false is REQUIRED: without it Windows PowerShell 5.1 binds the first passthrough server args
-# (--mode=..., --include-tools=...) positionally to the first named string parameter instead of
-# ServerArgs (confirmed with a splatted array; the server then starts with no --mode).
+# (--toolset=..., --additional-tools=...) positionally to the first named string parameter instead of
+# ServerArgs (confirmed with a splatted array; the server then starts with no --toolset).
 [CmdletBinding(PositionalBinding = $false)]
 param(
     # Opt-in prod-instances root (see .DESCRIPTION). Overrides ROSLYNSENTINEL_INSTANCES_ROOT.
@@ -167,7 +167,7 @@ param(
     # without launching a server or sweeping.
     [switch]$BuildOnly,
 
-    # Captures all passthrough args (e.g. --include-tools=...) so PowerShell's normal named-parameter
+    # Captures all passthrough args (e.g. --toolset=...) so PowerShell's normal named-parameter
     # binding never tries to match them against declared parameters - everything after the named
     # parameters above is forwarded verbatim to the real server exe.
     [Parameter(ValueFromRemainingArguments = $true)]
