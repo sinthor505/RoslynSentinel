@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Llm;
@@ -55,14 +56,14 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ISubAgen
         }
 
         var runId = SubAgentRunNaming.NewRunId();
-        string? logDirectory = null;
+        string? logFolder = null;
         logger.LogInformation("SubAgent {RunId}: starting for model {Model}. Reason: {Reason}", runId, model, reason);
 
         try
         {
             await using var session = await harness.LaunchAsync(
                 new SubAgentLaunchRequest(solutionPath, runId, "HEAD", model, disposeWorktree), cancellationToken);
-            logDirectory = session.LogDirectory;
+            logFolder = session.LogFolder;
 
             // Mirrors PlanStepRunner: the task is inlined by value so the model has no reason to go
             // looking for it on disk.
@@ -96,16 +97,15 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ISubAgen
         }
         // Kept although it catches everything: it is the only place the caller learns the run id and log
         // folder of a failed run, which the server's failure filter cannot add.
-        // TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).
         catch (Exception ex) when (ex is not SentinelException)
         {
-            // Never surface the raw exception or stack trace. The type name plus the capped message goes
-            // in Detail so the caller can tell a bad host or model from an internal fault without a
-            // debugger (e.g. a host's "No models loaded" arrives as an InvalidOperationException).
+            // The message carries the type and the sanitised first line, so a caller can tell a bad host or
+            // model from an internal fault (a host's "No models loaded" is an InvalidOperationException).
             logger.LogError(ex, "SubAgent {RunId}: failed unexpectedly.", runId);
-            throw new SubAgentLaunchException(FailureCode.Exception,
-                $"SubAgent failed unexpectedly ({ex.GetType().Name}). Run id {runId}; see the server log and the run's agent.log for detail." + (logDirectory is null ? "" : $" Logs: {logDirectory}"),
-                ex.Message.Length > 400 ? ex.Message[..400] : ex.Message, ex);
+            throw new SubAgentLaunchException(FailureCode.Exception, ToolErrorDetail.ToErrorMessage(ex, "SubAgent"), detail: null, ex)
+            {
+                Facts = [new SubAgentRunFailedHint(runId, logFolder)],
+            };
         }
     }
 

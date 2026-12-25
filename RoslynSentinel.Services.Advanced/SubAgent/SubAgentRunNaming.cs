@@ -42,6 +42,7 @@ public static class SubAgentRunNaming
         }
         catch (InvalidOperationException ex)
         {
+            // TODO: this puts the unsanitised ScratchRoot exception text (it may name a local path) on the wire.
             throw new SubAgentLaunchException(FailureCode.InvalidArgument, ex.Message, inner: ex);
         }
     }

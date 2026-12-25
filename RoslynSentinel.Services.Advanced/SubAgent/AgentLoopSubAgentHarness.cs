@@ -98,12 +98,10 @@ public sealed class AgentLoopSubAgentHarness(ILogger logger) : ISubAgentHarness
     /// <summary>One launched child server and the model run and verification against it.</summary>
     private sealed class Session(SubAgentChildServer child, ILogger logger) : ISubAgentSession
     {
-        public string LogDirectory => child.LogDirectory;
-
         public string LogFolder =>
             $"TestRuns/{SubAgentRunNaming.RunsFolderName}/{child.RunId}/{SubAgentWorktreeStep.FolderName}/Logs";
 
-        /// <summary>Writes agent.log and transcript.json under <see cref="LogDirectory"/>.</summary>
+        /// <summary>Writes agent.log and transcript.json under the child server's log directory.</summary>
         public async Task<SubAgentRunOutcome> RunModelAsync(SubAgentModelRequest request, CancellationToken cancellationToken)
         {
             // A fresh HttpClient and LmStudioAgentClient per call: nothing about the model is shared

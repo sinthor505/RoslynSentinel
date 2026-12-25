@@ -20,9 +20,6 @@ public interface ISubAgentHarness
 /// <summary>One launched sub-agent run: runs the model, reports touched paths and verifies the result.</summary>
 public interface ISubAgentSession : IAsyncDisposable
 {
-    /// <summary>Absolute path of the directory the run writes its logs to.</summary>
-    string LogDirectory { get; }
-
     /// <summary>Log folder relative to the scratch root, with forward slashes.</summary>
     string LogFolder { get; }
 

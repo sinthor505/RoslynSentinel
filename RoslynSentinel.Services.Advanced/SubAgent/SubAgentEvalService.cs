@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
@@ -45,7 +46,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ISub
         }
 
         var runId = SubAgentRunNaming.NewRunId();
-        string? logDirectory = null;
+        string? logFolder = null;
         logger.LogInformation("SubAgentEval {RunId}: starting for model {Model}. Reason: {Reason}", runId, model, reason);
 
         try
@@ -53,7 +54,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ISub
             await using var session = await harness.LaunchAsync(
                 new SubAgentLaunchRequest(solutionPath, runId, string.IsNullOrWhiteSpace(baseBranch) ? "HEAD" : baseBranch, model, disposeWorktree),
                 cancellationToken);
-            logDirectory = session.LogDirectory;
+            logFolder = session.LogFolder;
 
             var run = await session.RunModelAsync(
                 new SubAgentModelRequest(
@@ -80,16 +81,13 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ISub
             throw;
         }
         // Kept although it catches everything: see the same wrapper in SubAgentService.
-        // TODO: report run id and log folder as a typed fact, then delete this wrapper (it puts a local path and the unsanitised exception text on the wire).
         catch (Exception ex) when (ex is not SentinelException)
         {
-            // Never surface the raw exception or stack trace. The type name plus the capped message goes
-            // in Detail so the caller can tell a bad host or model from an internal fault without a
-            // debugger (e.g. a host's "No models loaded" arrives as an InvalidOperationException).
             logger.LogError(ex, "SubAgentEval {RunId}: failed unexpectedly.", runId);
-            throw new SubAgentLaunchException(FailureCode.Exception,
-                $"SubAgentEval failed unexpectedly ({ex.GetType().Name}). Run id {runId}; see the server log and the run's agent.log for detail." + (logDirectory is null ? "" : $" Logs: {logDirectory}"),
-                ex.Message.Length > 400 ? ex.Message[..400] : ex.Message, ex);
+            throw new SubAgentLaunchException(FailureCode.Exception, ToolErrorDetail.ToErrorMessage(ex, "SubAgentEval"), detail: null, ex)
+            {
+                Facts = [new SubAgentRunFailedHint(runId, logFolder)],
+            };
         }
     }
 
