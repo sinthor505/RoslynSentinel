@@ -143,10 +143,9 @@ public class ComprehensiveToolTests
     [Test]
     public async Task LoadSolution_NonExistentFile_ReturnsErrorResult()
     {
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "fake.sln"));
-        Assert.That(result.IsError, Is.True, "fake.sln does not exist");
-        Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var result = await ServiceError.ExpectAsync(() => _workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: "fake.sln"));
+        Assert.That(result?.Message, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -154,8 +153,8 @@ public class ComprehensiveToolTests
     public async Task GetComprehensiveHealthReport_ShouldReturnReport()
     {
         _workspaceManager.SetTestSolution(CreateSolution("public class C {}"));
-        var report = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(reason: "test message"));
-        Assert.That(report.IsError, Is.False, report.ErrorData?.Message); Assert.That(report.SuccessData, Is.Not.Null);
+        var report = await _intelligenceTools.GetComprehensiveHealthReportTool(reason: "test message");
+        Assert.That(ServiceError.IsError(report), Is.False); Assert.That(report, Is.Not.Null);
     }
 
     [Test]
@@ -167,10 +166,10 @@ public class ComprehensiveToolTests
         // was the root cause behind a live agent skipping OrderStatus.cs entirely while adding
         // summary comments to every other file in a solution.
         SetSource("namespace N;\npublic enum Status\n{\n    Pending,\n    Shipped\n}", "Status.cs");
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Status.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await _workspaceTools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Status.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all);
 
-        Assert.That(!result.IsError, Is.True);
-        var types = ((FileOutlineResult)result.SuccessData!).Types;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var types = ((FileOutlineResult)result).Types;
         var items = types.Select(t => (t.Kind, t.Name))
             .Concat(types.SelectMany(t => t.Members).Select(m => (m.Kind, m.Name)))
             .ToList();
@@ -193,10 +192,10 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", includeTests: false));
+        var result = await _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", includeTests: false);
 
-        Assert.That(!result.IsError, Is.True);
-        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var entries = ((SymbolListResult)result).Symbols;
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("class", "Order")));
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("method", "Ship")));
         Assert.That(entries.Select(e => (e.Kind, e.Name)), Contains.Item(("enum", "Status")));
@@ -214,10 +213,10 @@ public class ComprehensiveToolTests
             ("Status.cs", "namespace N;\npublic enum Status { Pending, Shipped }")
         ]));
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.method, includeTests: false));
+        var result = await _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.method, includeTests: false);
 
-        Assert.That(!result.IsError, Is.True);
-        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var entries = ((SymbolListResult)result).Symbols;
         Assert.That(entries, Has.All.Matches<SolutionSymbolEntry>(e => e?.Kind == "method"));
         Assert.That(entries.Select(e => e.Name), Contains.Item("Ship"));
     }
@@ -227,10 +226,10 @@ public class ComprehensiveToolTests
     {
         SetSource("namespace N;\npublic enum Status { Pending, Shipped }", "Status.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.enumMember, includeTests: false));
+        var result = await _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.enumMember, includeTests: false);
 
-        Assert.That(!result.IsError, Is.True);
-        var entries = ((SymbolListResult)result.SuccessData!).Symbols;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var entries = ((SymbolListResult)result).Symbols;
         Assert.That(entries, Has.Count.EqualTo(2));
         Assert.That(entries.Select(e => e.Name), Is.EquivalentTo(new[] { "Status.Pending", "Status.Shipped" }));
     }

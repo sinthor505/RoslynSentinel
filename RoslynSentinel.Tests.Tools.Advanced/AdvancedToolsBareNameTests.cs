@@ -22,10 +22,10 @@ public sealed class AdvancedToolsBareNameTests
         workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "bare name test", filePath: "Order.cs", startLine: 8, endLine: 12));
+        var result = await tools.InvertAssignmentsTool(reason: "bare name test", filePath: "Order.cs", startLine: 8, endLine: 12);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Sub/Order.cs"), Does.Contain("orderId = OrderId"));

@@ -56,8 +56,8 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.tryCatch));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.tryCatch);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("try"));
         Assert.That(text, Does.Contain("catch"));
@@ -69,15 +69,13 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 8, endLine: 10, wrapper: WrapRangeWrapper.tryCatch));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await ServiceError.ExpectAsync(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 8, endLine: 10, wrapper: WrapRangeWrapper.tryCatch));
         // The fact (the range and the file's line count) and the option (a prefilled GetFileOutline); the old "Choose a range" instruction is gone.
-        Assert.That(result.ErrorData!.Message, Does.Contain("contains lines 8-10"));
-        Assert.That(result.ErrorData!.Message, Does.Match(@"which has \d+ line\(s\)"));
-        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf("Order.cs"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("unexpectedly"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("NullReference"));
+        Assert.That(result.Message, Does.Contain("contains lines 8-10"));
+        Assert.That(result.Message, Does.Match(@"which has \d+ line\(s\)"));
+        DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf("Order.cs"));
+        Assert.That(result.Message, Does.Not.Contain("unexpectedly"));
+        Assert.That(result.Message, Does.Not.Contain("NullReference"));
     }
 
     // --- WrapInRegion ---
@@ -87,8 +85,8 @@ public class Holder
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 3, endLine: 6, wrapper: WrapRangeWrapper.region, name: "Properties"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 3, endLine: 6, wrapper: WrapRangeWrapper.region, name: "Properties");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("#region Properties"));
     }
 
@@ -121,10 +119,9 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.@using, name: "resource"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
+        var result = await ServiceError.ExpectAsync(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.@using, name: "resource"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.Message, Does.Contain("IDisposable"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -134,8 +131,8 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 9, endLine: 11, wrapper: WrapRangeWrapper.@using, name: "s"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 9, endLine: 11, wrapper: WrapRangeWrapper.@using, name: "s");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Writer.cs");
         Assert.That(text, Does.Contain("using (var s = new MemoryStream())"));
         Assert.That(text, Does.Contain("s.WriteByte(1);"));
@@ -148,11 +145,10 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 16, endLine: 17, wrapper: WrapRangeWrapper.@using, name: "n"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("'n'"));
+        var result = await ServiceError.ExpectAsync(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 16, endLine: 17, wrapper: WrapRangeWrapper.@using, name: "n"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result.Message, Does.Contain("IDisposable"));
+        Assert.That(result.Message, Does.Contain("'n'"));
     }
 
     [Test]
@@ -161,10 +157,9 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Writer.cs", DisposableRangeSource.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 9, endLine: 11, wrapper: WrapRangeWrapper.@using, name: "stream"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("'stream'"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("'s'"));
+        var result = await ServiceError.ExpectAsync(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 9, endLine: 11, wrapper: WrapRangeWrapper.@using, name: "stream"));
+        Assert.That(result.Message, Does.Contain("'stream'"));
+        Assert.That(result.Message, Does.Contain("'s'"));
     }
 
     // --- GenerateMapping ---
@@ -208,8 +203,8 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Holder.cs", AnonymousSource.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "test message", filePath: workspace.PathOf("Holder.cs"), newClassName: "OrderData"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ConvertAnonymousToNamedTool(reason: "test message", filePath: workspace.PathOf("Holder.cs"), newClassName: "OrderData");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var holder = workspace.ReadText("Holder.cs");
         Assert.That(holder, Does.Contain("new OrderData { Id = 1, Name = \"x\" }"));
         Assert.That(holder, Does.Not.Contain("new {"));
@@ -227,8 +222,8 @@ public class Writer
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InvertAssignmentsTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 8, endLine: 12));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.InvertAssignmentsTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 8, endLine: 12);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("orderId = OrderId"));
     }
 
@@ -242,8 +237,8 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} public void Extra() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Worker.cs"), Does.Contain("class Worker : IWorker"));
     }
 
@@ -260,9 +255,9 @@ public interface IWorker { void Work(); }";
             ("Worker.cs", workerSrc.ReplaceLineEndings("\r\n")),
             ("IWorker.cs", ifaceSrc.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Contain("void Extra()"));
         Assert.That(workspace.ReadText("Worker.cs"), Is.EqualTo(workerSrc.ReplaceLineEndings("\r\n")));
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Not.Contain("// Updated file:"));
@@ -277,11 +272,10 @@ public interface IWorker { void Work(); }";
 public class Worker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IMissing", action: SyncInterfaceAction.sync, className: "Worker"));
+        var result = await ServiceError.ExpectAsync(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IMissing", action: SyncInterfaceAction.sync, className: "Worker"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Interface 'IMissing'"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("Class 'Worker'"));
+        Assert.That(result.Message, Does.Contain("Interface 'IMissing'"));
+        Assert.That(result.Message, Does.Not.Contain("Class 'Worker'"));
     }
 
     [Test]
@@ -292,10 +286,9 @@ public class Worker { public void Work() {} }";
 public interface IWorker { void Work(); }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Ghost"));
+        var result = await ServiceError.ExpectAsync(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Ghost"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Class 'Ghost'"));
+        Assert.That(result.Message, Does.Contain("Class 'Ghost'"));
     }
 
     [Test]
@@ -307,9 +300,9 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Worker.cs"), Is.EqualTo(src.ReplaceLineEndings("\r\n")));
     }
 
@@ -322,8 +315,8 @@ public interface IWorker { void Work(); }
 public class Worker : IWorker { public void Work() {} }";
         using var workspace = InMemoryWorkspace.Create(("Worker.cs", src.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 }
