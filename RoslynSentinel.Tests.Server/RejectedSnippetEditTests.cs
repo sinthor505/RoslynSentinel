@@ -62,14 +62,14 @@ public class RejectedSnippetEditTests
             new ValidationEngine(workspace.Manager),
             TestTools.Create<SymbolNavigationEngine>(workspace.Manager));
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(
+    private static Task<ReplaceSnippetResult> ReplaceAsync(
         WorkspaceFileEditService impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>
-        TestCall.Run(() => impl.ReplaceSnippet(
+        impl.ReplaceSnippet(
             new ToolCallReason("replace one snippet in the pricing calculator"),
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: oldContent,
-            newContent: newContent));
+            newContent: newContent);
 
     [Test]
     public async Task ReplaceSnippet_DeclarationOnlyRename_RejectionCarriesTheRenameSymbolLineAndNoUntouchedSentenceAsync()
@@ -77,14 +77,13 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration);
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration));
 
-        Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
             Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write the file");
@@ -96,7 +95,7 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
             batchEdits:
@@ -104,12 +103,11 @@ public class RejectedSnippetEditTests
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration },
             ]));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), message);
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain(UntouchedSentence));
         }
     }
@@ -122,13 +120,12 @@ public class RejectedSnippetEditTests
         await File.WriteAllTextAsync(existing, "x");
         try
         {
-            var result = await TestCall.Run(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
+            var result = await ServiceError.ExpectAsync(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
 
-            Assert.That(result.IsError, Is.True);
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-                Assert.That(result.ErrorData.Facts.OfType<ExistingFileEditHint>().Count(), Is.EqualTo(1));
+                Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+                Assert.That(result.Facts.OfType<ExistingFileEditHint>().Count(), Is.EqualTo(1));
             }
         }
         finally
@@ -143,18 +140,16 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
         var impl = CreateService(workspace);
 
-        var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
-        Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
+        var rejected = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration));
 
         // The model believes the rename applied and anchors its next edit on the renamed declaration.
-        var second = await ReplaceAsync(impl, workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
+        var second = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;"));
 
-        Assert.That(second.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), second.ErrorData.Message);
-            Assert.That(second.ErrorData.Message, Does.Contain(RejectedOriginNote));
-            Assert.That(second.ErrorData.Message, Does.Contain("read it again before editing"));
+            Assert.That(second.ErrorCode, Is.EqualTo(FailureCode.NotFound), second.Message);
+            Assert.That(second.Message, Does.Contain(RejectedOriginNote));
+            Assert.That(second.Message, Does.Contain("read it again before editing"));
         }
     }
 
@@ -164,10 +159,9 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
         var impl = CreateService(workspace);
 
-        var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
-        Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
+        var rejected = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration));
 
-        var second = await TestCall.Run(() => impl.ReplaceSnippet(
+        var second = await ServiceError.ExpectAsync(() => impl.ReplaceSnippet(
             new ToolCallReason("anchor a batch edit on the rejected text"),
             ProposedChangeAction.apply,
             batchEdits:
@@ -175,8 +169,7 @@ public class RejectedSnippetEditTests
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" },
             ]));
 
-        Assert.That(second.IsError, Is.True);
-        Assert.That(second.ErrorData!.Message, Does.Contain(RejectedOriginNote), second.ErrorData.Message);
+        Assert.That(second.Message, Does.Contain(RejectedOriginNote), second.Message);
     }
 
     // The MCP pipeline builds a fresh tool-class instance per call, and the WorkspaceTools facade constructs its own
@@ -187,13 +180,11 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var rejected = await ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration);
-        Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
+        var rejected = await ServiceError.ExpectAsync(() => ReplaceAsync(CreateService(workspace), workspace, OldDeclaration, RenamedDeclaration));
 
-        var second = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
+        var second = await ServiceError.ExpectAsync(() => ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;"));
 
-        Assert.That(second.IsError, Is.True);
-        Assert.That(second.ErrorData!.Message, Does.Contain(RejectedOriginNote), second.ErrorData.Message);
+        Assert.That(second.Message, Does.Contain(RejectedOriginNote), second.Message);
     }
 
     [Test]
@@ -202,23 +193,22 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
 
         // Rejected through the batch path on instance 1 ...
-        var rejected = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
+        var rejected = await ServiceError.ExpectAsync(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration }]));
-        Assert.That(rejected.IsError, Is.True, "precondition: the batch must be rejected by the gate");
 
         // ... explained on instance 2 (single edit) and instance 3 (batch).
-        var single = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
-        var batch = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
+        var single = await ServiceError.ExpectAsync(() => ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;"));
+        var batch = await ServiceError.ExpectAsync(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("anchor a batch edit on the rejected text"),
             ProposedChangeAction.apply,
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" }]));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(single.ErrorData!.Message, Does.Contain(RejectedOriginNote), single.ErrorData.Message);
-            Assert.That(batch.ErrorData!.Message, Does.Contain(RejectedOriginNote), batch.ErrorData.Message);
+            Assert.That(single.Message, Does.Contain(RejectedOriginNote), single.Message);
+            Assert.That(batch.Message, Does.Contain(RejectedOriginNote), batch.Message);
         }
     }
 
@@ -228,14 +218,12 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
         var impl = CreateService(workspace);
 
-        var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
-        Assert.That(rejected.IsError, Is.True, "precondition: a rejected edit is on record for this file");
+        var rejected = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration));
 
-        var typo = await ReplaceAsync(impl, workspace, "public decimal CalcDicc(decimal a) => a;", "public decimal CalcDisc(decimal a) => a * 2;");
+        var typo = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, "public decimal CalcDicc(decimal a) => a;", "public decimal CalcDisc(decimal a) => a * 2;"));
 
-        Assert.That(typo.IsError, Is.True);
-        Assert.That(typo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), typo.ErrorData.Message);
-        Assert.That(typo.ErrorData.Message, Does.Not.Contain(RejectedOriginNote));
+        Assert.That(typo.ErrorCode, Is.EqualTo(FailureCode.NotFound), typo.Message);
+        Assert.That(typo.Message, Does.Not.Contain(RejectedOriginNote));
     }
 
     [Test]
@@ -243,10 +231,9 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal X(decimal a) => a;");
+        var result = await ServiceError.ExpectAsync(() => ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal X(decimal a) => a;"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain(RejectedOriginNote));
+        Assert.That(result.Message, Does.Not.Contain(RejectedOriginNote));
     }
 
     [Test]
@@ -254,16 +241,14 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
         var impl = CreateService(workspace);
-        var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
-        Assert.That(rejected.IsError, Is.True, "precondition: a rejected edit is on record for this file");
+        var rejected = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration));
 
         var ok = await ReplaceAsync(impl, workspace, OldDeclaration, "public decimal CalcDisc(decimal a) => a * 2;");
-        Assert.That(ok.IsError, Is.False, ok.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(ok), Is.False);
 
         // The rejected newContent is gone from memory, so the same stale anchor now gets the plain not-found text.
-        var stale = await ReplaceAsync(impl, workspace, RenamedDeclaration, "public decimal X(decimal a) => a;");
+        var stale = await ServiceError.ExpectAsync(() => ReplaceAsync(impl, workspace, RenamedDeclaration, "public decimal X(decimal a) => a;"));
 
-        Assert.That(stale.IsError, Is.True);
-        Assert.That(stale.ErrorData!.Message, Does.Not.Contain(RejectedOriginNote));
+        Assert.That(stale.Message, Does.Not.Contain(RejectedOriginNote));
     }
 }

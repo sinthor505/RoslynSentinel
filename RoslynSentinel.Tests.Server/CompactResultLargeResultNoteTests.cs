@@ -55,16 +55,16 @@ public class CompactResultLargeResultNoteTests
         return TestTools.RefactoringStructuralTools(workspaceManager);
     }
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> AddVirtualAsync(
+    private static Task<AppliedChangeSummary> AddVirtualAsync(
         RefactoringStructuralTools tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
-        TestCall.Run(() => tools.ModifyModifierTool(
+        tools.ModifyModifierTool(
             reason: "test compact result default",
             filePath: workspace.PathOf(FixtureRelativePath),
             targetName: "Target",
             modifier: NonAccessibilityModifier.@virtual,
             action: AddRemoveAction.add,
             dryRun: dryRun,
-            returnDiff: returnDiff));
+            returnDiff: returnDiff);
 
     [Test]
     public async Task ModifyModifier_Applied_DetachesTheUpdatedTextAsChangedFilesAndNotePointsAtLargeResultAsync()
@@ -76,8 +76,8 @@ public class CompactResultLargeResultNoteTests
 
         var result = await AddVirtualAsync(tools, workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.ChangedContent, Is.Null);
         var rows = context.ChangedFiles;
         Assert.That(rows, Has.Count.EqualTo(1));
