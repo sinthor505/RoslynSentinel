@@ -1,21 +1,22 @@
 # Plan: Service tests move into `*Service` test projects (roadmap Phase 5.2b)
 
-**Status:** APPROVED 2026-12-23. Test-only move of service tests into the `*Service` test projects, 15 steps, Batched.
+**Status:** IMPLEMENTED 2026-12-24: 9e3066b84, cc0dc2564, 30413e7ce, 94876c49a, 8042fe7ce, cb90bc8ba, a8a6c60f4, 94b18be2e, bebb68f4f,
+3dc2c7df6, da8093a65, 823c43245, 748a9a3c7, a0a766339, 0034d9675. 55 files moved (52 planned, 3 found by the ratchet); 0 failures; no test lost.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.2b.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 5.2b.
 
 ## Problem
 Tests that check only service behaviour still sit in tool, server, engine and catch-all test projects, some of them
 calling services through tool classes. Earlier work:
-[plan_tool_tests_to_services](closed/plan_tool_tests_to_services.md) and
-[plan_tool_tests_codemod_retarget](closed/plan_tool_tests_codemod_retarget.md).
+[plan_tool_tests_to_services](plan_tool_tests_to_services.md) and
+[plan_tool_tests_codemod_retarget](plan_tool_tests_codemod_retarget.md).
 
 ## Original intent
 Proposed by the session 2026-12-23; the owner has not corrected it, not yet confirmed line by line.
 - **Goal:** a test that only checks service behaviour lives in a `*Service` test project; tool and server test
   projects check MCP correctness.
 - **Non-goals:** thinning heavy tool tests
-  ([idea](../ideas/closed/idea_thin_tool_tests_move_down.md)); new coverage; production behaviour changes.
+  ([idea](../../ideas/closed/idea_thin_tool_tests_move_down.md)); new coverage; production behaviour changes.
 - **Hard requirements:** no test lost; 0 failures; bulk moves done by tool or script.
 - **Success:** no service-only test file outside `Tests.Services.*` except a listed set with reasons, held by a ratchet.
 - **Parent target state:** roadmap "Target state": `Services.*` is the main test surface; tool tests check MCP

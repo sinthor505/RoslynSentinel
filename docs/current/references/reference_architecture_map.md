@@ -41,7 +41,7 @@ cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced is 
 project (`FlavorReferenceRatchetTests` in `Tests.Ratchets` fails if one does); a Basic engine member that Advanced still needs
 (`ExtractMethodSafeAsync`) sits behind `IMethodExtractor` in `Engines.Core`, and the server registers Basic before Advanced. Meta-tools (tools that rewrite this repo's own conventions) go in `*.Meta` namespaces (none exist now). End state of every layer: "Target state" in
 [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md). Tests: `Tests`, `Tests.Engines.Core`, `Tests.Engines.Basic/Advanced`, `Tests.Common` (write pipeline, EOL, config, error types),
-`Tests.Ratchets` (source scanners), `Tests.Tools.Basic/Advanced`, `Tests.Tools.Basic.BuildRunTest` (Build/RunTest, BuildTest engine), `Tests.Server`,
+`Tests.Ratchets` (source scanners), `Tests.Services.Basic/Advanced` (service tests, held by `ServiceTestPlacementRatchetTests`), `Tests.Tools.Basic/Advanced/Experimental`, `Tests.Tools.Basic.BuildRunTest` (Build/RunTest, BuildTest engine), `Tests.Server`,
 `Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ModelEval.ErrorVariants`
 (error-variant replay pipeline), `Tests.ModelEval.Live` (every live-model fixture; excluded from the default
 `Invoke-WorktreeTests.ps1` run), `Tests.Harness` (model-free harness tests: SubAgent tool, PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,

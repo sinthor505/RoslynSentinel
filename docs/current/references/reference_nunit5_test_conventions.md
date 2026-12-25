@@ -81,9 +81,10 @@ radius of every surface change.
 | Tool | parameter binding and defaults, schema and descriptions, envelope, rendered retry calls | `Tests.Tools.*` | the tool method |
 | Server / harness | call pipeline, marshaller, toolset filtering | `Tests.Server`, `Tests.Harness` | the pipeline |
 
-Some service-level tests still sit in `Tests.Tools.*` and `Tests.Git` (they reach the service through a tool class or
-need a per-file decision), so the layer is set by what the test calls. `Tests.Services.Advanced` is an empty placeholder
-until a `Services.Advanced` project exists.
+A test file that names a `Services.*` class and no tool class belongs in `Tests.Services.Basic` or `.Advanced`;
+`ServiceTestPlacementRatchetTests` enforces it (exceptions with a reason: `docs/known-service-tests-outside-services.txt`).
+`Tests.Git`, `Tests.Git.ProcessState` and `Tests.Tools.Basic.BuildRunTest` are exempt. `CodeTransform` tool tests are in
+`Tests.Tools.Experimental`.
 
 - **New test:** each case goes at the lowest layer where it is observable. A higher layer gets at most one smoke test
   per behaviour, proving it is wired through, not repeating its cases.

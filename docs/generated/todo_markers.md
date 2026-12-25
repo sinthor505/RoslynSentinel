@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-184 markers in 137 files. Links are relative to this file.
+183 markers in 136 files. Links are relative to this file.
 
 ## RoslynSentinel.Common/CallGuards/ICircuitBreaker.cs (1)
 
@@ -338,13 +338,9 @@
 
 - [369](../../RoslynSentinel.Tests.Asyncify/AsyncBatchEngineFlagOutcomeTests.cs#L369) `// TODO: SIGNAL-GAP: BridgeSkippedInfo has no outcome or cause enum that names a write failure.`
 
-## RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs (1)
+## RoslynSentinel.Tests.Asyncify/FlagMigrationCandidateTests.cs (1)
 
-- [44](../../RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs#L44) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs (1)
-
-- [28](../../RoslynSentinel.Tests.Asyncify/MsToolAugmentExtractMethodMissTests.cs#L28) `// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)`
+- [73](../../RoslynSentinel.Tests.Asyncify/FlagMigrationCandidateTests.cs#L73) `// TODO: fixture sources in this project say "System.SuccessData" (likely a text rename of System.Data); restore System.Data`
 
 ## RoslynSentinel.Tests.Battery.Basic/ScopedLedgerOperatingModeTests.cs (1)
 
@@ -352,15 +348,15 @@
 
 ## RoslynSentinel.Tests.Common/CrossProcessWriteLockChokepointTests.cs (1)
 
-- [190](../../RoslynSentinel.Tests.Common/CrossProcessWriteLockChokepointTests.cs#L190) `// TODO: SIGNAL-GAP: a typed holder field on WriteFailure (WriteLockBusy refusal); the holder name is only in the message.`
+- [187](../../RoslynSentinel.Tests.Common/CrossProcessWriteLockChokepointTests.cs#L187) `// TODO: SIGNAL-GAP: a typed holder field on WriteFailure (WriteLockBusy refusal); the holder name is only in the message.`
 
 ## RoslynSentinel.Tests.Common/EditAttributionConflictRefusalTests.cs (1)
 
-- [78](../../RoslynSentinel.Tests.Common/EditAttributionConflictRefusalTests.cs#L78) `// TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.`
+- [77](../../RoslynSentinel.Tests.Common/EditAttributionConflictRefusalTests.cs#L77) `// TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.`
 
 ## RoslynSentinel.Tests.Common/EditAttributionRevalidationTests.cs (1)
 
-- [103](../../RoslynSentinel.Tests.Common/EditAttributionRevalidationTests.cs#L103) `// TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.`
+- [102](../../RoslynSentinel.Tests.Common/EditAttributionRevalidationTests.cs#L102) `// TODO: SIGNAL-GAP: typed writer identity (agent id and tool) on the ConcurrentEditRefused WriteFailure; it is only in the summary text.`
 
 ## RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs (1)
 
@@ -377,10 +373,6 @@
 ## RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs (1)
 
 - [74](../../RoslynSentinel.Tests.Engines.Advanced/SolutionWideFunctionalTests.cs#L74) `// TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.`
-
-## RoslynSentinel.Tests.Engines.Advanced/StaleReadCommentingTests.cs (1)
-
-- [204](../../RoslynSentinel.Tests.Engines.Advanced/StaleReadCommentingTests.cs#L204) `// TODO: SIGNAL-GAP: CommentingResult has no typed per-site failure cause, only the SkippedByReason key.`
 
 ## RoslynSentinel.Tests.Engines.Basic/CallBindingCheckTests.cs (1)
 
@@ -435,7 +427,15 @@
 
 ## RoslynSentinel.Tests.Services.Advanced/BatteryTwentyTwoTests.cs (1)
 
-- [168](../../RoslynSentinel.Tests.Services.Advanced/BatteryTwentyTwoTests.cs#L168) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
+- [160](../../RoslynSentinel.Tests.Services.Advanced/BatteryTwentyTwoTests.cs#L160) `// TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).`
+
+## RoslynSentinel.Tests.Services.Advanced/StaleReadCommentingTests.cs (1)
+
+- [202](../../RoslynSentinel.Tests.Services.Advanced/StaleReadCommentingTests.cs#L202) `// TODO: SIGNAL-GAP: CommentingResult has no typed per-site failure cause, only the SkippedByReason key.`
+
+## RoslynSentinel.Tests.Services.Basic/BatteryTwentyTests.cs (1)
+
+- [106](../../RoslynSentinel.Tests.Services.Basic/BatteryTwentyTests.cs#L106) `// TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.`
 
 ## RoslynSentinel.Tests.Services.Basic/BatteryTwentyTwoTests.cs (1)
 
@@ -447,14 +447,18 @@
 
 ## RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs (3)
 
-- [1061](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1061) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
-- [1085](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1085) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
-- [1258](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1258) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [1051](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1051) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [1075](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1075) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+- [1248](../../RoslynSentinel.Tests.Services.Basic/CreateFileDeleteFileTests.cs#L1248) `// TODO: SIGNAL-GAP: WriteChokepoint.BuildUnobservedTargetFinding (RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs) the unobserved-target finding shares Source WriteChokepoint with the EOL finding; a distinct Source would replace the text split.`
+
+## RoslynSentinel.Tests.Services.Basic/EditImpactSpanAttributionTests.cs (1)
+
+- [454](../../RoslynSentinel.Tests.Services.Basic/EditImpactSpanAttributionTests.cs#L454) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item`
 
 ## RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs (2)
 
-- [171](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L171) `// TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message`
-- [451](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L451) `// TODO: SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)`
+- [167](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L167) `// TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message`
+- [433](../../RoslynSentinel.Tests.Services.Basic/GetMethodSourceTests.cs#L433) `// TODO: SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)`
 
 ## RoslynSentinel.Tests.Services.Basic/ListAllIncludeTestsTests.cs (1)
 
@@ -475,7 +479,7 @@
 
 ## RoslynSentinel.Tests.Services.Basic/MemberInsertAnchorTests.cs (1)
 
-- [253](../../RoslynSentinel.Tests.Services.Basic/MemberInsertAnchorTests.cs#L253) `// TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).`
+- [245](../../RoslynSentinel.Tests.Services.Basic/MemberInsertAnchorTests.cs#L245) `// TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).`
 
 ## RoslynSentinel.Tests.Services.Basic/MemberRefactoringMissClassEnumTests.cs (1)
 
@@ -488,15 +492,31 @@
 ## RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs (2)
 
 - [274](../../RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs#L274) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.`
-- [448](../../RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs#L448) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.`
+- [441](../../RoslynSentinel.Tests.Services.Basic/MoveFileProjectEdgeTests.cs#L441) `// TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.`
+
+## RoslynSentinel.Tests.Services.Basic/MoveFileSetTests.cs (1)
+
+- [245](../../RoslynSentinel.Tests.Services.Basic/MoveFileSetTests.cs#L245) `// TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.`
+
+## RoslynSentinel.Tests.Services.Basic/NearMissAutoCorrectTests.cs (1)
+
+- [203](../../RoslynSentinel.Tests.Services.Basic/NearMissAutoCorrectTests.cs#L203) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
 
 ## RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs (5)
 
-- [163](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L163) `// TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)`
-- [476](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L476) `// TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
-- [541](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L541) `// TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
-- [900](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L900) `// TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)`
-- [983](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L983) `// TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)`
+- [162](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L162) `// TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)`
+- [471](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L471) `// TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
+- [536](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L536) `// TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)`
+- [880](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L880) `// TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)`
+- [963](../../RoslynSentinel.Tests.Services.Basic/ReadFileTests.cs#L963) `// TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)`
+
+## RoslynSentinel.Tests.Services.Basic/ReplaceSnippetNoTypeLeftGuardTests.cs (1)
+
+- [213](../../RoslynSentinel.Tests.Services.Basic/ReplaceSnippetNoTypeLeftGuardTests.cs#L213) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/TypeDeclarationEditGuard.cs:16 the NamespaceRemoved item has no typed field for the moved type names; suggest a typed MovedTypes list on the item`
+
+## RoslynSentinel.Tests.Services.Basic/ReplaceSnippetRenameLiftTests.cs (1)
+
+- [520](../../RoslynSentinel.Tests.Services.Basic/ReplaceSnippetRenameLiftTests.cs#L520) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item`
 
 ## RoslynSentinel.Tests.Services.Basic/SearchSolutionTextIncludeTestsTests.cs (1)
 
@@ -508,63 +528,39 @@
 
 ## RoslynSentinel.Tests.Services.Basic/UndoChangeCreatedAndValidationTests.cs (1)
 
-- [224](../../RoslynSentinel.Tests.Services.Basic/UndoChangeCreatedAndValidationTests.cs#L224) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest a typed alreadyAbsent count or list on the result`
+- [220](../../RoslynSentinel.Tests.Services.Basic/UndoChangeCreatedAndValidationTests.cs#L220) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest a typed alreadyAbsent count or list on the result`
 
 ## RoslynSentinel.Tests.Services.Basic/UndoChangeTests.cs (1)
 
-- [130](../../RoslynSentinel.Tests.Services.Basic/UndoChangeTests.cs#L130) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest typed counts (reverted, deleted, no-op, already absent) and a typed skipped-item list on OtherData`
+- [127](../../RoslynSentinel.Tests.Services.Basic/UndoChangeTests.cs#L127) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest typed counts (reverted, deleted, no-op, already absent) and a typed skipped-item list on OtherData`
 
 ## RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs (1)
 
 - [12](../../RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs#L12) `// TODO: existing tests may adopt OperationContextScope instead of try/finally Set(null)`
 
-## RoslynSentinel.Tests.Tools.Advanced/AdvancedToolsBareNameTests.cs (1)
-
-- [43](../../RoslynSentinel.Tests.Tools.Advanced/AdvancedToolsBareNameTests.cs#L43) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
-
 ## RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs (1)
 
 - [15](../../RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs#L15) `// TODO: stays on the tool class: DescribeAdvancedToolOptionsTool has no service method (plan_tool_tests_codemod_retarget)`
+
+## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingBareFileNameTests.cs (1)
+
+- [20](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingBareFileNameTests.cs#L20) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
 
 ## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingEditEffectTests.cs (1)
 
 - [33](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingEditEffectTests.cs#L33) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
 
-## RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs (1)
+## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingToolTests.cs (1)
 
-- [177](../../RoslynSentinel.Tests.Tools.Advanced/WrapRangeAndGenerationTests.cs#L177) `// TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).`
-
-## RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs (1)
-
-- [108](../../RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs#L108) `// TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.`
-
-## RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs (1)
-
-- [254](../../RoslynSentinel.Tests.Tools.Basic/MoveFileSetTests.cs#L254) `// TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.`
+- [41](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingToolTests.cs#L41) `// TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).`
 
 ## RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs (1)
 
 - [232](../../RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs#L232) `// TODO: the 29-diagnostic compile-gate rejection is still over StockBudgetChars after the path changes (see INBOX, item 35); drop [Explicit] when the next cut lands`
 
-## RoslynSentinel.Tests/EditImpactSpanAttributionTests.cs (1)
-
-- [470](../../RoslynSentinel.Tests/EditImpactSpanAttributionTests.cs#L470) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item`
-
-## RoslynSentinel.Tests/NearMissAutoCorrectTests.cs (1)
-
-- [211](../../RoslynSentinel.Tests/NearMissAutoCorrectTests.cs#L211) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
-
 ## RoslynSentinel.Tests/NotFoundInventoryTests.cs (1)
 
 - [200](../../RoslynSentinel.Tests/NotFoundInventoryTests.cs#L200) `// TODO: SIGNAL-GAP: the member inventory appended to a symbol miss is message text only (no fact or candidate row), so these tests pin the text.`
-
-## RoslynSentinel.Tests/ReplaceSnippetNoTypeLeftGuardTests.cs (1)
-
-- [219](../../RoslynSentinel.Tests/ReplaceSnippetNoTypeLeftGuardTests.cs#L219) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/TypeDeclarationEditGuard.cs:16 the NamespaceRemoved item has no typed field for the moved type names; suggest a typed MovedTypes list on the item`
-
-## RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs (1)
-
-- [531](../../RoslynSentinel.Tests/ReplaceSnippetRenameLiftTests.cs#L531) `// TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item`
 
 ## RoslynSentinel.Tests/SpeculativeAdviceTests.cs (2)
 

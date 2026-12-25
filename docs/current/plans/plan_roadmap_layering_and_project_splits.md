@@ -2,7 +2,7 @@
 
 **Status:** Master plan, opened 2026-11-27, updated 2026-12-23. It orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps". Read "Target state" before designing any phase. Phase 5 re-checked as a whole 2026-12-22: every
-"Done when" item is met. Open: 5.2b (partial), 5.4 plan 5, Phase 6 slices 6e and 6f
+"Done when" item is met. 5.2b is done 2026-12-24. Open: 5.4 plan 5, Phase 6 slices 6e and 6f
 ([6d](closed/plan_common_phase6d_delivery_move.md) done 2026-12-23, [6c](closed/plan_common_phase6c_hub_families_move.md) done 2026-12-24). Phase 5.5 is done 2026-12-23. The MCP SDK left `Common` and `Services.*`
 2026-12-23 ([plan_sdk_free_below_tools](closed/plan_sdk_free_below_tools.md), Steps 6-7: closure moved to `Server.Advanced/ToolSurface`, package dropped from `Common.csproj`, ratchets R1-R3 added); only `AgentLoop` and two sub-agent files keep it, allowlisted until 6f.
 
@@ -11,7 +11,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
 - Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. The Phase 5 tail is done (owner review 2026-12-21). Open (2026-12-23):
-  5.2b (the rest after 5.4 plan 4), 5.4 plan 5 and 6 (Progress table).
+  5.4 plan 5 and 6 (Progress table).
   Plans for the Phase 5 tail, plan 4 (cut to Slices 0 and 1), 5.5, 6a and 6b were approved 2026-12-20. 0.3 is done; 7 is replaced by 5.3. The `RoslynFormattingHelper` slice has since moved past `Engines.Basic`: it is in
   `Engines.Core` (`Support/`, bfcdd649f, 2026-12-17).
 - Engine-layer Core lift (Q18, 2026-12-17): navigation, not-found and support code moved from `Engines.Basic` to
@@ -39,9 +39,9 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 0.3: doc hygiene ([plan](closed/plan_roadmap_phase_0_3_doc_cleanup.md)) | done 2026-12-20 (9bc65f4cc..c264de076) | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); nine area plans in order since 2026-12-18 (table in Phase 5): area plan 0, navigation, done 2026-12-19 ([plan](closed/plan_navigation_typed_facts.md), c6bf76e5c..516977d54); area plan 1, workspace and leftovers, done 2026-12-19 ([plan](closed/plan_workspace_leftovers_typed_facts.md), 7a55249c6..87f2c1672); area plan 2, edit validation and file edits, done 2026-12-19 ([plan](closed/plan_edit_validation_and_file_edits_typed_facts.md), 0b6971144..bdde24bff); area plan 3, member, declaration and semantic edits, done 2026-12-19 ([plan](closed/plan_member_and_semantic_edits_typed_facts.md), 23400e775..a9e51572d); area plan 4, move, signature, extraction and rename, done 2026-12-20 ([plan](closed/plan_move_signature_rename_typed_facts.md), 15ae220be..28561a000); area plan 5, type files and project structure, done 2026-12-20 ([plan](closed/plan_type_files_and_project_structure_typed_facts.md), 130c59ca2..819c58e9b); area plans 6 and 7, shared lookup helpers and Advanced typed facts, done 2026-12-20 ([plan](closed/plan_lookup_helpers_and_advanced_typed_facts.md), ae5d6c68c..32c6ee508); area plan 8, remove the `Engines.Basic` references, done 2026-12-20 ([plan](closed/plan_remove_engines_basic_references.md), 5ab9af486..c77ff6d87); all nine area plans are done; tail [plan](closed/plan_phase5_tail_hint_gap_reasons.md) done 2026-12-21 (a reason on every hint-gap baseline line, no deferred gap left, CS0618 sweep; SIGNAL-GAP lines left the gate); every Phase 5 plan is done, the "Done when" re-checked as a whole 2026-12-22 and all met | L (several plans) |
 | Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks); the tests and `docs/known-hint-surface-gaps.txt` exist, and strict end state: every `docs/known-hint-surface-gaps.txt` line carries a reason (`KnownHintGapReason`, checked by `HintGapBaselineCommittedFileTests`), owner review done 2026-12-21 | M |
-| Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10; [plan 4, Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1) moved 6 files and the [codemod retarget](closed/plan_tool_tests_codemod_retarget.md) done 2026-12-21 (0c3fc030b..b60d267b2) moved 152 more; 24 test files in `Tests.Tools.*` and `Tests.Asyncify` still name a tool class (tool-surface tests, `AsyncifyTools`, two methods with no service method), and service tests remain in `Tests.Git` and some other non-`Services` test projects | DS |
+| Phase 5.2b: service tests into `*Service` test projects | DONE 2026-12-24 (next rows): projects created, direct-call files moved 2026-12-10; [plan 4, Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1) moved 6 files and the [codemod retarget](closed/plan_tool_tests_codemod_retarget.md) done 2026-12-21 (0c3fc030b..b60d267b2) moved 152 more | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
-| Phase 5.2b: service tests into `*Service` test projects ([plan](plan_service_tests_into_service_projects.md)) | APPROVED 2026-12-23, not started | M |
+| Phase 5.2b: service tests into `*Service` test projects ([plan](closed/plan_service_tests_into_service_projects.md)) | DONE 2026-12-24 (9e3066b84..0034d9675): 55 files moved, new `Tests.Tools.Experimental`, `ServiceTestPlacementRatchetTests`; `Tests.Git`, `Tests.Git.ProcessState` and `Tests.Tools.Basic.BuildRunTest` are exempt (owner) | M |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); the 187 passed-on `ResultErrorException` sites in 30 files converted inside Phase 5 (6 sites left on 2026-12-20, none in `Engines.*` or `Services.*`) | L |
 | Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](closed/plan_tool_response_route.md) done 2026-12-17 (a12831608..be20ff99e); [plan 2 tool migration](closed/plan_tool_migration.md) done 2026-12-18 (edb13daf3..a2153f5cd; 117 of 128 tool methods return the plain result); [plan 3 server-control tools into `Server.Advanced`](closed/plan_server_control_tools_move.md) done 2026-12-19 (124b363e3..023a6ffe5); plans 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design. [Plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1 (Steps 1-6), done 2026-12-21; its retarget half ([codemod](closed/plan_tool_tests_codemod_retarget.md)) is done 2026-12-21; plan 5 ([draft](plan_single_data_wire_layout.md)) runs at the end of the roadmap, after Phase 6 (owner, 2026-12-20) | L (five plans) |
 | Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | done 2026-12-23; engine layer done 2026-12-17 ([plan](closed/plan_engines_core_navigation_support_lift.md)); navigation slice [plan](closed/plan_services_core_tools_core_navigation.md) done 2026-12-21: Part A 788d8dd28..a8b053011, Part B ec9fd79ee..7b67d7fc7 (navigation services and result types in `Services.Core`, navigation tool classes in `Tools.Core`); workspace-management slice [plan](closed/plan_services_core_tools_core_workspace.md) done 2026-12-23 (0b37e6b2f..fccdfcee9; live tool-list check on a test instance: the six tools registered under `WorkspaceManagementTools`, `DeleteUnusedSymbol` under `CoreRefactoringTools`): `WorkspaceManagementService`, `SolutionRestoreAdvisor`, `WorkspaceHealthMiscService` and their DTOs in `Services.Core`, `WorkspaceManagementTools` in `Tools.Core`, `ProjectStructureReader` in `Engines.Core`, `ProjectManagementService` and the delete-unused-symbol service in `Services.Basic` | M |
@@ -603,7 +603,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 5.2b - Service tests move to `*Service` test projects (owner, 2026-12-02)
-- Doc: [plan](plan_service_tests_into_service_projects.md) (APPROVED 2026-12-23).
+- Doc: [plan](closed/plan_service_tests_into_service_projects.md) (done 2026-12-24).
 - Depends on: Phase 5.2
 - Effect: text-neutral (tests only).
 - Change: tests in the `*Tools` test projects that call a `*Service` directly move into new `*Service` test projects. Measured 2026-12-02 (tests
@@ -616,8 +616,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   test projects also move into `Tests.Services.Advanced` (project exists, empty). Since the 2026-12-17 tool boundary
   design this is carried by its plan 4 (tests to services, merges 5.2b, [outline](plan_tool_boundary_design.md)); TODO.md
   tracks it in the "Tool boundary plan 4" entries (todo review 2026-12-19, which closed the separate 5.2b entry).
-- 2026-12-20: [plan 4](closed/plan_tool_tests_to_services.md) is cut to Steps 1-6 (done 2026-12-21), which moved 6 test files; this phase stays
-  open. Retargeting was done as a scripted codemod ([plan](closed/plan_tool_tests_codemod_retarget.md), 2026-12-21, 152 files).
+- 2026-12-20: [plan 4](closed/plan_tool_tests_to_services.md) is cut to Steps 1-6 (done 2026-12-21), which moved 6 test files; this phase stayed
+  open until 2026-12-24. Retargeting was done as a scripted codemod ([plan](closed/plan_tool_tests_codemod_retarget.md), 2026-12-21, 152 files).
 - Effort: DS
 
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
@@ -684,7 +684,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   | 6f | SubAgent feature into `Services.SubAgent` / `Tools.SubAgent` ([plan](plan_subagent_layering_phase6f.md)): the sub-agent logic reaches the loop through an interface and `Tools.SubAgent` supplies the AgentLoop implementation (in `SubAgent.Harness`), so nothing at or below `Services.*` references AgentLoop (a leaf harness) | approved 2026-12-24, not started |
 
 - **Gate note (owner, 2026-12-20):** of [plan 4](closed/plan_tool_tests_to_services.md), only Slices 0 and 1 (Steps 1-6, done 2026-12-21) gate the 6d
-  delivery move. Retargeting the remaining tool callers does not gate it, and Phase 5.2b and plan 4's wider goal stay open.
+  delivery move. Retargeting the remaining tool callers does not gate it, and Phase 5.2b and plan 4's wider goal were closed 2026-12-24.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
 - Effect: same information (Decision, 2026-12-14).
 - Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);

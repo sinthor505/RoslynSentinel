@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Service tests still outside Tests.Services.* - resolved (2026-12-24)
+
+Follow-up to tool boundary plan 4: service tests still outside `Tests.Services.*` (2026-12-20) - the 11 `GitService`-only files in `Tests.Git` (273 tests) come later (owner), and after the codemod retarget (2026-12-21) 27 test files (recounted 2026-12-23; 13 of them test the tool layer and stay) in `Tests.Tools.Basic`, `Tests.Tools.Advanced` and `Tests.Asyncify` still name a tool class, so plan 4's wider goal and Phase 5.2b stay open; service tests also stay in `Tests.Git.ProcessState`, `Tests.Tools.Basic.BuildRunTest` and `RoslynSentinel.Tests`; the move plan was approved 2026-12-23 (21e10b898) and runs after the Phase 6c hub-families move; effort L - [plan](plans/closed/plan_service_tests_into_service_projects.md), [earlier plan](plans/closed/plan_tool_tests_to_services.md)
+
+Evidence: same plan as the 5.2b entry (9e3066b84..0034d9675); Tests.Git, Tests.Git.ProcessState and BuildRunTest stay as they are (owner, 2026-12-23), the rest is held by ServiceTestPlacementRatchetTests
+
+## Roadmap Phase 5.2b: service tests are in the service test projects - resolved (2026-12-24)
+
+Roadmap Phase 5.2b: service tests move into the `*Service` test projects (2026-12-23) - 15 test-only steps, adds `Tests.Tools.Experimental` and a placement ratchet; effort M - [plan](plans/closed/plan_service_tests_into_service_projects.md)
+
+Evidence: 9e3066b84..0034d9675; 13 test projects plus Tests.Common with 0 failures, no test lost
+
 ## Tests assert on DTOs and ResultError, TestCall retires - resolved (2026-12-24)
 
 Follow-up to tool boundary plan 4: tests read DTOs and `ResultError`, `TestCall` retires (2026-12-20) - script rewrite of about three quarters of the sites, hand edits for the rest; runs after the queued plans named in its Execution rules; effort L - [plan](plans/closed/plan_tests_assert_dtos_testcall_retires.md)

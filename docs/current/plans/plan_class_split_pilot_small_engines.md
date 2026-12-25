@@ -76,7 +76,7 @@ has not otherwise edited it.**
   `Tests.Support.Basic/TestEngines.cs:129-130` (`DeclarationModifierEngine(IWorkspaceManager, SymbolNavigationEngine)` via
   `ActivatorUtilities`); `TestTools.cs:103-111` (`RefactoringStructuralService` factory passing nine explicit arguments to
   `CreateInstance`; its callers are `Tests.Tools.Basic/TestFactoryResolveTests.cs:426` and `:446` and
-  `Tests.Engines.Advanced/MassiveRefactoringTests.cs:57`: adding a constructor parameter without updating these callers
+  `Tests.Services.Advanced/MassiveRefactoringTests.cs:57`: adding a constructor parameter without updating these callers
   breaks them); `TestFactoryResolveTests.cs:322-329` (`DeclarationModifierEngine_ManagerAndNavigation`);
   `MassiveRefactoringTests.cs:60` (engine factory). Test call sites of the engine's members (by cluster): enum 17
   (`MemberRefactoringTests` 13, `MemberRefactoringMissClassEnumTests` 4), modifier 14 (`MemberRefactoringTests` 12,
@@ -358,7 +358,7 @@ share no files; run at most two lanes at a time. Steps 5-9 are sequential (same 
 - Files: `RoslynSentinel.Engines.Basic/DeclarationEdit/EnumMemberEditEngine.cs` (new), `.../ModifierEditEngine.cs` (new),
   `.../BaseTypeEditEngine.cs` (new), `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`,
   `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs`, `RoslynSentinel.Tests.Support.Basic/TestTools.cs`,
-  `RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs`, `RoslynSentinel.Tests.Engines.Advanced/MassiveRefactoringTests.cs`
+  `RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs`, `RoslynSentinel.Tests.Services.Advanced/MassiveRefactoringTests.cs`
 - Depends on: Step 1
 - Effect: text-neutral (new classes have no members and no callers yet)
 - Change: (a) create the three shell classes in one compile-green write each, namespace
