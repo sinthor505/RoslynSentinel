@@ -184,7 +184,7 @@ public class WorkspaceManagementService
             .ToList();
     }
 
-    public List<SolutionFileInfo> ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
+    public WorkspaceSolutionsResult ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
     {
         workspacePath = FilePathWrapper.NormalizeWirePath(workspacePath);
         if (!Directory.Exists(workspacePath))
@@ -221,7 +221,7 @@ public class WorkspaceManagementService
             }
 
             files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
-            return files;
+            return new WorkspaceSolutionsResult(files);
         }
     }
 
@@ -367,9 +367,9 @@ public class WorkspaceManagementService
         }
     }
 
-    public async Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
+    public async Task<ProjectFrameworkTargetsResult> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
-        var result = await _projectStructureReader.GetProjectFrameworkSummaryAsync(cancellationToken);
-        return result;
+        var projects = await _projectStructureReader.GetProjectFrameworkSummaryAsync(cancellationToken);
+        return new ProjectFrameworkTargetsResult(projects);
     }
 }

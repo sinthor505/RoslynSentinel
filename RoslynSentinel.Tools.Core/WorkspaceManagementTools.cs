@@ -63,7 +63,7 @@ public class WorkspaceManagementTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.SolutionList)]
     [Description("Lists .sln/.slnx files under a directory, for use with LoadSolution.")]
-    public List<SolutionFileInfo> ListWorkspaceSolutionsTool(
+    public WorkspaceSolutionsResult ListWorkspaceSolutionsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("A real project/repo directory, not a drive root.")] string workspacePath,
         CancellationToken cancellationToken = default)
@@ -95,7 +95,7 @@ public class WorkspaceManagementTools
     [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns each project's TargetFramework value.")]
-    public Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargetsTool(
+    public Task<ProjectFrameworkTargetsResult> ListProjectFrameworkTargetsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
         => _workspaceManagement.ListProjectFrameworkTargets(reason, cancellationToken);

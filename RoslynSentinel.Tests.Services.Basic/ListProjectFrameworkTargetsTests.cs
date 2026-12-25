@@ -60,7 +60,7 @@ public class ListProjectFrameworkTargetsTests
         var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var data = (List<ProjectFrameworkSummary>)result;
+        var data = result.Projects;
         Assert.That(data, Has.Count.EqualTo(1));
         Assert.That(data[0].ProjectName, Is.EqualTo("TestProj"));
         Assert.That(data[0].TargetFramework, Is.EqualTo("net8.0"));
@@ -81,7 +81,7 @@ public class ListProjectFrameworkTargetsTests
         var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var data = (List<ProjectFrameworkSummary>)result;
+        var data = result.Projects;
         Assert.That(data, Has.Count.EqualTo(1));
         Assert.That(data[0].TargetFramework, Is.EqualTo("unknown"));
     }
@@ -102,7 +102,7 @@ public class ListProjectFrameworkTargetsTests
         var result = await _tools.WorkspaceManagement.ListProjectFrameworkTargets(reason: "test message");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var data = (List<ProjectFrameworkSummary>)result;
+        var data = result.Projects;
         Assert.That(data[0].TargetFramework, Is.EqualTo("unknown"));
     }
 }

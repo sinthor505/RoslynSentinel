@@ -885,7 +885,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
 
             var result = _workspaceTools.WorkspaceManagement.ListWorkspaceSolutions(reason: "test message", workspacePath: wrappedPath);
 
-            Assert.That(ServiceError.IsError(result), Is.False);
+            Assert.That(result.Solutions, Is.Not.Null);
         }
         finally
         {

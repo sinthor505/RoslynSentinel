@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 86; collection 2, named-no-root 4, object 75, primitive 4, tuple 1
+# Counts: total 84; named-no-root 4, object 75, primitive 4, tuple 1
 # -- Services.Advanced (36: named-no-root 4, object 28, primitive 3, tuple 1)
 AdvancedRefactoringService.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringService.InlineClassTool | object
@@ -79,14 +79,12 @@ WorkspaceFileEditService.CreateFile | object
 WorkspaceFileEditService.ReadFile | object
 WorkspaceFileEditService.RetryFailedChanges | object
 WorkspaceFileEditService.UndoChange | object
-# -- Services.Core (12: collection 2, object 10)
+# -- Services.Core (10: object 10)
 SymbolNavigationService.GetTypeInfo | object
 SymbolNavigationService.InspectSymbol | object
 SymbolNavigationService.LocateSymbol | object
 WorkspaceHealthMiscService.AnalyzerRules | object
-WorkspaceManagementService.ListProjectFrameworkTargets | collection
 WorkspaceManagementService.ListSolutionItems | object
-WorkspaceManagementService.ListWorkspaceSolutions | collection
 WorkspaceManagementService.LoadSolution | object
 WorkspaceReadNavigationService.AddZeroHitEvidence | object
 WorkspaceReadNavigationService.GetOperationDetail | object
