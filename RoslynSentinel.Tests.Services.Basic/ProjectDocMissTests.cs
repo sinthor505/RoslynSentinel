@@ -6,7 +6,6 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Core.Docs;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

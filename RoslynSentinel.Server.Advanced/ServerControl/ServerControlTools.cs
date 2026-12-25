@@ -20,12 +20,12 @@ using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
 using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Tools.Core.Hints;
 using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;

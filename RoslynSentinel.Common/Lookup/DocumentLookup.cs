@@ -10,7 +10,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Common.Lookup;
 

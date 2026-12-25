@@ -27,7 +27,6 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core.Vocabulary;

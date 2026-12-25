@@ -3,7 +3,7 @@ using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Utilities;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Rendering;
 

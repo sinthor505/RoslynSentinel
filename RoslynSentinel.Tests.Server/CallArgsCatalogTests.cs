@@ -1,8 +1,8 @@
 using System.Reflection;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core.CallArgs;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

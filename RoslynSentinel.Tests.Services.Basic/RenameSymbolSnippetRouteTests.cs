@@ -8,7 +8,6 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Refactoring;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;

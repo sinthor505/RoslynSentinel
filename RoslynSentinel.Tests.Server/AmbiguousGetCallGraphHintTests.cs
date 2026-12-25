@@ -3,13 +3,13 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

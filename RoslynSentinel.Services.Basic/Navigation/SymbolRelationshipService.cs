@@ -15,7 +15,6 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Navigation;

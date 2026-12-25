@@ -19,7 +19,6 @@ using RoslynSentinel.Git;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;
 using RoslynSentinel.Tools.Core.Envelope;

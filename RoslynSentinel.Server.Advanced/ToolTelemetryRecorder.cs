@@ -3,8 +3,8 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Telemetry;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -12,7 +12,6 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;

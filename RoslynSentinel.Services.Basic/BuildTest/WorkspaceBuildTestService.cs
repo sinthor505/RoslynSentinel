@@ -14,7 +14,6 @@ using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.BuildTest;

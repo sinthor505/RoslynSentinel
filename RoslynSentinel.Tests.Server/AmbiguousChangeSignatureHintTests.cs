@@ -2,9 +2,9 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

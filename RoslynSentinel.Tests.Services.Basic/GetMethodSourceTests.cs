@@ -11,7 +11,6 @@ using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

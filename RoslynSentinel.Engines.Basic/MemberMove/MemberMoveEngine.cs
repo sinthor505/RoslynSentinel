@@ -21,7 +21,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.MemberMove;
 

@@ -24,7 +24,6 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Navigation;
 

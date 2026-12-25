@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

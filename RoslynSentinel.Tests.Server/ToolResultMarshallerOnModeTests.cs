@@ -19,6 +19,7 @@ using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

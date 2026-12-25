@@ -37,7 +37,6 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
 

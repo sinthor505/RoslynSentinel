@@ -1,8 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
-using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Services.Core.Hints;
+namespace RoslynSentinel.Tools.Core.Hints;
 
 /// <summary>
 /// Read-only lookup of tool names and their input-schema parameters. Pure model with no MCP types:

@@ -14,7 +14,6 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Core.Navigation;

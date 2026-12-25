@@ -27,7 +27,6 @@ using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Core.Vocabulary;
 

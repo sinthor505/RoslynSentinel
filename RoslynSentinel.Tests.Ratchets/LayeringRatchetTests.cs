@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Ratchets;
 
@@ -27,7 +26,6 @@ namespace RoslynSentinel.Tests.Ratchets;
 public class LayeringRatchetTests
 {
     internal const string ServicesLayerNamespacePrefix = "RoslynSentinel.Services.";
-    internal const string HintsNamespace = "RoslynSentinel.Services.Core.Hints";
     internal const string LayerNamespace = "RoslynSentinel.Services.Core";
 
     private const string BaselineRelativePath = "docs/known-services-namespace-users.txt";
@@ -35,11 +33,11 @@ public class LayeringRatchetTests
     [Test]
     public void ServicesNamespaceUsers_BelowTheServicesLayer_AreInTheBaseline()
     {
-        var scanned = ScanServicesUsers();
-        Assert.That(scanned, Is.Not.Empty, "The scan found no production .cs files; the repo root lookup is broken.");
+        var scan = ScanServicesUsers();
+        Assert.That(scan.ScannedFiles, Is.GreaterThan(0), "The scan found no production .cs files; the repo root lookup is broken.");
 
         var baseline = LoadBaseline();
-        var offenders = scanned.Where(path => !baseline.Contains(path)).Order(StringComparer.Ordinal).ToList();
+        var offenders = scan.Users.Where(path => !baseline.Contains(path)).Order(StringComparer.Ordinal).ToList();
 
         Assert.That(offenders, Is.Empty,
             "Below-layer code uses RoslynSentinel.Services.*, and these files are not in the baseline " + BaselineRelativePath + ". "
@@ -50,10 +48,10 @@ public class LayeringRatchetTests
     [Test]
     public void Baseline_OnlyShrinks_EveryEntryStillUsesAServicesNamespace()
     {
-        var scanned = ScanServicesUsers();
-        Assert.That(scanned, Is.Not.Empty, "The scan found no production .cs files; the repo root lookup is broken.");
+        var scan = ScanServicesUsers();
+        Assert.That(scan.ScannedFiles, Is.GreaterThan(0), "The scan found no production .cs files; the repo root lookup is broken.");
 
-        var stale = LoadBaseline().Where(path => !scanned.Contains(path)).Order(StringComparer.Ordinal).ToList();
+        var stale = LoadBaseline().Where(path => !scan.Users.Contains(path)).Order(StringComparer.Ordinal).ToList();
         Assert.That(stale, Is.Empty,
             "Stale baseline entries in " + BaselineRelativePath + ": these files no longer use RoslynSentinel.Services.*. "
             + "Remove their lines so the list only shrinks:"
@@ -220,17 +218,11 @@ public class LayeringRatchetTests
     }
 
     [Test]
-    public void PilotTypes_LiveInServicesCoreNamespaces()
+    public void ToolErrorMapper_LivesInServicesCore()
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(typeof(ToolCallHint).Namespace, Is.EqualTo(HintsNamespace), "ToolCallHint");
-            Assert.That(typeof(ToolSignatureCatalog).Namespace, Is.EqualTo(HintsNamespace), "ToolSignatureCatalog");
-            Assert.That(typeof(ToolParameterSpec).Namespace, Is.EqualTo(HintsNamespace), "ToolParameterSpec");
             Assert.That(typeof(ToolErrorMapper).Namespace, Is.EqualTo(LayerNamespace), "ToolErrorMapper");
-            Assert.That(typeof(ToolCallHint).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolCallHint prefix");
-            Assert.That(typeof(ToolSignatureCatalog).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolSignatureCatalog prefix");
-            Assert.That(typeof(ToolParameterSpec).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolParameterSpec prefix");
             Assert.That(typeof(ToolErrorMapper).Namespace, Does.StartWith(ServicesLayerNamespacePrefix), "ToolErrorMapper prefix");
         }
     }
@@ -287,10 +279,14 @@ public class LayeringRatchetTests
         directoryName is "RoslynSentinel.Common" or "RoslynSentinel.Git"
         || directoryName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal);
 
-    // Repo-relative (forward slash) paths of every scanned production file that uses a Services namespace.
-    private static HashSet<string> ScanServicesUsers()
+    // The number of scanned production files, and the repo-relative (forward slash) paths of those that use a Services namespace.
+    // DTO-EXEMPT: test-local scan result; the count keeps the guard meaningful when no file is a user.
+    private sealed record ServicesUserScan(int ScannedFiles, HashSet<string> Users);
+
+    private static ServicesUserScan ScanServicesUsers()
     {
         var repo = RepoRoot();
+        var scannedFiles = 0;
         var users = new HashSet<string>(StringComparer.Ordinal);
         foreach (var projectDir in Directory.GetDirectories(repo))
         {
@@ -308,6 +304,7 @@ public class LayeringRatchetTests
                     continue;
                 }
 
+                scannedFiles++;
                 if (CountServicesUses(File.ReadAllText(file)) > 0)
                 {
                     users.Add(relativePath);
@@ -315,7 +312,7 @@ public class LayeringRatchetTests
             }
         }
 
-        return users;
+        return new ServicesUserScan(scannedFiles, users);
     }
 
     // Non-comment lines of the baseline file: one repo-relative path each. A missing file throws (no default baseline).

@@ -17,6 +17,7 @@ using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

@@ -23,8 +23,8 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Services.Core.Hints;
 using System.Text.Json;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

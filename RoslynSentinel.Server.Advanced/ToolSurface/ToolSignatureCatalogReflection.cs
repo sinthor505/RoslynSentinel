@@ -3,7 +3,7 @@ using System.Text.Json;
 
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 

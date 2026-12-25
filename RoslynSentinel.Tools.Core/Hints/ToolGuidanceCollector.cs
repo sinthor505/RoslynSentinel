@@ -1,7 +1,6 @@
 using RoslynSentinel.Common.Telemetry;
-using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Tools.Core.Hints;
 
 /// <summary>
 /// Per-call collector of the tool names that hints suggest next ("Next: ReadFile(...)"). The call-tool telemetry filter
@@ -21,7 +20,6 @@ namespace RoslynSentinel.Common;
 /// interleaved agents can consume each other's suggestions.
 /// </para>
 /// </summary>
-// TODO: stays in Common because Common ToolCallHint.Call records into it (Rendering FactRenderDispatcher does too); re-check in 6e
 public sealed class ToolGuidanceCollector : IDisposable
 {
     /// <summary>Suggestions kept per call; further ones are dropped (a hint-heavy error message must not grow without bound).</summary>

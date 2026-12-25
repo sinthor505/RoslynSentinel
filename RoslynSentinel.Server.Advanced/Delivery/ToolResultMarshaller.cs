@@ -18,6 +18,7 @@ using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Tools.Core.Envelope;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced.Delivery;
 

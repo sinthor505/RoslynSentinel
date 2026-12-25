@@ -9,7 +9,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
 

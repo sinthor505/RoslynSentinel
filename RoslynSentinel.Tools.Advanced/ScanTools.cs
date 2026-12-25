@@ -13,8 +13,8 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Hints;
 using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Advanced;

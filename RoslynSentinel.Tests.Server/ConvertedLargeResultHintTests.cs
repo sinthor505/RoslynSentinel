@@ -5,6 +5,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

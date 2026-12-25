@@ -1,5 +1,5 @@
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced;
 

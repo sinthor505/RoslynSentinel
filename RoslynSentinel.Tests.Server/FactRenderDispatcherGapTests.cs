@@ -1,7 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Rendering;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

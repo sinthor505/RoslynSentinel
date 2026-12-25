@@ -9,7 +9,6 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Core.NotFound;

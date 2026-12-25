@@ -20,7 +20,6 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Data;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;

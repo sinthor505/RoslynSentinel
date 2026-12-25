@@ -12,7 +12,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.SnippetMatching;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Navigation;
 

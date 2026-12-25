@@ -26,7 +26,6 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Docs;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;

@@ -7,11 +7,11 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Core.Hints;
 
 using RoslynSentinel.Tests.Fakes;
 
 using System.Text.Json;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tests.Server;
 

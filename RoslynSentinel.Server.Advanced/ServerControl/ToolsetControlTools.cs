@@ -9,9 +9,9 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.ToolSurface;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Hints;
 using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;

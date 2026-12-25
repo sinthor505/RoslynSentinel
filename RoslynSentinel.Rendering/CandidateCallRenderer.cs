@@ -4,8 +4,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Rendering;
 

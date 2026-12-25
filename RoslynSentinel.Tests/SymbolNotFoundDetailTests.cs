@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Core.NotFound;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests;

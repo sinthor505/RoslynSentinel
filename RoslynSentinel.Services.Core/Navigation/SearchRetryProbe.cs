@@ -7,7 +7,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 

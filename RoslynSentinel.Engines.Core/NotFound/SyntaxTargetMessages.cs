@@ -8,7 +8,6 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.NotFound;
 

@@ -20,6 +20,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

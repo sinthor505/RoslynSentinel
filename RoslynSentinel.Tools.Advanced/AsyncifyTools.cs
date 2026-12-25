@@ -22,7 +22,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;

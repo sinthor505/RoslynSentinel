@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Tools.Core.Hints;
 
 namespace RoslynSentinel.Tools.Core.Envelope;
 /// <summary>

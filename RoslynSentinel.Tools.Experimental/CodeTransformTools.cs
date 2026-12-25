@@ -16,7 +16,6 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Services.Core;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Tools.Core.Envelope;
