@@ -84,7 +84,7 @@ public class RefactoringTests
         //Assert.Ignore("API changed: RenameSymbolAsync now requires SymbolHandle and ISymbol");
         _workspaceManager.SetTestSolution(CreateSolution(RichSource, "Order.cs"));
         var navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager);
-        var candidates = await navigationEngine.LocateSymbolAsync("OrderId", "All", "Order");
+        var candidates = (await navigationEngine.LocateSymbolAsync("OrderId", "All", "Order")).Matches;
         var symbol = candidates.FirstOrDefault();
         Assert.That(symbol?.DocCommentId, Is.Not.Null, "Symbol must have a DocCommentId for resolution");
         var resolved = await _workspaceManager.Symbols.ResolveFromWireAsync("TestProj", symbol.DocCommentId, CancellationToken.None);

@@ -389,16 +389,16 @@ public static class CompilerErrorLookupHelper
         }
 
         var isConstructor = typeName != null && typeName == methodName;
-        List<SymbolLocation> candidates;
+        IReadOnlyList<SymbolLocation> candidates;
         try
         {
             // A constructor is located through its type: LocateSymbolAsync treats '.ctor' as a dotted name.
-            candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                methodName, isConstructor ? "type" : "method", containingType: isConstructor ? null : typeName, includeTests: true, cancellationToken: cancellationToken);
+            candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                methodName, isConstructor ? "type" : "method", containingType: isConstructor ? null : typeName, includeTests: true, cancellationToken: cancellationToken)).Matches;
             if (candidates.Count == 0 && !isConstructor && typeName != null)
             {
-                candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                    methodName, "method", includeTests: true, cancellationToken: cancellationToken);
+                candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                    methodName, "method", includeTests: true, cancellationToken: cancellationToken)).Matches;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -706,10 +706,10 @@ public static class CompilerErrorLookupHelper
 
         var name = match.Groups[1].Value;
 
-        List<SymbolLocation> candidates;
+        IReadOnlyList<SymbolLocation> candidates;
         try
         {
-            candidates = await symbolNavigationEngine.LocateSymbolAsync(name, exactMatch: true, cancellationToken: cancellationToken);
+            candidates = (await symbolNavigationEngine.LocateSymbolAsync(name, exactMatch: true, cancellationToken: cancellationToken)).Matches;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -812,19 +812,19 @@ public static class CompilerErrorLookupHelper
         // fallback below still finds the member by name alone.
         var simpleTypeName = typeName.Split('.').LastInOrder().Split('<').FirstInOrder();
 
-        List<SymbolLocation> candidates;
+        IReadOnlyList<SymbolLocation> candidates;
         try
         {
             // Scope to the named type first -> a typo'd member on the right type is the common case.
-            candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken);
+            candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken)).Matches;
 
             if (candidates.Count == 0)
             {
                 // Not on that type at all -> search the whole solution in case the member exists on a
                 // different, similarly-named type (or the model has the wrong receiver entirely).
-                candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                    memberName, exactMatch: true, cancellationToken: cancellationToken);
+                candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                    memberName, exactMatch: true, cancellationToken: cancellationToken)).Matches;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -938,8 +938,8 @@ public static class CompilerErrorLookupHelper
         SymbolNavigationEngine symbolNavigationEngine,
         CancellationToken cancellationToken)
     {
-        var typeMembers = await symbolNavigationEngine.LocateSymbolAsync(
-            "", containingType: simpleTypeName, exactMatch: false, includeTests: false, cancellationToken: cancellationToken);
+        var typeMembers = (await symbolNavigationEngine.LocateSymbolAsync(
+            "", containingType: simpleTypeName, exactMatch: false, includeTests: false, cancellationToken: cancellationToken)).Matches;
         return typeMembers
             .Where(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase)
                 && c.Accessibility != "Private"
@@ -985,11 +985,11 @@ public static class CompilerErrorLookupHelper
         simpleTypeName = simpleTypeName.Split('.').LastInOrder();
         var memberName = lastDot >= 0 ? qualifiedName[(lastDot + 1)..].Split('(').FirstInOrder() : simpleTypeName;
 
-        List<SymbolLocation> candidates;
+        IReadOnlyList<SymbolLocation> candidates;
         try
         {
-            candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken);
+            candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                memberName, containingType: simpleTypeName, exactMatch: true, cancellationToken: cancellationToken)).Matches;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1072,10 +1072,10 @@ public static class CompilerErrorLookupHelper
         }
         else
         {
-            List<SymbolLocation> candidates;
+            IReadOnlyList<SymbolLocation> candidates;
             try
             {
-                candidates = await symbolNavigationEngine.LocateSymbolAsync(name, containingType: containerName, exactMatch: true, everyDeclaration: true, cancellationToken: cancellationToken);
+                candidates = (await symbolNavigationEngine.LocateSymbolAsync(name, containingType: containerName, exactMatch: true, everyDeclaration: true, cancellationToken: cancellationToken)).Matches;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1156,11 +1156,11 @@ public static class CompilerErrorLookupHelper
             return "  This is a duplicate-definition error, but the colliding name could not be extracted from the diagnostic text to search for it.";
         }
 
-        List<SymbolLocation> candidates;
+        IReadOnlyList<SymbolLocation> candidates;
         try
         {
-            candidates = await symbolNavigationEngine.LocateSymbolAsync(
-                memberName, containingType: typeName, exactMatch: true, cancellationToken: cancellationToken);
+            candidates = (await symbolNavigationEngine.LocateSymbolAsync(
+                memberName, containingType: typeName, exactMatch: true, cancellationToken: cancellationToken)).Matches;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -50,7 +50,7 @@ public class SymbolNavigationService
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
 
-        var result = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, includeTests, cancellationToken: cancellationToken);
+        var result = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, includeTests, cancellationToken: cancellationToken)).Matches;
         // A metadata symbol has no FilePath, so a glob drops it. Every later count and retry below uses the same filter.
         var globRoot = string.IsNullOrEmpty(fileGlob) ? null : _workspaceManager.GetSolutionRoot();
         bool InGlob(SymbolLocation l) => globRoot is null || (l.FilePath is { } located && SearchGlob.Matches(new FilePathWrapper(located, globRoot), fileGlob!));
@@ -82,7 +82,7 @@ public class SymbolNavigationService
             var testRetryFoundHits = false;
             if (excluded > 0)
             {
-                var withTests = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, true, cancellationToken: cancellationToken)).Where(InGlob).ToList();
+                var withTests = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, true, cancellationToken: cancellationToken)).Matches.Where(InGlob).ToList();
                 testRetryFoundNothing = withTests.Count == 0;
                 testRetryFoundHits = withTests.Count > 0;
                 hiddenNote = withTests.Count > 0
@@ -126,7 +126,7 @@ public class SymbolNavigationService
             // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
             if (exactMatch && !byDocCommentId)
             {
-                var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken: cancellationToken)).Where(InGlob).ToList();
+                var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken: cancellationToken)).Matches.Where(InGlob).ToList();
                 if (substringMatches.Count > 0)
                 {
                     message += $" {substringMatches.Count} declaration(s) match the name as a substring.";

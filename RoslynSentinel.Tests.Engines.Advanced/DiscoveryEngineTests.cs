@@ -325,7 +325,7 @@ public class MyService
     }
 }"));
 
-        var locations = await _symbolNavigationEngine.LocateSymbolAsync("Execute", "method");
+        var locations = (await _symbolNavigationEngine.LocateSymbolAsync("Execute", "method")).Matches;
         Assert.That(locations, Has.Count.EqualTo(1));
         var location = locations[0];
         Assert.That(location.DocCommentId, Is.Not.Null.And.Not.Empty);
@@ -359,7 +359,7 @@ public class MyService
             ("Helper.cs", "public class MyHelper\n{\n    public void Execute(int count) { }\n}"),
             ("Consumer.cs", "public class Consumer\n{\n    public void Run()\n    {\n        new MyHelper().Execute(1);\n    }\n}"));
 
-        var locations = await _symbolNavigationEngine.LocateSymbolAsync("Execute", "method");
+        var locations = (await _symbolNavigationEngine.LocateSymbolAsync("Execute", "method")).Matches;
         Assert.That(locations, Has.Count.EqualTo(1));
 
         var preview = await _discoveryEngine.PreviewRenameImpactAsync(

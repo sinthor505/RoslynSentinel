@@ -68,7 +68,7 @@ public class LocateSymbolDocCommentIdTests
     [Test]
     public async Task Engine_TypeId_ReturnsThatType()
     {
-        var locations = await _engine.LocateSymbolAsync("T:Acme.Runner");
+        var locations = (await _engine.LocateSymbolAsync("T:Acme.Runner")).Matches;
 
         Assert.That(locations.Count, Is.EqualTo(1));
         Assert.That(locations[0].SymbolName, Is.EqualTo("Runner"));
@@ -77,7 +77,7 @@ public class LocateSymbolDocCommentIdTests
     [Test]
     public async Task Engine_GenericTypeId_ReturnsThatType()
     {
-        var locations = await _engine.LocateSymbolAsync("T:Acme.Box`1");
+        var locations = (await _engine.LocateSymbolAsync("T:Acme.Box`1")).Matches;
 
         Assert.That(locations.Count, Is.EqualTo(1));
         Assert.That(locations[0].SymbolName, Is.EqualTo("Box"));
@@ -88,7 +88,7 @@ public class LocateSymbolDocCommentIdTests
     {
         const string query = "M:Acme.Runner.Run(System.Int32)";
 
-        var locations = await _engine.LocateSymbolAsync(query);
+        var locations = (await _engine.LocateSymbolAsync(query)).Matches;
 
         Assert.That(locations.Count, Is.EqualTo(1));
         Assert.That(locations[0].DocCommentId, Is.EqualTo(query));
@@ -97,7 +97,7 @@ public class LocateSymbolDocCommentIdTests
     [Test]
     public async Task Engine_PropertyId_ReturnsThatProperty()
     {
-        var locations = await _engine.LocateSymbolAsync("P:Acme.Runner.Size");
+        var locations = (await _engine.LocateSymbolAsync("P:Acme.Runner.Size")).Matches;
 
         Assert.That(locations.Count, Is.EqualTo(1));
         Assert.That(locations[0].SymbolName, Is.EqualTo("Size"));
@@ -106,7 +106,7 @@ public class LocateSymbolDocCommentIdTests
     [Test]
     public async Task Engine_IdWithMismatchedKindFilter_ReturnsNothing()
     {
-        var locations = await _engine.LocateSymbolAsync("T:Acme.Runner", symbolKind: "method");
+        var locations = (await _engine.LocateSymbolAsync("T:Acme.Runner", symbolKind: "method")).Matches;
 
         Assert.That(locations, Is.Empty);
     }

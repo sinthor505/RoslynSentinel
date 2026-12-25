@@ -115,7 +115,7 @@ public class Pair
     [Test]
     public async Task LocateSymbol_FindsAPositionalRecordProperty()
     {
-        var locations = await _engine.LocateSymbolAsync("Findings", "property", containingType: "Outcome");
+        var locations = (await _engine.LocateSymbolAsync("Findings", "property", containingType: "Outcome")).Matches;
 
         Assert.That(locations, Has.Count.EqualTo(1));
         Assert.That(locations[0].SymbolKind, Is.EqualTo("Property"));

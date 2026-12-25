@@ -107,7 +107,7 @@ public class MassiveRefactoringTests
         // RenameSymbol takes a SymbolHandle (projectName, docCommentId) -> resolve it
         // via SymbolNavigationEngine first, as an agent would via LocateSymbolTool.
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
-        var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
+        var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Matches.Single();
 
         var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!,
@@ -128,7 +128,7 @@ public class MassiveRefactoringTests
         File.WriteAllText(path, source);
         SetSource(source, path);
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
-        var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
+        var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Matches.Single();
 
         var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ");
@@ -161,7 +161,7 @@ public class MassiveRefactoringTests
         File.WriteAllText(path, source);
         SetSource(source, path);
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
-        var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
+        var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Matches.Single();
 
         var result = await _refactoringSignatureService.RenameSymbol(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR");

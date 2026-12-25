@@ -97,7 +97,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Engine_IncludeTestsFalse_AppSymbolFound()
     {
-        var locations = await _engine.LocateSymbolAsync(AppOnlySymbol, includeTests: false);
+        var locations = (await _engine.LocateSymbolAsync(AppOnlySymbol, includeTests: false)).Matches;
 
         Assert.That(locations.Select(l => l.ProjectName), Does.Contain("AppProj"));
     }
@@ -105,7 +105,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Engine_IncludeTestsFalse_TestOnlySymbolNotReturned()
     {
-        var locations = await _engine.LocateSymbolAsync(TestOnlySymbol, includeTests: false);
+        var locations = (await _engine.LocateSymbolAsync(TestOnlySymbol, includeTests: false)).Matches;
 
         Assert.That(locations, Is.Empty, "a symbol declared only in a test project must not be returned when includeTests is false");
     }
@@ -113,7 +113,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Engine_IncludeTestsTrue_TestOnlySymbolReturned()
     {
-        var locations = await _engine.LocateSymbolAsync(TestOnlySymbol, includeTests: true);
+        var locations = (await _engine.LocateSymbolAsync(TestOnlySymbol, includeTests: true)).Matches;
 
         Assert.That(locations.Select(l => l.ProjectName), Does.Contain("TestsProj"));
     }
@@ -121,7 +121,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Engine_IncludeTestsOmitted_TestOnlySymbolReturned()
     {
-        var locations = await _engine.LocateSymbolAsync(TestOnlySymbol);
+        var locations = (await _engine.LocateSymbolAsync(TestOnlySymbol)).Matches;
 
         Assert.That(locations.Select(l => l.ProjectName), Does.Contain("TestsProj"), "the default for includeTests is true");
     }
@@ -129,7 +129,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Engine_IncludeTestsFalse_ExplicitTestProjectName_ReturnsSymbol()
     {
-        var locations = await _engine.LocateSymbolAsync(TestOnlySymbol, projectName: "TestsProj", includeTests: false);
+        var locations = (await _engine.LocateSymbolAsync(TestOnlySymbol, projectName: "TestsProj", includeTests: false)).Matches;
 
         Assert.That(locations.Select(l => l.ProjectName), Does.Contain("TestsProj"),
             "naming the test project explicitly must search it even with includeTests: false");

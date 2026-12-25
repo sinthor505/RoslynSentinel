@@ -32,7 +32,7 @@ public sealed class RenameSymbolTests
         var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
-        var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
+        var located = (await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order")).Matches;
         var handle = located.Single();
         var result = await tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel");
         Assert.That(result, Is.Not.Null);
@@ -67,7 +67,7 @@ public sealed class RenameSymbolTests
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
         var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
-        var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
+        var located = (await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget")).Matches;
         var handle = located.Single();
         var result = await ServiceError.ExpectAsync(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta"));
         var errorText = $"{result?.Message}\n{result?.Detail}";
@@ -87,7 +87,7 @@ public sealed class RenameSymbolTests
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
         var tools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(provider);
         var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
-        var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
+        var located = (await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order")).Matches;
         var handle = located.Single();
 
         var result = await tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel");

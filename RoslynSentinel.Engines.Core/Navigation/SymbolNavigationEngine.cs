@@ -197,7 +197,7 @@ public class SymbolNavigationEngine
     /// filePath needed) or ResolveCandidatesWithSemanticAsync (needs a solution-wide ISymbol)
     /// instead -- see docs/current/proposals/proposal_universal_symbol_resolver.md.
     /// </summary>
-    public async Task<List<SymbolLocation>> LocateSymbolAsync(
+    public async Task<SymbolSearchResult> LocateSymbolAsync(
         string symbolName,
         string symbolKind = "any",
         string? containingType = null,
@@ -385,11 +385,11 @@ public class SymbolNavigationEngine
             }
         }).ConfigureAwait(false);
 
-        return results
+        return new SymbolSearchResult(results
             .OrderBy(r => r.ContainingNamespace)
             .ThenBy(r => r.ContainingType)
             .ThenBy(r => r.SymbolName)
-            .ToList();
+            .ToList());
     }
 
     /// <summary>

@@ -68,7 +68,7 @@ public class SymbolNavigationEngineTests
             ("Mid.cs", "public partial class Widget { public int M; }"),
             ("Alpha.cs", "public partial class Widget { public int A; }")]);
         _workspaceManager.SetTestSolution(solution);
-        var results = await _engine.LocateSymbolAsync("Widget");
+        var results = (await _engine.LocateSymbolAsync("Widget")).Matches;
         Assert.That(results.Count, Is.EqualTo(1), "A partial type must yield exactly one candidate");
         Assert.That(results[0].FilePath, Is.EqualTo("Alpha.cs"), "The candidate must be the ordinal-first declaring file");
     }
@@ -81,7 +81,7 @@ public class SymbolNavigationEngineTests
             ("A.cs", "namespace NsA { public class Shared { } }"),
             ("B.cs", "namespace NsB { public class Shared { } }")]);
         _workspaceManager.SetTestSolution(solution);
-        var results = await _engine.LocateSymbolAsync("Shared");
+        var results = (await _engine.LocateSymbolAsync("Shared")).Matches;
         Assert.That(results.Count, Is.EqualTo(2), "Two distinct same-name types must yield two candidates");
         Assert.That(results.Select(r => r.FilePath).OrderBy(p => p, StringComparer.Ordinal).ToList(),
             Is.EqualTo(new List<string> { "A.cs", "B.cs" }), "Each candidate must come from its own declaring file");
@@ -98,7 +98,7 @@ public class SymbolNavigationEngineTests
             ("Alpha.cs", "public partial class Widget { public int A; }", Path.Combine(root, "Alpha.cs"))]);
         _workspaceManager.SetTestSolution(solution);
         var scope = new FilePathWrapper(Path.Combine(root, "Mid.cs"), "", validated: true);
-        var results = await _engine.LocateSymbolAsync("Widget", filePath: scope);
+        var results = (await _engine.LocateSymbolAsync("Widget", filePath: scope)).Matches;
         Assert.That(results.Count, Is.EqualTo(1), "A scoped partial type must yield exactly one candidate");
         Assert.That(results[0].FilePath, Is.EqualTo(Path.Combine(root, "Mid.cs")), "The candidate must be the scoped part file");
     }

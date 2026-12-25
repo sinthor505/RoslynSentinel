@@ -107,7 +107,7 @@ public class SymbolRelationshipService
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         if (searchKind == FindUsagesSearchKind.objectCreations)
         {
-            var resolved = await _symbolNavigationEngine.LocateSymbolAsync(name, "any", projectName: projectName, cancellationToken: cancellationToken);
+            var resolved = (await _symbolNavigationEngine.LocateSymbolAsync(name, "any", projectName: projectName, cancellationToken: cancellationToken)).Matches;
             if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
             {
                 var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());

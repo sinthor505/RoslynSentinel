@@ -458,7 +458,7 @@ public class UsageQueryEngine
                     if (nameToken is { } token)
                     {
                         var nameLine = token.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                        var symbolLocations = await _symbolNavigationEngine.LocateSymbolAsync(targetName, kind, containingType, null, null, docPath, true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        var symbolLocations = (await _symbolNavigationEngine.LocateSymbolAsync(targetName, kind, containingType, null, null, docPath, true, cancellationToken: cancellationToken).ConfigureAwait(false)).Matches;
                         var onNameLine = symbolLocations
                             .Where(l => l.Line == nameLine && PathComparison.Comparer.Equals(l.FilePath, docPath))
                             .Take(2)
