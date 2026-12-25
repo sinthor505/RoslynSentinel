@@ -94,15 +94,14 @@ public class ClaudeLeanSchemaBudgetTests
         }
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "claude-lean" };
-        var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mcpBuilder = services.AddMcpServer();
         if (advanced)
         {
-            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, include));
+            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes));
         }
         else
         {
-            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
+            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
         }
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());

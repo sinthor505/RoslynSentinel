@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
@@ -68,7 +69,7 @@ public class ClaudeLeanModeTests
         "UsingDirective", "WrapRange", "WriteFile",
     ];
 
-    private static async Task<string[]> ListToolNamesAsync(string mode, IReadOnlySet<string>? hideTools = null)
+    private static async Task<string[]> ListToolNamesAsync(string mode)
     {
         // A comma list ("Workspace,EditSnippetsExperiment") activates several modes at once.
         var activeModes = new HashSet<string>(mode.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
@@ -81,7 +82,7 @@ public class ClaudeLeanModeTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, hideTools: hideTools));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -126,41 +127,6 @@ public class ClaudeLeanModeTests
         var names = await ListToolNamesAsync("claude");
 
         Assert.That(names, Is.EquivalentTo(ClaudeAdvancedBaseline));
-    }
-
-    [Test]
-    public async Task ClaudeLean_HideTools_RemovesOnlyTheNamedTool()
-    {
-        var baseline = await ListToolNamesAsync("claude-lean");
-        var names = await ListToolNamesAsync("claude-lean", new HashSet<string>(["DeleteFile"], StringComparer.OrdinalIgnoreCase));
-
-        Assert.That(names, Does.Not.Contain("DeleteFile"));
-        Assert.That(names, Is.EquivalentTo(baseline.Where(n => n != "DeleteFile")));
-    }
-
-    [Test]
-    public async Task ClaudeLean_HideTools_UnknownName_ChangesNothing()
-    {
-        // A name may be passed before it is a core tool (WriteFile today), so an unknown name must be a no-op.
-        var names = await ListToolNamesAsync("claude-lean", new HashSet<string>(["NoSuchTool"], StringComparer.OrdinalIgnoreCase));
-
-        Assert.That(names, Is.EquivalentTo(CoreTools));
-    }
-
-    [Test]
-    public async Task HideTools_OutsideClaudeLean_RemovesOnlyTheNamedTool()
-    {
-        // Outside claude-lean, --hide-tools builds an allow-list of every discovered tool minus the hidden names.
-        // ReadFile and ReplaceSnippet are both on WorkspaceTools, so only a per-tool hide separates them.
-        var baseline = await ListToolNamesAsync("Workspace");
-        var names = await ListToolNamesAsync("Workspace,EditSnippetsExperiment", new HashSet<string>(["ReplaceSnippet"], StringComparer.OrdinalIgnoreCase));
-
-        Assert.That(baseline, Does.Contain("ReplaceSnippet"));
-        Assert.That(baseline, Does.Not.Contain("EditSnippets"));
-        Assert.That(names, Does.Not.Contain("ReplaceSnippet"));
-        Assert.That(names, Does.Contain("ReadFile"));
-        Assert.That(names, Does.Contain("EditSnippets"));
-        Assert.That(names, Does.Contain("McpServerStatus"));
     }
 
     // ---- registry and startup parsing ----
@@ -328,7 +294,7 @@ public class ClaudeLeanModeTests
     [Test]
     public void WriteToolAdvice_UnderAllowList_NamesOnlyAllowedTools()
     {
-        using var provider = BuildProvider(hideTools: null, "claude-lean");
+        using var provider = BuildProvider("claude-lean");
         var surface = provider.GetRequiredService<ActiveToolSurface>();
 
         // WriteFile is a claude-lean core tool (WholeFileWriteTools is active and allow-listed), so advice may name it.
@@ -346,7 +312,7 @@ public class ClaudeLeanModeTests
     [Test]
     public void WriteToolAdvice_WithoutAllowList_StillNamesWholeClass()
     {
-        using var provider = BuildProvider(hideTools: null, "Claude");
+        using var provider = BuildProvider("Claude");
         var surface = provider.GetRequiredService<ActiveToolSurface>();
 
         Assert.That(surface.IsCallable("ApplyDiff"), Is.True);
@@ -355,12 +321,15 @@ public class ClaudeLeanModeTests
     [Test]
     public void WriteToolAdvice_HiddenMember_IsNotNamedFromTheRegisteredSurface()
     {
-        // Resolve the DI-registered surface so the test covers the claude-lean hideTools wiring, not a hand-built set.
-        using var baselineProvider = BuildProvider(hideTools: null, "claude-lean");
+        // Resolve the DI-registered surface so the test covers the claude-lean exclusion wiring, not a hand-built set.
+        using var baselineProvider = BuildProvider("claude-lean");
         var baseline = baselineProvider.GetRequiredService<ActiveToolSurface>();
         Assert.That(AdvisedTools(baseline), Does.Contain("Member"), "baseline must name Member, or the test proves nothing");
 
-        using var hiddenProvider = BuildProvider(new HashSet<string>(["Member"], StringComparer.OrdinalIgnoreCase), "claude-lean");
+        // The shipped claude-lean definition under its own name (claude-lean-only registrations key on it) with Member excluded.
+        var shipped = ToolsetFileLoader.LoadShipped("claude-lean");
+        var withoutMember = shipped with { Exclude = [.. shipped.Exclude, "Member"] };
+        using var hiddenProvider = BuildProvider(ToolsetResolver.Resolve(withoutMember, ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance));
         var hidden = hiddenProvider.GetRequiredService<ActiveToolSurface>();
         Assert.That(hidden.IsCallable("Member"), Is.False);
         Assert.That(AdvisedTools(hidden), Does.Not.Contain("Member"));
@@ -376,13 +345,16 @@ public class ClaudeLeanModeTests
 
     // The caller owns the provider and must keep it alive while asking the surface: IsCallable reads the
     // live tool surface from the container.
-    private static ServiceProvider BuildProvider(IReadOnlySet<string>? hideTools, params string[] modes)
+    private static ServiceProvider BuildProvider(params string[] modes) =>
+        BuildProvider(LegacyModeToolset.ForModes(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase)));
+
+    private static ServiceProvider BuildProvider(ToolsetResolveResult surface)
     {
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
         services.AddRoslynSentinelEnginesAdvanced();
         var mcpBuilder = services.AddMcpServer();
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(new HashSet<string>(modes, StringComparer.OrdinalIgnoreCase), hideTools: hideTools));
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, surface);
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
@@ -408,7 +380,7 @@ public class ClaudeLeanModeTests
     {
         // WholeFileWrite is selected alongside Admin, so WriteFile is served and may be named (positive control).
         // Member lives in a class that is not selected, so the advice must not name it.
-        using var provider = BuildProvider(hideTools: null, "Admin", "WholeFileWrite");
+        using var provider = BuildProvider("Admin", "WholeFileWrite");
         var surface = provider.GetRequiredService<ActiveToolSurface>();
 
         Assert.That(surface.IsCallable("WriteFile"), Is.True, "positive control: WriteFile's class is selected");
@@ -420,7 +392,7 @@ public class ClaudeLeanModeTests
 
     private static ActiveToolSurface ResolveActiveToolSurfaceForModes(params string[] modes)
     {
-        using var provider = BuildProvider(hideTools: null, modes);
+        using var provider = BuildProvider(modes);
         return provider.GetRequiredService<ActiveToolSurface>();
     }
 }

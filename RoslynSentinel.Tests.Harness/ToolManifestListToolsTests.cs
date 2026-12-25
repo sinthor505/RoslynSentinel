@@ -81,14 +81,13 @@ public class ToolManifestListToolsTests
     [TestCase("--mode=claude-lean")]
     public async Task ListTools_WritesTheServedStartupNames(string argv)
     {
-        // Same argv handling as ToolSurfaceParityTests.ListToolsForArgvAsync (Advanced path).
+        // The modes of the argv, registered on the Advanced path.
         var args = argv.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         ServerStartupHelpers.ParseArgs(
-            args, AllModes, out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var hideTools = ServerStartupHelpers.ParseHideTools(args);
+            args, AllModes, out _, out var activeModes, out _, out _, out _, out _, out _);
 
         Func<IMcpServerBuilder, IServiceCollection, IMcpServerBuilder> registerTools =
-            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
+            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, LegacyModeToolset.ForModes(activeModes));
 
         var scratchFolder = Path.Combine(ScratchRoot.Resolve(), "stage-f");
         Directory.CreateDirectory(scratchFolder);

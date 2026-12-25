@@ -15,6 +15,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
@@ -26,12 +27,9 @@ namespace RoslynSentinel.Tests.Harness;
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
 public class ToolSurfaceEmptyCollectionTests
 {
-    // Same set as ToolSurfaceParityTests.AllModes (ServerStdio.cs builds it the same way).
-    private static readonly HashSet<string> AllModes =
-        new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-    // DeclarationTools registers nothing outside claude-lean; hiding McpServerStatus and McpToolSearch removes the always-on tools.
-    private const string ZeroToolArgv = "--include-tools=DeclarationTools --hide-tools=McpServerStatus,McpToolSearch";
+    // Names no tools, and excludes the two always-available ones, so the host serves nothing.
+    private static readonly ToolsetDefinition ZeroTools =
+        new("no-tools", null, [], [], [ToolSurfaceNames.StatusTool, ToolSurfaceNames.SearchTool]);
 
     // Environment variables that feed the process statics reset below; saved in SetUp and restored in TearDown.
     private readonly Dictionary<string, string?> _savedEnvironment = new(StringComparer.Ordinal);
@@ -113,15 +111,11 @@ public class ToolSurfaceEmptyCollectionTests
 
     /// <summary>
     /// Starts an in-process Basic host the way ToolSurfaceGolden.ListToolsAsync does (engines Advanced, stream transport over
-    /// two pipes, ValidateOnBuild, stub ILlmClient, in-memory fake workspace manager), with the argv parsed as ServerStdio.Startup parses it, and keeps it running.
+    /// two pipes, ValidateOnBuild, stub ILlmClient, in-memory fake workspace manager), serving the <see cref="ZeroTools"/> surface,
+    /// and keeps it running.
     /// </summary>
-    private static async Task<LiveServer> StartBasicAsync(string argv, CancellationToken cancellationToken)
+    private static async Task<LiveServer> StartBasicAsync(CancellationToken cancellationToken)
     {
-        var args = argv.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        ServerStartupHelpers.ParseArgs(
-            args, AllModes, out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var hideTools = ServerStartupHelpers.ParseHideTools(args);
-
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
 
@@ -132,7 +126,7 @@ public class ToolSurfaceEmptyCollectionTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ToolsetResolver.Resolve(ZeroTools, ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
@@ -164,7 +158,7 @@ public class ToolSurfaceEmptyCollectionTests
     public async Task ZeroToolHost_HasAnEmptyCollection_AndAWorkingController()
     {
         var cancellationToken = TestContext.CurrentContext.CancellationToken;
-        await using var server = await StartBasicAsync(ZeroToolArgv, cancellationToken);
+        await using var server = await StartBasicAsync(cancellationToken);
         var services = server.Host.Services;
 
         var collection = services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection;
@@ -191,7 +185,7 @@ public class ToolSurfaceEmptyCollectionTests
     public async Task ZeroToolHost_AdvertisesTheToolsCapability_AndListsNothing()
     {
         var cancellationToken = TestContext.CurrentContext.CancellationToken;
-        await using var server = await StartBasicAsync(ZeroToolArgv, cancellationToken);
+        await using var server = await StartBasicAsync(cancellationToken);
 
         Assert.That(server.Client.ServerCapabilities?.Tools, Is.Not.Null);
 

@@ -57,12 +57,11 @@ public class ToolSurfaceParameterTests
         services.AddSingleton(harnessSurface ?? Surface(SchemaProfile.Full));
 
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ClaudeLeanMode };
-        var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 

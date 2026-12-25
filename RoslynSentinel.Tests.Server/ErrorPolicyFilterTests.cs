@@ -16,7 +16,9 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
@@ -277,7 +279,9 @@ public class ErrorPolicyFilterTests
 
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
+        // Serves no tools: nothing but the two probes below, and the always-available tools are excluded too.
+        var noTools = new ToolsetDefinition("no-tools", null, [], [], [ToolSurfaceNames.StatusTool, ToolSurfaceNames.SearchTool]);
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, ToolsetResolver.Resolve(noTools, ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance));
         mcpBuilder.WithTools(new[]
         {
             McpServerTool.Create(

@@ -3,6 +3,7 @@
 // Update the goldens with ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 (see ToolSurfaceGolden); that run writes them and fails.
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
@@ -14,10 +15,6 @@ namespace RoslynSentinel.Tests.Harness;
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
 public class ToolSurfaceParityTests
 {
-    // The same set ServerStdio.cs builds as AllModes (a private field there): every key of ToolClassRegistry.ModeToToolClasses.
-    private static readonly HashSet<string> AllModes =
-        new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
     // Environment variables that feed the process statics reset below; saved in SetUp and restored in TearDown.
     private readonly Dictionary<string, string?> _savedEnvironment = new(StringComparer.Ordinal);
 
@@ -71,28 +68,44 @@ public class ToolSurfaceParityTests
 
     /// <summary>
     /// Serves the tools of one launch: <paramref name="argv"/> (space-separated, e.g. <c>--mode=all</c>) goes through
-    /// <see cref="ServerStartupHelpers.ParseArgs"/> and <see cref="ServerStartupHelpers.ParseHideTools"/> as in ServerStdio.Startup, then
-    /// through <c>AddRoslynSentinelToolsAdvanced</c> (or <c>AddRoslynSentinelToolsBasic</c> when <paramref name="basic"/>) with the parsed
-    /// modes, include, exclude and hide sets. Static-setting flags (--schema-profile, --hide-params) are not applied: no case may use them.
+    /// <see cref="StartupSettings.ConfigureAll(IReadOnlyList{string}, System.Reflection.Assembly, SettingScope)"/> as in ServerStdio.Startup,
+    /// then the resolved surface goes through <c>AddRoslynSentinelToolsAdvanced</c> (or <c>AddRoslynSentinelToolsBasic</c> when
+    /// <paramref name="basic"/>). The settings are reconfigured with no arguments afterwards. No case may use the static-setting
+    /// flags (--schema-profile, --hide-params).
     /// </summary>
     internal static Task<IReadOnlyList<Tool>> ListToolsForArgvAsync(string argv, bool basic = false)
     {
         var args = argv.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        ServerStartupHelpers.ParseArgs(
-            args, AllModes, out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var hideTools = ServerStartupHelpers.ParseHideTools(args);
+        var surface = ResolveSurfaceForArgv(args);
 
         return ToolSurfaceGolden.ListToolsAsync((mcpBuilder, services) =>
         {
             if (basic)
             {
-                mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
+                mcpBuilder.AddRoslynSentinelToolsBasic(services, surface);
             }
             else
             {
-                mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, includeTools, excludeTools, hideTools));
+                mcpBuilder.AddRoslynSentinelToolsAdvanced(services, surface);
             }
         });
+    }
+
+    private static ToolsetResolveResult ResolveSurfaceForArgv(string[] args)
+    {
+        const SettingScope scopes = SettingScope.Server | SettingScope.ServerStdio;
+        var serverAssembly = typeof(DeclaredToolCatalog).Assembly;
+        try
+        {
+            var report = StartupSettings.ConfigureAll(args, serverAssembly, scopes);
+            Assert.That(report.Problems, Is.Empty);
+            return ToolSurfaceSettings.Resolved!;
+        }
+        finally
+        {
+            // The settings are process-wide statics: put the flag values back to their defaults.
+            StartupSettings.ConfigureAll([], serverAssembly, scopes);
+        }
     }
 
     [Test]

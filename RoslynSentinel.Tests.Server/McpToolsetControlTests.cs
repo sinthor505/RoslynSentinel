@@ -202,7 +202,7 @@ public class McpToolsetControlTests
     {
         // --mode claude registers these tools at startup; a tool enabled by name must produce byte-identical protocol tools
         // (schema patching, x-tags, limits, lean profile).
-        using var host = BuildHost(advanced: true, mode: "Claude", includeTools: null);
+        using var host = BuildHost(advanced: true, mode: "Claude");
         var startup = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!;
 
         var (service, collection) = CreateService();
@@ -221,14 +221,9 @@ public class McpToolsetControlTests
 
     // ---- in-process host ----
 
-    private static IHost BuildHost(bool advanced, string mode, string? includeTools, Pipe? clientToServer = null, Pipe? serverToClient = null, TabToolsetStateStore? tabState = null)
+    private static IHost BuildHost(bool advanced, string mode, Pipe? clientToServer = null, Pipe? serverToClient = null, TabToolsetStateStore? tabState = null)
     {
         var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { mode };
-        var include = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (includeTools is not null)
-        {
-            include.Add(includeTools);
-        }
 
         var services = new ServiceCollection();
         if (advanced)
@@ -249,11 +244,11 @@ public class McpToolsetControlTests
 
         if (advanced)
         {
-            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes, include));
+            mcpBuilder.AddRoslynSentinelToolsAdvanced(services, LegacyModeToolset.ForModes(activeModes));
         }
         else
         {
-            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes, include));
+            mcpBuilder.AddRoslynSentinelToolsBasic(services, LegacyModeToolset.ForModes(activeModes));
         }
 
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
@@ -329,11 +324,11 @@ public class McpToolsetControlTests
         /// </summary>
         public const string LegacyProtocol = "2025-11-25";
 
-        public static async Task<LiveServer> StartAsync(bool advanced, string mode, string? includeTools = null, string? protocolVersion = LegacyProtocol, string[]? startupArgs = null, TabToolsetStateStore? tabState = null)
+        public static async Task<LiveServer> StartAsync(bool advanced, string mode, string? protocolVersion = LegacyProtocol, string[]? startupArgs = null, TabToolsetStateStore? tabState = null)
         {
             var clientToServer = new Pipe();
             var serverToClient = new Pipe();
-            var host = BuildHost(advanced, mode, includeTools, clientToServer, serverToClient, tabState);
+            var host = BuildHost(advanced, mode, clientToServer, serverToClient, tabState);
             if (startupArgs is not null)
             {
                 var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, startupArgs);
@@ -711,7 +706,7 @@ public class McpToolsetControlTests
     public void ApplyStartupToolsets_UnknownName_WarnsAndAppliesNothingFromThatList()
     {
         // An unknown --toolsets name rejects the whole list (ToolsetValidationException), so GitRemote is not applied either.
-        using var host = BuildHost(advanced: true, "claude-lean", null);
+        using var host = BuildHost(advanced: true, "claude-lean");
 
         var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=nope,GitRemote" });
 
@@ -724,7 +719,7 @@ public class McpToolsetControlTests
     public void LegacyFlagBesideToolset_Warns()
     {
         // A legacy mode flag beside --toolset is ignored by surface resolution, so one warning names it.
-        using (var host = BuildHost(advanced: true, "claude-lean", null))
+        using (var host = BuildHost(advanced: true, "claude-lean"))
         {
             var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolset=claude-lean", "--mode=all" });
 
@@ -733,7 +728,7 @@ public class McpToolsetControlTests
         }
 
         // --toolsets is the runtime list, not a surface flag, so a legacy flag beside it gives no legacy warning.
-        using (var host = BuildHost(advanced: true, "claude-lean", null))
+        using (var host = BuildHost(advanced: true, "claude-lean"))
         {
             var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration", "--mode=all" });
 
@@ -745,7 +740,7 @@ public class McpToolsetControlTests
     public void ApplyStartupToolsets_OutsideClaudeLean_AppliesRegisteredToolByName()
     {
         // Every registered tool is reachable by name on every server, so a name outside the claude-lean set is applied silently on the Workspace host.
-        using var host = BuildHost(advanced: true, "Workspace", null);
+        using var host = BuildHost(advanced: true, "Workspace");
 
         var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration" });
 
@@ -790,7 +785,7 @@ public class McpToolsetControlTests
     [Category("ToolClassRegistry")] // sentinel:auto-category
     public void OnDemandClasses_AreConstructibleFromTheLeanContainer(bool advanced)
     {
-        using var host = BuildHost(advanced, "claude-lean", includeTools: null);
+        using var host = BuildHost(advanced, "claude-lean");
         var candidates = McpToolSchemaPatcher.DiscoverToolMethods(ToolAssemblies)
             .Where(t => ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains(t.ToolType.Name))
             .Where(t => advanced || (t.ToolType != typeof(AdvancedRefactoringTools) && t.ToolType != typeof(SubAgentTools)))
@@ -814,7 +809,7 @@ public class McpToolsetControlTests
     [Category("ToolClassRegistry")]
     public void WorkspaceTools_AndReadNavigationTools_ResolveFromTheContainer_AndSearchIsDeclaredOnce(bool advanced, string mode)
     {
-        using var host = BuildHost(advanced, mode, includeTools: null);
+        using var host = BuildHost(advanced, mode);
 
         Assert.That(host.Services.GetService<WorkspaceTools>(), Is.Not.Null, "WorkspaceTools must resolve");
         Assert.That(host.Services.GetService<WorkspaceReadNavigationTools>(), Is.Not.Null, "WorkspaceReadNavigationTools must resolve");
@@ -845,7 +840,7 @@ public class McpToolsetControlTests
     [Test]
     public void LeanHost_StartsWithNoDynamicToolsAndTheExactCoreSurface()
     {
-        using var host = BuildHost(advanced: true, "claude-lean", includeTools: null);
+        using var host = BuildHost(advanced: true, "claude-lean");
 
         var names = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!.PrimitiveNames;
         Assert.That(names, Has.Count.EqualTo(ClaudeLeanModeTests.CoreTools.Length), "ToolClassRegistry.ClaudeLeanToolNames and ClaudeLeanModeTests.CoreTools must agree; edit both");
@@ -867,17 +862,9 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public async Task IncludeTools_CannotSmuggleTheToolsetToolIntoAnotherMode()
-    {
-        await using var live = await LiveServer.StartAsync(advanced: true, "Workspace", includeTools: "ToolsetControlTools");
-
-        Assert.That(await live.ToolNamesAsync(), Does.Not.Contain("McpToolsetControl"));
-    }
-
-    [Test]
     public void OtherModes_RegisterAToolsetService()
     {
-        using var host = BuildHost(advanced: true, "Claude", includeTools: null);
+        using var host = BuildHost(advanced: true, "Claude");
 
         Assert.That(host.Services.GetService<ToolsetService>(), Is.Not.Null);
     }
@@ -984,14 +971,6 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public async Task IncludeTools_CannotSmuggleDeclarationIntoAnotherMode()
-    {
-        await using var live = await LiveServer.StartAsync(advanced: true, "Claude", includeTools: "DeclarationTools");
-
-        Assert.That(await live.ToolNamesAsync(), Does.Not.Contain("Declaration"));
-    }
-
-    [Test]
     [Category("DeclarationTools")] // sentinel:auto-category
     [Category("RefactoringSignatureTools")] // sentinel:auto-category
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
@@ -1066,14 +1045,6 @@ public class McpToolsetControlTests
         {
             Assert.That(names, Is.SupersetOf(ParameterEditOriginals));
         }
-    }
-
-    [Test]
-    public async Task IncludeTools_CannotSmuggleParameterEditIntoAnotherMode()
-    {
-        await using var live = await LiveServer.StartAsync(advanced: true, "Claude", includeTools: "ParameterEditTools");
-
-        Assert.That(await live.ToolNamesAsync(), Does.Not.Contain("ParameterEdit"));
     }
 
     [Test]
