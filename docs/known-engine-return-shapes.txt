@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 201; collection 131, named-no-root 38, primitive 24, tuple 8
+# Counts: total 179; collection 123, named-no-root 38, primitive 12, tuple 6
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,48 +161,25 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Basic (11: collection 5, primitive 5, tuple 1)
+# -- Engines.Basic (7: collection 4, primitive 3)
 BasicRefactoringEngine.GetUsingDirectivesAsync | collection
 ChangeNamespaceEngine.DeclaredNamespacesAsync | collection
-DocTrailerEngine.TryFindDocPaths | primitive
 MemberEditEngine.IsDeclarationStillPresentAsync | primitive
 MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive
-MemberMoveEngine.AddInstanceMoveStructuralEditsAsync | tuple
-MemberMoveEngine.PreviewInstanceMoveCallSitesAsync | collection
 SignatureEditEngine.GetConstructorParametersAsync | collection
 SignatureEditEngine.GetMethodParametersAsync | collection
-TestCategoryTaggingEngine.FormatAttribute | primitive
-# -- Engines.BuildTest (12: collection 5, primitive 6, tuple 1)
-BuildEngine.ParseDiagnostics | tuple
-TestRunEngine.AggregateOutcome | primitive
-TestRunEngine.BlameHangArguments | collection
-TestRunEngine.ClassifyOutcome | primitive
-TestRunEngine.DetectFileLock | primitive
-TestRunEngine.InvalidFilterDetail | primitive
-TestRunEngine.NoTrxDetail | primitive
-TestRunEngine.OrderProjectSummaries | collection
-TestRunEngine.ParseFixtureTearDownFailures | collection
-TestRunEngine.ParseHungTestName | primitive
-TestRunEngine.ParseTrx | collection
-TestRunEngine.PrependTearDownFailures | collection
-# -- Engines.Core (21: collection 11, primitive 10)
-DiffEngine.CreateDiff | primitive
+# -- Engines.Core (15: collection 9, primitive 6)
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
 ScopedOperationLedgerEngine.ForceRelease | primitive
 ScopedOperationLedgerEngine.GetOpenEntries | collection
 ScopedOperationLedgerEngine.IsBlocked | primitive
 ScopedOperationLedgerEngine.TryOpen | primitive
 ScopedOperationLedgerEngine.TryRelease | primitive
-SymbolNavigationEngine.DescribeCandidateLocations | primitive
-SymbolNavigationEngine.DescribeNameOnlyCandidates | primitive
-SymbolNavigationEngine.EligibleForImplementations | collection
 SymbolNavigationEngine.FindCallersOfDeclarationAsync | collection
 SymbolNavigationEngine.FindImplementationsOfDeclarationAsync | collection
 SymbolNavigationEngine.FindReadonlyFieldCandidatesAsync | collection
 SymbolNavigationEngine.GetContainerMembersAsync | collection
-SymbolNavigationEngine.GetEnclosingTypeNameAsync | primitive
-SymbolNavigationEngine.GetNamesInScopeAsync | collection
 SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection
 SymbolNavigationEngine.TryGetEnumMemberContainerNameAsync | primitive

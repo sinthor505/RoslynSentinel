@@ -346,7 +346,7 @@ public static class DocTrailerEngine
     /// never point outside docs/. Returns false with an actionable <paramref name="error"/> for an invalid ID or an
     /// unreadable docs/ tree; true with an empty list when nothing matches.
     /// </summary>
-    public static bool TryFindDocPaths(string repoRoot, string id, out IReadOnlyList<string> paths, out string? error)
+    internal static bool TryFindDocPaths(string repoRoot, string id, out IReadOnlyList<string> paths, out string? error)
     {
         paths = [];
         if (string.IsNullOrWhiteSpace(id) || !IsValidId(id.Trim()))

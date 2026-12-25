@@ -23,5 +23,6 @@
 	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Core" />
 	  <InternalsVisibleTo Include="RoslynSentinel.Services.Basic" />
 	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Common" />
+	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Advanced" />
 	</ItemGroup>
 </Project>

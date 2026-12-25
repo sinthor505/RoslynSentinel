@@ -3,8 +3,8 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 87; collection 2, named-no-root 4, object 75, primitive 5, tuple 1
-# -- Services.Advanced (37: named-no-root 4, object 28, primitive 4, tuple 1)
+# Counts: total 86; collection 2, named-no-root 4, object 75, primitive 4, tuple 1
+# -- Services.Advanced (36: named-no-root 4, object 28, primitive 3, tuple 1)
 AdvancedRefactoringService.ConvertAnonymousToNamedTool | object
 AdvancedRefactoringService.InlineClassTool | object
 AdvancedRefactoringService.InlineSymbolTool | object
@@ -41,10 +41,8 @@ ScanService.GetPublicApiSurfaceTool | object
 ScanService.RunScanDetectorTool | object
 ScanService.ScanBreakingChangesTool | object
 ScanService.ScanDuplicateBlocksInClassTool | object
-SubAgentService.ApplyResponseFormat | primitive
-# -- Services.Basic (38: object 37, primitive 1)
+# -- Services.Basic (37: object 37)
 CoreRefactoringService.DeleteUnusedSymbol | object
-CoreRefactoringService.IsRefusalThatMustNotBeMasked | primitive
 CoreRefactoringService.MoveAllTypesToFilesTool | object
 DocumentationService.ProjectDocCore | object
 DocumentationService.ProjectDocTool | object
@@ -94,3 +92,5 @@ WorkspaceReadNavigationService.AddZeroHitEvidence | object
 WorkspaceReadNavigationService.GetOperationDetail | object
 WorkspaceReadNavigationService.ListAll | object
 WorkspaceReadNavigationService.SearchSolutionText | object
+# -- Services.SubAgent (1: primitive 1)
+SubAgentService.ApplyResponseFormat | primitive

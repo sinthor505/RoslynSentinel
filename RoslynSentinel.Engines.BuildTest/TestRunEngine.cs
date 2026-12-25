@@ -438,14 +438,14 @@ public class TestRunEngine
     public const string IncompleteDetailPrefix = "Did not complete: ";
 
     /// <summary>Incomplete projects (timed out or run error) first, then failed ones, then the rest; otherwise in the given order.</summary>
-    public static List<ProjectTestSummary> OrderProjectSummaries(IReadOnlyList<ProjectTestSummary> summaries) =>
+    internal static List<ProjectTestSummary> OrderProjectSummaries(IReadOnlyList<ProjectTestSummary> summaries) =>
         summaries
             .OrderBy(s => s.Outcome switch { TestRunOutcome.TimedOut or TestRunOutcome.RunError => 0, TestRunOutcome.TestsFailed => 1, _ => 2 })
             .ToList();
 
     /// <summary>Classifies one project's run. Precedence: TimedOut, then RunError (blame hang, no TRX, or a non-zero exit with no failed test),
     /// then TestsFailed (failedCount above 0), then NoTestsMatched (totalCount 0), then Passed.</summary>
-    public static TestRunOutcome ClassifyOutcome(int exitCode, int failedCount, int totalCount, bool hung, bool timedOut, bool trxExists)
+    internal static TestRunOutcome ClassifyOutcome(int exitCode, int failedCount, int totalCount, bool hung, bool timedOut, bool trxExists)
     {
         if (timedOut)
         {
@@ -467,7 +467,7 @@ public class TestRunEngine
 
     /// <summary>Combines per-project outcomes: TimedOut if any project timed out, else RunError if any errored, else TestsFailed if any project
     /// failed a test, else NoTestsMatched when no test ran in total, else Passed.</summary>
-    public static TestRunOutcome AggregateOutcome(IEnumerable<TestRunOutcome> projectOutcomes, int totalCount)
+    internal static TestRunOutcome AggregateOutcome(IEnumerable<TestRunOutcome> projectOutcomes, int totalCount)
     {
         var outcomes = projectOutcomes.ToList();
         if (outcomes.Contains(TestRunOutcome.TimedOut))
@@ -490,7 +490,7 @@ public class TestRunEngine
 
     /// <summary>Detects a build-output file lock (MSB3021/MSB3026/MSB3027) in `dotnet test` output.
     /// Returns an actionable detail message, or null when no lock error is present.</summary>
-    public static string? DetectFileLock(string stdout, string stderr)
+    internal static string? DetectFileLock(string stdout, string stderr)
     {
         foreach (var code in new[] { "MSB3021", "MSB3026", "MSB3027" })
         {
@@ -507,7 +507,7 @@ public class TestRunEngine
     /// (`--blame-hang`), so one hung test cannot consume the whole per-project timeout. The per-test
     /// timeout is kept slightly under the per-project <paramref name="timeoutSeconds"/> so the abort
     /// fires first, with a 30s floor. No dump is written (`--blame-hang-dump-type none`).</summary>
-    public static IReadOnlyList<string> BlameHangArguments(int timeoutSeconds)
+    internal static IReadOnlyList<string> BlameHangArguments(int timeoutSeconds)
     {
         return
         [
@@ -522,7 +522,7 @@ public class TestRunEngine
     /// <summary>Extracts the name of the test that was running when `dotnet test --blame-hang` aborted a
     /// hung test host. The name is taken from the marker line or, when the marker line ends without
     /// one, from the next non-blank line. Returns null when the marker is absent or no name follows.</summary>
-    public static string? ParseHungTestName(string stdout)
+    internal static string? ParseHungTestName(string stdout)
     {
         const string Marker = "The test running when the crash occurred:";
         var lines = stdout.Split('\n');
@@ -557,7 +557,7 @@ public class TestRunEngine
 
     /// <summary>Parses `[OneTimeTearDown]` failures of a `[SetUpFixture]` out of `dotnet test` stderr. Those failures
     /// never reach the TRX, so each one becomes a grouped summary entry (merged by fixture and message).</summary>
-    public static List<GroupedCountSummary> ParseFixtureTearDownFailures(string stderr)
+    internal static List<GroupedCountSummary> ParseFixtureTearDownFailures(string stderr)
     {
         var entries = new List<(string Signature, string Fixture)>();
         if (string.IsNullOrEmpty(stderr))
@@ -603,7 +603,7 @@ public class TestRunEngine
     }
 
     /// <summary>Fixture teardown entries go first so TestRunResultProjector.MaxFailureGroups cannot drop them when there are many failing-test groups.</summary>
-    public static List<GroupedCountSummary> PrependTearDownFailures(List<GroupedCountSummary> testFailureGroups, IEnumerable<GroupedCountSummary> tearDownFailures)
+    internal static List<GroupedCountSummary> PrependTearDownFailures(List<GroupedCountSummary> testFailureGroups, IEnumerable<GroupedCountSummary> tearDownFailures)
     {
         var merged = new List<GroupedCountSummary>(tearDownFailures);
         merged.AddRange(testFailureGroups);
@@ -613,7 +613,7 @@ public class TestRunEngine
     /// <summary>Returns the detail text for a run whose `--filter` the test adapter rejected (non-zero exit, adapter
     /// signature in stderr or stdout), or null when the filter was not rejected. Names the adapter line only, never
     /// a stack trace.</summary>
-    public static string? InvalidFilterDetail(string? filter, int exitCode, string stdout, string stderr)
+    internal static string? InvalidFilterDetail(string? filter, int exitCode, string stdout, string stderr)
     {
         if (string.IsNullOrWhiteSpace(filter) || exitCode == 0)
         {
@@ -644,7 +644,7 @@ public class TestRunEngine
 
     /// <summary>The detail text for a run that exited without writing a TRX (and had no file lock or rejected filter to name): the exit code,
     /// and when stdout and stderr were both empty the known cause of a silent exit plus the ways to confirm it. Facts and options only.</summary>
-    public static string NoTrxDetail(int exitCode, string stdout, string stderr)
+    internal static string NoTrxDetail(int exitCode, string stdout, string stderr)
     {
         var detail = $"No TRX result file was produced - the run failed before any test adapter reported results. dotnet test exited with code {exitCode}.";
         if (string.IsNullOrWhiteSpace(stdout) && string.IsNullOrWhiteSpace(stderr))
@@ -1038,7 +1038,7 @@ public class TestRunEngine
         return firstLine.Length > 120 ? firstLine[..120] : firstLine;
     }
 
-    public static List<TestCaseResult> ParseTrx(string trxPath)
+    internal static List<TestCaseResult> ParseTrx(string trxPath)
     {
         var doc = XDocument.Load(trxPath);
         XNamespace ns = doc.Root?.Name.Namespace ?? "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";

@@ -75,7 +75,7 @@ public sealed class TestCategoryTaggingEngine
     }
 
     /// <summary>The attribute line the plan would write for <paramref name="category"/>, marker comment included.</summary>
-    public static string FormatAttribute(TestCategoryFramework framework, string category)
+    internal static string FormatAttribute(TestCategoryFramework framework, string category)
     {
         var attribute = framework switch
         {

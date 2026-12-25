@@ -1090,7 +1090,7 @@ public class SymbolNavigationEngine
     /// "inaccessible due to its protection level" into a concrete "accessible from X" instruction
     /// without needing full caller-method resolution.
     /// </summary>
-    public async Task<string?> GetEnclosingTypeNameAsync(
+    internal async Task<string?> GetEnclosingTypeNameAsync(
         FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1119,7 +1119,7 @@ public class SymbolNavigationEngine
     /// edit, so the position is best effort: it is clamped into the document and still lands in the same member in the
     /// common case of a one-line edit. Returns an empty list when the document cannot be found.
     /// </summary>
-    public async Task<IReadOnlyList<string>> GetNamesInScopeAsync(
+    internal async Task<IReadOnlyList<string>> GetNamesInScopeAsync(
         FilePathWrapper filePath, int line, int column, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -2189,7 +2189,7 @@ public class SymbolNavigationEngine
     /// name that needs a retry, use <see cref="DescribeCandidateLocations"/>.
     /// <seealso cref="DescribeCandidateLocations"/>
     /// </summary>
-    public static string DescribeNameOnlyCandidates(IReadOnlyList<SyntaxNode> candidates, string symbolName)
+    internal static string DescribeNameOnlyCandidates(IReadOnlyList<SyntaxNode> candidates, string symbolName)
     {
         if (candidates.Count == 0)
         {
@@ -2686,7 +2686,7 @@ public class SymbolNavigationEngine
     /// The member candidates that can have implementations (abstract, virtual, override, or an interface member), or all of
     /// them when none can. A kind check: a member that cannot have implementations is not a candidate while one that can exists.
     /// </summary>
-    public static List<SemanticSymbolCandidate> EligibleForImplementations(List<SemanticSymbolCandidate> candidates)
+    internal static List<SemanticSymbolCandidate> EligibleForImplementations(List<SemanticSymbolCandidate> candidates)
     {
         var eligible = candidates.Where(c =>
             c.Symbol.IsAbstract || c.Symbol.IsVirtual || c.Symbol.IsOverride
@@ -2919,7 +2919,7 @@ public class SymbolNavigationEngine
     /// <see cref="DescribeNameOnlyCandidates"/>.
     /// <seealso cref="DescribeNameOnlyCandidates"/>
     /// </summary>
-    public static string DescribeCandidateLocations(
+    internal static string DescribeCandidateLocations(
         List<SemanticSymbolCandidate> candidates,
         IReadOnlyList<SemanticSymbolCandidate>? excluded = null)
     {

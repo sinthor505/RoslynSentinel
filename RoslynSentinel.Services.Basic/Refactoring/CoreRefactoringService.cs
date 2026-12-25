@@ -113,7 +113,7 @@ public class CoreRefactoringService
     /// True for refusal codes that MoveMemberTool must return as-is instead of letting the unresolved-call-site
     /// hints mask them. Public static (not internal) so tests can call it directly (kept public as when it lived in Tools.Advanced, which had no InternalsVisibleTo for its tests).
     /// </summary>
-    public static bool IsRefusalThatMustNotBeMasked(string errorCode) =>
+    internal static bool IsRefusalThatMustNotBeMasked(string errorCode) =>
         errorCode is FailureCode.CollateralChangeRefused or FailureCode.EolChangeRefused;
 
     // The one statement every UnresolvedCallSites refusal and group carries; the ready retries are facts.

@@ -144,7 +144,7 @@ public class BuildEngine
     /// (<c>[X.csproj::TargetFramework=net9.0]</c>) is accepted. Line/column default to 0 when absent;
     /// <see cref="DiagnosticInfo.Project"/> is the project file name without extension.
     /// </summary>
-    public static (List<DiagnosticInfo> Errors, List<DiagnosticInfo> Warnings) ParseDiagnostics(string stdout)
+    internal static (List<DiagnosticInfo> Errors, List<DiagnosticInfo> Warnings) ParseDiagnostics(string stdout)
     {
         var errors = new List<DiagnosticInfo>();
         var warnings = new List<DiagnosticInfo>();

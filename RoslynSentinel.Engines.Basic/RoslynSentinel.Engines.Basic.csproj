@@ -26,7 +26,10 @@
 
 	<ItemGroup>
 	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
-	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Basic" />	</ItemGroup>
+	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Basic" />
+	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Battery.Basic" />
+	  <InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
+	</ItemGroup>
 
 	<ItemGroup>
 	  <Folder Include="Properties\" />

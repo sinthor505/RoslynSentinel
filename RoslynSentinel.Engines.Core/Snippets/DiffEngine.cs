@@ -359,7 +359,7 @@ public class DiffEngine
     /// then all added lines). No context lines are emitted. Line ends are always "\n" regardless of
     /// platform or the input's own line endings (CR/LF/CRLF input lines compare equal).
     /// </summary>
-    public static string CreateDiff(string oldText, string newText)
+    internal static string CreateDiff(string oldText, string newText)
     {
         var oldLines = oldText.Split(separatorArray, StringSplitOptions.None);
         var newLines = newText.Split(separatorArray, StringSplitOptions.None);
