@@ -703,7 +703,7 @@ Overlap (re-ground the named steps if the other lands first):
   e3fe0f663): `IOperationSuccess` replaces `IOperationResult`; it counts implementers in
   `OperationResultCodeSweepTests`, edits `ExceptionFamilyShapeTests` and `scripts/build.ps1` (steps 1, 23, 27).
   `ApplyChangesResult` moving to the new interface is not part of this plan.
-- [plan_tests_assert_dtos_testcall_retires](../plan_tests_assert_dtos_testcall_retires.md) (DRAFT): rewrites `IsError`
+- [plan_tests_assert_dtos_testcall_retires](plan_tests_assert_dtos_testcall_retires.md) (DRAFT): rewrites `IsError`
   and `ErrorData` asserts by script (steps 19-22, 26).
 - [plan_result_root_on_named_dtos](plan_result_root_on_named_dtos.md) (done 2026-12-24): its steps 8 and 9 made the
   namespace planner and caller rewrite throw, touching `CoreRefactoringService.cs`, `WholeFileWriteService.cs` and

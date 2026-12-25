@@ -14,7 +14,7 @@ calling services through tool classes. Earlier work:
 Proposed by the session 2026-12-23; the owner has not corrected it, not yet confirmed line by line.
 - **Goal:** a test that only checks service behaviour lives in a `*Service` test project; tool and server test
   projects check MCP correctness.
-- **Non-goals:** rewriting assertions to DTOs or retiring `TestCall`; thinning heavy tool tests
+- **Non-goals:** thinning heavy tool tests
   ([idea](../ideas/closed/idea_thin_tool_tests_move_down.md)); new coverage; production behaviour changes.
 - **Hard requirements:** no test lost; 0 failures; bulk moves done by tool or script.
 - **Success:** no service-only test file outside `Tests.Services.*` except a listed set with reasons, held by a ratchet.
@@ -72,6 +72,8 @@ Proposed by the session 2026-12-23; the owner has not corrected it, not yet conf
 - 2026-12-23 (default, extends Q10): `Tests.Support.*` and `Tests.Ratchets` are also exempt. Step 14 lists the five
   expected baseline lines.
 - 2026-12-23 Readiness (plan-design): independent review clean at d8df7ada3 (three reviewers, two rounds).
+- 2026-12-24 re-check after `plan_tests_assert_dtos_testcall_retires` (its Q3): `TestCall` no longer exists, so tests read the
+  DTO or a `ResultError` from `ServiceError`; Step 3 says so. Anchors: 22 MATCH, 0 MISS at 1778e3823.
 
 ## Anchors
 
@@ -155,11 +157,11 @@ Project names below drop the `RoslynSentinel.` prefix.
 - Effect: text-neutral (same service code, reached without the tool wrapper)
 - Change: each `new AsyncifyTools(new AsyncifyService(..), ..)` becomes the inner `AsyncifyService` with
   `NullLogger<AsyncifyService>.Instance`; field types follow. Method names are unchanged except
-  `FlagAsyncMigrationCandidates`, whose calls are wrapped in `await TestCall.Run(() => ...)` (the service returns a
-  bare result and takes `IProgress<EngineProgress>?` where the tool took `requestParams`). `MigrationScanResultTests`
+  `FlagAsyncMigrationCandidates`, whose calls await the service directly, or `ServiceError.ExpectAsync(() => ...)` for an
+  expected failure (it returns a bare result and takes `IProgress<EngineProgress>?` where the tool took `requestParams`). `MigrationScanResultTests`
   also passes `NullLogger.Instance` to the factory. Exception: in
-  `BatchTools_BreakerOpen_ThrowMutationBreakerOpenBeforeAnyWork` the `FlagAsyncMigrationCandidates` call is **not**
-  wrapped (it must still throw). The "a direct call skips `ThrowIfOpen()`" TODO is false (`AsyncifyService` calls it):
+  `BatchTools_BreakerOpen_ThrowMutationBreakerOpenBeforeAnyWork` the `FlagAsyncMigrationCandidates` call
+  stays a direct call (it must still throw). The "a direct call skips `ThrowIfOpen()`" TODO is false (`AsyncifyService` calls it):
   delete it, and any NOTE comment that says these files cover the tool wrapper.
 - Done when: `Build` 0 errors; `Tests.Asyncify` total unchanged, 0 failures.
 - Defaults: a test that fails only because it now bypasses the tool boundary is not rewritten: RESCOPE with the name.
@@ -423,8 +425,7 @@ Project names below drop the `RoslynSentinel.` prefix.
 - Lane: dispatcher. Effort: S
 
 ## Out of scope
-New service methods (`GenerateMapping`, a `CodeTransform` service), assertion rewrite and `TestCall` retirement,
-rewriting Git-layer tests, moving `BuildRunTest`.
+New service methods (`GenerateMapping`, a `CodeTransform` service), rewriting Git-layer tests, moving `BuildRunTest`.
 
 ## Risks and open decisions
 None open. The defaults in Decision (Q6, Q9, Q10, `ResponseHints`, copied helpers) may be reclassified by the owner.

@@ -12,7 +12,7 @@
 | Plan 1: [response route](closed/plan_tool_response_route.md) | done 2026-12-17 (a12831608..be20ff99e) | M |
 | Plan 2: [tool migration](closed/plan_tool_migration.md) | done 2026-12-18 (edb13daf3..a2153f5cd) | L |
 | Plan 3: [server-control tools](closed/plan_server_control_tools_move.md) into `Server.Advanced` | done 2026-12-19 (124b363e3..023a6ffe5) | L |
-| Plan 4: tests to services (merges Phase 5.2b) | open; [Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1) and plan 4b done; the assertion rewrite has an approved [plan](plan_tests_assert_dtos_testcall_retires.md) and the remaining service tests outside `Tests.Services.*` stay open (TODO.md) | L |
+| Plan 4: tests to services (merges Phase 5.2b) | open; [Steps 1-6](closed/plan_tool_tests_to_services.md) done 2026-12-21 (c11c5c2d1..9a3739cd1) and plan 4b done; the assertion rewrite is done 2026-12-24 ([plan](closed/plan_tests_assert_dtos_testcall_retires.md)); the remaining service tests outside `Tests.Services.*` stay open (TODO.md) | L |
 | Plan 4b: [codemod retarget](closed/plan_tool_tests_codemod_retarget.md) of the 25 tool-test classes onto services (rest of plan 4) | done 2026-12-21 (0c3fc030b..b60d267b2 plus close-out); 152 files moved to `Tests.Services.*`, tool-surface tests and `AsyncifyTools` tests stay on the tools | L |
 | Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
 
@@ -38,7 +38,7 @@ Grounding (2026-12-16, `explore-tier2` report; anchors are current source):
 - The `single-data` layout already exists as the opt-in `--wire-shape single-data`; its error layout matches the Target state. The
   sub-agent child server is pinned to `default`; client readers go through `WireShapeConverter.ToDefaultShape`.
 - Test size: 3,992 `.SuccessData`/`.ErrorData` hits (3,937 in tests; the roadmap's 3,800 has grown 4%). 826 lines construct or call
-  tool classes (116 files); `TestCall` (bridge from service call to envelope) is used 246 times in 48 files.
+  tool classes (116 files); `TestCall` (bridge from service call to envelope, deleted 2026-12-24) is used 246 times in 48 files.
 - Tool census (2026-12-16, 129 tool methods): 105 (81%) call exactly one service (A). 12 do a service plus logic (B: `Search`
   mode dispatch over 3 services, `DeclarationTools`/`ParameterEdit` operation switches over 2 services, 8 `AsyncifyTools` that call
   `IWorkspaceManager.ThrowIfOpen()` first, `EditSnippets`). 7 call engines or the workspace manager directly (C: `ExternalFileDrift`,
@@ -91,13 +91,14 @@ check and add the Server-owned server-control tools (Q3, Q10) and the four-then-
   roadmap's interim table).
 - 2026-12-17, Q7 (owner, as recommended): option A. Plan 2 wraps the 826 tool call-site lines in `TestCall` and leaves assertions alone;
   plan 3 (tests to services, merges Phase 5.2b) rewrites assertions to DTOs and `Assert.ThrowsAsync`, retires `TestCall` and shrinks tool
-  tests to MCP correctness in `Tests.Server`. Four plans in total: response route, tool migration, tests to services, layout flip.
+  tests to MCP correctness in `Tests.Server`. (2026-12-24: `ServiceError.ExpectAsync` is used instead of `Assert.ThrowsAsync`.) Four plans in total: response route, tool migration, tests to services, layout flip.
 - 2026-12-17, Q11 refinement (designer, listed): detection is by run-time value, not declared type (83 tools declare `object` or `string`
   payloads, so the spike's exclusion of declared `object`/`string` is dropped); `TestCall` wraps tool call sites; the 8 `AsyncifyTools`
   `ThrowIfOpen` pre-checks are duplicates of the service's and are deleted; `GenerateMapping` is not a tool; `ToolCall` stays for
   `CodeTransformTools` and `EditSnippets`.
 - 2026-12-20, tests to services (owner; changes Q7): retarget the calls and move the files, keeping `TestCall` and the
-  assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up, because it needs
+  assertions. The assertion rewrite to DTO reads and `Assert.ThrowsAsync` stays a possible follow-up
+  (done 2026-12-24 with the `ServiceError` helper: [plan](closed/plan_tests_assert_dtos_testcall_retires.md)), because it needs
   a complex one-off tool and risks weaker assertions. Amended 2026-12-20: retargeting the calls is parked in
   [proposal_retarget_forwarder_callers_extension](../proposals/closed/proposal_retarget_forwarder_callers_extension.md)
   ([plan 4](closed/plan_tool_tests_to_services.md) is cut to Slices 0 and 1).
@@ -151,7 +152,7 @@ Updated 2026-12-17 (after Q1, Q3, Q4, Q5, Q6, Q9, Q10, Q11 and the type-home inv
    the ~105 thin tools converted per class (`Task<SentinelCallToolResult<T>> X(...) => ToolCall.RunAsync("X", _logger, () => svc.X(...))`
    becomes `Task<T> X(...) => svc.X(...)`); `ToolCall` deleted except for `CodeTransformTools` and any tool that fails under the wrapper
    (coexist, `// TODO:`); generated ratchets (tool return types, tool-project references).
-3. Tests to services (5.2b): retire `TestCall`, assert on DTOs and exceptions, tool tests shrink to MCP correctness in `Tests.Server`.
+3. Tests to services (5.2b): retire `TestCall`, assert on DTOs and exceptions (done 2026-12-24 with the `ServiceError` helper: [plan](closed/plan_tests_assert_dtos_testcall_retires.md)), tool tests shrink to MCP correctness in `Tests.Server`.
    Gate for moving the envelope above `Rendering`.
 4. Layout flip: `single-data` default, `default` shape and `--wire-shape` flag deleted, `SuccessData` renamed `Data`.
 
@@ -182,14 +183,14 @@ Not decided here: `ToolCallContext` split (Phase 6, 12 lower-layer files). The t
 | Q4 | settled 2026-12-17 (probe, see Decision) | Can the factory wrapper catch an exception and marshal the error through the same `MarshalResult` hook, so results and errors share one route? Can a plain `Task<T>` tool run through `SentinelToolFactory` with budget and paging unchanged? | Q1 |
 | Q5 | owner | Project homes for the envelope, marshaller, factory, `ToolErrorMapper` and `CallToolFailureHandler` (Phase 6 input) | Q4 |
 | Q6 | owner | Layout flip: when `single-data` becomes the default, when `default` is deleted, and the C# rename `SuccessData` to `Data` | Q1 |
-| Q7 | implementer default | Test split: service tests read the DTO and `Assert.ThrowsAsync`; `TestCall` retires; tool tests shrink to MCP correctness in `Tests.Server`; migrated per tool group | Q2 |
+| Q7 | implementer default | Test split: service tests read the DTO and `Assert.ThrowsAsync` (replaced 2026-12-24 by `ServiceError`); `TestCall` retires; tool tests shrink to MCP correctness in `Tests.Server`; migrated per tool group | Q2 |
 | Q8 | low-likelihood edge | Tools that stay on the envelope for now (task-enabled tools, `CodeTransformTools`, `EditSnippets`, `GenerationTools:100`): refuse with a fact or coexist, `// TODO:` | Q4 |
 
 | Q9 | settled 2026-12-16 | Pager stays in the server for now (owner) | - |
 | Q10 | owner | Amend the Target state: Server owns the server-control tools (the "never holds tool logic" line applies to library operations) | Q3 |
 
 | Q13 | owner | Reopens Q5 in part: the factory cannot move to the Server project in plan 1 without `McpToolSchemaPatcher` and the tool surface (Phase 6), so plan 1 needs an interim `IToolFailureMapper` in `Common`; or pull that move forward | Q5 |
-| Q7 | owner (changed) | Test route: keep `TestCall` wrapping at the 826 tool call-site lines (assertions untouched) in plan 2 and retire it in plan 3; or rewrite all ~3,937 assertion lines now | Q6 |
+| Q7 | owner (changed) | Test route: keep `TestCall` wrapping at the 826 tool call-site lines (assertions untouched) in plan 2 and retire it in plan 3 (retired 2026-12-24, replaced by `ServiceError`); or rewrite all ~3,937 assertion lines now | Q6 |
 | Q12 | investigation done 2026-12-17 (see Current design, type homes) | Home per envelope and delivery type (the 5.4 done-when), given `Rendering` sits below `Server` and so types it uses cannot move above it; which of them `Engines.*`, `Git` and `Services.*` still reference | Q5 |
 
 Q1, Q3, Q5, Q6, Q10 and Q11 are settled; see the Decision log (2026-12-16 and 2026-12-17 entries).
@@ -228,7 +229,8 @@ detailed plans).
 
 ### Step 4 - Plan 4, tests to services (outline; planned when its gate is met)
 - Depends on: Step 2. Gate: plan 2 closed. Scope: rewrite the ~3,937 `.SuccessData`/`.ErrorData` assertion lines to DTO reads and
-  `Assert.ThrowsAsync`, retire `TestCall`, move tool-class tests that only check a service into `Tests.Services.*` (Phase 5.2b), keep MCP
+  `Assert.ThrowsAsync`, retire `TestCall` (done 2026-12-24 with the `ServiceError` helper: [plan](closed/plan_tests_assert_dtos_testcall_retires.md)),
+  move tool-class tests that only check a service into `Tests.Services.*` (Phase 5.2b), keep MCP
   correctness in `Tests.Server`. Gate for moving the envelope above `Rendering` (Phase 6). Effort: L (several sessions).
 
 ### Step 5 - Plan 5, layout flip (outline)
@@ -246,7 +248,7 @@ The type-home table in "Current design" names a project for each envelope and de
 | --- | --- |
 | 1 named types | pass: `IToolFailureMapper`, `ErrorRouteAIFunction`, `PlainReturn` named; no tuples; no new DTO (`SentinelCallToolResult<T>`, `ResultError` reused) |
 | 2 one definition | pass: one mapper (`ToolFailureMapper`), `WireKeys`/`WireShapeKeys` untouched; `UnwrapMode` enum one definition |
-| 3 reuse | pass: reuses `ToolCall.LogFailure`, `ToolErrorMapper.ToResultError`, `TestCall`, the `ToolReturnShapeRatchetTests` pattern; rejected: a new marker attribute (no user), a new `Server.Core` project (inventory shows none needed) |
+| 3 reuse | pass: reuses `ToolCall.LogFailure`, `ToolErrorMapper.ToResultError`, `TestCall` (since replaced by `ServiceError`), the `ToolReturnShapeRatchetTests` pattern; rejected: a new marker attribute (no user), a new `Server.Core` project (inventory shows none needed) |
 | 4 layering, size | pass with exceptions listed: `CodeTransformTools.cs` is 1,539 lines (one parameter added, Experimental, the tool already lives there); `SentinelToolBoundary.cs` goes in `Common` in sub-namespace `ToolBoundary` (interim, deleted by Phase 6; `Common` addition justified: the factory is in `Common`) |
 | 5 blast radius | pass: factory change is 1 caller (`McpToolSchemaPatcher.cs:187`); tool conversion measured per Step 1 inventory; next change to the response route touches `ToolFailureMapper`/marshaller only |
 | 6 structured | pass: errors typed (`ResultError`, `FailureCode`); tests assert codes and fields |

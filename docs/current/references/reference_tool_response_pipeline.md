@@ -20,8 +20,8 @@ A tool method returns its plain result (`Task<T>`) and lets errors throw; `Senti
 `PlainReturn` build the envelope (plan_tool_migration, 2026-12-18). Only the methods listed in
 `docs/known-envelope-returning-tools.txt` still return `SentinelCallToolResult<T>` (the four `CodeTransformTools`, `EditSnippetsTools`,
 `QualityTools.DescribeAdvancedToolOptionsTool`, `GetLargeResultTool`, the server-control tools); the
-`ToolEnvelopeReturnRatchetTests` baseline may only shrink. A test that expects an envelope from a converted tool wraps the call in
-`TestCall.Run(() => ...)`; a test that expects a throw awaits the tool directly inside `Assert.ThrowsAsync` (`TestCall` would fold the throw into an envelope).
+`ToolEnvelopeReturnRatchetTests` baseline may only shrink. A test reads the returned DTO directly; one that expects a failure wraps the call in
+`ServiceError.ExpectAsync(() => ...)`, which returns the mapped `ResultError`, or in `Assert.ThrowsAsync` when the exception type matters.
 
 ## Disk-reading tools
 

@@ -1,14 +1,15 @@
 # Plan: tests assert on DTOs and `ResultError`, and `TestCall` retires
 
-**Status:** APPROVED 2026-12-24. Runs after the five queued plans in Execution rules; a script converts most sites.
+**Status:** IMPLEMENTED 2026-12-24: abfe71e07, e477c813c, a157b9b27..ed33e7f7d, 2a2342ac1, 8f008a56f..1778e3823, fae1d4aa5..c8a697b43.
+All ten baseline projects ended with the expected counts and 0 failures; `TestCall` and the rewrite script are deleted.
 
-**Part of:** [plan_tool_boundary_design.md](plan_tool_boundary_design.md), Q7 (the assertion rewrite deferred on 2026-12-20).
+**Part of:** [plan_tool_boundary_design.md](../plan_tool_boundary_design.md), Q7 (the assertion rewrite deferred on 2026-12-20).
 
 ## Problem
 Tests call a service through `TestCall` (`RoslynSentinel.Tests.Support.Basic/TestCall.cs`), which rebuilds the tool
 envelope, and then read `.SuccessData` / `.ErrorData`. Measured 2026-12-23: about 2,270 `TestCall.Run` calls in 250 files
 (TODO.md count), `.ErrorData` 2,863 matches in 259 files, `.SuccessData` 1,220 in 193 files (text counts).
-Background: [plan_tool_tests_to_services](closed/plan_tool_tests_to_services.md).
+Background: [plan_tool_tests_to_services](plan_tool_tests_to_services.md).
 
 ## Original intent
 Confirmed by the owner 2026-12-23.
@@ -17,7 +18,7 @@ Confirmed by the owner 2026-12-23.
   assertions stay only where the envelope is what is tested.
 - **Owner ask:** determine the effort of the change and whether anything can make it easier.
 - **Non-goals:** changing tool wire output; moving test files
-  ([plan_service_tests_into_service_projects](plan_service_tests_into_service_projects.md) covers that); the
+  ([plan_service_tests_into_service_projects](../plan_service_tests_into_service_projects.md) covers that); the
   `SuccessData` to `Data` rename (tool boundary plan 5); new test coverage.
 - **Hard requirements:** no test lost; 0 failures; no error assertion weaker than today; bulk done by a tool or script.
 - **Aim:** `TestCall` fully gone (a few awkward files may stay with a `// TODO:`).
