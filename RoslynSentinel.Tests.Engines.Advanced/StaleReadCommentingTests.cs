@@ -190,11 +190,11 @@ public class StaleReadCommentingTests
 
         try
         {
-            var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-                reason: "test message", scope: ScopeLevel.solution, dryRun: false));
+            var result = await _commentingTools.BulkCommentTool(
+                reason: "test message", scope: ScopeLevel.solution, dryRun: false);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
-            var data = result.SuccessData!;
+            Assert.That(result.IsError, Is.False);
+            var data = result;
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(data.Seeded, Is.Zero);
@@ -232,11 +232,10 @@ public class StaleReadCommentingTests
             _workspaceManager.Breakers.Manual.RecordBatchOutcome(0, 1, 0, 0);
         }
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
+        var result = await ServiceError.ExpectAsync(() => _commentingTools.BulkCommentTool(
             reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MutationBreakerOpen));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.MutationBreakerOpen));
         Assert.That(File.ReadAllText(path), Is.EqualTo(source));
     }
 
@@ -245,11 +244,11 @@ public class StaleReadCommentingTests
     {
         SetSource(Source.Replace("\r\n", "\n"), "OrderService.cs");
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: PathOf("OrderService.cs"), dryRun: true));
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: PathOf("OrderService.cs"), dryRun: true);
 
-        Assert.That(result.SuccessData!.IsError, Is.False);
-        Assert.That(result.SuccessData.Code, Is.Null);
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Code, Is.Null);
     }
 
     [Test, CancelAfter(60000)]
@@ -280,12 +279,12 @@ public class StaleReadCommentingTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
-        Assert.That(result.SuccessData, Is.Not.Null);
-        var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result, Is.Not.Null);
+        var reasons = result.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.None.Contains("seed_write_refused"),
             "An unobserved target must be seeded normally on the retry under the quiet policy. Reasons: " + string.Join(" | ", reasons));
         Assert.That(File.ReadAllText(path), Is.Not.EqualTo(external), "The unobserved file must be modified on the retry.");
@@ -301,15 +300,15 @@ public class StaleReadCommentingTests
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("OrderService.cs", source, path)]));
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: "OrderService.cs", dryRun: false));
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: "OrderService.cs", dryRun: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+        Assert.That(result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(File.ReadAllText(path), Is.Not.EqualTo(source), "The real file must be modified.");
             Assert.That(File.Exists(PathOf("OrderService.cs")), Is.False, "No second file at the solution root.");
-            Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
+            Assert.That(result.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
         }
     }
 

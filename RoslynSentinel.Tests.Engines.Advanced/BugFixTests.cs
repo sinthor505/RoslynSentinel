@@ -4438,9 +4438,8 @@ namespace MyApp
         public async Task SyncInterfaceToImplementation_Tool_FileNotInWorkspace_ReturnsNotFoundError()
         {
             var tools = CreateAdvancedTools();
-            var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", "nonexistent.cs", "IGhost", SyncInterfaceAction.sync, "Ghost"));
-            Assert.That(result.IsError, Is.True, "a file outside the solution is an error result");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+            var result = await ServiceError.ExpectAsync(() => tools.SyncInterfaceTool(reason: "test message", "nonexistent.cs", "IGhost", SyncInterfaceAction.sync, "Ghost"));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
