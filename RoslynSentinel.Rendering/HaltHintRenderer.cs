@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Rendering;

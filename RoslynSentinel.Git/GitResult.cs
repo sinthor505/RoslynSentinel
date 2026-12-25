@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Git;
 

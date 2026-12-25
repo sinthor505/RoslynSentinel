@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Advanced.Data;
 

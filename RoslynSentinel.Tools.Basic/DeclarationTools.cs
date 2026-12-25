@@ -3,9 +3,9 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Metadata;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BatchItems;

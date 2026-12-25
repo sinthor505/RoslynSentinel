@@ -1,4 +1,5 @@
 using System.Linq;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Rendering;
 

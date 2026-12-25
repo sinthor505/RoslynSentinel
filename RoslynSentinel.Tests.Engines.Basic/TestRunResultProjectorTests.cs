@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.BuildTest;
 

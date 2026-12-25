@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Server.Advanced.Paging;
 
 namespace RoslynSentinel.Tests.Server;

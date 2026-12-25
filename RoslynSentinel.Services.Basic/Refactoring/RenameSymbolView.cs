@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;

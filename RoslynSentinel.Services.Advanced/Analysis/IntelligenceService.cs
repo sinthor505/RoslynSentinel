@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Metadata;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;

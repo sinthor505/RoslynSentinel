@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Linq;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Tools.Core.Hints;

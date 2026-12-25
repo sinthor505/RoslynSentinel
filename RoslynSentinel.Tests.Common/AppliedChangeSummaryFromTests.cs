@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;

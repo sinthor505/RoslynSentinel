@@ -6,7 +6,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;

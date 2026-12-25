@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paging;
 
 // TODO: stays in Common because Engines.Core.Workspace WorkspaceStartupMaintenance, Services.Basic ResidualMentionSummarizer, Services.Advanced AsyncifyService and Common ContentBudget use it; re-check in 6e
 public static class LargeResultHelper

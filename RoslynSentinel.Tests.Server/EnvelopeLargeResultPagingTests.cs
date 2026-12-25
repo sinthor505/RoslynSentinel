@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;

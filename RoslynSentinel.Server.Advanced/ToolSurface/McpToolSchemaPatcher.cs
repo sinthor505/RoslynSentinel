@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Metadata;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Tools.Core.Metadata;

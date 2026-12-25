@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
 

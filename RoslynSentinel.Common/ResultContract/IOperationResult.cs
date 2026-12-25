@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 /// <summary>
 /// The outcome every operation result exposes, so a result can be inspected, branched on and passed upward

@@ -1,10 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;

@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
+
+namespace RoslynSentinel.Common.CallGuards;
 
 /// <summary>Reads the "Next step: " hint that a tool error text carries.</summary>
 public static class NextStepText

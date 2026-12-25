@@ -10,6 +10,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;

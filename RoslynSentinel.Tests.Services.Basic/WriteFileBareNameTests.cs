@@ -1,6 +1,6 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

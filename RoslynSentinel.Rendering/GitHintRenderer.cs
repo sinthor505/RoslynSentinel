@@ -1,5 +1,5 @@
 using System.Linq;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Git;
 using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Tools.Basic;

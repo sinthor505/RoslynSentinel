@@ -1,6 +1,6 @@
 using System;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Metadata;
 
 /// <summary>
 /// Describes a batch-edit item property in the emitted tool schema; Required adds it to the item's required array.

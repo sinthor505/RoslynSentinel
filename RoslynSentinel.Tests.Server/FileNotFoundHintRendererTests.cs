@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Basic;

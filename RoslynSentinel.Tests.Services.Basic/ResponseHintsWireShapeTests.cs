@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;

@@ -33,7 +33,7 @@ public class BareFileWriteRatchetTests
         // In-process commit route outcome log under <common git dir>/roslynsentinel/ (server state inside .git, not a workspace file; best-effort append).
         ["RoslynSentinel.Git/InProcessCommitRoute.cs::AppendOutcome"] = 1,
         // Large-result cache under .roslynsentinel/largeresults (server state, not workspace files).
-        ["RoslynSentinel.Common/LargeResultHelper.cs::StoreWrappedJsonAsync"] = 1, // used by StoreEnvelopeAsync
+        ["RoslynSentinel.Common/Paging/LargeResultHelper.cs::StoreWrappedJsonAsync"] = 1, // used by StoreEnvelopeAsync
         // Migration ledger state file (server state).
         ["RoslynSentinel.Engines.Advanced/Migration/MigrationLedger.cs::SaveAsync"] = 1,
         // Analyzer rule store: disabled rule names under .roslynsentinel/analyzer-rules.json (server state, not a workspace source file; IO errors are logged, never thrown).

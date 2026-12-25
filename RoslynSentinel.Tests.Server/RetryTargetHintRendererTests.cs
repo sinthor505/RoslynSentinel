@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;

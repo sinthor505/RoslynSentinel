@@ -55,7 +55,7 @@ public class StaleReadWriteToolsTests
 
     // WriteFile, DeleteFile and ApplyDiff keep their findings in the payload OtherData, not the envelope.
     // The payload is an ApplyChangesResult, or the diff branch's anonymous { result, diff, diffHunkFindings }.
-    private static List<RoslynSentinel.Common.OtherDataItem> PayloadOtherData(object? successData)
+    private static List<RoslynSentinel.Common.ResultContract.OtherDataItem> PayloadOtherData(object? successData)
     {
         var applied = successData as RoslynSentinel.Common.EditApplication.ApplyChangesResult
             ?? successData?.GetType().GetProperty("result")?.GetValue(successData) as RoslynSentinel.Common.EditApplication.ApplyChangesResult;

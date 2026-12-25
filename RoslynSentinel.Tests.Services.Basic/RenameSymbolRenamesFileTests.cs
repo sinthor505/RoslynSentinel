@@ -8,6 +8,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;

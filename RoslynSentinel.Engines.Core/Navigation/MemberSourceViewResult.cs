@@ -12,9 +12,9 @@ namespace RoslynSentinel.Engines.Core.Navigation;
 /// </summary>
 public record MemberSourceViewResult(
     SymbolNavigationEngine.MemberSourceInfo Member,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.ResultContract.OtherDataItem>? OtherData = null,
     [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? NextStartLine = null,
-    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] RoslynSentinel.Common.Paging.ReadNotice? Notice = null) : RoslynSentinel.Common.IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] RoslynSentinel.Common.Paging.ReadNotice? Notice = null) : RoslynSentinel.Common.ResultContract.IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
 {
     /// <summary>The automatic pick the read made; null when there was none.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -23,5 +23,5 @@ public record MemberSourceViewResult(
         get; init;
     }
 
-    public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.OtherDataItem.Merge(OtherData, items) };
+    public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.ResultContract.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.ResultContract.OtherDataItem.Merge(OtherData, items) };
 }

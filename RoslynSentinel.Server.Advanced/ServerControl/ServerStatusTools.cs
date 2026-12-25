@@ -3,13 +3,13 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.WorkspaceManagement;

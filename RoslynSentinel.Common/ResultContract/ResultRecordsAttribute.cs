@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 /// <summary>
 /// Marks the property of a tool's success-data type that holds the result's records (the list a caller pages

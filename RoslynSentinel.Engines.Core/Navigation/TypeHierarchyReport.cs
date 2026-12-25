@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
 
 using RoslynSentinel.Common.ResultContract;

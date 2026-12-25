@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
+
+namespace RoslynSentinel.Common.Paging;
 
 /// <summary>
 /// One cut made by <c>ResultPager</c>: the node at <paramref name="Path"/> keeps its first

@@ -1,8 +1,8 @@
 using Microsoft.CodeAnalysis.Text;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 

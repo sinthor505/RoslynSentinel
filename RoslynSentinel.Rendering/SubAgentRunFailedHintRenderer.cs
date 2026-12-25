@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.SubAgent;
 
 namespace RoslynSentinel.Rendering;

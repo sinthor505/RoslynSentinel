@@ -1,7 +1,7 @@
 // Coverage for the orientation breaker's next step (HaltHint ListWorkspace): the rendered call follows the callable
 // surface, and nothing renders when no listing tool is callable (the block reason stays in the message).
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;

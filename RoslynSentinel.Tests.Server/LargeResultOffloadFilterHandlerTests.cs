@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;

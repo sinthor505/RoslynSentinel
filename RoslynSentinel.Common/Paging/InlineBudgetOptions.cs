@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paging;
 
 /// <summary>
 /// Startup settings for the inline budget: how many characters a tool result body may fill inline before it is

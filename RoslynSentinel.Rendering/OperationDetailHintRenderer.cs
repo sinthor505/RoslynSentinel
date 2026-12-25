@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core.CallArgs;
 

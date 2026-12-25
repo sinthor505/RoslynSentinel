@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;

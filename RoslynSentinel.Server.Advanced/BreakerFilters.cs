@@ -7,13 +7,13 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core.Envelope;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Server.Advanced;
 

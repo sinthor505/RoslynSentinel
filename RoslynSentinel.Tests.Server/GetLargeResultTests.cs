@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;

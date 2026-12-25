@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Support.Advanced;
 using RoslynSentinel.Tools.Advanced;

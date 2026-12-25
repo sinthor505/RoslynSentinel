@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paging;
 
 namespace RoslynSentinel.Tests.Common;
 

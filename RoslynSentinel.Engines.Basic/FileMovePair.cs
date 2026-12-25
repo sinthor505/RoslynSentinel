@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Metadata;
 
 namespace RoslynSentinel.Engines.Basic;
 

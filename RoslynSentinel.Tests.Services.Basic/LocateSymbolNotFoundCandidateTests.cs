@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Vocabulary;

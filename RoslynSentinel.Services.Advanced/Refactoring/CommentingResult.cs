@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.Advanced.Refactoring;
 

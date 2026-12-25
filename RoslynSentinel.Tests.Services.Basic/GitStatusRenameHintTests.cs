@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Git;
 using RoslynSentinel.Git.Vocabulary;

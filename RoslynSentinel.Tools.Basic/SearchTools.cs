@@ -1,7 +1,7 @@
 using System.ComponentModel;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Metadata;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Core;

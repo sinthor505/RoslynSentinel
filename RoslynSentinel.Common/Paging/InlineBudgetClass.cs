@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paging;
 
 /// <summary>
 /// Inline budget class a tool declares through <see cref="InlineBudgetAttribute"/>: how much of a tool result

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;

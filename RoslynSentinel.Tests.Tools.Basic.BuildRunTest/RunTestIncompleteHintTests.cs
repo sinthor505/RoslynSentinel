@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BuildTest;

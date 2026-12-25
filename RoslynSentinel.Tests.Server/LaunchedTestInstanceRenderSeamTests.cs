@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;

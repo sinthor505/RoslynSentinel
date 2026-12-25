@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core.CallArgs;

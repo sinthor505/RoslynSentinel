@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Paging;
 
 /// <summary>
 /// Declares the inline budget class of a tool. Put it on an <c>[McpServerTool]</c> method; the result

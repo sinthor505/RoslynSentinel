@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 

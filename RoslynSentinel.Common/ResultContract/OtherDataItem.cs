@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 public sealed record OtherDataItem(string Source, string Message, FindingSeverity Severity = FindingSeverity.Info)
 {

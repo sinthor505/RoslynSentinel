@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;

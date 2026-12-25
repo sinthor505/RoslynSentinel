@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paging;
 
 namespace RoslynSentinel.Tools.Core.Envelope;
 

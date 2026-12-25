@@ -53,7 +53,7 @@ public static class ReturnShapeClassifier
         }
 
         // Rule 5: assignable to IOperationSuccess, or to IOperationResult until its last implementer has moved.
-        if (typeof(RoslynSentinel.Common.ResultContract.IOperationSuccess).IsAssignableFrom(type) || typeof(RoslynSentinel.Common.IOperationResult).IsAssignableFrom(type))
+        if (typeof(RoslynSentinel.Common.ResultContract.IOperationSuccess).IsAssignableFrom(type) || typeof(RoslynSentinel.Common.ResultContract.IOperationResult).IsAssignableFrom(type))
         {
             return ReturnShape.Root;
         }

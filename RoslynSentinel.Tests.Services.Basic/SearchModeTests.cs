@@ -718,9 +718,9 @@ public class SearchModeTests
             containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
-        Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(
-            i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
+        var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result).OtherData ?? new List<RoslynSentinel.Common.ResultContract.OtherDataItem>();
+        Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.ResultContract.OtherDataItem>(
+            i => i.Source == RoslynSentinel.Common.ResultContract.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.ResultContract.FindingSeverity.Info),
             "the no-declaration explanation is a Search note at Info");
         Assert.That(string.Join(" ", notes.Select(i => i.Message)), Does.Contain("No method declaration found with container 'NoSuchContainerType'"));
         var symbolSearch = ((SymbolListResult)result).Facts.OfType<RoslynSentinel.Engines.Core.NotFound.NameSearchHint>().Single();

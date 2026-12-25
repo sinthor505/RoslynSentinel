@@ -1,18 +1,3 @@
 # Files under RoslynSentinel.Common/ that declare the plain root namespace RoslynSentinel.Common.
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
-# Remove a line when its file moves to its family folder and namespace. Never add a line.
-RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/OtherDataItem.cs
-RoslynSentinel.Common/IOperationError.cs
-RoslynSentinel.Common/IOperationResult.cs
-RoslynSentinel.Common/IResultStatus.cs
-RoslynSentinel.Common/InlineBudgetAttribute.cs
-RoslynSentinel.Common/InlineBudgetClass.cs
-RoslynSentinel.Common/InlineBudgetOptions.cs
-RoslynSentinel.Common/LargeResultHelper.cs
-RoslynSentinel.Common/NextStepText.cs
-RoslynSentinel.Common/OmittedPart.cs
-RoslynSentinel.Common/ResponseHint.cs
-RoslynSentinel.Common/ResultRecordsAttribute.cs
-RoslynSentinel.Common/ToolErrorDetail.cs
-RoslynSentinel.Common/ToolOptionAttribute.cs
+# No entries: every file declares its family namespace. Never add a line.

@@ -297,7 +297,7 @@ public class ToolsBasicResultStatusTests
             }
 
             // Explicit IOperationResult.Status is a non-public property named after the interface.
-            System.Reflection.PropertyInfo explicitStatus = type.GetProperty("RoslynSentinel.Common.IOperationResult.Status", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            System.Reflection.PropertyInfo explicitStatus = type.GetProperty($"{typeof(IOperationResult).FullName}.Status", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
             Assert.That(explicitStatus, Is.Not.Null, type.Name);
             Assert.That(explicitStatus.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, $"{type.Name}.IOperationResult.Status");
         }

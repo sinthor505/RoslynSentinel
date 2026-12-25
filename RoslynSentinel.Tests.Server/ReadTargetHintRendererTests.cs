@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Tools.Basic;

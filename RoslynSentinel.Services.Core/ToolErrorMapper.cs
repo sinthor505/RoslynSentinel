@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;

@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;

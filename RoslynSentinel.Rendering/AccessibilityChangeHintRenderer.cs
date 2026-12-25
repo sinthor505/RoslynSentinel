@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tools.Basic;
 

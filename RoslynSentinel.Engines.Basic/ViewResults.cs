@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 

@@ -1,9 +1,9 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.FileEdits;

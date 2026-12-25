@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 /// <summary>
 /// Canonical outcome vocabulary shared by every status-carrying result type. Which members are errors is

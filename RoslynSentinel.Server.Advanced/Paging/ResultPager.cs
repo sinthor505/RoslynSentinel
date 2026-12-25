@@ -3,10 +3,11 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 
 using BulkNode = (string Path, System.Text.Json.Nodes.JsonNode Node, System.Text.Json.Nodes.JsonNode Parent, string? Key, int Index, int Count);
+using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Server.Advanced.Delivery;
 

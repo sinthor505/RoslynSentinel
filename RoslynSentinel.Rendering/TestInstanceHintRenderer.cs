@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

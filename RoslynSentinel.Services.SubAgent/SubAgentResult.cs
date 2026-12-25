@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Services.SubAgent;

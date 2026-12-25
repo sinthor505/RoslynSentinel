@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;

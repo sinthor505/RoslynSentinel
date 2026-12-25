@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Metadata;
 using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.BatchItems;

@@ -33,7 +33,7 @@ namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 // SolutionItemFile, ProjectInfoEntry, ProjectFilesAndDependencies, SolutionItemsAllResult remain
 // declared in WorkspaceTools.cs (their original declaration site) to avoid a CS0101
 // collision - SolutionItemsAllResult in particular already exists in
-// RoslynSentinel.Common/LargeResultHelper.cs, confirming it must not be re-declared here.
+// RoslynSentinel.Common/Paging/LargeResultHelper.cs, confirming it must not be re-declared here.
 public record SolutionFileInfo(string Path, string Format);
 
 /// <summary>

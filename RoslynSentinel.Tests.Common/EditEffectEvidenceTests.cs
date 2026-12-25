@@ -3,9 +3,9 @@ using Microsoft.CodeAnalysis.Text;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Common;
 

@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ResultContract;

@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 /// <summary>
 /// The exception-side counterpart of <see cref="IOperationSuccess"/>: a failure carried by an exception. Implemented by

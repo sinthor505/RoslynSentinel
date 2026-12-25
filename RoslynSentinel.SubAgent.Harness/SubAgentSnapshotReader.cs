@@ -1,6 +1,6 @@
 using System.Text.Json;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Services.SubAgent;
 
 namespace RoslynSentinel.SubAgent.Harness;

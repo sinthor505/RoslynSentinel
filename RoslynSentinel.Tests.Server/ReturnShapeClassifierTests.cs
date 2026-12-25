@@ -5,7 +5,6 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using NUnit.Framework;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Server;

@@ -1,8 +1,8 @@
 // The diff writers (ApplyDiffTool changesetFormat=diff, ApplyUnifiedDiffTool) apply a large removal and report it as a
 // Caution, unlike the files-format size guard (ApplyDiffSizeGuardTests), which refuses.
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;

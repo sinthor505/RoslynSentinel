@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Snippets;

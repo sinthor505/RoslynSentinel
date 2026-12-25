@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Common.OperationLedger;
 

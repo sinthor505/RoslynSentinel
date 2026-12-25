@@ -1,7 +1,7 @@
 using System.Reflection;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Server;
 

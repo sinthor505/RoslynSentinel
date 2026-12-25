@@ -6,7 +6,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.EditApplication;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ResultContract;
 
 /// <summary>
 /// The wire shape of ambiguous-candidate structured detail lives here.

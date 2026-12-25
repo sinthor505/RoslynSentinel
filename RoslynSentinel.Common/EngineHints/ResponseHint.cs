@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EngineHints;
 
 /// <summary>Kind of typed advice carried on a response envelope.</summary>
 public enum ResponseHintKind

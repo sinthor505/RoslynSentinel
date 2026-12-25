@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Tools.Basic;
 

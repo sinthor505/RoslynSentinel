@@ -59,7 +59,7 @@ public class MsToolAugmentEngineTests
             Assert.That(result.WrittenToDisk, Is.True, result.ErrorCode);
             Assert.That(workspace.ReadText("Sub/Target.cs"), Is.EqualTo(result.UpdatedContent));
             Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(workspace.PathOf("Target.cs")), Is.Empty);
-            Assert.That(result.OtherData, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(item => item.Source == RoslynSentinel.Common.OtherDataItem.Sources.FileResolved));
+            Assert.That(result.OtherData, Has.Some.Matches<RoslynSentinel.Common.ResultContract.OtherDataItem>(item => item.Source == RoslynSentinel.Common.ResultContract.OtherDataItem.Sources.FileResolved));
         }
     }
 
