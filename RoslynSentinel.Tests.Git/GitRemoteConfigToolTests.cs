@@ -200,14 +200,13 @@ public class GitRemoteConfigToolTests
     {
         var before = File.ReadAllBytes(LocalConfig(_repo));
 
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "try to set a key in another repo", operation: GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "v", repoPath: _repo));
+        var result = await ServiceError.ExpectAsync(() => _tool.GitRemoteTool(reason: "try to set a key in another repo", operation: GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "v", repoPath: _repo));
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain("repoPath"));
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
         }
     }
@@ -217,26 +216,24 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_WithoutAction_ReturnsActionRequiredErrorAsync()
     {
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "config call without action", operation: GitRemoteOperation.config, configKey: Probe));
+        var result = await ServiceError.ExpectAsync(() => _tool.GitRemoteTool(reason: "config call without action", operation: GitRemoteOperation.config, configKey: Probe));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.ActionRequired));
-            Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
+            Assert.That(result?.ErrorCode, Is.EqualTo(GitErrorCodes.ActionRequired));
+            Assert.That(result?.Message, Is.Not.Null.And.Not.Empty);
         }
     }
 
     [Test]
     public async Task Branch_WithActionGet_IsStillRefusedAsync()
     {
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "branch with an action", operation: GitRemoteOperation.branch, action: GitAction.get));
+        var result = await ServiceError.ExpectAsync(() => _tool.GitRemoteTool(reason: "branch with an action", operation: GitRemoteOperation.branch, action: GitAction.get));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain("action"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain("action"));
         }
     }
 
@@ -245,20 +242,20 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Tag_List_OnFreshRepo_SucceedsAsync()
     {
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "list tags in a fresh repo", operation: GitRemoteOperation.tag, action: GitAction.list));
+        var result = await _tool.GitRemoteTool(reason: "list tags in a fresh repo", operation: GitRemoteOperation.tag, action: GitAction.list);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
     }
 
     [Test]
     public async Task Branch_List_OnFreshRepo_SucceedsAsync()
     {
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "list branches in a fresh repo", operation: GitRemoteOperation.branch));
+        var result = await _tool.GitRemoteTool(reason: "list branches in a fresh repo", operation: GitRemoteOperation.branch);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            Assert.That(result.SuccessData, Is.Not.Null);
+            Assert.That(ServiceError.IsError(result), Is.False);
+            Assert.That(result, Is.Not.Null);
         }
     }
 }

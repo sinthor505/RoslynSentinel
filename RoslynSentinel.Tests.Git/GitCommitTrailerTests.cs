@@ -116,9 +116,9 @@ public class GitCommitTrailerTests
 
     private async Task<GitCommitResult> CommitAsync(string? message, string? paths = null, GitStageScope? scope = null, bool amend = false)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "trailer test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return (GitCommitResult)result.SuccessData!;
+        var result = await _gitTools.GitTool(reason: "trailer test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return (GitCommitResult)result;
     }
 
     private string MessageOf(string commit) => Git("log", "-1", "--format=%B", commit);

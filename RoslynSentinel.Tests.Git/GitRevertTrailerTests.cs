@@ -287,13 +287,13 @@ public class GitRevertTrailerTests
 
         var on = await RevertAsync(target);
         var observedOn = Observe(on);
-        var status = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.status));
+        var status = await _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.status);
         Assert.That(on.IsError, Is.True);
-        Assert.That(((GitStatusResult)status.SuccessData!).InProgress, Is.EqualTo("revert"));
+        Assert.That(((GitStatusResult)status).InProgress, Is.EqualTo("revert"));
         Assert.That(Git("status", "--porcelain"), Does.Contain("UU a.txt"));
 
-        var abort = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.abort));
-        Assert.That(abort.IsError, Is.False, abort.ErrorData?.Message);
+        var abort = await _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.abort);
+        Assert.That(ServiceError.IsError(abort), Is.False);
         Assert.That(Git("status", "--porcelain"), Is.Empty, "abort restores the clean tree.");
 
         // The same revert with the config off is the plain single git revert: its answer and state are the reference.
@@ -314,10 +314,10 @@ public class GitRevertTrailerTests
         Assert.That(conflicted.IsError, Is.True);
 
         WriteFile("a.txt", "resolved\n");
-        var commit = await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.commit, message: "Resolve the revert", scope: GitStageScope.all));
+        var commit = await _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.commit, message: "Resolve the revert", scope: GitStageScope.all);
 
-        Assert.That(commit.IsError, Is.False, commit.ErrorData?.Message);
-        var hash = ((GitCommitResult)commit.SuccessData!).CommitHash;
+        Assert.That(ServiceError.IsError(commit), Is.False);
+        var hash = ((GitCommitResult)commit).CommitHash;
         Assert.That(hash, Is.EqualTo(Git("rev-parse", "HEAD")));
         Assert.That(MessageOf(hash), Does.StartWith("Resolve the revert").And.Contain("Tool-Call-Id: 0123456789ab"));
         Assert.That(Git("status", "--porcelain"), Is.Empty);

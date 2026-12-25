@@ -110,9 +110,9 @@ public class GitCommitHashRaceTests
 
     private async Task<GitCommitResult> CommitAsync(string message, string? paths = null, GitStageScope? scope = null, bool amend = false)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend));
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return (GitCommitResult)result.SuccessData!;
+        var result = await _gitTools.GitTool(reason: "race test", operation: GitOperation.commit, message: message, paths: paths, scope: scope, amend: amend);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return (GitCommitResult)result;
     }
 
     private void AssertOwnCommit(GitCommitResult commit, string expectedMessage, params string[] expectedFiles)
@@ -229,10 +229,10 @@ public class GitCommitHashRaceTests
         var toRevert = Git("rev-parse", "HEAD");
         InstallHook("post-commit", ForeignCommitHook);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert));
+        var result = await _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         AssertHeadIsForeign();
         Assert.That(revert.CommitHash, Is.Not.EqualTo(Git("rev-parse", "HEAD")), "CommitHash must not be the foreign commit HEAD points at.");
         Assert.That(revert.CommitHash, Has.Length.EqualTo(40));
@@ -251,10 +251,10 @@ public class GitCommitHashRaceTests
         Git("commit", "-m", "commit to revert");
         var toRevert = Git("rev-parse", "HEAD");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert, noCommit: true));
+        var result = await _gitTools.GitTool(reason: "race test", operation: GitOperation.revert, @ref: toRevert, noCommit: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(revert.PendingCommit, Is.True);
         Assert.That(revert.CommitHash, Is.Empty);
         Assert.That(revert.OtherData, Is.Null.Or.Empty, "no commit was requested, so an empty hash is not a warning.");

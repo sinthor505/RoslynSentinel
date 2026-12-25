@@ -166,10 +166,10 @@ public class GitToolsSmokeTests
     public async Task Git_Status_RespondsWithinBoundAsync()
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.status);
         sw.Stop();
 
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"IsClean\":true").And.Contain("\"Staged\":[]").And.Contain("\"Unstaged\":[]").And.Contain("\"Untracked\":[]")); // NOTE: fixture dependence: Branch is the temp repo's default branch name, so it is not pinned
+        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("\"IsClean\":true").And.Contain("\"Staged\":[]").And.Contain("\"Unstaged\":[]").And.Contain("\"Untracked\":[]")); // NOTE: fixture dependence: Branch is the temp repo's default branch name, so it is not pinned
         Assert.That(sw.Elapsed, Is.LessThan(ResponseBound), $"Git(status) took {sw.Elapsed}, expected under {ResponseBound}.");
     }
 
@@ -177,10 +177,10 @@ public class GitToolsSmokeTests
     public async Task Git_Log_RespondsWithinBoundAsync()
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 5));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 5);
         sw.Stop();
 
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"Message\":\"initial commit\"")); // NOTE: fixture dependence: pins the fixture's single commit; hash and date are not stable
+        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("\"Message\":\"initial commit\"")); // NOTE: fixture dependence: pins the fixture's single commit; hash and date are not stable
         Assert.That(sw.Elapsed, Is.LessThan(ResponseBound), $"Git(log) took {sw.Elapsed}, expected under {ResponseBound}.");
     }
 
@@ -194,10 +194,10 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "unrelated change");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "pickaxe literal search", operation: GitOperation.log, pickaxe: "unique_marker_string_123"));
+        var result = await _gitTools.GitTool(reason: "pickaxe literal search", operation: GitOperation.log, pickaxe: "unique_marker_string_123");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(((GitLogResult)result.SuccessData!).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add marker" }));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitLogResult)result).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add marker" }));
     }
 
     [Test]
@@ -210,14 +210,14 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "unrelated change");
 
-        var regex = await TestCall.Run(() => _gitTools.GitTool(reason: "pickaxe regex search", operation: GitOperation.log, pickaxe: "uniqueAlpha[0-9]+", pickaxeRegex: true));
-        Assert.That(!regex.IsError, Is.True, regex.ErrorData?.Message);
-        Assert.That(((GitLogResult)regex.SuccessData!).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add token" }));
+        var regex = await _gitTools.GitTool(reason: "pickaxe regex search", operation: GitOperation.log, pickaxe: "uniqueAlpha[0-9]+", pickaxeRegex: true);
+        Assert.That(ServiceError.IsError(regex), Is.False);
+        Assert.That(((GitLogResult)regex).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add token" }));
 
         // The same text as a plain string is not a pattern, so nothing matches.
-        var literal = await TestCall.Run(() => _gitTools.GitTool(reason: "pickaxe literal control", operation: GitOperation.log, pickaxe: "uniqueAlpha[0-9]+"));
-        Assert.That(!literal.IsError, Is.True, literal.ErrorData?.Message);
-        Assert.That(((GitLogResult)literal.SuccessData!).Commits, Is.Empty);
+        var literal = await _gitTools.GitTool(reason: "pickaxe literal control", operation: GitOperation.log, pickaxe: "uniqueAlpha[0-9]+");
+        Assert.That(ServiceError.IsError(literal), Is.False);
+        Assert.That(((GitLogResult)literal).Commits, Is.Empty);
     }
 
     [Test]
@@ -230,10 +230,10 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "unrelated change");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "pickaxe leading dash", operation: GitOperation.log, pickaxe: "-foo"));
+        var result = await _gitTools.GitTool(reason: "pickaxe leading dash", operation: GitOperation.log, pickaxe: "-foo");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(((GitLogResult)result.SuccessData!).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add dash flag" }));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitLogResult)result).Commits.Select(c => c.Message), Is.EqualTo(new[] { "add dash flag" }));
     }
 
     [Test]
@@ -245,10 +245,10 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "mv", "old.txt", "new.txt");
         RunGit(_repoDir, "commit", "-m", "rename file");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "follow across rename", operation: GitOperation.log, paths: "new.txt", follow: true));
+        var result = await _gitTools.GitTool(reason: "follow across rename", operation: GitOperation.log, paths: "new.txt", follow: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(((GitLogResult)result.SuccessData!).Commits.Select(c => c.Message), Is.EqualTo(new[] { "rename file", "add old file" }));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitLogResult)result).Commits.Select(c => c.Message), Is.EqualTo(new[] { "rename file", "add old file" }));
     }
 
     [Test]
@@ -282,10 +282,9 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Log_PickaxeRegexWithoutPickaxe_ReturnsInvalidArgumentsAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "pickaxeRegex without pickaxe", operation: GitOperation.log, pickaxeRegex: true));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "pickaxeRegex without pickaxe", operation: GitOperation.log, pickaxeRegex: true));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -294,10 +293,10 @@ public class GitToolsSmokeTests
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "hello again");
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.diff);
         sw.Stop();
 
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("\"FilesChanged\":1").And.Contain("diff --git a/README.md b/README.md").And.Contain("hello again"));
+        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Does.Contain("\"FilesChanged\":1").And.Contain("diff --git a/README.md b/README.md").And.Contain("hello again"));
         Assert.That(sw.Elapsed, Is.LessThan(ResponseBound), $"Git(diff) took {sw.Elapsed}, expected under {ResponseBound}.");
     }
 
@@ -306,15 +305,15 @@ public class GitToolsSmokeTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "hello again");
 
-        var unstagedResult = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "unstaged"));
-        var workingResult = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "working"));
+        var unstagedResult = await _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "unstaged");
+        var workingResult = await _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "working");
 
-        Assert.That(!unstagedResult.IsError, Is.True);
-        var unstagedDiff = (GitDiffResult)unstagedResult.SuccessData!;
+        Assert.That(ServiceError.IsError(unstagedResult), Is.False);
+        var unstagedDiff = (GitDiffResult)unstagedResult;
         Assert.That(!unstagedDiff.IsError, Is.True, unstagedDiff.Error);
 
-        Assert.That(!workingResult.IsError, Is.True);
-        var workingDiff = (GitDiffResult)workingResult.SuccessData!;
+        Assert.That(ServiceError.IsError(workingResult), Is.False);
+        var workingDiff = (GitDiffResult)workingResult;
         Assert.That(!workingDiff.IsError, Is.True, workingDiff.Error);
 
         Assert.That(unstagedDiff.Diff, Is.EqualTo(workingDiff.Diff), "unstaged and working should produce identical diffs");
@@ -324,10 +323,9 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Diff_UnknownRef_ListsValidTargetsAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "nosuchref"));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff, @ref: "nosuchref"));
 
-        Assert.That(result.IsError, Is.True, "diff with unknown ref should be an error");
-        Assert.That(result.ErrorData?.Message, Does.Contain("Valid diff targets"), "error message should list valid diff targets");
+        Assert.That(result?.Message, Does.Contain("Valid diff targets"), "error message should list valid diff targets");
     }
 
     [Test]
@@ -351,8 +349,8 @@ public class GitToolsSmokeTests
         Assert.That(status.Staged.Select(s => s.Path), Does.Contain("README.md"),
             "git reset --soft should leave the second commit's change staged, not discarded.");
 
-        var log = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 5));
-        var logResult = log.SuccessData as GitLogResult;
+        var log = await _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 5);
+        var logResult = log as GitLogResult;
         Assert.That(logResult?.Commits.Select(c => c.Message), Does.Not.Contain("second commit"),
             "git reset --soft should move HEAD past the second commit.");
     }
@@ -449,10 +447,10 @@ public class GitToolsSmokeTests
     public async Task Git_Commit_ReturnsCommitHashLengthMatchingActualHashAsync()
     {
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "commit hash length test");
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.commit, message: "test commit", scope: GitStageScope.tracked));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.commit, message: "test commit", scope: GitStageScope.tracked);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var commit = result.SuccessData as GitCommitResult;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var commit = result as GitCommitResult;
         Assert.That(commit, Is.Not.Null);
         Assert.That(commit!.CommitHashLength, Is.EqualTo(commit.CommitHash.Length),
             "CommitHashLength must always match the literal length of CommitHash.");
@@ -469,13 +467,13 @@ public class GitToolsSmokeTests
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "revert hash length test");
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "commit to revert");
-        var log = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 1));
-        var hashToRevert = ((GitLogResult)log.SuccessData!).Commits[0].Hash;
+        var log = await _gitTools.GitTool(reason: "test message", operation: GitOperation.log, count: 1);
+        var hashToRevert = ((GitLogResult)log).Commits[0].Hash;
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.revert, @ref: hashToRevert));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.revert, @ref: hashToRevert);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var revert = result.SuccessData as GitRevertResult;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = result as GitRevertResult;
         Assert.That(revert, Is.Not.Null);
         Assert.That(revert!.CommitHashLength, Is.EqualTo(revert.CommitHash.Length),
             "CommitHashLength must always match the literal length of CommitHash.");
@@ -510,10 +508,10 @@ public class GitToolsSmokeTests
         const string emDash = "—";
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), $"hello {emDash} again", System.Text.Encoding.UTF8);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.diff);
 
-        Assert.That(!result.IsError, Is.True);
-        var diff = (GitDiffResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var diff = (GitDiffResult)result;
         Assert.That(!diff.IsError, Is.True, diff.Error);
         Assert.That(diff.Diff, Does.Contain(emDash),
             "the diff should contain the real UTF-8 em dash, not a mis-decoded mojibake substitute.");
@@ -531,10 +529,10 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "add non-ascii content");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.show, @ref: "HEAD"));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.show, @ref: "HEAD");
 
-        Assert.That(!result.IsError, Is.True);
-        var show = (GitShowResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var show = (GitShowResult)result;
         Assert.That(!show.IsError, Is.True, show.Error);
         Assert.That(show.Diff, Does.Contain(emDash),
             "git show's diff should contain the real UTF-8 em dash, not a mis-decoded mojibake substitute.");
@@ -553,10 +551,10 @@ public class GitToolsSmokeTests
         // of silently returning corrupted text.
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "hello � again");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.diff));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.diff);
 
-        Assert.That(!result.IsError, Is.True);
-        var diff = (GitDiffResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var diff = (GitDiffResult)result;
         Assert.That(!diff.IsError, Is.True, diff.Error);
         Assert.That(diff.Warning, Is.Not.Null.And.Contains("U+FFFD"),
             "a diff containing the Unicode replacement character must raise a decode-corruption warning.");
@@ -574,18 +572,18 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "commit", "-m", "add original.txt");
 
         File.Move(Path.Combine(_repoDir, "original.txt"), Path.Combine(_repoDir, "renamed.txt"));
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(reason: "stage rename", operation: GitOperation.stage, scope: GitStageScope.all));
-        Assert.That(!stageResult.IsError, Is.True, stageResult.ErrorData?.Message);
+        var stageResult = await _gitTools.GitTool(reason: "stage rename", operation: GitOperation.stage, scope: GitStageScope.all);
+        Assert.That(ServiceError.IsError(stageResult), Is.False);
 
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await _gitTools.GitTool(
             reason: "commit both sides of rename",
             operation: GitOperation.commit,
             message: "rename file",
             scope: GitStageScope.listed,
-            paths: "original.txt,renamed.txt"));
+            paths: "original.txt,renamed.txt");
 
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = commitResult.SuccessData as GitCommitResult;
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = commitResult as GitCommitResult;
         var headPaths = HeadPaths();
         Assert.That(headPaths, Does.Contain("renamed.txt"),
             "the renamed file should be in HEAD after successful commit");
@@ -606,15 +604,15 @@ public class GitToolsSmokeTests
         // Delete the file on disk to simulate case where it's tracked but gone.
         File.Delete(Path.Combine(_repoDir, "TestResults/test.coverage"));
 
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await _gitTools.GitTool(
             reason: "commit deletion under ignored dir",
             operation: GitOperation.commit,
             message: "remove coverage file",
             scope: GitStageScope.listed,
-            paths: "TestResults/test.coverage"));
+            paths: "TestResults/test.coverage");
 
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = commitResult.SuccessData as GitCommitResult;
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = commitResult as GitCommitResult;
         Assert.That(commit!.CommitHash.Length, Is.GreaterThan(0),
             "commit should have a hash");
         // HeadPaths lists paths touched by HEAD (deletions included), so check the tree itself.
@@ -642,14 +640,14 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
 
         // Commit only file1 via the tool (no scope parameter).
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await _gitTools.GitTool(
             reason: "commit with files, no scope",
             operation: GitOperation.commit,
             message: "modify file1",
-            paths: "file1.txt"));
+            paths: "file1.txt");
 
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = commitResult.SuccessData as GitCommitResult;
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = commitResult as GitCommitResult;
 
         // Verify file1 was committed.
         var headPaths = HeadPaths();
@@ -672,12 +670,12 @@ public class GitToolsSmokeTests
         File.WriteAllText(Path.Combine(_repoDir, "new2.txt"), "new content2");
 
         // Stage only new1.txt.
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await _gitTools.GitTool(
             reason: "stage with files, no scope",
             operation: GitOperation.stage,
-            paths: "new1.txt"));
+            paths: "new1.txt");
 
-        Assert.That(!stageResult.IsError, Is.True, stageResult.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(stageResult), Is.False);
 
         // Verify only new1.txt is staged.
         var stagedPaths = StagedPaths();
@@ -696,15 +694,13 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         RunGit(_repoDir, "commit", "-m", "add existing");
 
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "stage missing path",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
             paths: "missing.txt"));
 
-        Assert.That(!stageResult.IsError, Is.False,
-            "staging a missing path should fail");
-        var error = stageResult.ErrorData;
+        var error = stageResult;
         Assert.That(error?.Message, Does.Contain("missing.txt"),
             "error should name the missing path");
         var stagedPaths = StagedPaths();
@@ -721,15 +717,13 @@ public class GitToolsSmokeTests
         // Must exist on disk: a path that is neither tracked nor on disk is (correctly) reported Missing.
         WriteFile("ignored/file.txt", "ignored content");
 
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "stage ignored path",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
             paths: "ignored/file.txt"));
 
-        Assert.That(!stageResult.IsError, Is.False,
-            "staging an ignored path should fail");
-        var error = stageResult.ErrorData;
+        var error = stageResult;
         Assert.That(error?.Message, Does.Contain("ignored/file.txt"),
             "error should name the ignored path");
         Assert.That(error?.Message, Does.Contain("-f"),
@@ -745,15 +739,14 @@ public class GitToolsSmokeTests
         WriteFile("ignored/file.txt", "ignored content");
         WriteFile("ok.txt", "fine");
 
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "stage mixed list",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
             paths: "ok.txt,ignored/file.txt"));
 
-        Assert.That(!stageResult.IsError, Is.False);
-        Assert.That(stageResult.ErrorData?.Message, Does.Contain("ignored/file.txt"));
-        Assert.That(stageResult.ErrorData?.Message, Does.Contain("Nothing was staged"));
+        Assert.That(stageResult?.Message, Does.Contain("ignored/file.txt"));
+        Assert.That(stageResult?.Message, Does.Contain("Nothing was staged"));
         Assert.That(StagedPaths(), Is.Empty, "ok.txt must not have been staged by the failed call");
     }
 
@@ -770,15 +763,15 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
 
         // Commit only the new side of the rename.
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await _gitTools.GitTool(
             reason: "commit only new side",
             operation: GitOperation.commit,
             message: "rename",
             scope: GitStageScope.listed,
-            paths: "renamed.txt"));
+            paths: "renamed.txt");
 
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = commitResult.SuccessData as GitCommitResult;
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = commitResult as GitCommitResult;
         Assert.That(commit!.RemainingStaged, Does.Contain("original.txt"),
             "the old side of the rename should remain staged");
     }
@@ -802,15 +795,15 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "add", "-A");
         Assert.That(StagedPaths(), Is.EquivalentTo(new[] { "a.txt", "b.txt", "c.txt" }));
 
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await _gitTools.GitTool(
             reason: "commit staged deletion only",
             operation: GitOperation.commit,
             message: "delete b",
             scope: GitStageScope.listed,
-            paths: "b.txt"));
+            paths: "b.txt");
 
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = (GitCommitResult)commitResult.SuccessData!;
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = (GitCommitResult)commitResult;
         Assert.That(HeadPaths(), Is.EqualTo(new[] { "b.txt" }), "HEAD should contain only the deletion of b.txt");
         Assert.That(commit.RemainingStaged, Is.EquivalentTo(new[] { "a.txt", "c.txt" }),
             "the other staged paths stay staged, reported without stray line-ending characters");
@@ -830,13 +823,13 @@ public class GitToolsSmokeTests
         Directory.Delete(Path.Combine(_repoDir, "subdir"), recursive: true);
         Assert.That(StagedPaths(), Is.Empty, "precondition: nothing staged before the tool call");
 
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await _gitTools.GitTool(
             reason: "stage deleted tracked directory",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
-            paths: "subdir"));
+            paths: "subdir");
 
-        Assert.That(!stageResult.IsError, Is.True, stageResult.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(stageResult), Is.False);
         Assert.That(StagedPaths(), Is.EquivalentTo(new[] { "subdir/one.txt", "subdir/nested/two.txt" }),
             "both deletions under the removed directory should be staged");
     }
@@ -849,13 +842,13 @@ public class GitToolsSmokeTests
         WriteFile("test[a].txt", "literal special chars");
         WriteFile("testa.txt", "would match glob");
 
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(
+        var stageResult = await _gitTools.GitTool(
             reason: "stage literal with special chars",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
-            paths: "test[a].txt"));
+            paths: "test[a].txt");
 
-        Assert.That(!stageResult.IsError, Is.True, stageResult.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(stageResult), Is.False);
 
         var stagedPaths = StagedPaths();
         Assert.That(stagedPaths, Does.Contain("test[a].txt"),
@@ -889,15 +882,14 @@ public class GitToolsSmokeTests
             "precondition: git must emit the LF/CRLF warning in this flow, otherwise this test proves nothing");
         Assert.That(raw.Stderr, Does.Contain("hook-rejected"));
 
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
+        var commitResult = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "commit with failing hook under crlf warnings",
             operation: GitOperation.commit,
             message: "should fail",
             scope: GitStageScope.listed,
             paths: "lf.txt"));
 
-        Assert.That(!commitResult.IsError, Is.False, "the failing pre-commit hook should fail the commit");
-        var message = commitResult.ErrorData?.Message;
+        var message = commitResult?.Message;
         Assert.That(message, Does.Contain("hook-rejected"),
             "the hook's stderr should still reach the caller");
         Assert.That(message, Does.Not.Contain("LF will be replaced"),
@@ -911,16 +903,14 @@ public class GitToolsSmokeTests
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), "modified");
         RunGit(_repoDir, "add", "-A");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "attempt files plus all scope",
             operation: GitOperation.commit,
             message: "test",
             scope: GitStageScope.all,
             paths: "README.md"));
 
-        Assert.That(!result.IsError, Is.False,
-            "files plus scope: all should be rejected");
-        var error = result.ErrorData;
+        var error = result;
         Assert.That(error?.Message, Does.Contain("files").Or.Contain("scope"),
             "error should name the conflicting parameters");
     }
@@ -931,15 +921,13 @@ public class GitToolsSmokeTests
         // files plus scope: all should return a refusal for stage too.
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "new");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "attempt files plus all scope on stage",
             operation: GitOperation.stage,
             scope: GitStageScope.all,
             paths: "new.txt"));
 
-        Assert.That(!result.IsError, Is.False,
-            "files plus scope: all should be rejected for stage");
-        var error = result.ErrorData;
+        var error = result;
         Assert.That(error?.Message, Does.Contain("files").Or.Contain("scope"),
             "error should name the conflicting parameters");
     }
@@ -951,13 +939,13 @@ public class GitToolsSmokeTests
         WriteFile("subdir/file1.txt", "content1");
         WriteFile("subdir/file2.txt", "content2");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await _gitTools.GitTool(
             reason: "stage a directory",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
-            paths: "subdir"));
+            paths: "subdir");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
 
         var stagedPaths = StagedPaths();
         Assert.That(stagedPaths, Does.Contain("subdir/file1.txt"),
@@ -980,27 +968,27 @@ public class GitToolsSmokeTests
         WriteFile(spaced, "a");
         WriteFile(accented, "b");
 
-        var statusResult = await TestCall.Run(() => _gitTools.GitTool(reason: "list untracked paths", operation: GitOperation.status));
-        Assert.That(!statusResult.IsError, Is.True, statusResult.ErrorData?.Message);
-        var status = (GitStatusResult)statusResult.SuccessData!;
+        var statusResult = await _gitTools.GitTool(reason: "list untracked paths", operation: GitOperation.status);
+        Assert.That(ServiceError.IsError(statusResult), Is.False);
+        var status = (GitStatusResult)statusResult;
         Assert.That(status.Untracked, Is.EquivalentTo(new[] { spaced, accented }),
             "status must return the real names (no quotes, no octal escapes) so they are usable as-is");
 
         // Stage using exactly the strings status returned.
         var files = System.Text.Json.JsonSerializer.Serialize(status.Untracked.ToArray());
-        var stageResult = await TestCall.Run(() => _gitTools.GitTool(reason: "stage status-returned paths", operation: GitOperation.stage, paths: files));
-        Assert.That(!stageResult.IsError, Is.True, stageResult.ErrorData?.Message);
+        var stageResult = await _gitTools.GitTool(reason: "stage status-returned paths", operation: GitOperation.stage, paths: files);
+        Assert.That(ServiceError.IsError(stageResult), Is.False);
         Assert.That(StagedPaths(), Is.EquivalentTo(new[] { spaced, accented }));
 
-        var stagedStatus = (GitStatusResult)stageResult.SuccessData!;
+        var stagedStatus = (GitStatusResult)stageResult;
         Assert.That(stagedStatus.Staged.Select(e => e.Path), Is.EquivalentTo(new[] { spaced, accented }));
 
         // Commit one of them, again using the returned string; RemainingStaged must report the
         // other one unquoted so it too can be fed back into files.
-        var commitResult = await TestCall.Run(() => _gitTools.GitTool(
-            reason: "commit the spaced path", operation: GitOperation.commit, message: "add spaced", paths: spaced));
-        Assert.That(!commitResult.IsError, Is.True, commitResult.ErrorData?.Message);
-        var commit = (GitCommitResult)commitResult.SuccessData!;
+        var commitResult = await _gitTools.GitTool(
+            reason: "commit the spaced path", operation: GitOperation.commit, message: "add spaced", paths: spaced);
+        Assert.That(ServiceError.IsError(commitResult), Is.False);
+        var commit = (GitCommitResult)commitResult;
         Assert.That(commit.RemainingStaged, Is.EqualTo(new[] { accented }),
             "RemainingStaged must list the non-ASCII path verbatim, not octal-escaped");
     }
@@ -1018,9 +1006,9 @@ public class GitToolsSmokeTests
         // whitespace handling are both exercised.
         RunGit(_repoDir, "mv", "old name.txt", "new name.txt");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "status after rename", operation: GitOperation.status));
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var status = (GitStatusResult)result.SuccessData!;
+        var result = await _gitTools.GitTool(reason: "status after rename", operation: GitOperation.status);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var status = (GitStatusResult)result;
 
         var renamed = status.Staged.Single(e => e.Status == "renamed");
         Assert.That(renamed.Path, Is.EqualTo("new name.txt"), "Path is the rename destination");
@@ -1045,26 +1033,26 @@ public class GitToolsSmokeTests
         }
 
         // Default (50): 60 entries is over the threshold, so the result is truncated to a sample.
-        var defaultResult = await TestCall.Run(() => _gitTools.GitTool(reason: "default status", operation: GitOperation.status));
-        var truncated = (GitStatusResult)defaultResult.SuccessData!;
+        var defaultResult = await _gitTools.GitTool(reason: "default status", operation: GitOperation.status);
+        var truncated = (GitStatusResult)defaultResult;
         Assert.That(GitCautions(truncated.OtherData), Is.Not.Empty);
         Assert.That(truncated.TotalUntrackedCount, Is.EqualTo(60), "counts stay complete when truncated");
         Assert.That(truncated.Untracked, Has.Count.EqualTo(10));
                 Assert.That(System.Text.Json.JsonSerializer.Serialize(truncated), Does.Not.Contain("IsError").IgnoreCase, "the envelope carries isError; the payload must not repeat it");
 
         // maxEntries above 50 lists every entry, no truncation.
-        var bigResult = await TestCall.Run(() => _gitTools.GitTool(reason: "status with larger cap", operation: GitOperation.status, maxEntries: 100));
-        Assert.That(!bigResult.IsError, Is.True, bigResult.ErrorData?.Message);
-        var full = (GitStatusResult)bigResult.SuccessData!;
+        var bigResult = await _gitTools.GitTool(reason: "status with larger cap", operation: GitOperation.status, maxEntries: 100);
+        Assert.That(ServiceError.IsError(bigResult), Is.False);
+        var full = (GitStatusResult)bigResult;
         Assert.That(GitCautions(full.OtherData), Is.Empty);
         Assert.That(full.Untracked, Has.Count.EqualTo(60), "maxEntries: 100 must return every one of the 60 entries");
         Assert.That(full.Untracked, Does.Contain("bulk00.txt").And.Contain("bulk59.txt"));
 
         // Boundary: total == maxEntries is not truncated; one fewer is.
-        var exact = await TestCall.Run(() => _gitTools.GitTool(reason: "exact cap", operation: GitOperation.status, maxEntries: 60));
-        Assert.That(GitCautions(((GitStatusResult)exact.SuccessData!).OtherData), Is.Empty);
-        var under = await TestCall.Run(() => _gitTools.GitTool(reason: "cap below total", operation: GitOperation.status, maxEntries: 59));
-        Assert.That(GitCautions(((GitStatusResult)under.SuccessData!).OtherData), Is.Not.Empty);
+        var exact = await _gitTools.GitTool(reason: "exact cap", operation: GitOperation.status, maxEntries: 60);
+        Assert.That(GitCautions(((GitStatusResult)exact).OtherData), Is.Empty);
+        var under = await _gitTools.GitTool(reason: "cap below total", operation: GitOperation.status, maxEntries: 59);
+        Assert.That(GitCautions(((GitStatusResult)under).OtherData), Is.Not.Empty);
     }
 
     [TestCase(0)]
@@ -1072,10 +1060,9 @@ public class GitToolsSmokeTests
     [TestCase(5001)]
     public async Task Git_Status_MaxEntriesOutOfRange_IsRefusedWithNamedParameterAsync(int maxEntries)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "out of range cap", operation: GitOperation.status, maxEntries: maxEntries));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "out of range cap", operation: GitOperation.status, maxEntries: maxEntries));
 
-        Assert.That(!result.IsError, Is.False);
-        var message = result.ErrorData?.Message;
+        var message = result?.Message;
         Assert.That(message, Does.Contain("maxEntries"), "error must name the offending parameter");
         Assert.That(message, Does.Contain("1").And.Contain("5000"), "error must state the valid range");
         Assert.That(message, Does.Contain(maxEntries.ToString()), "error must echo the rejected value");
@@ -1103,9 +1090,9 @@ public class GitToolsSmokeTests
         Assert.That(nameShow.Diff, Does.Not.Contain("diff --git").And.Not.Contain("+alpha"), "no patch text");
 
         // show + stat: --stat text, no patch.
-        var statOnly = await TestCall.Run(() => _gitTools.GitTool(reason: "show stat", operation: GitOperation.show, @ref: "HEAD", stat: true));
-        Assert.That(!statOnly.IsError, Is.True, statOnly.ErrorData?.Message);
-        var statShow = (GitShowResult)statOnly.SuccessData!;
+        var statOnly = await _gitTools.GitTool(reason: "show stat", operation: GitOperation.show, @ref: "HEAD", stat: true);
+        Assert.That(ServiceError.IsError(statOnly), Is.False);
+        var statShow = (GitShowResult)statOnly;
         Assert.That(statShow.FilesChanged, Is.EqualTo(3));
         Assert.That(statShow.Diff, Does.Contain("a.txt").And.Contain("3 files changed"));
         Assert.That(statShow.Diff, Does.Not.Contain("diff --git").And.Not.Contain("+alpha"), "no patch text");
@@ -1128,10 +1115,9 @@ public class GitToolsSmokeTests
     [TestCase(GitOperation.show)]
     public async Task Git_DiffAndShow_NameOnlyPlusStat_IsRefusedNamingBothParametersAsync(GitOperation operation)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "both format flags", operation: operation, @ref: operation == GitOperation.show ? "HEAD" : "working", nameOnly: true, stat: true));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "both format flags", operation: operation, @ref: operation == GitOperation.show ? "HEAD" : "working", nameOnly: true, stat: true));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.Message, Does.Contain("nameOnly").And.Contain("stat"),
+        Assert.That(result?.Message, Does.Contain("nameOnly").And.Contain("stat"),
             "refusal must name both conflicting parameters");
     }
 
@@ -1145,10 +1131,10 @@ public class GitToolsSmokeTests
         var emoji = char.ConvertFromUtf32(0x1F600);
         File.WriteAllText(Path.Combine(_repoDir, "README.md"), string.Concat(Enumerable.Repeat(emoji, 2000)), System.Text.Encoding.UTF8);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "diff with tiny cap", operation: GitOperation.diff, maxBytes: 1024));
+        var result = await _gitTools.GitTool(reason: "diff with tiny cap", operation: GitOperation.diff, maxBytes: 1024);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var diff = (GitDiffResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var diff = (GitDiffResult)result;
         const string marker = "\n... (truncated at 1024 bytes)";
         Assert.That(diff.Diff, Does.EndWith(marker), "output past the cap must be marked truncated");
 
@@ -1198,10 +1184,10 @@ public class GitToolsSmokeTests
         Assert.That(RunGitCapture("status", "--porcelain=v1"), Does.Contain(expectedPair + " " + relPath),
             "fixture sanity: git itself must report the " + expectedPair + " pair");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "status during merge conflict", operation: GitOperation.status));
+        var result = await _gitTools.GitTool(reason: "status during merge conflict", operation: GitOperation.status);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var status = (GitStatusResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var status = (GitStatusResult)result;
         var staged = status.Staged.Single(e => e.Path == relPath);
         var unstaged = status.Unstaged.Single(e => e.Path == relPath);
         Assert.That(staged.Status, Is.EqualTo("conflict"), "AA must not read as a staged 'added'");
@@ -1244,36 +1230,35 @@ public class GitToolsSmokeTests
         var firstHash = RunGitCapture("rev-parse", "HEAD~1").Trim();
 
         // log: ref is the start ref, so history begins at the first commit.
-        var log = await TestCall.Run(() => _gitTools.GitTool(reason: "log from ref", operation: GitOperation.log, @ref: "HEAD~1"));
-        Assert.That(!log.IsError, Is.True, log.ErrorData?.Message);
-        Assert.That(((GitLogResult)log.SuccessData!).Commits.Select(c => c.Message), Is.EqualTo(new[] { "initial commit" }));
+        var log = await _gitTools.GitTool(reason: "log from ref", operation: GitOperation.log, @ref: "HEAD~1");
+        Assert.That(ServiceError.IsError(log), Is.False);
+        Assert.That(((GitLogResult)log).Commits.Select(c => c.Message), Is.EqualTo(new[] { "initial commit" }));
 
         // (branchName is a validator alias for ref on Git, see ToolParameterAliasTests.)
 
         // show: ref names the commit (the commitHash/target spellings are validator aliases, see ToolParameterAliasTests).
-        var show = await TestCall.Run(() => _gitTools.GitTool(reason: "show by ref", operation: GitOperation.show, @ref: firstHash));
-        Assert.That(!show.IsError, Is.True, show.ErrorData?.Message);
-        Assert.That(((GitShowResult)show.SuccessData!).Hash, Is.EqualTo(firstHash));
+        var show = await _gitTools.GitTool(reason: "show by ref", operation: GitOperation.show, @ref: firstHash);
+        Assert.That(ServiceError.IsError(show), Is.False);
+        Assert.That(((GitShowResult)show).Hash, Is.EqualTo(firstHash));
 
         // diff: ref diffs the working tree against that ref.
-        var diff = await TestCall.Run(() => _gitTools.GitTool(reason: "diff against ref", operation: GitOperation.diff, @ref: "HEAD~1", nameOnly: true));
-        Assert.That(!diff.IsError, Is.True, diff.ErrorData?.Message);
-        Assert.That(((GitDiffResult)diff.SuccessData!).Diff.Trim(), Is.EqualTo("M\tREADME.md"));
+        var diff = await _gitTools.GitTool(reason: "diff against ref", operation: GitOperation.diff, @ref: "HEAD~1", nameOnly: true);
+        Assert.That(ServiceError.IsError(diff), Is.False);
+        Assert.That(((GitDiffResult)diff).Diff.Trim(), Is.EqualTo("M\tREADME.md"));
 
         // reset: ref is the commit HEAD moves to.
-        var reset = await TestCall.Run(() => _gitTools.GitTool(reason: "reset via ref", operation: GitOperation.reset, @ref: "HEAD~1", mode: GitResetMode.soft));
-        Assert.That(!reset.IsError, Is.True, reset.ErrorData?.Message);
+        var reset = await _gitTools.GitTool(reason: "reset via ref", operation: GitOperation.reset, @ref: "HEAD~1", mode: GitResetMode.soft);
+        Assert.That(ServiceError.IsError(reset), Is.False);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(firstHash));
     }
 
     [Test]
     public async Task Git_Ref_OnUnsupportedOperation_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "ref on status", operation: GitOperation.status, @ref: "HEAD"));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "ref on status", operation: GitOperation.status, @ref: "HEAD"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("ref").And.Contain("log/show/diff/reset"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("ref").And.Contain("log/show/diff/reset"));
     }
 
     [Test]
@@ -1283,9 +1268,9 @@ public class GitToolsSmokeTests
         var baseBranch = RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim();
 
         // Missing branch: created, and reported as created.
-        var created = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create and switch", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
-        Assert.That(!created.IsError, Is.True, created.ErrorData?.Message);
-        var createdResult = (GitCheckoutResult)created.SuccessData!;
+        var created = await _gitRemote.GitRemoteTool(reason: "create and switch", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true);
+        Assert.That(ServiceError.IsError(created), Is.False);
+        var createdResult = (GitCheckoutResult)created;
         Assert.That(createdResult.CreatedNewBranch, Is.True);
         Assert.That(createdResult.Note, Is.Null);
         Assert.That(RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim(), Is.EqualTo("topic"));
@@ -1298,9 +1283,9 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "checkout", baseBranch);
 
         // Existing branch: plain checkout, not an error, and CreatedNewBranch is false.
-        var existing = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create-or-switch existing", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true));
-        Assert.That(!existing.IsError, Is.True, existing.ErrorData?.Message);
-        var existingResult = (GitCheckoutResult)existing.SuccessData!;
+        var existing = await _gitRemote.GitRemoteTool(reason: "create-or-switch existing", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true);
+        Assert.That(ServiceError.IsError(existing), Is.False);
+        var existingResult = (GitCheckoutResult)existing;
         Assert.That(existingResult.CreatedNewBranch, Is.False, "the branch already existed, so nothing was created");
         Assert.That(existingResult.Branch, Is.EqualTo("topic"));
         Assert.That(RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim(), Is.EqualTo("topic"));
@@ -1308,9 +1293,9 @@ public class GitToolsSmokeTests
 
         // A startPoint cannot apply to an existing branch: still a plain checkout, but say so.
         RunGit(_repoDir, "checkout", baseBranch);
-        var withStart = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "existing with startPoint", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true, startPoint: "HEAD"));
-        Assert.That(!withStart.IsError, Is.True, withStart.ErrorData?.Message);
-        var withStartResult = (GitCheckoutResult)withStart.SuccessData!;
+        var withStart = await _gitRemote.GitRemoteTool(reason: "existing with startPoint", operation: GitRemoteOperation.checkout, branchName: "topic", createBranch: true, startPoint: "HEAD");
+        Assert.That(ServiceError.IsError(withStart), Is.False);
+        var withStartResult = (GitCheckoutResult)withStart;
         Assert.That(withStartResult.CreatedNewBranch, Is.False);
         Assert.That(withStartResult.Note, Does.Contain("startPoint").And.Contain("ignored"));
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(topicTip));
@@ -1322,10 +1307,9 @@ public class GitToolsSmokeTests
         var baseBranch = RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim();
         RunGit(_repoDir, "branch", "other");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "startPoint alone", operation: GitRemoteOperation.checkout, branchName: "other", startPoint: "HEAD"));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "startPoint alone", operation: GitRemoteOperation.checkout, branchName: "other", startPoint: "HEAD"));
 
-        Assert.That(!result.IsError, Is.False, "a startPoint that would be silently ignored must be refused");
-        Assert.That(result.ErrorData?.Message, Does.Contain("startPoint").And.Contain("createBranch"));
+        Assert.That(result?.Message, Does.Contain("startPoint").And.Contain("createBranch"));
         Assert.That(RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim(), Is.EqualTo(baseBranch), "nothing may be checked out");
     }
 
@@ -1356,9 +1340,9 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "commit", "-m", "add file named feat");
         Assert.That(RunGitRaw("checkout", "feat").ExitCode, Is.Not.EqualTo(0), "fixture sanity: bare checkout of the name is ambiguous");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "checkout ambiguous name", operation: GitRemoteOperation.checkout, branchName: "feat"));
+        var result = await _gitRemote.GitRemoteTool(reason: "checkout ambiguous name", operation: GitRemoteOperation.checkout, branchName: "feat");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(RunGitCapture("rev-parse", "--abbrev-ref", "HEAD").Trim(), Is.EqualTo("feat"));
         Assert.That(baseBranch, Is.Not.EqualTo("feat"));
     }
@@ -1400,9 +1384,9 @@ public class GitToolsSmokeTests
             var bare = RunGitRaw("pull", "origin");
             Assert.That(bare.ExitCode, Is.Not.EqualTo(0), "fixture sanity: a bare pull must fail here: " + bare.Stderr);
 
-            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull divergent", operation: GitRemoteOperation.pull));
+            var result = await _gitRemote.GitRemoteTool(reason: "pull divergent", operation: GitRemoteOperation.pull);
 
-            Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(File.Exists(Path.Combine(_repoDir, "remote.txt")), Is.True, "the remote commit must be merged in");
             Assert.That(File.Exists(Path.Combine(_repoDir, "local.txt")), Is.True, "the local commit must be kept");
             Assert.That(RunGitCapture("rev-list", "--merges", "--count", "HEAD").Trim(), Is.EqualTo("1"), "rebase=false must produce a merge commit");
@@ -1419,9 +1403,9 @@ public class GitToolsSmokeTests
         var branch = AddBareRemoteAndPush();
         DivergeFromRemote(branch);
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pull with rebase", operation: GitRemoteOperation.pull, rebase: true));
+        var result = await _gitRemote.GitRemoteTool(reason: "pull with rebase", operation: GitRemoteOperation.pull, rebase: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(RunGitCapture("rev-list", "--merges", "--count", "HEAD").Trim(), Is.EqualTo("0"), "rebase=true must not create a merge commit");
         Assert.That(File.Exists(Path.Combine(_repoDir, "remote.txt")), Is.True);
         Assert.That(File.Exists(Path.Combine(_repoDir, "local.txt")), Is.True);
@@ -1447,9 +1431,9 @@ public class GitToolsSmokeTests
     {
         var headBefore = RunGitCapture("rev-parse", "HEAD").Trim();
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "amend local only", operation: GitOperation.commit, amend: true, message: "reworded locally"));
+        var result = await _gitTools.GitTool(reason: "amend local only", operation: GitOperation.commit, amend: true, message: "reworded locally");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.Not.EqualTo(headBefore), "amend must rewrite HEAD");
         Assert.That(RunGitCapture("log", "-1", "--format=%s").Trim(), Is.EqualTo("reworded locally"));
     }
@@ -1463,9 +1447,9 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "commit", "-m", "unpushed commit");
         var headBefore = RunGitCapture("rev-parse", "HEAD").Trim();
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "amend unpushed head", operation: GitOperation.commit, amend: true, message: "reworded unpushed"));
+        var result = await _gitTools.GitTool(reason: "amend unpushed head", operation: GitOperation.commit, amend: true, message: "reworded unpushed");
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.Not.EqualTo(headBefore), "amend must rewrite the unpushed HEAD");
         Assert.That(RunGitCapture("log", "-1", "--format=%s").Trim(), Is.EqualTo("reworded unpushed"));
     }
@@ -1479,10 +1463,10 @@ public class GitToolsSmokeTests
         CreateMergeConflict("shared.txt", existsInBase: true);
         var headBefore = RunGitCapture("rev-parse", "HEAD").Trim();
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "abort conflicted merge", operation: GitOperation.abort));
+        var result = await _gitTools.GitTool(reason: "abort conflicted merge", operation: GitOperation.abort);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var status = (GitStatusResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var status = (GitStatusResult)result;
         Assert.That(status.AbortedOperation, Is.EqualTo("merge"));
         Assert.That(status.InProgress, Is.Null, "nothing may remain in progress after the abort");
         Assert.That(status.IsClean, Is.True);
@@ -1507,14 +1491,14 @@ public class GitToolsSmokeTests
     [Category("GitStatusResult")] // sentinel:auto-category
     public async Task Git_Status_InProgress_IsNullWhenIdleAndMergeDuringConflictedMergeAsync()
     {
-        var idle = await TestCall.Run(() => _gitTools.GitTool(reason: "status when idle", operation: GitOperation.status));
-        Assert.That(((GitStatusResult)idle.SuccessData!).InProgress, Is.Null);
+        var idle = await _gitTools.GitTool(reason: "status when idle", operation: GitOperation.status);
+        Assert.That(((GitStatusResult)idle).InProgress, Is.Null);
 
         CreateMergeConflict("shared.txt", existsInBase: true);
-        var merging = await TestCall.Run(() => _gitTools.GitTool(reason: "status during merge", operation: GitOperation.status));
+        var merging = await _gitTools.GitTool(reason: "status during merge", operation: GitOperation.status);
 
-        Assert.That(!merging.IsError, Is.True, merging.ErrorData?.Message);
-        Assert.That(((GitStatusResult)merging.SuccessData!).InProgress, Is.EqualTo("merge"));
+        Assert.That(ServiceError.IsError(merging), Is.False);
+        Assert.That(((GitStatusResult)merging).InProgress, Is.EqualTo("merge"));
     }
 
     // A second clone pushes a conflicting edit of README.md to the remote, then the test repo commits
@@ -1549,10 +1533,10 @@ public class GitToolsSmokeTests
         var during = (GitStatusResult)(await TestCall.Run(() => _gitTools.GitTool(reason: "status mid-pull", operation: GitOperation.status))).SuccessData!;
         Assert.That(during.InProgress, Is.EqualTo(expectedState));
 
-        var abort = await TestCall.Run(() => _gitTools.GitTool(reason: "abort conflicting pull", operation: GitOperation.abort));
+        var abort = await _gitTools.GitTool(reason: "abort conflicting pull", operation: GitOperation.abort);
 
-        Assert.That(!abort.IsError, Is.True, abort.ErrorData?.Message);
-        Assert.That(((GitStatusResult)abort.SuccessData!).IsClean, Is.True);
+        Assert.That(ServiceError.IsError(abort), Is.False);
+        Assert.That(((GitStatusResult)abort).IsClean, Is.True);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(localHead), "abort must restore the pre-pull HEAD");
     }
 
@@ -1574,10 +1558,10 @@ public class GitToolsSmokeTests
         Assert.That(!revert.IsError, Is.False, "reverting v2 under v3 must conflict");
         Assert.That(revert.ErrorData?.Message, Does.Contain("mid-revert").And.Contain("back out"));
         Assert.That(revert.Facts, Does.Contain(new GitHint(GitHintKey.OperationInProgress)));
-        var abort = await TestCall.Run(() => _gitTools.GitTool(reason: "abort conflicting revert", operation: GitOperation.abort));
+        var abort = await _gitTools.GitTool(reason: "abort conflicting revert", operation: GitOperation.abort);
 
-        Assert.That(!abort.IsError, Is.True, abort.ErrorData?.Message);
-        var status = (GitStatusResult)abort.SuccessData!;
+        Assert.That(ServiceError.IsError(abort), Is.False);
+        var status = (GitStatusResult)abort;
         Assert.That(status.AbortedOperation, Is.EqualTo("revert"));
         Assert.That(status.IsClean, Is.True);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(headBefore));
@@ -1606,10 +1590,9 @@ public class GitToolsSmokeTests
     {
         var mergeHash = CreateMergeCommit();
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "revert merge without mainline", operation: GitOperation.revert, @ref: mergeHash));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "revert merge without mainline", operation: GitOperation.revert, @ref: mergeHash));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.Message, Does.Contain("mainline").And.Contain("merge commit"));
+        Assert.That(result?.Message, Does.Contain("mainline").And.Contain("merge commit"));
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.EqualTo(mergeHash), "nothing may be reverted");
         Assert.That(RunGitCapture("status", "--porcelain"), Is.Empty);
     }
@@ -1619,9 +1602,9 @@ public class GitToolsSmokeTests
     {
         var mergeHash = CreateMergeCommit();
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "revert merge with mainline", operation: GitOperation.revert, @ref: mergeHash, mainline: 1));
+        var result = await _gitTools.GitTool(reason: "revert merge with mainline", operation: GitOperation.revert, @ref: mergeHash, mainline: 1);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(RunGitCapture("rev-parse", "HEAD").Trim(), Is.Not.EqualTo(mergeHash), "a revert commit must be created");
         Assert.That(File.Exists(Path.Combine(_repoDir, "feature.txt")), Is.False, "the merged-in branch's change must be undone");
         Assert.That(File.Exists(Path.Combine(_repoDir, "main.txt")), Is.True, "the mainline's own change must stay");
@@ -1857,12 +1840,11 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_UnclassifiedFailure_StillReportsFallbackGitErrorWithoutDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "reset to unknown ref", operation: GitOperation.reset, @ref: "no-such-ref-anywhere"));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "reset to unknown ref", operation: GitOperation.reset, @ref: "no-such-ref-anywhere"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo("GitError"));
-        Assert.That(result.ErrorData?.Detail, Is.Null, "unclassified failures carry no invented next step");
-        Assert.That(result.ErrorData?.Message, Does.Contain("git reset failed"));
+        Assert.That(result?.ErrorCode, Is.EqualTo("GitError"));
+        Assert.That(result?.Detail, Is.Null, "unclassified failures carry no invented next step");
+        Assert.That(result?.Message, Does.Contain("git reset failed"));
     }
 
     [Test]
@@ -1882,10 +1864,10 @@ public class GitToolsSmokeTests
         WriteFile("NewDir/sub/b.txt", "content b");
         WriteFile("NewDir/sub/c.txt", "content c");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "status with nested untracked files", operation: GitOperation.status, maxEntries: 50));
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        var result = await _gitTools.GitTool(reason: "status with nested untracked files", operation: GitOperation.status, maxEntries: 50);
+        Assert.That(ServiceError.IsError(result), Is.False);
 
-        var status = (GitStatusResult)result.SuccessData!;
+        var status = (GitStatusResult)result;
 
         // Assert all individual file paths are present.
         Assert.That(status.Untracked, Does.Contain("NewDir/a.txt"), "individual files must be listed");
@@ -1938,10 +1920,10 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_List_OnRepoWithoutTags_ReturnsEmptyListAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in empty repo", operation: GitRemoteOperation.tag, action: GitAction.list));
+        var result = await _gitRemote.GitRemoteTool(reason: "list tags in empty repo", operation: GitRemoteOperation.tag, action: GitAction.list);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var tags = (GitTagResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var tags = (GitTagResult)result;
         Assert.That(tags.Tags, Is.Empty);
         Assert.That(tags.TotalCount, Is.EqualTo(0));
         Assert.That(GitCautions(tags.OtherData), Is.Empty);
@@ -1954,10 +1936,10 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "tag", "v2");
         RunGit(_repoDir, "tag", "v3");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three tags", operation: GitRemoteOperation.tag, action: GitAction.list, count: 2));
+        var result = await _gitRemote.GitRemoteTool(reason: "list two of three tags", operation: GitRemoteOperation.tag, action: GitAction.list, count: 2);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var tags = (GitTagResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var tags = (GitTagResult)result;
         Assert.That(tags.Tags, Has.Count.EqualTo(2));
         Assert.That(tags.TotalCount, Is.EqualTo(3));
         Assert.That(GitCautions(tags.OtherData), Is.Not.Empty);
@@ -1966,19 +1948,19 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_Lightweight_ThenListShowsItAsync()
     {
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create lightweight tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
+        var create = await _gitRemote.GitRemoteTool(reason: "create lightweight tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0");
 
-        Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
-        var created = (GitTagResult)create.SuccessData!;
+        Assert.That(ServiceError.IsError(create), Is.False);
+        var created = (GitTagResult)create;
         Assert.That(created.Created, Is.EqualTo("v1.0.0"));
         Assert.That(created.Annotated, Is.False);
         Assert.That(created.TargetHash, Is.EqualTo(ShortHead()));
         Assert.That(TagNames(), Is.EqualTo("v1.0.0"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list));
+        var list = await _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list);
 
-        Assert.That(list.IsError, Is.False, list.ErrorData?.Message);
-        var tags = (GitTagResult)list.SuccessData!;
+        Assert.That(ServiceError.IsError(list), Is.False);
+        var tags = (GitTagResult)list;
         Assert.That(tags.Tags, Has.Count.EqualTo(1));
         Assert.That(tags.Tags[0].Name, Is.EqualTo("v1.0.0"));
         Assert.That(tags.Tags[0].Kind, Is.EqualTo("lightweight"));
@@ -1989,15 +1971,15 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_WithMessage_IsAnnotatedAsync()
     {
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create annotated tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", message: "release one"));
+        var create = await _gitRemote.GitRemoteTool(reason: "create annotated tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", message: "release one");
 
-        Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
-        Assert.That(((GitTagResult)create.SuccessData!).Annotated, Is.True);
+        Assert.That(ServiceError.IsError(create), Is.False);
+        Assert.That(((GitTagResult)create).Annotated, Is.True);
         Assert.That(RunGitCapture("cat-file", "-t", "refs/tags/v1.0.0").Trim(), Is.EqualTo("tag"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list));
+        var list = await _gitRemote.GitRemoteTool(reason: "list tags", operation: GitRemoteOperation.tag, action: GitAction.list);
 
-        var entry = ((GitTagResult)list.SuccessData!).Tags.Single();
+        var entry = ((GitTagResult)list).Tags.Single();
         Assert.That(entry.Kind, Is.EqualTo("annotated"));
         Assert.That(entry.Subject, Is.EqualTo("release one"));
         Assert.That(entry.TargetHash, Is.EqualTo(ShortHead()), "an annotated tag must report the peeled commit, not the tag object.");
@@ -2009,10 +1991,10 @@ public class GitToolsSmokeTests
         var firstHash = ShortHead();
         CommitSecondChange();
 
-        var create = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "tag the previous commit", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "old", @ref: "HEAD~1"));
+        var create = await _gitRemote.GitRemoteTool(reason: "tag the previous commit", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "old", @ref: "HEAD~1");
 
-        Assert.That(create.IsError, Is.False, create.ErrorData?.Message);
-        var created = (GitTagResult)create.SuccessData!;
+        Assert.That(ServiceError.IsError(create), Is.False);
+        var created = (GitTagResult)create;
         Assert.That(created.TargetHash, Is.EqualTo(firstHash));
         Assert.That(created.TargetHash, Is.Not.EqualTo(ShortHead()));
         Assert.That(ShortHead("old^{commit}"), Is.EqualTo(firstHash));
@@ -2022,8 +2004,8 @@ public class GitToolsSmokeTests
     public async Task Git_Tag_Create_ExistingName_ReportsGitAlreadyExistsAndDoesNotMoveTagAsync()
     {
         var firstHash = ShortHead();
-        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+        var first = await _gitRemote.GitRemoteTool(reason: "create tag", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0");
+        Assert.That(ServiceError.IsError(first), Is.False);
         CommitSecondChange();
 
         var again = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create same tag again", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0"));
@@ -2069,10 +2051,10 @@ public class GitToolsSmokeTests
         var headHash = ShortHead();
         RunGit(_repoDir, "tag", "v1.0.0");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "delete tag", operation: GitRemoteOperation.tag, action: GitAction.delete, tagName: "v1.0.0"));
+        var result = await _gitRemote.GitRemoteTool(reason: "delete tag", operation: GitRemoteOperation.tag, action: GitAction.delete, tagName: "v1.0.0");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var deleted = (GitTagResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var deleted = (GitTagResult)result;
         Assert.That(deleted.Deleted, Is.EqualTo("v1.0.0"));
         Assert.That(deleted.PreviousTargetHash, Is.EqualTo(headHash));
         Assert.That(deleted.Note, Does.Contain("Deleted locally only"));
@@ -2116,10 +2098,10 @@ public class GitToolsSmokeTests
             RunGit(otherRepoDir, "tag", "other-tag");
 
             // The loaded solution's repo (_repoDir) has no tags; if repoPath were ignored this would be empty.
-            var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list tags in other repo", operation: GitRemoteOperation.tag, action: GitAction.list, repoPath: otherRepoDir));
+            var result = await _gitRemote.GitRemoteTool(reason: "list tags in other repo", operation: GitRemoteOperation.tag, action: GitAction.list, repoPath: otherRepoDir);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            var tags = (GitTagResult)result.SuccessData!;
+            Assert.That(ServiceError.IsError(result), Is.False);
+            var tags = (GitTagResult)result;
             Assert.That(tags.Tags.Select(t => t.Name), Is.EqualTo(new[] { "other-tag" }));
         }
         finally
@@ -2131,21 +2113,20 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Tag_Create_WithRepoPath_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "create tag with repoPath", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", repoPath: _repoDir));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "create tag with repoPath", operation: GitRemoteOperation.tag, action: GitAction.create, tagName: "v1.0.0", repoPath: _repoDir));
 
-        Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("repoPath"));
         Assert.That(TagNames(), Is.Empty);
     }
 
     [Test]
     public async Task Git_Stash_List_Empty_ReturnsEmptyListAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash without entries", operation: GitRemoteOperation.stash, action: GitAction.list));
+        var result = await _gitRemote.GitRemoteTool(reason: "list stash without entries", operation: GitRemoteOperation.stash, action: GitAction.list);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var stash = (GitStashResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var stash = (GitStashResult)result;
         Assert.That(stash.Entries, Is.Empty);
         Assert.That(stash.TotalCount, Is.EqualTo(0));
         Assert.That(GitCautions(stash.OtherData), Is.Empty);
@@ -2161,10 +2142,10 @@ public class GitToolsSmokeTests
             RunGit(_repoDir, "stash", "push");
         }
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list two of three stash entries", operation: GitRemoteOperation.stash, action: GitAction.list, count: 2));
+        var result = await _gitRemote.GitRemoteTool(reason: "list two of three stash entries", operation: GitRemoteOperation.stash, action: GitAction.list, count: 2);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var stash = (GitStashResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var stash = (GitStashResult)result;
         Assert.That(stash.Entries, Has.Count.EqualTo(2));
         Assert.That(stash.TotalCount, Is.EqualTo(3));
         Assert.That(GitCautions(stash.OtherData), Is.Not.Empty);
@@ -2186,10 +2167,10 @@ public class GitToolsSmokeTests
         WriteFile("README.md", "changed");
         WriteFile("untracked.txt", "keep me");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash tracked change", operation: GitRemoteOperation.stash, action: GitAction.push));
+        var result = await _gitRemote.GitRemoteTool(reason: "stash tracked change", operation: GitRemoteOperation.stash, action: GitAction.push);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var stash = (GitStashResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var stash = (GitStashResult)result;
         Assert.That(stash.Created, Is.True);
         Assert.That(StashEntryCount(), Is.EqualTo(1));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("hello"), "the tracked change must be stashed away.");
@@ -2205,10 +2186,10 @@ public class GitToolsSmokeTests
         AssertCoded(withoutFlag, "GitNoChanges");
         Assert.That(RepoFileExists("untracked.txt"), Is.True);
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash untracked file", operation: GitRemoteOperation.stash, action: GitAction.push, includeUntracked: true));
+        var result = await _gitRemote.GitRemoteTool(reason: "stash untracked file", operation: GitRemoteOperation.stash, action: GitAction.push, includeUntracked: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitStashResult)result.SuccessData!).Created, Is.True);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitStashResult)result).Created, Is.True);
         Assert.That(RepoFileExists("untracked.txt"), Is.False);
         Assert.That(GitOutStrict("show", "--name-only", "--format=", "stash@{0}^3"), Does.Contain("untracked.txt"));
     }
@@ -2222,10 +2203,10 @@ public class GitToolsSmokeTests
         WriteFile("README.md", "readme changed");
         WriteFile("other.txt", "other changed");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash one path with a label", operation: GitRemoteOperation.stash, action: GitAction.push, message: "only readme", paths: "README.md"));
+        var result = await _gitRemote.GitRemoteTool(reason: "stash one path with a label", operation: GitRemoteOperation.stash, action: GitAction.push, message: "only readme", paths: "README.md");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var stash = (GitStashResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var stash = (GitStashResult)result;
         Assert.That(stash.Created, Is.True);
         Assert.That(stash.Message, Is.EqualTo("only readme"));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("hello"), "the listed path must be stashed away.");
@@ -2237,16 +2218,16 @@ public class GitToolsSmokeTests
     public async Task Git_Stash_List_ReportsIndexMessageAndHashAsync()
     {
         WriteFile("README.md", "first change");
-        var first = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash first", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label one"));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+        var first = await _gitRemote.GitRemoteTool(reason: "stash first", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label one");
+        Assert.That(ServiceError.IsError(first), Is.False);
         WriteFile("README.md", "second change");
-        var second = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash second", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label two"));
-        Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
+        var second = await _gitRemote.GitRemoteTool(reason: "stash second", operation: GitRemoteOperation.stash, action: GitAction.push, message: "label two");
+        Assert.That(ServiceError.IsError(second), Is.False);
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list stash", operation: GitRemoteOperation.stash, action: GitAction.list));
+        var list = await _gitRemote.GitRemoteTool(reason: "list stash", operation: GitRemoteOperation.stash, action: GitAction.list);
 
-        Assert.That(list.IsError, Is.False, list.ErrorData?.Message);
-        var stash = (GitStashResult)list.SuccessData!;
+        Assert.That(ServiceError.IsError(list), Is.False);
+        var stash = (GitStashResult)list;
         Assert.That(stash.TotalCount, Is.EqualTo(2));
         Assert.That(stash.Entries.Select(e => e.Index), Is.EqualTo(new[] { 0, 1 }));
         Assert.That(stash.Entries[0].Message, Is.EqualTo("label two"), "index 0 is the newest entry.");
@@ -2300,10 +2281,10 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop the newest entry", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await _gitRemote.GitRemoteTool(reason: "pop the newest entry", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitStashResult)result.SuccessData!).AppliedIndex, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitStashResult)result).AppliedIndex, Is.EqualTo(0));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("changed"));
         Assert.That(StashEntryCount(), Is.EqualTo(0), "pop must drop the entry once it applied cleanly.");
     }
@@ -2313,10 +2294,10 @@ public class GitToolsSmokeTests
     {
         MakeOneStashEntry();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "apply the newest entry", operation: GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0));
+        var result = await _gitRemote.GitRemoteTool(reason: "apply the newest entry", operation: GitRemoteOperation.stash, action: GitAction.apply, stashIndex: 0);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitStashResult)result.SuccessData!).AppliedIndex, Is.EqualTo(0));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((GitStashResult)result).AppliedIndex, Is.EqualTo(0));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("changed"));
         Assert.That(StashEntryCount(), Is.EqualTo(1), "apply must keep the entry.");
     }
@@ -2342,11 +2323,10 @@ public class GitToolsSmokeTests
     {
         WriteFile("README.md", "changed");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash with repoPath", operation: GitRemoteOperation.stash, action: GitAction.push, repoPath: _repoDir));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "stash with repoPath", operation: GitRemoteOperation.stash, action: GitAction.push, repoPath: _repoDir));
 
-        Assert.That(result.IsError, Is.True, "repoPath is only accepted for read-only operations and list actions.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("repoPath"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("repoPath"));
         Assert.That(StashEntryCount(), Is.EqualTo(0));
         Assert.That(ReadRepoFile("README.md"), Is.EqualTo("changed"), "the refused push must not touch the tree.");
     }
@@ -2354,15 +2334,13 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_StashIndexAndIncludeUntracked_OnOtherOperation_AreRefusedAsync()
     {
-        var withIndex = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stashIndex on branch", operation: GitRemoteOperation.branch, stashIndex: 0));
-        var withUntracked = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "includeUntracked on branch", operation: GitRemoteOperation.branch, includeUntracked: true));
+        var withIndex = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "stashIndex on branch", operation: GitRemoteOperation.branch, stashIndex: 0));
+        var withUntracked = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "includeUntracked on branch", operation: GitRemoteOperation.branch, includeUntracked: true));
 
-        Assert.That(withIndex.IsError, Is.True);
-        Assert.That(withIndex.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(withIndex.ErrorData?.Message, Does.Contain("stashIndex"));
-        Assert.That(withUntracked.IsError, Is.True);
-        Assert.That(withUntracked.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(withUntracked.ErrorData?.Message, Does.Contain("includeUntracked"));
+        Assert.That(withIndex?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(withIndex?.Message, Does.Contain("stashIndex"));
+        Assert.That(withUntracked?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(withUntracked?.Message, Does.Contain("includeUntracked"));
     }
 
     [Test]
@@ -2372,9 +2350,8 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "stash", "push", "--include-untracked");
         WriteFile("untracked.txt", "new file in the way");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "pop over a colliding untracked file", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "pop over a colliding untracked file", operation: GitRemoteOperation.stash, action: GitAction.pop, stashIndex: 0));
 
-        Assert.That(result.IsError, Is.True);
         Assert.That(StashEntryCount(), Is.EqualTo(1), "a failed pop must keep the entry.");
         Assert.That(ReadRepoFile("untracked.txt"), Is.EqualTo("new file in the way"), "the colliding file must not be overwritten.");
         Assert.That(GitOutStrict("status", "--porcelain", "--untracked-files=no"), Is.Empty);
@@ -2405,8 +2382,8 @@ public class GitToolsSmokeTests
     private async Task MakeStashConflictAsync()
     {
         WriteFile("README.md", "from stash");
-        var push = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "stash the first edit", operation: GitRemoteOperation.stash, action: GitAction.push));
-        Assert.That(push.IsError, Is.False, push.ErrorData?.Message);
+        var push = await _gitRemote.GitRemoteTool(reason: "stash the first edit", operation: GitRemoteOperation.stash, action: GitAction.push);
+        Assert.That(ServiceError.IsError(push), Is.False);
         WriteFile("README.md", "from commit");
         RunGit(_repoDir, "commit", "-am", "conflicting change to the same line");
     }
@@ -2428,10 +2405,10 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_Worktree_List_ReportsMainAndCurrentAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list));
+        var result = await _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var worktrees = (GitWorktreeResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var worktrees = (GitWorktreeResult)result;
         Assert.That(worktrees.Worktrees, Has.Count.EqualTo(1));
         Assert.That(worktrees.Worktrees[0].IsMain, Is.True);
         Assert.That(worktrees.Worktrees[0].IsCurrent, Is.True);
@@ -2471,8 +2448,8 @@ public class GitToolsSmokeTests
         Assert.That(File.Exists(Path.Combine(WorktreeDir, "README.md")), Is.True, "the worktree must be checked out on disk.");
         Assert.That(GitOutStrict("branch", "--list", "wt-feature"), Does.Contain("wt-feature"));
 
-        var list = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list));
-        var worktrees = ((GitWorktreeResult)list.SuccessData!).Worktrees;
+        var list = await _gitRemote.GitRemoteTool(reason: "list worktrees", operation: GitRemoteOperation.worktree, action: GitAction.list);
+        var worktrees = ((GitWorktreeResult)list).Worktrees;
         Assert.That(worktrees, Has.Count.EqualTo(2));
         Assert.That(worktrees.Count(w => w.IsMain), Is.EqualTo(1));
         Assert.That(worktrees.Single(w => !w.IsMain).Branch, Is.EqualTo("wt-feature"));
@@ -2670,21 +2647,19 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_WorktreePath_OnOtherOperation_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "worktreePath on branch", operation: GitRemoteOperation.branch, worktreePath: WorktreeDir));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "worktreePath on branch", operation: GitRemoteOperation.branch, worktreePath: WorktreeDir));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("worktreePath"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("worktreePath"));
     }
 
     [Test]
     public async Task Git_ActionOnOtherOperation_IsRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(reason: "action on branch", operation: GitRemoteOperation.branch, action: GitAction.list));
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(reason: "action on branch", operation: GitRemoteOperation.branch, action: GitAction.list));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("action"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("action"));
     }
 
     // ---- operation=hunks ----
@@ -2724,10 +2699,10 @@ public class GitToolsSmokeTests
         var lines = CommitNumberedFile("a.txt", 30);
         WriteLines("a.txt", ApplyThreeDistantEdits(lines));
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "list hunks", operation: GitOperation.hunks, paths: "a.txt"));
+        var result = await _gitTools.GitTool(reason: "list hunks", operation: GitOperation.hunks, paths: "a.txt");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var hunks = (GitHunksResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var hunks = (GitHunksResult)result;
         Assert.That(hunks.Path, Is.EqualTo("a.txt"));
         Assert.That(hunks.TotalHunks, Is.EqualTo(3));
         Assert.That(hunks.Hunks, Has.Count.EqualTo(hunks.TotalHunks));
@@ -2766,10 +2741,10 @@ public class GitToolsSmokeTests
         WriteLines("a.txt", ApplyThreeDistantEdits(lines));
 
         var all = (GitHunksResult)(await TestCall.Run(() => _gitTools.GitTool(reason: "list all hunks", operation: GitOperation.hunks, paths: "a.txt"))).SuccessData!;
-        var capped = await TestCall.Run(() => _gitTools.GitTool(reason: "list one hunk", operation: GitOperation.hunks, paths: "a.txt", count: 1));
+        var capped = await _gitTools.GitTool(reason: "list one hunk", operation: GitOperation.hunks, paths: "a.txt", count: 1);
 
-        Assert.That(capped.IsError, Is.False, capped.ErrorData?.Message);
-        var cappedHunks = (GitHunksResult)capped.SuccessData!;
+        Assert.That(ServiceError.IsError(capped), Is.False);
+        var cappedHunks = (GitHunksResult)capped;
         Assert.That(cappedHunks.Hunks, Has.Count.EqualTo(1));
         Assert.That(cappedHunks.TotalHunks, Is.EqualTo(3));
         Assert.That(cappedHunks.TotalHunks, Is.GreaterThan(cappedHunks.Hunks.Count));
@@ -2845,10 +2820,10 @@ public class GitToolsSmokeTests
         lines[24] = "crlf line 25 changed";
         WriteLines("crlf.txt", lines, "\r\n");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "hunks of CRLF file", operation: GitOperation.hunks, paths: "crlf.txt"));
+        var result = await _gitTools.GitTool(reason: "hunks of CRLF file", operation: GitOperation.hunks, paths: "crlf.txt");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var hunks = (GitHunksResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var hunks = (GitHunksResult)result;
         Assert.That(hunks.TotalHunks, Is.EqualTo(2));
         Assert.That(hunks.Hunks.Select(h => h.NewStart), Is.EqualTo(new[] { 5, 25 }));
         Assert.That(hunks.Hunks.Select(h => h.Added), Is.EqualTo(new[] { 1, 1 }));
@@ -2873,10 +2848,10 @@ public class GitToolsSmokeTests
             File.WriteAllBytes(Path.Combine(otherRepoDir, "OTHER.md"), System.Text.Encoding.UTF8.GetBytes("other repo changed\n"));
 
             // OTHER.md does not exist in the loaded solution's repo (_repoDir); if repoPath were ignored this would fail.
-            var result = await TestCall.Run(() => _gitTools.GitTool(reason: "hunks in other repo", operation: GitOperation.hunks, paths: "OTHER.md", repoPath: otherRepoDir));
+            var result = await _gitTools.GitTool(reason: "hunks in other repo", operation: GitOperation.hunks, paths: "OTHER.md", repoPath: otherRepoDir);
 
-            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-            var hunks = (GitHunksResult)result.SuccessData!;
+            Assert.That(ServiceError.IsError(result), Is.False);
+            var hunks = (GitHunksResult)result;
             Assert.That(hunks.Path, Is.EqualTo("OTHER.md"));
             Assert.That(hunks.TotalHunks, Is.EqualTo(1));
         }
@@ -2890,9 +2865,9 @@ public class GitToolsSmokeTests
 
     private async Task<GitHunksResult> ListHunksAsync(string relPath)
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "list hunks", operation: GitOperation.hunks, paths: relPath));
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return (GitHunksResult)result.SuccessData!;
+        var result = await _gitTools.GitTool(reason: "list hunks", operation: GitOperation.hunks, paths: relPath);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return (GitHunksResult)result;
     }
 
     private async Task<SentinelCallToolResult<object>> StageHunksAsync(string relPath, string? hunkIds = null, string? hunkFingerprint = null, string? lineRange = null)
@@ -2970,9 +2945,9 @@ public class GitToolsSmokeTests
         var staged = await StageHunksAsync("a.txt", hunkIds: "1,3", hunkFingerprint: listing.Fingerprint);
         Assert.That(staged.IsError, Is.False, staged.ErrorData?.Message);
 
-        var commit = await TestCall.Run(() => _gitTools.GitTool(reason: "commit staged hunks", operation: GitOperation.commit, message: "partial commit"));
+        var commit = await _gitTools.GitTool(reason: "commit staged hunks", operation: GitOperation.commit, message: "partial commit");
 
-        Assert.That(commit.IsError, Is.False, commit.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(commit), Is.False);
         var committed = RunGitCapture("show", "HEAD:a.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.That(committed, Does.Contain("line 3 changed"));
         Assert.That(committed, Does.Not.Contain("line 27"));
@@ -3091,11 +3066,10 @@ public class GitToolsSmokeTests
         var lines = CommitNumberedFile("a.txt", 30);
         WriteLines("a.txt", ApplyThreeDistantEdits(lines));
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "hunks with scope all", operation: GitOperation.stage, scope: GitStageScope.all, paths: "a.txt", lineRange: "1-5"));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "hunks with scope all", operation: GitOperation.stage, scope: GitStageScope.all, paths: "a.txt", lineRange: "1-5"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("lineRange").And.Contain("scope"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("lineRange").And.Contain("scope"));
         Assert.That(StagedPaths(), Is.Empty);
     }
 
@@ -3112,11 +3086,10 @@ public class GitToolsSmokeTests
     [Test]
     public async Task Git_HunkParameters_OnOtherOperation_AreRefusedAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "lineRange on status", operation: GitOperation.status, lineRange: "1-5"));
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(reason: "lineRange on status", operation: GitOperation.status, lineRange: "1-5"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData?.Message, Does.Contain("only supported for stage"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result?.Message, Does.Contain("only supported for stage"));
     }
 
     [Test]

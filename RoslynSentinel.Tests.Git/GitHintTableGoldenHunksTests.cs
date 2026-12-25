@@ -98,11 +98,11 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var pushed = await _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             operation: GitRemoteOperation.stash,
-            action: GitAction.push));
-        Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
+            action: GitAction.push);
+        Assert.That(ServiceError.IsError(pushed), Is.False);
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
         var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
@@ -141,11 +141,11 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "one");
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
-        var pushed = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var pushed = await _gitRemote.GitRemoteTool(
             reason: "golden stash setup",
             operation: GitRemoteOperation.stash,
-            action: GitAction.push));
-        Assert.That(pushed.IsError, Is.False, "setup: stash push must succeed");
+            action: GitAction.push);
+        Assert.That(ServiceError.IsError(pushed), Is.False);
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
         GitTestRepo.CommitAll(_repoDir, "change a to three");
 

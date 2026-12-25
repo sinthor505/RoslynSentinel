@@ -139,14 +139,14 @@ public class GitHintInlineGoldenGapTests
 
     private async Task AddWorktreeAsync(string path, string branch)
     {
-        var added = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var added = await _gitRemote.GitRemoteTool(
             reason: "golden setup add worktree",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: branch,
             createBranch: true,
-            worktreePath: path));
-        Assert.That(added.IsError, Is.False, "setup: worktree add must succeed");
+            worktreePath: path);
+        Assert.That(ServiceError.IsError(added), Is.False);
     }
 
     private static void DeleteTree(string dir)

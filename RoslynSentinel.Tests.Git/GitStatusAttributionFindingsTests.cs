@@ -66,10 +66,10 @@ public class GitStatusAttributionFindingsTests
             "hash");
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.status);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var attributed = (((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var attributed = (((GitStatusResult)result).OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attributed, Has.Count.EqualTo(1));
         Assert.That(attributed[0].Message, Does.Contain("agent-b"));
     }
@@ -80,10 +80,10 @@ public class GitStatusAttributionFindingsTests
         File.WriteAllText(Path.Combine(_repoDir, "File.cs"), "class File { }");
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.status);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That((((GitStatusResult)result).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -98,9 +98,9 @@ public class GitStatusAttributionFindingsTests
             "hash");
         OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "caller edit", 0));
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(reason: "test message", operation: GitOperation.status, repoPath: _repoDir));
+        var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.status, repoPath: _repoDir);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((((GitStatusResult)result.SuccessData!).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That((((GitStatusResult)result).OtherData ?? []).Where(f => f.Source == "EditAttribution"), Is.Empty);
     }
 }

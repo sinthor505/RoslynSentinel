@@ -86,8 +86,8 @@ public class GitCommitHookRejectionTests
         Git("add", "a.txt");
     }
 
-    private async Task<SentinelCallToolResult<object>> CommitAsync() =>
-        await TestCall.Run(() => _gitTools.GitTool(reason: "hook rejection test", operation: GitOperation.commit, message: "should not land"));
+    private async Task<object> CommitAsync() =>
+        await _gitTools.GitTool(reason: "hook rejection test", operation: GitOperation.commit, message: "should not land");
 
     [Test]
     public async Task Commit_CommitMsgHookRejects_SomethingStaged_ReportsHookRejectedAsync()
@@ -96,13 +96,12 @@ public class GitCommitHookRejectionTests
         InstallHook("commit-msg", RejectingHook);
         StageAChange();
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
-            Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"), "the hook's own output is carried in the error text");
+            Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
+            Assert.That(result.Message, Does.Contain("the hook says no"), "the hook's own output is carried in the error text");
         }
     }
 
@@ -113,13 +112,12 @@ public class GitCommitHookRejectionTests
         InstallHook("pre-commit", RejectingHook);
         StageAChange();
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
-            Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"));
+            Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
+            Assert.That(result.Message, Does.Contain("the hook says no"));
         }
     }
 
@@ -130,13 +128,12 @@ public class GitCommitHookRejectionTests
         NewRepo();
         InstallHook("pre-commit", RejectingHook);
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
-            Assert.That(result.ErrorData.Message, Does.Contain("the hook says no"));
+            Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.HookRejected));
+            Assert.That(result.Message, Does.Contain("the hook says no"));
         }
     }
 
@@ -147,9 +144,9 @@ public class GitCommitHookRejectionTests
         NewRepo();
         InstallHook("pre-commit", AcceptingHook);
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
+        Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
     }
 
     // git never runs commit-msg when the index is empty, so a rejecting commit-msg hook is not the cause there.
@@ -159,9 +156,9 @@ public class GitCommitHookRejectionTests
         NewRepo();
         InstallHook("commit-msg", RejectingHook);
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
+        Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
     }
 
     [Test]
@@ -169,8 +166,8 @@ public class GitCommitHookRejectionTests
     {
         NewRepo();
 
-        var result = await CommitAsync();
+        var result = await ServiceError.ExpectAsync(() => CommitAsync());
 
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
+        Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.NothingToCommit));
     }
 }
