@@ -192,9 +192,10 @@ public class BuildToolResultShapeTests
         SetSource(ManyErrorsSource(1), "Many.cs");
         ((RoslynSentinel.Tests.Fakes.FakeWorkspaceManager)_workspaceManager).ExternalFileChanges.Add(Path.Combine(_tempDir, "Changed.cs"));
 
-        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild);
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
-        var data = (BuildResult)result;
+        var data = ex!.Result;
         Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHint(RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
     }
 
