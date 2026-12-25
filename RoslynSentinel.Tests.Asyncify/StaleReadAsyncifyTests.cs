@@ -179,19 +179,18 @@ public class StaleReadAsyncifyTests
         SetSource(SvcSource, "Svc.cs");
         var external = ObserveThenChangeOnDisk("Svc.cs");
 
-        var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
+        var result = await _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false));
+            dryRun: false);
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Succeeded, Is.Zero,
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.Succeeded, Is.Zero,
             "A refused apply must not leave the file counted as Succeeded.");
-        Assert.That(result.SuccessData.Failed, Is.GreaterThanOrEqualTo(1),
+        Assert.That(result.Failed, Is.GreaterThanOrEqualTo(1),
             "A refused apply must count the file as Failed.");
-        var reasons = result.SuccessData.Failures.Select(f => f.Reason).ToList();
+        var reasons = result.Failures.Select(f => f.Reason).ToList();
         Assert.That(reasons, Has.Some.Contain("StaleRead"),
             "The failure Reason must name the StaleRead refusal. Reasons: " + string.Join(" | ", reasons));
         Assert.That(File.ReadAllText(PathOf("Svc.cs")), Is.EqualTo(external),
@@ -210,16 +209,15 @@ public class StaleReadAsyncifyTests
         // The agent never read the file, so no StaleRead applies. The write chokepoint still sees memory differ from
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The retry
         // then writes normally.
-        var first = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
+        var first = await _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false));
+            dryRun: false);
 
-        Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
-        Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(first.SuccessData, Is.Not.Null);
-        Assert.That(first.SuccessData!.Succeeded, Is.Zero, "The first call must be refused once while memory differs from disk.");
-        var firstReasons = first.SuccessData.Failures.Select(f => f.Reason).ToList();
+        Assert.That(ServiceError.IsError(first), Is.True);
+        Assert.That(first.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(first.Succeeded, Is.Zero, "The first call must be refused once while memory differs from disk.");
+        var firstReasons = first.Failures.Select(f => f.Reason).ToList();
         Assert.That(firstReasons, Has.Some.Contains("FoldPending"),
             "The first refusal must carry the FoldPending code. Reasons: " + string.Join(" | ", firstReasons));
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
@@ -281,17 +279,16 @@ public class StaleReadAsyncifyTests
         SetSource(HandlerSource, "TripService.cs");
         var external = ObserveThenChangeOnDisk("TripService.cs");
 
-        var result = await TestCall.Run(() => _asyncifyTools.EventHandlersToAsyncTool(reason: "test message"));
+        var result = await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message");
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Succeeded, Is.Zero,
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.Succeeded, Is.Zero,
             "A refused bridge write must not record the handler as Succeeded.");
-        Assert.That(result.SuccessData.Failed, Is.EqualTo(1));
-        Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1));
-        Assert.That(result.SuccessData.Failures[0].Reason, Does.Contain("StaleRead"),
-            "Reason was: " + result.SuccessData.Failures[0].Reason);
+        Assert.That(result.Failed, Is.EqualTo(1));
+        Assert.That(result.Failures, Has.Count.EqualTo(1));
+        Assert.That(result.Failures[0].Reason, Does.Contain("StaleRead"),
+            "Reason was: " + result.Failures[0].Reason);
         Assert.That(File.ReadAllText(PathOf("TripService.cs")), Is.EqualTo(external),
             "A refused bridge write must leave the externally written disk text untouched.");
     }

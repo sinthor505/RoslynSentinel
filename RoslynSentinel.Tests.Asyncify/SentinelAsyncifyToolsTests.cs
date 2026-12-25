@@ -479,7 +479,7 @@ public class Svc
     {
         SetSource(LoadListUnflaggedSource);
 
-        var result = await TestCall.Run(() => _asyncifyTools.ExtractEventHandlersTool(
+        var result = await _asyncifyTools.ExtractEventHandlersTool(
             reason: "test message",
             targets:
             [
@@ -490,15 +490,14 @@ public class Svc
                     ContextSnippet = "",   // intentionally empty -> validation failure
                 }
             ],
-            dryRun: true));
+            dryRun: true);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Failed, Is.EqualTo(1),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.Failed, Is.EqualTo(1),
             "An empty ContextSnippet should produce one failed item.");
-        Assert.That(result.SuccessData.Failures, Is.Not.Empty);
-        Assert.That(result.SuccessData.Failures[0].Reason, Does.Contain("ContextSnippet"));
+        Assert.That(result.Failures, Is.Not.Empty);
+        Assert.That(result.Failures[0].Reason, Does.Contain("ContextSnippet"));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -802,17 +801,16 @@ public static class DataHelper
 
         SetSource(source);
 
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Failed, Is.EqualTo(1),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.PhaseBreakdown!.Handler.Failed, Is.EqualTo(1),
             "The non-void OnClick handler must count as a failed Handler item.");
-        Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1),
+        Assert.That(result.Failures, Has.Count.EqualTo(1),
             "The failure must be reported as a FailureDetail on the result.");
 
-        var failure = result.SuccessData.Failures[0];
+        var failure = result.Failures[0];
         Assert.That(failure.MethodName, Is.EqualTo("OnClick"));
         Assert.That(failure.Outcome, Is.EqualTo(ItemRecordOutcome.Failed));
         Assert.That(failure.Reason, Is.Not.Null.And.Not.Empty);
@@ -849,19 +847,18 @@ public static class DataHelper
 
         try
         {
-            var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+            var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-            Assert.That(result.SuccessData, Is.Not.Null);
-            Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
+            Assert.That(ServiceError.IsError(result), Is.True);
+            Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+            Assert.That(result.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
                 "A refused write must not count the OnClick handler as Succeeded.");
-            Assert.That(result.SuccessData.PhaseBreakdown.Handler.Failed, Is.EqualTo(1),
+            Assert.That(result.PhaseBreakdown.Handler.Failed, Is.EqualTo(1),
                 "A refused write must count the OnClick handler as Failed.");
-            Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1),
+            Assert.That(result.Failures, Has.Count.EqualTo(1),
                 "The refused write must surface as one FailureDetail.");
 
-            var reason = result.SuccessData.Failures[0].Reason;
+            var reason = result.Failures[0].Reason;
             TestContext.Out.WriteLine($"T24 Failure Reason: {reason}");
             Assert.That(reason, Is.Not.Null.And.Not.Empty,
                 $"The FailureDetail Reason must name the cause. Reason was: {reason}");
@@ -916,19 +913,18 @@ public static class DataHelper
             out var rejection);
         Assert.That(opened, Is.True, rejection);
 
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.PhaseBreakdown!.HandlerToAsync.Succeeded, Is.EqualTo(0),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.PhaseBreakdown!.HandlerToAsync.Succeeded, Is.EqualTo(0),
             "A refused write must not count the GetTrips handler as Succeeded in Phase 3a.");
-        Assert.That(result.SuccessData.PhaseBreakdown.HandlerToAsync.Failed, Is.EqualTo(1),
+        Assert.That(result.PhaseBreakdown.HandlerToAsync.Failed, Is.EqualTo(1),
             "A refused write must count the GetTrips handler as Failed in Phase 3a.");
-        Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1),
-            "The refused write must surface as one FailureDetail. Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => $"{f.FilePath}: {f.Reason}")));
+        Assert.That(result.Failures, Has.Count.EqualTo(1),
+            "The refused write must surface as one FailureDetail. Reasons: " + string.Join(" | ", result.Failures.Select(f => $"{f.FilePath}: {f.Reason}")));
 
-        var reason = result.SuccessData.Failures[0].Reason;
+        var reason = result.Failures[0].Reason;
         TestContext.Out.WriteLine($"T26 Failure Reason: {reason}");
         Assert.That(reason, Is.Not.Null.And.Not.Empty,
             $"The FailureDetail Reason must name the cause. Reason was: {reason}");
@@ -983,19 +979,18 @@ public static class DataHelper
             out var rejection);
         Assert.That(opened, Is.True, rejection);
 
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.PhaseBreakdown!.Handler.Succeeded, Is.EqualTo(0),
             "A ledger-refused write must not count the OnClick handler as Succeeded.");
-        Assert.That(result.SuccessData.PhaseBreakdown.Handler.Failed, Is.EqualTo(1),
+        Assert.That(result.PhaseBreakdown.Handler.Failed, Is.EqualTo(1),
             "A ledger-refused write must count the OnClick handler as Failed.");
-        Assert.That(result.SuccessData.Failures, Has.Count.EqualTo(1),
+        Assert.That(result.Failures, Has.Count.EqualTo(1),
             "The ledger-refused write must surface as one FailureDetail.");
 
-        var reason = result.SuccessData.Failures[0].Reason;
+        var reason = result.Failures[0].Reason;
         TestContext.Out.WriteLine($"T25 Failure Reason: {reason}");
         Assert.That(reason, Is.Not.Null.And.Not.Empty,
             $"The FailureDetail Reason must name the cause. Reason was: {reason}");
@@ -1112,17 +1107,16 @@ public static class DataHelper
         Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await _asyncifyTools.AsyncifyTool(reason: "test message");
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
             "A refused write must not count the discovered methods as Succeeded in Phase 1.");
-        Assert.That(result.SuccessData.PhaseBreakdown.Flag.Failed, Is.EqualTo(2),
+        Assert.That(result.PhaseBreakdown.Flag.Failed, Is.EqualTo(2),
             "A refused write must count both discovered methods as Failed in Phase 1.");
-        Assert.That(result.SuccessData.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
-            "Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason)));
+        Assert.That(result.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
+            "Reasons: " + string.Join(" | ", result.Failures.Select(f => f.Reason)));
         Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
             "A refused write must leave the committed text unchanged.");
     }
@@ -1136,19 +1130,18 @@ public static class DataHelper
         Assert.That(before, Is.Not.Null, "The fixture document must be in the workspace.");
         OpenLedgerThatRefusesFixtureWrites();
 
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(
+        var result = await _asyncifyTools.AsyncifyTool(
             reason: "test message",
-            methodTargets: [LoadOneTarget(PathOf("OrderService.cs"))]));
+            methodTargets: [LoadOneTarget(PathOf("OrderService.cs"))]);
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result.PhaseBreakdown!.Flag.Succeeded, Is.EqualTo(0),
             "A refused write must not count the explicit target as Succeeded in Phase 1.");
-        Assert.That(result.SuccessData.PhaseBreakdown.Flag.Failed, Is.EqualTo(1),
+        Assert.That(result.PhaseBreakdown.Flag.Failed, Is.EqualTo(1),
             "A refused write must count the explicit target as Failed in Phase 1.");
-        Assert.That(result.SuccessData.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
-            "Reasons: " + string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason)));
+        Assert.That(result.Failures.Select(f => f.Reason), Has.Some.Contain("Write refused"),
+            "Reasons: " + string.Join(" | ", result.Failures.Select(f => f.Reason)));
         Assert.That((await _workspaceManager.ReadCommittedTextAsync(PathOf("OrderService.cs"))), Is.EqualTo(before),
             "A refused write must leave the committed text unchanged.");
     }
@@ -1507,12 +1500,11 @@ public static class DataHelper
 
         try
         {
-            var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
-                reason: "test message", targets: [new BatchTarget { FilePath = path }], dryRun: false));
+            var data = await _asyncifyTools.AddCancellationTokenTool(
+                reason: "test message", targets: [new BatchTarget { FilePath = path }], dryRun: false);
 
-            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-            var data = result.SuccessData!;
+            Assert.That(ServiceError.IsError(data), Is.True);
+            Assert.That(data.Code, Is.EqualTo(FailureCode.AllItemsFailed));
             Assert.That(data.Failures, Has.Count.EqualTo(1));
             using (Assert.EnterMultipleScope())
             {

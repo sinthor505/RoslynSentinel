@@ -137,22 +137,13 @@ public class MigrationScanResultTests
     }
 
     /// <summary>
-    /// Adapts a plain <see cref="SentinelCallToolResult{object}"/> to a typed <see cref="SentinelCallToolResult{T}"/>.
-    /// The migration-scan-result-handling spec (v2) this test file was written against expected
-    /// scan tools to return a nested envelope (SuccessDetails = SentinelCallToolResult&lt;T&gt;). The shipped
-    /// implementation flattens that: IsError/ErrorDetails live
-    /// directly on the outer SentinelCallToolResult&lt;object&gt;, and SuccessDetails is the plain T. Rather than rewrite
-    /// every assertion in this file against the outer result, wrap it back into the shape the
-    /// tests already expect.
+    /// Asserts the scan tool's untyped payload is a successful <typeparamref name="T"/> and returns it typed.
     /// </summary>
-    private static SentinelCallToolResult<T> Wrap<T>(SentinelCallToolResult<object> raw) where T : class
+    private static T SuccessAs<T>(object dto, string? message = null) where T : class
     {
-        return new SentinelCallToolResult<T>
-        {
-            IsError = raw.IsError,
-            SuccessData = raw.SuccessData as T,
-            ErrorData = raw.ErrorData,
-        };
+        Assert.That(ServiceError.IsError(dto), Is.False, message);
+        Assert.That(dto, Is.InstanceOf<T>(), message);
+        return (T)dto;
     }
 
     /// <summary>
@@ -208,14 +199,9 @@ public class Svc
 }}
 {AttrStub}");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
-
-        var result = Wrap<MigrationScanSummary>(rawResult);
-        Assert.That(result, Is.Not.Null, "Should return SentinelCallToolResult<MigrationScanSummary> when summarize=true.");
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null);
-
-        var summary = result.SuccessData!;
+        var summary = SuccessAs<MigrationScanSummary>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true),
+            "Should return MigrationScanSummary when summarize=true.");
         Assert.That(summary.TotalCandidates, Is.EqualTo(5));
 
         // All 5 score buckets must be present in the dictionary.
@@ -256,21 +242,17 @@ public class Svc
         // 10 candidates -> request page of 3 starting at offset 2.
         SetSource(BuildManyFlaggedMethods(10));
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 2));
+        var result = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 2),
+            "Inline page should be populated.");
+        Assert.That(result.Candidates.Count, Is.EqualTo(3), "Page should contain 3 items.");
+        Assert.That(result.TotalCandidates, Is.EqualTo(10), "TotalCandidates should reflect all candidates.");
+        Assert.That(result.NextOffset, Is.EqualTo(5), "More pages exist beyond offset 2 + limit 3 = 5 < 10.");
 
-        var result = Wrap<MigrationCandidatePageResult>(rawResult);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null, "Inline SuccessDetails should be populated.");
-        Assert.That(result.SuccessData!.Candidates.Count, Is.EqualTo(3), "Page should contain 3 items.");
-        Assert.That(result.SuccessData.TotalCandidates, Is.EqualTo(10), "TotalCandidates should reflect all candidates.");
-        Assert.That(result.SuccessData.NextOffset, Is.EqualTo(5), "More pages exist beyond offset 2 + limit 3 = 5 < 10.");
-
-        var lastPage = Wrap<MigrationCandidatePageResult>(await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 8)));
-        Assert.That(lastPage.SuccessData, Is.Not.Null);
-        Assert.That(lastPage.SuccessData!.Candidates.Count, Is.EqualTo(2));
-        Assert.That(lastPage.SuccessData.TotalCandidates, Is.EqualTo(10));
-        Assert.That(lastPage.SuccessData.NextOffset, Is.Null, "The last page has no next offset.");
+        var lastPage = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 8));
+        Assert.That(lastPage.Candidates.Count, Is.EqualTo(2));
+        Assert.That(lastPage.TotalCandidates, Is.EqualTo(10));
+        Assert.That(lastPage.NextOffset, Is.Null, "The last page has no next offset.");
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -290,13 +272,9 @@ public class Svc
         // it over and look like a threshold bug. See DocumentRoot above before changing the threshold.
         SetSource(BuildManyFlaggedMethods(55));
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message")); // default limit=50, offset=0
-
-        var result = Wrap<MigrationCandidatePageResult>(rawResult);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Candidates.Count, Is.EqualTo(50), "Default limit of 50 should be applied.");
+        var result = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message")); // default limit=50, offset=0
+        Assert.That(result.Candidates.Count, Is.EqualTo(50), "Default limit of 50 should be applied.");
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -313,15 +291,12 @@ public class Svc
         var reason = new string('x', 300);
         SetSource(BuildManyFlaggedMethods(500, reason));
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 100, offset: 0));
-
-        var result = Wrap<MigrationCandidatePageResult>(rawResult);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null, "The requested page must be returned inline.");
-        Assert.That(result.SuccessData!.Candidates.Count, Is.EqualTo(100), "Page should contain the requested 100 items.");
-        Assert.That(result.SuccessData.TotalCandidates, Is.EqualTo(500), "TotalCandidates should reflect the full post-filter count, not the page size.");
-        Assert.That(result.SuccessData.NextOffset, Is.EqualTo(100), "More pages exist beyond offset 0 + limit 100 = 100 < 500.");
+        var result = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 100, offset: 0),
+            "The requested page must be returned inline.");
+        Assert.That(result.Candidates.Count, Is.EqualTo(100), "Page should contain the requested 100 items.");
+        Assert.That(result.TotalCandidates, Is.EqualTo(500), "TotalCandidates should reflect the full post-filter count, not the page size.");
+        Assert.That(result.NextOffset, Is.EqualTo(100), "More pages exist beyond offset 0 + limit 100 = 100 < 500.");
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -336,28 +311,25 @@ public class Svc
         SetSource(BuildManyFlaggedMethods(500, reason));
 
         // ── page 1 (limit=10, offset=0) ───────────────────────────────────────
-        var page1Result = Wrap<MigrationCandidatePageResult>(await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 0)));
-        Assert.That(!page1Result.IsError, Is.True);
-        Assert.That(page1Result.SuccessData, Is.Not.Null);
-        Assert.That(page1Result.SuccessData!.Candidates.Count, Is.EqualTo(10));
-        Assert.That(page1Result.SuccessData.TotalCandidates, Is.EqualTo(500), "TotalCandidates must be the full post-filter count, not the page size.");
-        Assert.That(page1Result.SuccessData.NextOffset, Is.EqualTo(10));
+        var page1Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 0));
+        Assert.That(page1Result.Candidates.Count, Is.EqualTo(10));
+        Assert.That(page1Result.TotalCandidates, Is.EqualTo(500), "TotalCandidates must be the full post-filter count, not the page size.");
+        Assert.That(page1Result.NextOffset, Is.EqualTo(10));
 
         // ── verify structured records (not preview text) ──────────────────────
-        var first = page1Result.SuccessData!.Candidates[0];
+        var first = page1Result.Candidates[0];
         Assert.That(first.MethodName, Does.StartWith("Method"),
             "Findings must be deserialized as structured MigrationCandidateFinding records.");
         Assert.That(first.Pattern, Is.EqualTo("AsyncBridgeCandidate"));
         Assert.That(first.Score, Is.EqualTo(75));
 
         // ── page 2 (limit=10, offset=10) -> must be disjoint from page 1 and report the same total ──
-        var page2Result = Wrap<MigrationCandidatePageResult>(await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 10)));
-        Assert.That(!page2Result.IsError, Is.True);
-        Assert.That(page2Result.SuccessData!.TotalCandidates, Is.EqualTo(page1Result.SuccessData!.TotalCandidates),
+        var page2Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 10));
+        Assert.That(page2Result.TotalCandidates, Is.EqualTo(page1Result.TotalCandidates),
             "TotalCandidates must be consistent across pages.");
-        Assert.That(page2Result.SuccessData.NextOffset, Is.EqualTo(20));
-        var page1Names = page1Result.SuccessData.Candidates.Select(f => f.MethodName).ToHashSet();
-        var page2Names = page2Result.SuccessData.Candidates.Select(f => f.MethodName).ToHashSet();
+        Assert.That(page2Result.NextOffset, Is.EqualTo(20));
+        var page1Names = page1Result.Candidates.Select(f => f.MethodName).ToHashSet();
+        var page2Names = page2Result.Candidates.Select(f => f.MethodName).ToHashSet();
         Assert.That(page1Names.Intersect(page2Names), Is.Empty,
             "Pages must not overlap.");
     }
@@ -384,20 +356,20 @@ public class Svc
         _workspaceManager.SetTestSolution(solution);
 
         // Query using only the filename (suffix match).
-        var rawSuffix = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: "Service.cs"));
-        var suffixResult = Wrap<MigrationCandidatePageResult>(rawSuffix);
-        Assert.That(suffixResult?.IsError, Is.False, "Suffix-only filePath should succeed.");
-        Assert.That(suffixResult!.SuccessData?.Candidates.Count, Is.EqualTo(1));
+        var suffixResult = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: "Service.cs"),
+            "Suffix-only filePath should succeed.");
+        Assert.That(suffixResult.Candidates.Count, Is.EqualTo(1));
 
         // Query using the full absolute path -> should yield the same finding.
-        var rawAbs = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: AbsPath));
-        var absResult = Wrap<MigrationCandidatePageResult>(rawAbs);
-        Assert.That(absResult?.IsError, Is.False, "Full absolute filePath should succeed.");
-        Assert.That(absResult!.SuccessData?.Candidates.Count, Is.EqualTo(1));
+        var absResult = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: AbsPath),
+            "Full absolute filePath should succeed.");
+        Assert.That(absResult.Candidates.Count, Is.EqualTo(1));
 
         Assert.That(
-            absResult.SuccessData!.Candidates[0].MethodName,
-            Is.EqualTo(suffixResult.SuccessData!.Candidates[0].MethodName),
+            absResult.Candidates[0].MethodName,
+            Is.EqualTo(suffixResult.Candidates[0].MethodName),
             "Both queries must return the same finding.");
     }
 
@@ -422,14 +394,10 @@ public class Svc
 }}
 {AttrStub}", "RealFile.cs");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(
+        var error = await ServiceError.ExpectAsync(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(
             reason: "test message", scope: ScopeLevel.file, filePath: PathOf("NonExistent.cs")));
 
-        var result = Wrap<object>(rawResult);
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -504,12 +472,8 @@ public class Svc
         sb.AppendLine(AttrStub);
         SetSource(sb.ToString());
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, topN: 5, minScore: 70));
-        var result = Wrap<MigrationScanSummary>(rawResult);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        var summary = result.SuccessData!;
+        var summary = SuccessAs<MigrationScanSummary>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, topN: 5, minScore: 70));
 
         // Normal summary counts reflect post-minScore filter (B7).
         Assert.That(summary.TotalCandidates, Is.EqualTo(4)); // minScore=70: scores 70,80,90,100
@@ -542,12 +506,10 @@ public class Svc
 }}
 {AttrStub}");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
-        var result = Wrap<MigrationScanSummary>(rawResult);
+        var summary = SuccessAs<MigrationScanSummary>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData!.TopCandidates, Is.Null,
+        Assert.That(summary.TopCandidates, Is.Null,
             "TopCandidates must be null when neither topN nor minScore is set.");
     }
 
@@ -681,17 +643,13 @@ public class Svc
 }}
 {AttrStub}");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message"));
-        var result = Wrap<MigrationCandidatePageResult>(rawResult);
+        var result = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message"));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null);
-
-        Assert.That(result.SuccessData!.Candidates.Count, Is.EqualTo(3));
+        Assert.That(result.Candidates.Count, Is.EqualTo(3));
 
         var tokenPattern = new System.Text.RegularExpressions.Regex(@"^[\w\-]+:[0-9\-]+$");
-        foreach (var finding in result.SuccessData!.Candidates)
+        foreach (var finding in result.Candidates)
         {
             if (string.IsNullOrWhiteSpace(finding.Reason))
             {
@@ -753,12 +711,8 @@ public class Svc
 }}
 {AttrStub}");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, minScore: 80));
-        var result = Wrap<MigrationScanSummary>(rawResult);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        var summary = result.SuccessData!;
+        var summary = SuccessAs<MigrationScanSummary>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, minScore: 80));
 
         // TotalCandidates must equal only the count of candidates with Score >= 80.
         Assert.That(summary.TotalCandidates, Is.EqualTo(2),
@@ -770,7 +724,7 @@ public class Svc
             "Sum of ByPattern counts must equal TotalCandidates.");
 
         // Inline: the summary object itself is the successData (these direct calls bypass the result marshaller).
-        Assert.That(result.SuccessData, Is.Not.Null, "summarize=true result must always be inline.");
+        Assert.That(summary, Is.Not.Null, "summarize=true result must always be inline.");
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -804,22 +758,18 @@ public class Svc
 }}
 {AttrStub}");
 
-        var rawResult = await TestCall.Run(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 85, limit: 20));
-        var result = Wrap<MigrationCandidatePageResult>(rawResult);
-
-        Assert.That(result, Is.Not.Null);
-        Assert.That(!result!.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Not.Null);
+        var result = SuccessAs<MigrationCandidatePageResult>(
+            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 85, limit: 20));
 
         // All returned candidates must satisfy minScore=85.
-        Assert.That(result.SuccessData!.Candidates.Count, Is.EqualTo(3));
-        Assert.That(result.SuccessData.Candidates.Select(c => c.MethodName), Is.EquivalentTo(new[] { "MethodD", "MethodE", "MethodF" }));
-        Assert.That(result.SuccessData.Candidates.All(c => c.Score >= 85), Is.True,
+        Assert.That(result.Candidates.Count, Is.EqualTo(3));
+        Assert.That(result.Candidates.Select(c => c.MethodName), Is.EquivalentTo(new[] { "MethodD", "MethodE", "MethodF" }));
+        Assert.That(result.Candidates.All(c => c.Score >= 85), Is.True,
             "All returned candidates must have Score >= 85.");
 
         // TotalCandidates must reflect the filtered count, not the total (6) candidates.
-        Assert.That(result.SuccessData.TotalCandidates, Is.EqualTo(3),
+        Assert.That(result.TotalCandidates, Is.EqualTo(3),
             "TotalCandidates must equal the count of candidates with Score >= 85.");
-        Assert.That(result.SuccessData.NextOffset, Is.Null);
+        Assert.That(result.NextOffset, Is.Null);
     }
 }

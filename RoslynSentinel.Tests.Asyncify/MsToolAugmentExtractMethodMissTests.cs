@@ -104,7 +104,7 @@ public class MsToolAugmentExtractMethodMissTests
     private async Task<BatchResultSummary> RunMissAsync(string methodName)
     {
         var path = Path.Combine(_tempDir, FileName);
-        var result = await TestCall.Run(() => _asyncifyTools.ExtractEventHandlersTool(
+        var summary = await _asyncifyTools.ExtractEventHandlersTool(
             reason: "test message",
             targets:
             [
@@ -116,12 +116,12 @@ public class MsToolAugmentExtractMethodMissTests
                     ExtractEntireBody = true,
                 }
             ],
-            dryRun: true));
+            dryRun: true);
 
-        Assert.That(result.SuccessData, Is.Not.Null, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Failed, Is.EqualTo(1));
+        Assert.That(summary, Is.Not.Null);
+        Assert.That(summary.Failed, Is.EqualTo(1));
         Assert.That(await _workspaceManager.ReadCommittedTextAsync(path), Is.EqualTo(Source), "A refused lookup must not write the file.");
-        return result.SuccessData;
+        return summary;
     }
 
     [Test, CancelAfter(10000)]
