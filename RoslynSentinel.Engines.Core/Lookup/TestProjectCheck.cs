@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common.Lookup;
+namespace RoslynSentinel.Engines.Core.Lookup;
 
 /// <summary>Detects whether a project is a test project. Results are cached per project file, keyed by
 /// path and the file's last-write time, so an edited .csproj is re-read on the next check.</summary>

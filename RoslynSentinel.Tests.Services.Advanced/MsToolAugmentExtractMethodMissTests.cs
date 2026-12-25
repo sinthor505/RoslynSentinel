@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallGuards;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

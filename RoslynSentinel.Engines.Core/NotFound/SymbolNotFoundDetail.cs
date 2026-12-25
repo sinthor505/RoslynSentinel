@@ -3,10 +3,11 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// One declared symbol offered as a "did you mean" candidate in a symbol-not-found error. <paramref name="Kind"/> uses

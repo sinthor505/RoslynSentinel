@@ -8,8 +8,8 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Analysis;

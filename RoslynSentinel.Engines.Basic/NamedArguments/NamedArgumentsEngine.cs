@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.ResultContract;
 

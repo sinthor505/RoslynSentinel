@@ -52,9 +52,9 @@ public sealed class RenameSymbolTests
         // FakeWorkspaceManager shares the production not-found path (SymbolWireResolver): with no similar declared name in the
         // project, the miss carries the NoSimilarName orientation fact for the container's file and no retry candidate.
         Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
-            Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "Order.cs")));
-        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+        Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+            Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "Order.cs")));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
     }
 
     // A rename onto an existing signature must be refused by the compile gate, with the duplicate-definition hint, and leave the file untouched.

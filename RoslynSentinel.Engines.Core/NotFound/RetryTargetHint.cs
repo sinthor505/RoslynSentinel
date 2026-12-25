@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Resolution;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// A fact: a lookup missed and the engine knows what the caller probably meant, so the next call is the caller's own call with the target corrected.

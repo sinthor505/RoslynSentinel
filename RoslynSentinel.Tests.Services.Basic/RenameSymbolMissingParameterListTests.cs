@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common.NotFound;
 
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;

@@ -135,7 +135,7 @@ public class NamedArgumentsMissTests
 
         Assert.That(message, Does.Contain("targetSymbol: docCommentId 'M:Pricing.Qzxvbnm(System.Int32)' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "NamedArgumentsFixture.cs")), "the container Pricing resolves to one file, so its outline is the orientation fact");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "NamedArgumentsFixture.cs")), "the container Pricing resolves to one file, so its outline is the orientation fact");
         AssertFactsAndOptionsOnly(message);
     }
 

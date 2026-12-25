@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Tests.Support.Basic;
 
-using CommonResolver = RoslynSentinel.Common.Lookup.MissingParameterListResolver;
+using CommonResolver = RoslynSentinel.Engines.Core.Lookup.MissingParameterListResolver;
 
 namespace RoslynSentinel.Tests;
 

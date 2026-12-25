@@ -5,7 +5,7 @@ public interface ISymbolResolver
 {
     /// <summary>
     /// Single integration point for all symbol-accepting tools: resolves the doc-comment ID to a symbol. A miss throws
-    /// <c>NotFoundException</c> with facts; see <see cref="SymbolWireResolver.ResolveAsync"/>.
+    /// <c>NotFoundException</c> with facts; see <c>SymbolWireResolver.ResolveAsync</c>.
     /// </summary>
     Task<SymbolResolution> ResolveFromWireAsync(string projectName, string docCommentId, CancellationToken cancellationToken);
 }

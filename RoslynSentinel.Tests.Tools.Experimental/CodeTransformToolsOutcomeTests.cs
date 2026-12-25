@@ -13,7 +13,6 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Experimental;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Tools.Experimental;
 

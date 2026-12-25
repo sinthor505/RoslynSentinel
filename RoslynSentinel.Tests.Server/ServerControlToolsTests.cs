@@ -78,7 +78,7 @@ public class ServerControlToolsTests
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(2));
         Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.BuildTest.TestInstanceHint>());
         Assert.That(((RoslynSentinel.Engines.BuildTest.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.TestInstanceHintKey.InstanceNotTracked));
-        Assert.That(result.ErrorData!.Facts[1], Is.InstanceOf<RoslynSentinel.Common.NotFound.TargetNotFoundHint>());
+        Assert.That(result.ErrorData!.Facts[1], Is.InstanceOf<RoslynSentinel.Engines.Core.NotFound.TargetNotFoundHint>());
     }
 
     [Test]

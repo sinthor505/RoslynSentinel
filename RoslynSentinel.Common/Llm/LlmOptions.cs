@@ -3,7 +3,7 @@ using RoslynSentinel.Common.Configuration;
 namespace RoslynSentinel.Common.Llm;
 
 /// <summary>
-/// Resolved LLM configuration for <see cref="LmStudioClient"/> and <c>CommentingEngine</c>.
+/// Resolved LLM configuration for <c>LmStudioClient</c> and <c>CommentingEngine</c>.
 /// Populated once at startup via <see cref="Configure"/>: each setting prefers its
 /// <c>--llm-*</c> command-line argument, falling back to the matching
 /// <c>ROSLYNSENTINEL_LLM_*</c> environment variable, then a built-in default (or null/throw

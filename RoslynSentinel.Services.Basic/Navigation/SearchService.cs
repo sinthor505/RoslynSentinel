@@ -5,8 +5,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 

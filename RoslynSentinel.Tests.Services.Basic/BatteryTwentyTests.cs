@@ -337,9 +337,9 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         Assert.That(payload.Matches, Is.Empty);
         Assert.That(OtherItemsOf(result).Where(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info), Is.Not.Empty, "the zero-match explanation is a Search note at Info");
         // The pattern is an identifier: the miss names the target and offers the whole-solution symbol list (T13).
-        var missing = payload.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Single();
+        var missing = payload.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.TargetNotFoundHint>().Single();
         Assert.That(missing.MissingTargetName, Is.EqualTo("ThisPatternDoesNotAppearAnywhere"));
-        var list = payload.Facts.OfType<RoslynSentinel.Common.NotFound.SymbolListHint>().Single();
+        var list = payload.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.SymbolListHint>().Single();
         Assert.That(list.Kind, Is.EqualTo("all"));
         Assert.That(list.ProjectName, Is.Null);
     }

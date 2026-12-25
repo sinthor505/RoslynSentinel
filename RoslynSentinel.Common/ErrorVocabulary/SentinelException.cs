@@ -283,7 +283,7 @@ public class TargetIneligibleException : SentinelException
 /// present (for example no solution file path is known for the loaded workspace) -> nothing was read or changed.
 /// Distinct from <see cref="NotFoundException"/> (a named target is missing) and
 /// <see cref="TargetIneligibleException"/> (this target is the wrong kind). Carries no missing-target kind, so
-/// <see cref="ErrorPolicyClassifier.MapKind"/> returns null for it. Maps to <see cref="FailureCode.PreconditionNotMet"/>.
+/// <c>ErrorPolicyClassifier.MapKind</c> returns null for it. Maps to <see cref="FailureCode.PreconditionNotMet"/>.
 /// </summary>
 public class PreconditionNotMetException : SentinelException
 {

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.WorkspaceManagement;
 using System.Xml.Linq;
-using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Core.ProjectStructure;

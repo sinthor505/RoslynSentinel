@@ -1,9 +1,9 @@
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 

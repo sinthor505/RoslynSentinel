@@ -10,7 +10,6 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Services.Basic;

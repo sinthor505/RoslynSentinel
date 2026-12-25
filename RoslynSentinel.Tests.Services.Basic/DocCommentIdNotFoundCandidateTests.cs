@@ -83,7 +83,7 @@ public class DocCommentIdNotFoundCandidateTests
             Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
             Assert.That(message, Does.Contain("OrderPricingCalculator"), "the candidate's container is named");
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
@@ -104,9 +104,9 @@ public class DocCommentIdNotFoundCandidateTests
         {
             Assert.That(message, Does.Contain("ApplyLoyaltyBonus"));
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
-                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(message, Does.Not.Contain("tell the user"));
             Assert.That(message, Does.Not.Contain("no longer resolves"));
         }
@@ -125,7 +125,7 @@ public class DocCommentIdNotFoundCandidateTests
         {
             Assert.That(message, Does.Contain("CalcDisc"));
             Assert.That(message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
@@ -186,7 +186,7 @@ public class DocCommentIdNotFoundCandidateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Message, Does.Contain($"docCommentId '{CorrectedCalcDiscId}'"), "the candidate's exact id is stated as a fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)),
                 Does.Contain(("CalcDisc", misspelt, CorrectedCalcDiscId)), "the retry fact repeats the caller's own call with the id corrected");
             Assert.That(ToolCallHint.Call("Search", ("mode", "symbol")), Does.StartWith("Search("), "the fixture catalog renders a Search call, so the absence below is meaningful");
             Assert.That(result.Message, Does.Not.Contain("Search("), "the per-candidate Search call is replaced");
@@ -206,9 +206,9 @@ public class DocCommentIdNotFoundCandidateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
-                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(result.Message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(result.Message, Does.Not.Contain("DeleteUnusedSymbol("), "no candidate, so no retry call");
             Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
@@ -225,9 +225,9 @@ public class DocCommentIdNotFoundCandidateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
-                Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))),
+                Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, OrderPricingFixture.FileName)), "the container resolves, so its file is the orientation fact");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>(), Is.Empty, "no candidate, so no retry");
             Assert.That(message, Does.Not.Contain("docCommentId '"), "no candidate, so no id fact");
             Assert.That(message, Does.Not.Contain("PreviewRenameImpact("), "no candidate, so no retry call");
         }

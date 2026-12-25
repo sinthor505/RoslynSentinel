@@ -241,6 +241,6 @@ public class ModifyModifierBatchTests
             ],
             dryRun: false, returnDiff: false, cancellationToken: default, autoStage: true));
 
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 }

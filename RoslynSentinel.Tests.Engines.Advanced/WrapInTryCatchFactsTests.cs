@@ -1,8 +1,8 @@
 #pragma warning disable CS8618
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 

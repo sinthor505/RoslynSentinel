@@ -2029,7 +2029,7 @@ public class Foo : IFoo
                 ("A.cs", "public class A\r\n{\r\n    public void Run() { }\r\n}"),
                 ("B.cs", "public class B\r\n{\r\n    public void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: "no such text"));
-            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            var retry = ex!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
             ErrorAssert.Is(ex, FailureCode.NotFound);
@@ -2041,7 +2041,7 @@ public class Foo : IFoo
         {
             SetSource("public class A\r\n{\r\n    public void Run() { }\r\n}", "A.cs");
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindCallersAsync("A.cs", "Run", contextSnippet: "no such text"));
-            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            var retry = ex!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
             Assert.That(retry.Select(hint => hint.Selection.FilePath), Has.All.EndWith("A.cs"));
@@ -2065,7 +2065,7 @@ public class Foo : IFoo
             Assert.That(msg, Does.Contain("Widgets (method) in Checks"));
             Assert.That(msg.IndexOf("Widget (type)", StringComparison.Ordinal), Is.LessThan(msg.IndexOf("Widgets (method)", StringComparison.Ordinal)));
             Assert.That(msg, Does.Contain("it does not exist in this solution."));
-            var retry = ex.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            var retry = ex.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Does.Contain("Widget"));
             Assert.That(retry.Single(hint => hint.Selection.Name == "Widget").Selection.FilePath, Does.EndWith("B.cs"));
@@ -2082,7 +2082,7 @@ public class Foo : IFoo
                 ("B.cs", "public class B\r\n{\r\n    public virtual void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync(null, "Run", contextSnippet: "no such text"));
             // SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.
-            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            var retry = ex!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
         }
@@ -2093,7 +2093,7 @@ public class Foo : IFoo
         {
             SetSource("public class A\r\n{\r\n    public virtual void Run() { }\r\n}", "A.cs");
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync("A.cs", "Run", contextSnippet: "no such text"));
-            var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+            var retry = ex!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));
             Assert.That(retry.Select(hint => hint.Selection.FilePath), Has.All.EndWith("A.cs"));

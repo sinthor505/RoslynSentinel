@@ -768,8 +768,8 @@ public class ReadFileTests
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.StructuredDetail, Is.Null.Or.Empty);
         var facts = result.Facts;
-        Assert.That(facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)),
-            Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, _documentPath)));
+        Assert.That(facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)),
+            Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, _documentPath)));
         Assert.That(facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Where(h => h.MemberName is null).Select(h => h.FilePath),
             Does.Contain(_documentPath));
     }

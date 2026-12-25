@@ -1,7 +1,6 @@
 using NUnit.Framework;
 
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Support;

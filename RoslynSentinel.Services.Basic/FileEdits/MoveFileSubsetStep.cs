@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 

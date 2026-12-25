@@ -344,8 +344,8 @@ public class CreateFileDeleteFileTests
         var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: missingFile));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.TargetNotFoundHint>().Select(fact => fact.Key),
-            Is.EqualTo(new[] { RoslynSentinel.Common.NotFound.TargetNotFoundHintKey.File }));
+        Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.TargetNotFoundHint>().Select(fact => fact.Key),
+            Is.EqualTo(new[] { RoslynSentinel.Engines.Core.NotFound.TargetNotFoundHintKey.File }));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
     }
 

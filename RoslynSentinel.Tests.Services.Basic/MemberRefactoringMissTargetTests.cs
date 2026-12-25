@@ -9,7 +9,6 @@ using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core.Envelope;
 

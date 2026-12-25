@@ -144,7 +144,7 @@ public class MemberInsertAnchorTests
             Assert.That(result?.Message, Does.Contain("'AnchorTarget'"), "the message must name the container");
             Assert.That(result?.Message, Does.Contain("cannot be an anchor"), "operators, indexers, events and delegates are named as non-anchors");
         }
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -197,7 +197,7 @@ public class MemberInsertAnchorTests
             Assert.That(result?.Message, Does.Not.Contain("tell the user"), "the message must not carry policy");
             Assert.That(result?.Message, Does.Not.Contain("You MUST"), "the message must not use mandatory wording");
         }
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
     }
 
@@ -240,10 +240,10 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-            Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
+            Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
         }
         // SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
     }
 
@@ -292,7 +292,7 @@ public class MemberInsertAnchorTests
             Assert.That(result?.Message, Does.Contain("Save(int value)"), "the first overload must be listed");
             Assert.That(result?.Message, Does.Contain("Save(string value)"), "the second overload must be listed");
         }
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "an ambiguous anchor must not write");
     }
 
@@ -317,7 +317,7 @@ public class MemberInsertAnchorTests
             Assert.That(result?.Message, Does.Contain("not found in enum"));
             Assert.That(result?.Message, Does.Contain("'OrderState'"));
         }
-        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
+        DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found enum anchor must not write");
     }
 

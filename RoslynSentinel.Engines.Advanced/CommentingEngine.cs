@@ -12,6 +12,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Advanced;

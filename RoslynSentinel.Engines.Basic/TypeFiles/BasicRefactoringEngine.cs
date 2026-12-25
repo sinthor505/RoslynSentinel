@@ -24,6 +24,7 @@ using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
@@ -526,7 +527,7 @@ public class BasicRefactoringEngine
             // literal text, not a named declaration) -> so there is no candidate set to report here
             // the way there is for the member/type lookups in SyntaxTargetResolver. Name the calls that show real file
             // content as options (facts and options only, no orders), with the request's filePath prefilled.
-            var outline = new RoslynSentinel.Common.NotFound.DeclarationNotFoundHint(RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString());
+            var outline = new RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint(RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, filePath.ToString());
             throw new InvalidArgumentException(formatted.Message + " lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = [.. formatted.Facts ?? [], outline] };
         }
 

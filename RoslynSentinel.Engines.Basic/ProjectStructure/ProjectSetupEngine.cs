@@ -2,11 +2,11 @@ using System.Xml.Linq;
 
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;

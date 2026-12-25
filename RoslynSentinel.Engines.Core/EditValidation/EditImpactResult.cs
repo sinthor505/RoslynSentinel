@@ -146,4 +146,4 @@ public sealed record NearMissName(
     string Replacement,
     string? CorrectedLine,
     bool WrongNameDeclaredElsewhere,
-    IReadOnlyList<RoslynSentinel.Common.NotFound.SymbolCandidate> Candidates);
+    IReadOnlyList<RoslynSentinel.Engines.Core.NotFound.SymbolCandidate> Candidates);

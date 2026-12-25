@@ -181,7 +181,7 @@ public class GetMethodSourceTests
         var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: localDocPath, methodName: "Helper"));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var retries = result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+        var retries = result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
         Assert.That(retries.Select(r => r.Selection.Name), Is.EquivalentTo(new[] { "First", "Second" }));
         Assert.That(retries.Select(r => r.Selection.ContainerName), Is.All.EqualTo("Two"));
         var read = result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();

@@ -13,11 +13,11 @@ namespace RoslynSentinel.Common.EditApplication;
 /// to resync before making further semantic queries.</para>
 /// <para><see cref="PreImages"/> maps each file path to its content immediately before
 /// the write (null if the file did not exist). Callers use this to populate
-/// <see cref="OperationItemRecord.BeforeSource"/> in forensic blobs, enabling undo.</para>
+/// <c>OperationItemRecord.BeforeSource</c> in forensic blobs, enabling undo.</para>
 /// <para><see cref="PostImages"/> maps each file the chokepoint actually wrote to disk to the exact text it wrote
 /// (after the EOL pre-pass, so it can differ from the proposed text). No-op writes and deleted files have no entry.
 /// In-process only: never serialised to tool output, so callers read it when building operation blobs
-/// (<see cref="OperationItemRecord.AfterSource"/>).</para>
+/// (<c>OperationItemRecord.AfterSource</c>).</para>
 /// <para><see cref="CreatedFiles"/> lists files the chokepoint created on this call: no file existed before, the pre-image
 /// read did not fail, and the write landed. Empty when none. Keys match <see cref="SucceededFiles"/> entries.</para>
 /// <para><see cref="ChangeId"/> is the id of the operation blob written for this apply, shown on the tool response so a
@@ -87,7 +87,7 @@ public record ApplyChangesResult(
     /// <summary>
     /// The exact text the chokepoint wrote for <paramref name="filePath"/> (<see cref="PostImages"/>); null when nothing was
     /// written for it (no-op write, delete). Self-building blob sites use it for
-    /// <see cref="OperationItemRecord.AfterSource"/>, never the proposed or attempted text.
+    /// <c>OperationItemRecord.AfterSource</c>, never the proposed or attempted text.
     /// </summary>
     public string? WrittenTextFor(string filePath)
     {

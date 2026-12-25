@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

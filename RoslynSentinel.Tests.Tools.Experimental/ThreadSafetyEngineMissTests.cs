@@ -9,7 +9,6 @@ using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Core;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Tools.Experimental;

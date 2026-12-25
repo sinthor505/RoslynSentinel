@@ -4,7 +4,6 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Tools.Core.Envelope;

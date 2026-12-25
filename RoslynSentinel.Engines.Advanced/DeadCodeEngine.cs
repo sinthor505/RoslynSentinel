@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;
 

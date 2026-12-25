@@ -36,7 +36,7 @@ public class TestProjectDetectorTests
     {
         var csproj = WriteCsproj("Tests.csproj", TestSdkCsproj);
 
-        Assert.That(Common.Lookup.TestProjectCheck.IsTestProject(MakeProject(csproj)), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject(MakeProject(csproj)), Is.True);
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class TestProjectDetectorTests
     {
         var csproj = WriteCsproj("Lib.csproj", PlainCsproj);
 
-        Assert.That(Common.Lookup.TestProjectCheck.IsTestProject(MakeProject(csproj)), Is.False);
+        Assert.That(RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject(MakeProject(csproj)), Is.False);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public class TestProjectDetectorTests
     {
         var missing = Path.Combine(_dir, "Missing.csproj");
 
-        Assert.That(Common.Lookup.TestProjectCheck.IsTestProject(MakeProject(missing)), Is.False);
+        Assert.That(RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject(MakeProject(missing)), Is.False);
     }
 
     [Test]
@@ -60,12 +60,12 @@ public class TestProjectDetectorTests
     {
         var csproj = WriteCsproj("Refresh.csproj", TestSdkCsproj);
         var project = MakeProject(csproj);
-        Assert.That(Common.Lookup.TestProjectCheck.IsTestProject(project), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject(project), Is.True);
 
         File.WriteAllText(csproj, PlainCsproj);
         File.SetLastWriteTimeUtc(csproj, File.GetLastWriteTimeUtc(csproj).AddMinutes(1));
 
-        Assert.That(Common.Lookup.TestProjectCheck.IsTestProject(project), Is.False);
+        Assert.That(RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject(project), Is.False);
     }
 
     private string WriteCsproj(string fileName, string content)

@@ -11,6 +11,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 

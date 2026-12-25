@@ -126,7 +126,7 @@ public class Order
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Ordr"));
         Assert.That(ex.Message, Does.Contain("Did you mean 'Order'?"));
-        var retry = ex.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
+        var retry = ex.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().ToList();
         Assert.That(retry.Select(h => h.Selection.Name), Is.EqualTo(new[] { "Order" }));
         Assert.That(retry[0].FailedValue, Is.EqualTo("Ordr"));
         Assert.That(retry[0].CorrectedValue, Is.EqualTo("Order"));

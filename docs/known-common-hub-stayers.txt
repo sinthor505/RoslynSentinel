@@ -12,28 +12,16 @@ RoslynSentinel.Common/LineEndings/IEolResolver.cs | workspace interface (Target 
 RoslynSentinel.Common/Lookup/AmbiguousCandidate.cs | SentinelException
 RoslynSentinel.Common/Lookup/DocumentLookup.cs | IWorkspaceReader
 RoslynSentinel.Common/Lookup/ISymbolResolver.cs | IWorkspaceManager
-RoslynSentinel.Common/Lookup/MissingParameterListResolver.cs | SymbolWireResolver
-RoslynSentinel.Common/Lookup/ProjectLookup.cs | MissingParameterListResolver
-RoslynSentinel.Common/Lookup/SymbolHandle.cs | SymbolResolution, SymbolWireResolver
+RoslynSentinel.Common/Lookup/SymbolHandle.cs | SymbolResolution
 RoslynSentinel.Common/Lookup/SymbolResolution.cs | ISymbolResolver
-RoslynSentinel.Common/Lookup/SymbolWireResolver.cs | ISymbolResolver
-RoslynSentinel.Common/Lookup/TestProjectCheck.cs | SymbolWireResolver
-RoslynSentinel.Common/NotFound/DeclarationNotFoundHint.cs | SymbolNotFoundDetail
 RoslynSentinel.Common/NotFound/FileNotFoundHint.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/MissingTargetKinds.cs | ErrorPolicyClassifier
 RoslynSentinel.Common/NotFound/NotFoundEvidence.cs | SpeculativeAdvice
-RoslynSentinel.Common/NotFound/NotFoundInventoryOptions.cs | NotFoundMemberInventory
-RoslynSentinel.Common/NotFound/NotFoundMemberInventory.cs | SymbolNotFoundDetail
-RoslynSentinel.Common/NotFound/NotFoundText.cs | SymbolWireResolver, SymbolNotFoundDetail
-RoslynSentinel.Common/NotFound/ProjectNotFoundDetail.cs | DocumentLookup, ProjectLookup
-RoslynSentinel.Common/NotFound/RetryTargetHint.cs | SymbolNotFoundDetail
+RoslynSentinel.Common/NotFound/ProjectNotFoundDetail.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/SolutionNotLoadedHint.cs | SentinelException
 RoslynSentinel.Common/NotFound/SolutionNotLoadedMessage.cs | SentinelException, IBackgroundReloadSource
 RoslynSentinel.Common/NotFound/SpeculativeAdvice.cs | FileNotFoundMessage
-RoslynSentinel.Common/NotFound/SymbolListHint.cs | SymbolNotFoundDetail
-RoslynSentinel.Common/NotFound/SymbolNotFoundDetail.cs | SymbolWireResolver
-RoslynSentinel.Common/NotFound/TargetNotFoundHint.cs | SymbolWireResolver
 RoslynSentinel.Common/OperationLedger/EditAttributionFindings.cs | NotFoundEvidence
 RoslynSentinel.Common/OperationLedger/EditAttributionLedger.cs | WriteRefusal
 RoslynSentinel.Common/OperationLedger/EditAttributionWording.cs | EditAttributionFindings, WriteRefusal

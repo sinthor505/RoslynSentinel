@@ -1,6 +1,6 @@
 using System.Text.Json;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;

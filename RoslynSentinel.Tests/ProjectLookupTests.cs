@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Tests;
 

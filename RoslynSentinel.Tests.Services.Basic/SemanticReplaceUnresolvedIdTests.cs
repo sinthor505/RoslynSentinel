@@ -66,7 +66,7 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.IsRead' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.IsReady'"), "the candidate states its exact id");
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("IsReady", "P:Widget.IsRead", "P:Widget.IsReady")), "the retry repeats the caller's call with the id corrected");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("IsReady", "P:Widget.IsRead", "P:Widget.IsReady")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -76,7 +76,7 @@ public class SemanticReplaceUnresolvedIdTests
         var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.invertBoolean, "P:Widget.Qzxvbnm", newName: "IsPending");
 
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -96,7 +96,7 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(message, Does.StartWith("symbol: docCommentId 'T:Widgt' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'T:Widget'"), "the candidate states its exact id");
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.FailedValue, hint.CorrectedValue)), Does.Contain(("T:Widgt", "T:Widget")), "the retry repeats the caller's call with the id corrected");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.FailedValue, hint.CorrectedValue)), Does.Contain(("T:Widgt", "T:Widget")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -107,7 +107,7 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(message, Does.Contain("symbol: docCommentId 'T:Qzxvbnm' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.SymbolListHint>().Select(hint => hint.Kind), Is.Not.Empty, "a bare type id has no container file, so the listing is the orientation fact");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.SymbolListHint>().Select(hint => hint.Kind), Is.Not.Empty, "a bare type id has no container file, so the listing is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -128,7 +128,7 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(message, Does.Contain("factory: docCommentId 'M:WidgetFactory.Qzxvbnm(System.Int32)' resolves to no symbol"));
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container WidgetFactory resolves to one file, so its outline is the orientation fact");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container WidgetFactory resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -139,7 +139,7 @@ public class SemanticReplaceUnresolvedIdTests
 
         Assert.That(message, Does.Contain("symbol: docCommentId 'P:Widget.Nam' resolves to no symbol"));
         Assert.That(message, Does.Contain("docCommentId 'P:Widget.Name'"), "the candidate states its exact id");
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("Name", "P:Widget.Nam", "P:Widget.Name")), "the retry repeats the caller's call with the id corrected");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)), Does.Contain(("Name", "P:Widget.Nam", "P:Widget.Name")), "the retry repeats the caller's call with the id corrected");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 
@@ -149,7 +149,7 @@ public class SemanticReplaceUnresolvedIdTests
         var (message, fileText, error) = await RunAsync(SemanticReplaceOperation.removeNullForgiving, "P:Widget.Qzxvbnm");
 
         Assert.That(message, Does.Contain("No symbol in the solution has a similar name"));
-        Assert.That(error.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
+        Assert.That(error.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Select(hint => (hint.Key, System.IO.Path.GetFileName(hint.FilePath))), Does.Contain((RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, "SemanticReplaceMissFixture.cs")), "the container Widget resolves to one file, so its outline is the orientation fact");
         Assert.That(fileText, Is.EqualTo(Source), "nothing was written");
     }
 }

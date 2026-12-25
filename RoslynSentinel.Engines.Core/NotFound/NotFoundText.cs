@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 // NEW-DTO: NotFoundText - a message with its facts and candidate rows, returned by three builders; it replaces the
 // (Message, Candidates) tuple of the removed container-miss builder. FileNotFoundText and DeclarationNotFoundText are tied

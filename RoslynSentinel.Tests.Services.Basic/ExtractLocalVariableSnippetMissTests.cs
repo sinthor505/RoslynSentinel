@@ -28,7 +28,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var message = result.Message;
-        Assert.That(result.Facts, Has.Some.InstanceOf<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>());
+        Assert.That(result.Facts, Has.Some.InstanceOf<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>());
         Assert.That(message, Does.Contain("lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place."));
         Assert.That(message, Does.Not.Contain("Re-check the snippet"));
         Assert.That(message, Does.Not.Contain("to disambiguate"));

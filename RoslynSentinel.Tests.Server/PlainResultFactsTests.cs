@@ -16,7 +16,6 @@ using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Server;
 

@@ -12,7 +12,7 @@ public static class TestProjectDetector
 
     /// <summary>True when the project file at <paramref name="projectPath"/> references the NUnit test adapter (NUnit3TestAdapter),
     /// the adapter that understands the `TestCategory` filter property the fast RunTest suite uses. Another adapter (xunit)
-    /// rejects an unknown filter property, so the fast suite leaves such projects' filter alone. Cached like <see cref="RoslynSentinel.Common.Lookup.TestProjectCheck.IsTestProject"/>.</summary>
+    /// rejects an unknown filter property, so the fast suite leaves such projects' filter alone. Cached like <see cref="RoslynSentinel.Engines.Core.Lookup.TestProjectCheck.IsTestProject"/>.</summary>
     public static bool UsesNUnitAdapter(string projectPath)
     {
         if (string.IsNullOrEmpty(projectPath) || !File.Exists(projectPath))

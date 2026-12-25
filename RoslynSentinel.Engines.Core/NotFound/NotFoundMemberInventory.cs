@@ -3,7 +3,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// Arm I of plan_error_policy_pointer (Step 11g): the member inventory appended to a no-candidates symbol-not-found text by

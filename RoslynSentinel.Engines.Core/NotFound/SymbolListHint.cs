@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// A fact: a lookup missed and the caller should list the declarations of a kind instead of guessing a name.

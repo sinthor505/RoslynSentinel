@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.Lookup;
 
 namespace RoslynSentinel.Engines.Advanced;
 

@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
@@ -2504,7 +2505,7 @@ public class AntiPatternEngine
         int bridgeWrappers = 0;
         // A blank name means the whole solution (also for the obsolete-caller count below); an unknown one is refused, never counted as zero.
         projectName = string.IsNullOrWhiteSpace(projectName) ? null : projectName;
-        var projects = RoslynSentinel.Common.Lookup.ProjectLookup.RequireProjects(solution, projectName);
+        var projects = RoslynSentinel.Engines.Core.Lookup.ProjectLookup.RequireProjects(solution, projectName);
 
         await Parallel.ForEachAsync(projects, async (project, cancellationToken) =>
         {

@@ -1,5 +1,5 @@
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Common;
 

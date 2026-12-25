@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Common.Lookup;
+namespace RoslynSentinel.Engines.Core.Lookup;
 
 public static class ProjectLookup
 {

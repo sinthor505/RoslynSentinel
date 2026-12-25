@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.ErrorPolicy;
-using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Tests.Harness;

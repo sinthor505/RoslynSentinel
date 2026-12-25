@@ -136,6 +136,6 @@ public class ChangeSignaturePhaseCharacterizationTests
 
         Assert.That(refusal!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
         Assert.That(refusal.MissingTargetName, Is.EqualTo("Missing"));
-        Assert.That(refusal.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>(), Is.Not.Empty);
+        Assert.That(refusal.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>(), Is.Not.Empty);
     }
 }

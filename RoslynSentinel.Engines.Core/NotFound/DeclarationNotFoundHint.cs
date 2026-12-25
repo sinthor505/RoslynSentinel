@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.NotFound;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>The situation a <see cref="DeclarationNotFoundHint"/> reports. Names are situations, not wording.</summary>
 public enum DeclarationNotFoundHintKey

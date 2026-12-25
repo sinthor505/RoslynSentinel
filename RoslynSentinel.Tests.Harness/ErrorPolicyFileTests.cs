@@ -2,7 +2,7 @@ using System.IO;
 using NUnit.Framework;
 using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
-using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Harness;

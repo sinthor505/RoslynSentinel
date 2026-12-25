@@ -4,9 +4,11 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 
-namespace RoslynSentinel.Common.Lookup;
+namespace RoslynSentinel.Engines.Core.Lookup;
 
 /// <summary>
 /// The one not-found path behind <c>ISymbolResolver.ResolveFromWireAsync</c> (RenameSymbol, DeleteUnusedSymbol,

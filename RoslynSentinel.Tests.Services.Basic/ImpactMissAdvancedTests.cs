@@ -216,7 +216,7 @@ public sealed class ImpactMissAdvancedTests
 
         Assert.That(ex!.Message, Does.Contain("No symbol was found at line 1, column 1 of"));
         Assert.That(ex.Message, Does.Contain("Empty.cs"));
-        Assert.That(ex.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Single().Key, Is.EqualTo(RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName));
+        Assert.That(ex.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHint>().Single().Key, Is.EqualTo(RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName));
         AssertFactsAndOptionsOnly(ex.Message);
     }
 }
