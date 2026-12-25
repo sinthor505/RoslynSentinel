@@ -17,7 +17,8 @@ public static class SequenceMessages
     /// <param name="sequence">The resolved sequence.</param>
     /// <param name="page">The page the message describes.</param>
     /// <param name="nextFetchCall">The complete call for the next page; null on the last page, which gets the "sequence complete" wording.</param>
-    public static string ForPage(JsonObject full, SequenceDescriptor sequence, SequencePage page, string? nextFetchCall)
+    /// <param name="includeCall">False omits the sentence that spells out <paramref name="nextFetchCall"/>, for a caller that carries the next call as a hint.</param>
+    public static string ForPage(JsonObject full, SequenceDescriptor sequence, SequencePage page, string? nextFetchCall, bool includeCall = true)
     {
         if (page.Returned == 0)
         {
@@ -28,7 +29,7 @@ public static class SequenceMessages
         string prefix = nextFetchCall is null ? "COMPLETE:" : "INCOMPLETE:";
         string suffix = nextFetchCall is null
             ? " That is the end of the sequence; there is nothing more to fetch."
-            : $" Call {nextFetchCall} for the next page.";
+            : includeCall ? $" Call {nextFetchCall} for the next page." : string.Empty;
         int first = page.Offset + 1;
         int last = page.Offset + page.Returned;
 

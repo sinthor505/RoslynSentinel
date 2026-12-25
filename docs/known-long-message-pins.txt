@@ -327,7 +327,7 @@ SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 15
 SentinelAccuracyTests.cs | 14
 SentinelAsyncifyToolsTests.cs | 3
-SequenceLargeResultPagingTests.cs | 5
+SequenceLargeResultPagingTests.cs | 3
 ServerBinaryStalenessGitTests.cs | 1
 ServerBinaryStalenessTests.cs | 3
 ServerControlToolsTests.cs | 4

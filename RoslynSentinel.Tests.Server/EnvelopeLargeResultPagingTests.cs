@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -234,6 +235,9 @@ public class EnvelopeLargeResultPagingTests
         Assert.That(page.HasMoreData, Is.True);
         Assert.That(page.NextOffset, Is.EqualTo(page.Returned));
         Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Caution));
+        var shrunk = (RetryInputsHint)page.Facts.Single();
+        Assert.That(shrunk.Set, Is.EqualTo(new Dictionary<string, string> { ["offset"] = page.NextOffset!.Value.ToString() }));
+        Assert.That(shrunk.Remove, Is.Empty);
         Assert.That(WireLength(first), Is.LessThanOrEqualTo(PageBudget));
 
         var rest = await PageToEndAsync(resultId, "successData.matches", startOffset: page.NextOffset!.Value);
@@ -263,11 +267,39 @@ public class EnvelopeLargeResultPagingTests
         Assert.That(skipped.Returned, Is.EqualTo(0));
         Assert.That(skipped.NextOffset, Is.EqualTo(2));
         Assert.That(skipped.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Caution));
+        var onward = (RetryInputsHint)skipped.Facts.Single();
+        Assert.That(onward.Set, Is.EqualTo(new Dictionary<string, string> { ["offset"] = "2" }), "a one-line string element has nothing to page inside");
         Assert.That(WireLength(second), Is.LessThanOrEqualTo(PageBudget));
 
         var third = PageOf(await PageAsync(resultId, "successData.items", offset: 2));
         Assert.That(third.Items!.Single()!.GetValue<string>(), Is.EqualTo("small2"));
         Assert.That(third.HasMoreData, Is.False);
+    }
+
+    [TestCase(false, "successData.items[0]")]
+    [TestCase(true, "successData.items[0].list")]
+    public async Task OversizedElement_WithAListInside_OffersAPathRetryThatPages(bool elementIsObject, string expectedPath)
+    {
+        var inner = new JsonArray(Enumerable.Range(0, 300).Select(i => (JsonNode?)JsonValue.Create(Item(i))).ToArray());
+        var envelope = new JsonObject
+        {
+            ["isError"] = false,
+            ["successData"] = new JsonObject
+            {
+                ["items"] = new JsonArray(elementIsObject ? new JsonObject { ["list"] = inner } : inner, "small1"),
+            },
+        };
+        string resultId = await StoreAsync(envelope, omitted: null);
+
+        var skipped = PageOf(await PageAsync(resultId, "successData.items"));
+
+        Assert.That(skipped.Returned, Is.EqualTo(0));
+        var retries = skipped.Facts.Cast<RetryInputsHint>().ToList();
+        Assert.That(retries, Has.Count.EqualTo(2));
+        Assert.That(retries[0].Set, Is.EqualTo(new Dictionary<string, string> { ["path"] = expectedPath }));
+        Assert.That(retries[0].Remove, Is.EqualTo(new[] { "offset" }));
+        Assert.That(retries[1].Set, Is.EqualTo(new Dictionary<string, string> { ["offset"] = "1" }));
+        Assert.That(PageOf(await PageAsync(resultId, retries[0].Set["path"])).Returned, Is.GreaterThan(0), "the path retry pages inside the element");
     }
 
     [Test]

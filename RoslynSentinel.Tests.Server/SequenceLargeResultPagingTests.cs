@@ -6,7 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -141,14 +144,48 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Assert.That(page.NextOffset, Is.EqualTo(page.Offset + page.Returned));
             Assert.That(result.HasMoreData, Is.True);
             Assert.That(page.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.GetLargeResult && i.Severity == FindingSeverity.Info));
-            // TODO: SIGNAL-GAP: the next-call hint has no typed field on EnvelopePageResult; it is only in the page item message
-            Assert.That(PageInfo(page).Message, Does.Contain("GetLargeResult(").And.Contain($"offset: {page.NextOffset}"));
+            var retry = (RetryInputsHint)page.Facts.Single();
+            Assert.That(retry.Set["offset"], Is.EqualTo(page.NextOffset!.Value.ToString()));
+            Assert.That(retry.Remove, Is.Empty);
             nextOffset = page.NextOffset!.Value;
         }
 
         Assert.That(pages, Is.GreaterThan(2), "the fixture must need several pages");
         Assert.That(alpha, Is.EqualTo(source.Alpha), "every alpha record exactly once, in order");
         Assert.That(beta, Is.EqualTo(source.Beta), "every beta record exactly once, in order");
+    }
+
+    [Test]
+    public async Task NextPage_IsRenderedAsHint()
+    {
+        var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<TwoLists> { IsError = false, SuccessData = BigTwoLists() });
+        int offset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
+        var rendering = new RenderingResultMarshaller(Marshaller(), new FactRenderDispatcher(new IFactRenderer[] { new RetryInputsHintRenderer() }), null);
+
+        OperationContext.Set(new ToolCallContext(null, null, "GetLargeResult", null, 0)
+        {
+            Arguments = new Dictionary<string, JsonElement>
+            {
+                ["reason"] = JsonSerializer.SerializeToElement("test message"),
+                ["resultId"] = JsonSerializer.SerializeToElement(resultId),
+                ["offset"] = JsonSerializer.SerializeToElement(offset),
+            },
+        });
+        try
+        {
+            var result = await PageAsync(resultId, offset);
+            string text = (string)(await rendering.MarshalAsync("GetLargeResult", AnyMethod, result, typeof(object), Wire, CancellationToken.None))!;
+
+            var hint = JsonNode.Parse(text)!["hints"]!.AsArray().Single()!;
+            Assert.That(hint["tool"]!.GetValue<string>(), Is.EqualTo("GetLargeResult"));
+            Assert.That(hint["arguments"]!["offset"]!.GetValue<string>(), Is.EqualTo(PageOf(result).NextOffset!.Value.ToString()));
+            Assert.That(hint["arguments"]!["resultId"]!.GetValue<string>(), Is.EqualTo(resultId));
+            Assert.That(text.Length, Is.LessThanOrEqualTo(LargeResultHelper.DefaultBudgetChars), "the page budget reserves the hint's size");
+        }
+        finally
+        {
+            OperationContext.Set(null);
+        }
     }
 
     [Test]

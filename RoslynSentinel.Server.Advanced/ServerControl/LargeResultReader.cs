@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
@@ -12,6 +13,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -92,7 +94,7 @@ public class LargeResultReader
             // so the inner envelope copy carries neither.
             SequenceMessages.StripToolPaging(built.Page);
             SequenceMessages.MarkPartialPage(full, sequence, built);
-            string message = SequenceMessages.ForPage(full, sequence, built, built.NextOffset is { } next ? FetchHint(next) : null);
+            string message = SequenceMessages.ForPage(full, sequence, built, built.NextOffset is { } next ? FetchHint(next) : null, includeCall: false);
             if (!string.IsNullOrWhiteSpace(path))
             {
                 message += $" Note: this result is paged by sequence unit ({unit}), so offset counts {unit} and path '{WirePaths.ToWire(path.Trim())}' was ignored.";
@@ -112,6 +114,7 @@ public class LargeResultReader
                     NextOffset = built.NextOffset,
                     HasMoreData = more,
                     Envelope = built.Page,
+                    Facts = built.NextOffset is { } following ? [OffsetRetry(following)] : [],
                     OtherData = built.ContractViolation
                         ? new List<OtherDataItem>
                         {
@@ -134,15 +137,12 @@ public class LargeResultReader
             };
         }
 
-        int WireLength(SentinelCallToolResult<object> result) =>
-            JsonSerializer.Serialize(result, wire.GetTypeInfo(typeof(object))).Length;
-
         int innerBudget = budget;
         SequencePage page = SequencePager.BuildPage(full, sequence, offset, unitLimit, innerBudget, wire);
         SentinelCallToolResult<object> response = Wrap(page);
         for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
-            int excess = WireLength(response) - budget;
+            int excess = ResponseLength(response, wire) - budget;
             if (excess <= 0 || page.Returned <= 1)
             {
                 break;
@@ -216,8 +216,21 @@ public class LargeResultReader
             bool skippedOne = count == 0 && start < total;
             int next = skippedOne ? start + 1 : start + count;
             bool more = next < total;
+            var facts = new List<IEngineHint>();
+            if (skippedOne && array is not null && PathInside(array[start], $"{effectivePath}[{start}]") is { } inside)
+            {
+                facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["path"] = WirePaths.ToWire(inside) }, ["offset"]));
+            }
+
+            // A skipped unit and a page shorter than the requested limit both leave the caller to ask for the next offset.
+            if (more && (skippedOne || (limit is not null && count < want)))
+            {
+                facts.Add(OffsetRetry(next));
+            }
+
             var page = new EnvelopePageResult
             {
+                Facts = facts,
                 Path = effectivePath,
                 Offset = start,
                 Returned = count,
@@ -244,11 +257,8 @@ public class LargeResultReader
             };
         }
 
-        int WireLength(SentinelCallToolResult<object> result) =>
-            JsonSerializer.Serialize(result, wire.GetTypeInfo(typeof(object))).Length;
-
         int count = want;
-        if (want > 0 && WireLength(Build(want, null)) > budget)
+        if (want > 0 && ResponseLength(Build(want, null), wire) > budget)
         {
             string trial = JsonSerializer.Serialize(Build(want, null), wire.GetTypeInfo(typeof(object)));
             var (_, omitted) = ResultPager.Fit(JsonNode.Parse(trial)!, budget, wire, typeof(EnvelopePageResult));
@@ -264,22 +274,65 @@ public class LargeResultReader
         {
             if (pageCount == 0 && want > 0)
             {
-                return array is not null
-                    ? $"Element {start} of '{WirePaths.ToWire(effectivePath)}' is larger than one page and was skipped. Page inside it with {FetchHint(null, $"{effectivePath}[{start}]")}, and continue this list from offset {start + 1}."
-                    : $"Line {start} of '{WirePaths.ToWire(effectivePath)}' is longer than one page and was skipped; continue from offset {start + 1}.";
+                if (array is null)
+                {
+                    return $"Line {start} of '{WirePaths.ToWire(effectivePath)}' is longer than one page and was skipped.";
+                }
+
+                string reason = PathInside(array[start], $"{effectivePath}[{start}]") is null
+                    ? " It holds no list or multi-line string to page inside."
+                    : string.Empty;
+                return $"Element {start} of '{WirePaths.ToWire(effectivePath)}' is larger than one page and was skipped.{reason}";
             }
 
             return limit is not null && pageCount < want
-                ? $"Page shrunk from {want} to {pageCount} {unit} to stay under the size threshold. Call {FetchHint(start + pageCount, effectivePath)} to continue."
+                ? $"Page shrunk from {want} to {pageCount} {unit} to stay under the size threshold."
                 : null;
         }
 
-        while (count > 0 && WireLength(Build(count, WarningFor(count))) > budget)
+        while (count > 0 && ResponseLength(Build(count, WarningFor(count)), wire) > budget)
         {
             count = count > 1 ? count - Math.Max(1, count / 10) : 0;
         }
 
         return Build(count, WarningFor(count));
+    }
+
+    // The caller's own GetLargeResult call with offset moved on; Rendering turns it into a hint.
+    private static RetryInputsHint OffsetRetry(int offset) =>
+        new(new Dictionary<string, string> { ["offset"] = offset.ToString(System.Globalization.CultureInfo.InvariantCulture) }, []);
+
+    // The pageable path inside a skipped element: the element itself when it is a list or multi-line string, else its largest
+    // direct property that is one. Null when there is none, so no path retry is offered that GetLargeResult would refuse.
+    private static string? PathInside(JsonNode? element, string elementPath)
+    {
+        static bool Pageable(JsonNode? node) =>
+            node is JsonArray { Count: > 0 }
+            || (node is JsonValue value && value.TryGetValue(out string? text) && ResultPager.SplitLines(text).Count > 1);
+
+        if (Pageable(element))
+        {
+            return elementPath;
+        }
+
+        return (element as JsonObject)?
+            .Where(property => Pageable(property.Value))
+            .OrderByDescending(property => property.Value!.ToJsonString().Length)
+            .Select(property => $"{elementPath}.{property.Key}")
+            .FirstInOrderOrDefault();
+    }
+
+    // Wire length of a page including the hints its facts will render to: the hints are added after this class returns, so the
+    // page budget has to reserve their size.
+    private static int ResponseLength(SentinelCallToolResult<object> result, JsonSerializerOptions wire)
+    {
+        var context = new RenderContext("GetLargeResult", _ => true, null, RoslynSentinel.Server.Advanced.Delivery.ToolCallContext.Current?.Arguments, null);
+        var hints = result.Facts.OfType<RetryInputsHint>()
+            .Select(fact => CallBuilder.SameCall(context, RetryInputsHintRenderer.Purpose, fact.Set, fact.Remove))
+            .OfType<ResponseHint>()
+            .ToList();
+        object sent = hints.Count > 0 ? result.WithAddedHints(hints) : result;
+        return JsonSerializer.Serialize(sent, wire.GetTypeInfo(typeof(object))).Length;
     }
 
     // Facts and options for a page path that selects nothing in the stored result: what was searched, pageable paths ranked by their

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
@@ -10,8 +11,15 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 /// node, <see cref="Unit"/> <c>lines</c>) is set. The page is fitted to the inline budget by <c>ResultPager</c>
 /// before it is returned, so the result marshaller never cuts it again.
 /// </summary>
-public sealed record EnvelopePageResult : IOtherDataResult
+public sealed record EnvelopePageResult : IOtherDataResult, IHasFacts
 {
+    /// <summary>The next calls this page offers, rendered into the response's <c>hints</c>. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts
+    {
+        get; init;
+    } = [];
+
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData
     {
