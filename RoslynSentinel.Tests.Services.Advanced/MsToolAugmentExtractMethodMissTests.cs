@@ -71,7 +71,6 @@ public class MsToolAugmentExtractMethodMissTests
             Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
             _workspaceManager,
             validationEngine,
-            new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
             NullLogger<AsyncifyService>.Instance);
 

@@ -4,6 +4,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.EngineHints;
 
 #pragma warning disable CS8618
 
@@ -495,6 +496,35 @@ public class Service
     public async System.Threading.Tasks.Task ConvertToAsyncBridge_AsyncOverloadAlreadyExists_Throws()
     {
         SetSource(@"
+using System.Threading.Tasks;
+using System.SuccessData;
+public class TripService
+{
+    public DataTable GetTrips(int companyId)
+    {
+        return DataHelper.Search(companyId);
+    }
+
+    public async Task<DataTable> GetTripsAsync(int companyId)
+    {
+        return await Task.FromResult(DataHelper.Search(companyId));
+    }
+}", "TripService.cs");
+
+        var ex = await Assert.ThrowsAsync<AsyncBridgePreconditionException>(
+            () => _engine.ConvertToAsyncBridgeAsync(PathOf("TripService.cs"), "GetTrips"),
+            "Should throw when GetTripsAsync already exists in the class.");
+
+        Assert.That(ex!.Facts, Is.EqualTo(new[]
+        {
+            new AsyncMigrationHint(AsyncMigrationHintKey.AddCancellationToken, FilePath: PathOf("TripService.cs"), MethodName: "GetTripsAsync"),
+        }));
+    }
+
+    [Test, CancelAfter(5000)]
+    public async System.Threading.Tasks.Task ConvertToAsyncBridge_AsyncOverloadTakesAToken_ThrowsWithoutAFact()
+    {
+        SetSource(@"
 using System.Threading;
 using System.Threading.Tasks;
 using System.SuccessData;
@@ -511,9 +541,11 @@ public class TripService
     }
 }", "TripService.cs");
 
-        await Assert.ThrowsAsync<AsyncBridgePreconditionException>(
+        var ex = await Assert.ThrowsAsync<AsyncBridgePreconditionException>(
             () => _engine.ConvertToAsyncBridgeAsync(PathOf("TripService.cs"), "GetTrips"),
             "Should throw when GetTripsAsync already exists in the class.");
+
+        Assert.That(ex!.Facts, Is.Empty);
     }
 
     [Test, CancelAfter(5000)]

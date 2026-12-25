@@ -187,7 +187,7 @@ public class AsyncifyTools
 
     [McpServerTool(Name = "AddCancellationToken")]
     [Produces(DataTag.BatchResultSummary)]
-    [Produces(DataTag.CancellationTokenSlot, Preference = 100)]
+    [Produces(DataTag.CancellationTokenSlot)]
     [Description("Adds a CancellationToken parameter to async methods that lack one, in the specified files. Independent of the bridge workflow. Differs from PropagateCancellationToken, which threads an existing CT through call chains rather than adding the parameter itself.")]
     public Task<BatchResultSummary> AddCancellationTokenTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,

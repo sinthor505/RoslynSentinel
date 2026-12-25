@@ -27,7 +27,7 @@ public static class TestEnginesAdvanced
 {
     /// <summary>
     /// Fresh container for one factory call: logging, the Advanced engine graph (includes the Basic engines), the Basic and
-    /// Advanced tool-layer registrations (ToolGraph, FailureRouter). When a workspace manager is passed it replaces the
+    /// Advanced tool-layer registrations. When a workspace manager is passed it replaces the
     /// registered one for every workspace role interface the instance implements, so every engine the container resolves
     /// for the parameters the call site did NOT pass shares the caller's manager rather than a second PersistentWorkspaceManager.
     /// Shared with TestToolsAdvanced (same assembly).

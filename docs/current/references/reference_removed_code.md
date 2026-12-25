@@ -547,3 +547,11 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 - Why removed: the tool migration is finished (plan_tool_migration closed) and its hard-coded class lists had gone stale; no caller.
 - Bring back if: another bulk move of tool classes between projects needs the same inventory (see also `scripts/Get-ToolTestInventory.ps1`).
 - Last commit containing it: 8b7f3555e.
+
+### FailureRouter, ToolGraph, ToolDescriptor, ToolHint, ItemContext, ItemFailure.SuggestedTool
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Common/FailureRouter.cs`, `RoslynSentinel.Common/ToolGraph.cs` (`ToolGraph`, `ToolDescriptor`), `RoslynSentinel.Common/ItemFailure.cs` (`ToolHint`, `ItemContext`, `ItemFailure.SuggestedTool`), `ProducesAttribute.Preference`, `ToolServiceCollectionExtensionsAdvanced.BuildToolGraph` and the two DI registrations.
+- Did: built a graph of producing tools from `[Produces]` attributes and routed a `FailureReason` to a tool call with pre-filled arguments, sent as `suggestedTool` on async batch items.
+- Why removed: the one working route (existing async overload to `AddCancellationToken`) already travels as the `AsyncMigrationHint(AddCancellationToken)` fact, and the router's copy was wrong when the overload already takes a token (plan_common_phase6e_rest_of_common Step 3).
+- Bring back if: failure reasons need routing to tools that no engine fact can name.
+- Last commit containing it: bed55c599

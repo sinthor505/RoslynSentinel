@@ -119,9 +119,6 @@ public class AsyncifyToolsTests
             new MigrationLedger(),
             NullLogger<AsyncBatchEngine>.Instance);
 
-        ToolGraph toolGraph = ToolGraph.Empty;
-        FailureRouter failureRouter = new FailureRouter(toolGraph);
-
         _asyncifyService = new AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
@@ -129,8 +126,7 @@ public class AsyncifyToolsTests
             Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
             _workspaceManager,
             validationEngine,
-            failureRouter,
-new MigrationLedger(),
+            new MigrationLedger(),
             NullLogger<AsyncifyService>.Instance);
     }
 

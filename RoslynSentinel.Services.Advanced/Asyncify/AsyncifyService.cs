@@ -32,7 +32,6 @@ public class AsyncifyService
     private readonly IMethodExtractor _methodExtractor;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
-    private readonly FailureRouter _failureRouter;
     private readonly MigrationLedger _ledger;
     private readonly ILogger _logger;
 
@@ -45,7 +44,6 @@ public class AsyncifyService
         IMethodExtractor methodExtractor,
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
-        FailureRouter failureRouter,
         MigrationLedger ledger,
         ILogger logger)
     {
@@ -55,7 +53,6 @@ public class AsyncifyService
         _methodExtractor = methodExtractor;
         _workspaceManager = workspaceManager;
         _validationEngine = validationEngine;
-        _failureRouter = failureRouter;
         _ledger = ledger;
         _logger = logger;
     }
@@ -480,7 +477,7 @@ public class AsyncifyService
     // ── add_cancellation_token ────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    [Produces(DataTag.CancellationTokenSlot, Preference = 100)]
+    [Produces(DataTag.CancellationTokenSlot)]
     public async Task<BatchResultSummary> AddCancellationTokenTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
@@ -1384,15 +1381,6 @@ public class AsyncifyService
                 }
                 else
                 {
-                    ItemContext ctx = new ItemContext
-                    {
-                        FilePath = s.FilePath,
-                        MethodName = s.CallerMethod,
-                        ProjectName = projectName,
-                        ChangeId = changeId,
-                    };
-                    ToolHint? hint = _failureRouter.Route(failureReason, ctx);
-
                     if (actionable.Count < 15)
                     {
                         actionable.Add(new ItemFailure
@@ -1402,7 +1390,6 @@ public class AsyncifyService
                             Outcome = itemOutcome,
                             Reason = failureReason,
                             Detail = s.Reason,
-                            SuggestedTool = hint,
                         });
                     }
 
@@ -1427,13 +1414,6 @@ public class AsyncifyService
                 });
                 if (actionable.Count < 15)
                 {
-                    ItemContext ctx = new ItemContext
-                    {
-                        FilePath = pm.BridgedMethodName,
-                        MethodName = "",
-                        ProjectName = pm.ProjectName ?? "",
-                        ChangeId = changeId,
-                    };
                     actionable.Add(new ItemFailure
                     {
                         FilePath = pm.BridgedMethodName,
@@ -1441,7 +1421,6 @@ public class AsyncifyService
                         Outcome = ItemOutcome.Failed,
                         Reason = FailureReason.SymbolNotResolved,
                         Detail = pm.Error,
-                        SuggestedTool = _failureRouter.Route(FailureReason.SymbolNotResolved, ctx),
                     });
                 }
                 failed++;

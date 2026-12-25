@@ -174,7 +174,7 @@ that need it install the hook or a fixture catalog). `McpProgressAdapter` lives 
   [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md).
 - Hand-kept tool lists: facts about tools beyond the method and `[McpServerTool]` live in separate tables, each with its own guard or none:
   `Server.Advanced/ToolSurface/Shipped/*.json` (toolsets), `ToolClassRegistry.OptInClasses`/`AlwaysOnToolClasses` (classes `*` skips / selected in every launch), `ErrorPolicyIntentTable`
-  (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice), `FailureRouter` (failure -> producing tool via `[Produces]`),
+  (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice),
   `SubAgentChildServerLauncher.ExcludedToolClasses`. What each stores, its readers and guards, and what reflection could derive instead:
   [finding_hand_kept_tool_classification_lists.md](../findings/closed/finding_hand_kept_tool_classification_lists.md).
 

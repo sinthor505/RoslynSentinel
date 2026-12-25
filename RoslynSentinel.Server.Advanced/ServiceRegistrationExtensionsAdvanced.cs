@@ -47,7 +47,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         // Registers the Basic tools and both request filters (including the drift-check filter).
         mcpBuilder.AddRoslynSentinelToolsBasic(services, surface);
 
-        // Unconditional, mode-independent dependencies of the Advanced tool classes (ToolGraph, FailureRouter).
+        // Unconditional, mode-independent dependencies of the Advanced tool classes.
         services.AddRoslynSentinelToolServicesAdvanced();
         services.AddRoslynSentinelRoslynFeatures();
 

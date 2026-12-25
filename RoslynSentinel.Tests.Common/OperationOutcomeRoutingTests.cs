@@ -4,13 +4,10 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 namespace RoslynSentinel.Tests.Common;
 
 /// <summary>
-/// Tests for spec §6 -> Operation Outcome Classification + ToolGraph-Routed Failure Hints.
+/// Tests for spec §6 -> Operation Outcome Classification.
 ///   T-R1  FromCounts derivation -> one test per OperationOutcome value (5 sub-cases)
 ///   T-R2  AlreadySatisfied exclusion -> absent from Actionable and excluded from failure rate
-///   T-R3  Router hit -> OverloadAlreadyExists returns hint naming the producer with pre-filled args
-///   T-R4  Router miss (loud null) -> NoAsyncEquivalent returns null hint; item still in Actionable
-///   T-R5  Router empty-producers -> OverloadAlreadyExists with no registered producer returns null
-///   T-R6  Determinism -> two equal-weight producers resolve same tool across repeated calls
+///   T-R4  A failed item is listed in Actionable
 ///   T-R7  Directive/Outcome consistency -> RoslynSentinel.Tests.Asyncify/UpliftDirectiveTests
 /// </summary>
 [TestFixture]
@@ -99,66 +96,18 @@ public class OperationOutcomeRoutingTests
         Assert.That(result.Outcome, Is.EqualTo(OperationOutcome.CompletedWithNoOps));
     }
 
-    // ── T-R3: Router hit ──────────────────────────────────────────────────────
+    // ── T-R4: a failed item is actionable ─────────────────────────────────────
 
     [Test]
-    public void Router_OverloadAlreadyExists_ReturnsHintWithPrefilledFileAndMethod()
+    public void Failed_IsActionable_WithoutSuggestion()
     {
-        ToolDescriptor descriptor = new ToolDescriptor
-        {
-            Name = "AddCancellationToken",
-            AllParameterNames = new[] { "targets", "dryRun", "maxItems" },
-            RequiredParameterNames = new[] { "targets" },
-            PreferenceWeight = 100,
-        };
-        ToolGraph graph = ToolGraph.Build(new[] { (DataTag.CancellationTokenSlot, descriptor) });
-        FailureRouter router = new FailureRouter(graph);
-
-        ItemContext ctx = new ItemContext
-        {
-            FilePath = @"C:\project\Foo.cs",
-            MethodName = "DoWork",
-            ProjectName = "MyProject",
-            ChangeId = "abc123",
-        };
-
-        ToolHint? hint = router.Route(FailureReason.OverloadAlreadyExists, ctx);
-
-        Assert.That(hint, Is.Not.Null);
-        Assert.That(hint!.ToolName, Is.EqualTo("AddCancellationToken"));
-        Assert.That(hint.PrefilledArgs.ContainsKey("targets"), Is.True);
-        Assert.That(hint.PrefilledArgs["targets"], Does.Contain("Foo.cs"));
-        Assert.That(hint.PrefilledArgs["targets"], Does.Contain("DoWork"));
-        Assert.That(hint.RequiresFromModel, Is.Empty);
-    }
-
-    // ── T-R4: Router miss (loud null) ─────────────────────────────────────────
-
-    [Test]
-    public void Router_NoAsyncEquivalent_ReturnsNullHint_ItemStillInActionable()
-    {
-        ToolGraph graph = ToolGraph.Empty;
-        FailureRouter router = new FailureRouter(graph);
-
-        ItemContext ctx = new ItemContext
+        ItemFailure failure = new ItemFailure
         {
             FilePath = @"C:\project\Bar.cs",
             MethodName = "Sync",
-        };
-
-        ToolHint? hint = router.Route(FailureReason.NoAsyncEquivalent, ctx);
-
-        Assert.That(hint, Is.Null);
-
-        // Item with null hint still belongs in Actionable
-        ItemFailure failure = new ItemFailure
-        {
-            FilePath = ctx.FilePath,
-            MethodName = ctx.MethodName,
             Outcome = ItemOutcome.Failed,
             Reason = FailureReason.NoAsyncEquivalent,
             Detail = "no async equivalent",
-            SuggestedTool = hint,
         };
         OperationSummary summary = OperationSummary.FromCounts(
             blobName: "", changeId: "",
@@ -166,67 +115,7 @@ public class OperationOutcomeRoutingTests
             actionable: [failure], actionableTruncated: false,
             directive: "test", breakerOpen: false);
 
-        Assert.That(summary.Actionable, Does.Contain(failure));
-        Assert.That(summary.Actionable.Single().SuggestedTool, Is.Null);
-    }
-
-    // ── T-R5: Router empty-producers ──────────────────────────────────────────
-
-    [Test]
-    public void Router_OverloadAlreadyExists_NoProducerRegistered_ReturnsNull()
-    {
-        // Graph has no producer for CancellationTokenSlot
-        ToolGraph graph = ToolGraph.Empty;
-        FailureRouter router = new FailureRouter(graph);
-
-        ItemContext ctx = new ItemContext
-        {
-            FilePath = @"C:\project\Baz.cs",
-            MethodName = "BazMethod",
-        };
-
-        ToolHint? hint = router.Route(FailureReason.OverloadAlreadyExists, ctx);
-
-        Assert.That(hint, Is.Null);
-    }
-
-    // ── T-R6: Determinism ─────────────────────────────────────────────────────
-
-    [Test]
-    public void Router_TwoEqualWeightProducers_SameToolSelectedAcrossRepeatedCalls()
-    {
-        ToolDescriptor alpha = new ToolDescriptor
-        {
-            Name = "AlphaTool",
-            AllParameterNames = new[] { "targets" },
-            RequiredParameterNames = new[] { "targets" },
-            PreferenceWeight = 0,
-        };
-        ToolDescriptor beta = new ToolDescriptor
-        {
-            Name = "BetaTool",
-            AllParameterNames = new[] { "targets" },
-            RequiredParameterNames = new[] { "targets" },
-            PreferenceWeight = 0,
-        };
-
-        ToolGraph graph = ToolGraph.Build(new[]
-        {
-            (DataTag.CancellationTokenSlot, alpha),
-            (DataTag.CancellationTokenSlot, beta),
-        });
-        FailureRouter router = new FailureRouter(graph);
-
-        ItemContext ctx = new ItemContext { FilePath = @"C:\f.cs", MethodName = "M" };
-
-        ToolHint? first = router.Route(FailureReason.OverloadAlreadyExists, ctx);
-        ToolHint? second = router.Route(FailureReason.OverloadAlreadyExists, ctx);
-        ToolHint? third = router.Route(FailureReason.OverloadAlreadyExists, ctx);
-
-        Assert.That(first, Is.Not.Null);
-        Assert.That(first!.ToolName, Is.EqualTo(second!.ToolName));
-        Assert.That(second.ToolName, Is.EqualTo(third!.ToolName));
-        // Ordinal tie-break: "AlphaTool" < "BetaTool"
-        Assert.That(first.ToolName, Is.EqualTo("AlphaTool"));
+        Assert.That(summary.Actionable, Has.Count.EqualTo(1));
+        Assert.That(summary.Actionable.Single().Reason, Is.EqualTo(FailureReason.NoAsyncEquivalent));
     }
 }

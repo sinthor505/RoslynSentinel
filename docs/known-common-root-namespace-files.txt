@@ -5,7 +5,6 @@ RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
-RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/OtherDataItem.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
@@ -25,7 +24,6 @@ RoslynSentinel.Common/ResultRecordsAttribute.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
-RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
 RoslynSentinel.Common/WirePathOptions.cs

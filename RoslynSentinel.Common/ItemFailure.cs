@@ -24,20 +24,7 @@ public enum FailureReason
 }
 
 /// <summary>
-/// Pre-filled tool invocation hint routed via <see cref="ToolGraph"/> (spec §3.4).
-/// All args the substrate already knows are pre-filled; the model supplies only what it must decide.
-/// </summary>
-public sealed class ToolHint
-{
-    public string ToolName { get; init; } = "";
-    /// <summary>Parameter name -> pre-filled value (as a string the model can pass verbatim).</summary>
-    public IReadOnlyDictionary<string, string> PrefilledArgs { get; init; } = new Dictionary<string, string>();
-    /// <summary>Required parameter names the substrate could not pre-fill; the model must supply these.</summary>
-    public IReadOnlyList<string> RequiresFromModel { get; init; } = Array.Empty<string>();
-}
-
-/// <summary>
-/// Per-item failure with a substrate-routed tool hint (spec §3.5).
+/// Per-item failure (spec §3.5).
 /// Only emitted for <see cref="ItemOutcome.Failed"/> or <see cref="ItemOutcome.Blocked"/> items.
 /// </summary>
 public sealed class ItemFailure
@@ -48,15 +35,4 @@ public sealed class ItemFailure
     public ItemOutcome Outcome { get; init; }
     public FailureReason Reason { get; init; }
     public string Detail { get; init; } = "";
-    /// <summary>Null when the reason has no routable tool (loud null -> the absence is itself a diagnostic signal).</summary>
-    public ToolHint? SuggestedTool { get; init; }
-}
-
-/// <summary>Minimal context the router needs to pre-fill tool arguments (spec §4.2).</summary>
-public sealed class ItemContext
-{
-    public string FilePath { get; init; } = "";
-    public string MethodName { get; init; } = "";
-    public string ProjectName { get; init; } = "";
-    public string ChangeId { get; init; } = "";
 }

@@ -87,7 +87,6 @@ public class MigrationScanResultTests
             Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager),
             _workspaceManager,
             validationEngine,
-            new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
             NullLogger<AsyncifyService>.Instance);
 
@@ -436,7 +435,6 @@ public class Svc
             Support.Basic.TestEngines.MsToolAugmentEngine(manager),
             manager,
             validationEngine,
-            new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
             NullLogger<AsyncifyService>.Instance);
 
