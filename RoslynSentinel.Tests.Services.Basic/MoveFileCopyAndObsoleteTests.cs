@@ -100,41 +100,40 @@ public sealed class MoveFileCopyAndObsoleteTests
     private static bool HasBomAt(byte[] bytes, int offset) =>
         bytes.Length >= offset + 3 && bytes[offset] == 0xEF && bytes[offset + 1] == 0xBB && bytes[offset + 2] == 0xBF;
 
-    private static void AssertRefused(SentinelCallToolResult<NamespaceChangeView> result, string expectedCode, params string[] expectedFragments)
+    private static void AssertRefused(ResultError error, string expectedCode, params string[] expectedFragments)
     {
-        Assert.That(result.IsError, Is.True, "The call should have been refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expectedCode));
+        Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));
         foreach (var fragment in expectedFragments)
         {
-            Assert.That(result.ErrorData.Message, Does.Contain(fragment));
+            Assert.That(error.Message, Does.Contain(fragment));
         }
 
         // Facts and options only: no policy words (CLAUDE.md, tool error text).
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("MUST"));
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("stop").IgnoreCase);
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("do not").IgnoreCase);
+        Assert.That(error.Message, Does.Not.Contain("MUST"));
+        Assert.That(error.Message, Does.Not.Contain("stop").IgnoreCase);
+        Assert.That(error.Message, Does.Not.Contain("do not").IgnoreCase);
     }
 
-    private static void AssertKeepOffered(SentinelCallToolResult<NamespaceChangeView> result)
+    private static void AssertKeepOffered(ResultError error)
     {
-        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single(hint => hint.Set.ContainsKey("namespaceHandling"));
+        var retry = error.Facts!.OfType<RetryInputsHint>().Single(hint => hint.Set.ContainsKey("namespaceHandling"));
         Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
     }
 
-    private static void AssertKeepNotOffered(SentinelCallToolResult<NamespaceChangeView> result) =>
-        Assert.That(result.ErrorData!.Facts.OfType<RetryInputsHint>().Where(hint => hint.Set.ContainsKey("namespaceHandling")), Is.Empty);
+    private static void AssertKeepNotOffered(ResultError error) =>
+        Assert.That(error.Facts!.OfType<RetryInputsHint>().Where(hint => hint.Set.ContainsKey("namespaceHandling")), Is.Empty);
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(
+    private static Task<NamespaceChangeView> MoveAsync(
         WholeFileWriteService tools, (string Source, string Destination)[] pairs, MoveFileNamespaceHandling handling, bool dryRun = false) =>
-        TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList(), namespaceHandling: handling, dryRun: dryRun));
+        tools.MoveFileTool(reason: "test message", moves: pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList(), namespaceHandling: handling, dryRun: dryRun);
 
     private static string OperationsFolder(TestSolutionFixture fixture) => Path.Combine(fixture.SolutionDirectory, ".roslynsentinel", "operations");
 
     private static int OperationBlobCount(TestSolutionFixture fixture) =>
         Directory.Exists(OperationsFolder(fixture)) ? Directory.GetFiles(OperationsFolder(fixture), "*.json").Length : 0;
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> CopyAsync(WholeFileWriteService tools, string source, string destination) =>
-        TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete));
+    private static Task<NamespaceChangeView> CopyAsync(WholeFileWriteService tools, string source, string destination) =>
+        tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete);
 
     [Test]
     public async Task CopyAndObsolete_TwoCallers_MigratesOneAndListsTheOtherWithItsErrorAsync()
@@ -152,8 +151,8 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.ChangeId, Is.Not.Null.And.Not.Empty);
         Assert.That(summary.AffectedFiles.Select(file => Path.GetFileName(file.Absolute)), Is.EquivalentTo(new[] { "Widget.cs", "Widget.cs", "Good.cs" }), "The copy, the original and the one migrated caller.");
@@ -179,7 +178,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Same.cs");
         var destination = PathIn(seeded, CoreFolder, "Legacy", "SameMoved.cs");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.InvalidArgument, OldNamespace);
         AssertKeepOffered(result);
@@ -187,7 +186,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         // The offered retry is the same call with namespaceHandling keep, and it goes through.
         var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
-        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retried), Is.False);
         // The seeded manager is in memory, so the move is read from its committed solution, not the disk copies.
         var committed = await seeded.Manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var paths = committed.Projects.SelectMany(project => project.Documents).Select(document => document.FilePath).ToList();
@@ -202,16 +201,16 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
 
-        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
 
         AssertRefused(result, FailureCode.InvalidArgument);
-        var retry = result.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        var retry = result.Facts!.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
         Assert.That(retry.Set["movableSubsetOnly"], Is.EqualTo("false"));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
 
         var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
-        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retried), Is.False);
     }
 
     [Test]
@@ -224,10 +223,10 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.txt");
 
-        var result = await TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: MoveFileNamespaceHandling.copyAndObsolete, movableSubsetOnly: true));
 
         AssertRefused(result, FailureCode.InvalidArgument);
-        Assert.That(result.ErrorData!.Facts.OfType<RetryInputsHint>(), Is.Empty);
+        Assert.That(result.Facts!.OfType<RetryInputsHint>(), Is.Empty);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -243,7 +242,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Split.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Split.cs");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.TargetIneligible, "partial", "Split.Other.cs");
         AssertKeepOffered(result);
@@ -260,7 +259,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Taken.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Taken.cs");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.InvalidArgument, "already exists");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -279,8 +278,8 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result;
         Assert.That(summary.ChangeId, Is.Not.Null.And.Not.Empty);
         Assert.That(summary.Description, Does.Contain("Copied").And.Contain(NewNamespace).And.Contain("no caller file referenced them"));
         var copy = File.ReadAllText(destination);
@@ -312,10 +311,10 @@ public sealed class MoveFileCopyAndObsoleteTests
         var destination = PathIn(fixture, CoreFolder, "Modern", "Widget.cs");
         var caller = PathIn(fixture, CoreFolder, "Consumers", "Good.cs");
         var applied = await CopyAsync(tools, source, destination);
-        Assert.That(applied.IsError, Is.False, applied.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(applied), Is.False);
         Assert.That(File.ReadAllText(caller), Does.Contain(NewNamespace), "The caller was migrated before the undo.");
 
-        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.SuccessData!.ChangeId!);
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: applied.ChangeId!);
 
         Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllText(source), Is.EqualTo(WidgetText()), "The original is back exactly.");
@@ -338,8 +337,8 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, PathIn(fixture, CoreFolder, "Legacy", "Widget.cs"), PathIn(fixture, CoreFolder, "Modern", "Widget.cs"));
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Description, Does.Contain("BomCaller.cs (").And.Contain("LfCaller.cs ("), "Both callers migrated.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Description, Does.Contain("BomCaller.cs (").And.Contain("LfCaller.cs ("), "Both callers migrated.");
         var bomBytes = File.ReadAllBytes(bomPath);
         Assert.That(HasBomAt(bomBytes, 0), Is.True, "The BOM is kept.");
         Assert.That(HasBomAt(bomBytes, 3), Is.False, "The BOM is written once, not twice.");
@@ -362,7 +361,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         foreach (var path in new[] { source, destination })
         {
             var bytes = File.ReadAllBytes(path);
@@ -379,8 +378,8 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Tally.cs"), PathIn(seeded, CoreFolder, "Modern", "Tally.cs"));
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Description, Does.Contain("own static state: Tally"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Description, Does.Contain("own static state: Tally"));
     }
 
     // Counts the instance-form compiles (the chokepoint wrapper's compile gate goes through ValidateChangesWithCandidateAsync). The migration compiles through the
@@ -418,7 +417,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Widget.cs"), PathIn(seeded, CoreFolder, "Modern", "Widget.cs"));
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(spy.Compiles, Is.EqualTo(0), "The migration already compiled this exact set; the chokepoint wrapper must not compile it again.");
         Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Consumers", "Good.cs")), Does.Contain($"using {NewNamespace};"));
         Assert.That(await manager.ReadCommittedTextAsync(PathIn(seeded, CoreFolder, "Modern", "Widget.cs")), Does.Contain($"namespace {NewNamespace};"));
@@ -463,7 +462,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.ValidationFailed);
         AssertKeepOffered(result);
@@ -482,7 +481,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         using var seeded = SeededContosoOrders.Create((Path.Combine(CoreFolder, "Legacy", "Odd.cs"), text));
         var tools = BuildTools(seeded.Manager);
 
-        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Odd.cs"), PathIn(seeded, CoreFolder, "Modern", "Odd.cs"));
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Odd.cs"), PathIn(seeded, CoreFolder, "Modern", "Odd.cs")));
 
         AssertRefused(result, FailureCode.TargetIneligible);
         AssertKeepOffered(result);
@@ -497,7 +496,7 @@ public sealed class MoveFileCopyAndObsoleteTests
             (Path.Combine(CoreFolder, "Legacy", "Holder.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Holder", "{", "    public Sub.Thing Item = new Sub.Thing();", "}")));
         var tools = BuildTools(seeded.Manager);
 
-        var result = await CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Holder.cs"), PathIn(seeded, CoreFolder, "Modern", "Holder.cs"));
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, PathIn(seeded, CoreFolder, "Legacy", "Holder.cs"), PathIn(seeded, CoreFolder, "Modern", "Holder.cs")));
 
         AssertRefused(result, FailureCode.TargetIneligible);
         AssertKeepOffered(result);
@@ -509,9 +508,8 @@ public sealed class MoveFileCopyAndObsoleteTests
         using var seeded = SeededContosoOrders.Create((Path.Combine("docs", "Stray.cs"), Join("\r\n", "namespace ContosoOrders.Docs;", "", "public class Stray", "{", "}")));
         var tools = BuildTools(seeded.Manager);
 
-        var result = await CopyAsync(tools, PathIn(seeded, "docs", "Stray.cs"), PathIn(seeded, CoreFolder, "Modern", "Stray.cs"));
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, PathIn(seeded, "docs", "Stray.cs"), PathIn(seeded, CoreFolder, "Modern", "Stray.cs")));
 
-        Assert.That(result.IsError, Is.True);
         AssertKeepOffered(result);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
@@ -524,12 +522,12 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.cs");
 
-        var result = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.copyAndObsolete, dryRun: true);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.copyAndObsolete, dryRun: true));
 
         AssertRefused(result, FailureCode.InvalidArgument);
         AssertKeepOffered(result);
         var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
-        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(retried), Is.False);
         Assert.That(File.Exists(destination), Is.False);
     }
 
@@ -541,9 +539,9 @@ public sealed class MoveFileCopyAndObsoleteTests
             (Path.Combine(CoreFolder, "Legacy", "Second.cs"), Join("\r\n", $"namespace {OldNamespace};", "", "public class Second", "{", "}")));
         var tools = BuildTools(seeded.Manager);
 
-        var result = await MoveAsync(tools,
-            [(PathIn(seeded, CoreFolder, "Legacy", "First.cs"), PathIn(seeded, CoreFolder, "Modern", "First.cs")), (PathIn(seeded, CoreFolder, "Legacy", "Second.cs"), PathIn(seeded, CoreFolder, "Modern", "Second.cs"))],
-            MoveFileNamespaceHandling.copyAndObsolete);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools,
+        [(PathIn(seeded, CoreFolder, "Legacy", "First.cs"), PathIn(seeded, CoreFolder, "Modern", "First.cs")), (PathIn(seeded, CoreFolder, "Legacy", "Second.cs"), PathIn(seeded, CoreFolder, "Modern", "Second.cs"))],
+        MoveFileNamespaceHandling.copyAndObsolete));
 
         AssertRefused(result, FailureCode.InvalidArgument);
         AssertKeepOffered(result);
@@ -560,12 +558,12 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, CoreFolder, "Modern", "Widget.txt");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.InvalidArgument);
         AssertKeepNotOffered(result);
-        var kept = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
-        Assert.That(kept.IsError, Is.True, "The withheld retry really is refused.");
+        var kept = await ServiceError.CaptureAsync(() => MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep));
+        Assert.That(kept, Is.Not.Null, "The withheld retry really is refused.");
     }
 
     [Test]
@@ -576,11 +574,11 @@ public sealed class MoveFileCopyAndObsoleteTests
         var source = PathIn(seeded, CoreFolder, "Legacy", "Widget.cs");
         var destination = PathIn(seeded, "docs", "Widget.cs");
 
-        var result = await CopyAsync(tools, source, destination);
+        var result = await ServiceError.ExpectAsync(() => CopyAsync(tools, source, destination));
 
         AssertRefused(result, FailureCode.InvalidArgument);
         AssertKeepNotOffered(result);
-        var kept = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep);
-        Assert.That(kept.IsError, Is.True, "The withheld retry really is refused.");
+        var kept = await ServiceError.CaptureAsync(() => MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep));
+        Assert.That(kept, Is.Not.Null, "The withheld retry really is refused.");
     }
 }

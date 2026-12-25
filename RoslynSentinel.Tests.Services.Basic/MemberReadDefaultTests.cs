@@ -36,8 +36,8 @@ public class MemberReadDefaultTests
 
         var result = await ReadAsync(toolName, TypeAndMember, null);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
-        var view = (MemberSourceViewResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var view = (MemberSourceViewResult)result;
         Assert.That(view.Member.Kind, Is.EqualTo("class"));
         Assert.That(view.Selection?.Rule, Is.EqualTo(SelectionRules.TypeOverMembers));
         Assert.That(CandidateCallRenderer.RenderSelectionNote(view.Selection!, toolName, null), Is.Not.Null);
@@ -49,10 +49,9 @@ public class MemberReadDefaultTests
     {
         MemberReadDefaultOptions.Configure([]);
 
-        var result = await ReadAsync(toolName, TypeAndMember, null);
+        var error = await ServiceError.ExpectAsync(() => ReadAsync(toolName, TypeAndMember, null));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [TestCase("ReadFile")]
@@ -63,20 +62,20 @@ public class MemberReadDefaultTests
 
         var result = await ReadAsync(toolName, TypeAndConstructor, PreferredTarget.constructor);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
-        Assert.That(((MemberSourceViewResult)result.SuccessData!).Member.Kind, Is.EqualTo("constructor"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((MemberSourceViewResult)result).Member.Kind, Is.EqualTo("constructor"));
     }
 
-    private static async Task<SentinelCallToolResult<object>> ReadAsync(string toolName, string source, PreferredTarget? preferredTarget)
+    private static async Task<object> ReadAsync(string toolName, string source, PreferredTarget? preferredTarget)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         if (toolName == "ReadFile")
         {
             var files = TestTools.Create<WorkspaceFileEditService>(workspace.Manager);
-            return await TestCall.Run(() => files.ReadFile(reason: "read default service test", filePath: workspace.PathOf(FileName), memberName: "Widget", preferredTarget: preferredTarget));
+            return await files.ReadFile(reason: "read default service test", filePath: workspace.PathOf(FileName), memberName: "Widget", preferredTarget: preferredTarget);
         }
 
         var members = TestTools.Create<RefactoringStructuralService>(workspace.Manager);
-        return await TestCall.Run(() => members.Member(reason: "read default service test", filePath: workspace.PathOf(FileName), operation: MemberAction.view, memberName: "Widget", preferredTarget: preferredTarget));
+        return await members.Member(reason: "read default service test", filePath: workspace.PathOf(FileName), operation: MemberAction.view, memberName: "Widget", preferredTarget: preferredTarget);
     }
 }

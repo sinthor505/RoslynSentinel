@@ -64,10 +64,9 @@ public sealed class MemberRefactoringMissMoveTests
         using var workspace = InMemoryWorkspace.Create((FileName, ExternalBaseFixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "OrderFailure", memberNames: ["Total"], targetClassName: "Exception"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "OrderFailure", memberNames: ["Total"], targetClassName: "Exception"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Base class 'Exception' is declared in an external assembly"));
         Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.DeclarationNotFoundHint>().Single().Key, Is.EqualTo(RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName));
         AssertFactsAndOptionsOnly(message);

@@ -202,11 +202,11 @@ public sealed class MemberTargetToolTests
         }
         """);
 
-    private static async Task<(SentinelCallToolResult<object> Result, string After)> RemoveAsync(string source, string memberName, string? containerName = null, string? contextSnippet = null, PreferredTarget? preferredTarget = null, bool skipPrecheck = false)
+    private static async Task<(ResultError? Error, string After)> RemoveAsync(string source, string memberName, string? containerName = null, string? contextSnippet = null, PreferredTarget? preferredTarget = null, bool skipPrecheck = false)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget, autoStage: true));
+        var result = await ServiceError.CaptureAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget, autoStage: true));
         return (result, workspace.ReadText(FileName));
     }
 
@@ -215,10 +215,10 @@ public sealed class MemberTargetToolTests
     public async Task Remove_WrongContainer_IsNotFoundAndWritesNothing()
     {
         var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
-        Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.StructuredDetail, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
         Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
     }
 
@@ -227,8 +227,8 @@ public sealed class MemberTargetToolTests
     public async Task Remove_WrongContainer_SkipPrecheck_IsNotFound()
     {
         var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode", skipPrecheck: true);
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
     }
 
@@ -237,7 +237,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_TopLevelTypeWithNamespaceContainer_DeletesIt()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", containerName: "TestProj");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Foo"));
         Assert.That(after, Does.Contain("class Other"));
     }
@@ -247,9 +247,9 @@ public sealed class MemberTargetToolTests
     public async Task Remove_TypeAndOwnConstructor_IsAmbiguousWithBoth()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var kinds = result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>().Select(c => c.Kind).ToList();
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var kinds = result.StructuredDetail!.OfType<AmbiguousCandidate>().Select(c => c.Kind).ToList();
         Assert.That(kinds, Is.EquivalentTo(new[] { "constructor", "class" }));
         Assert.That(after, Is.EqualTo(TypeAndConstructor));
     }
@@ -259,7 +259,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_TypeContainer_RemovesTheConstructor()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", containerName: "Foo");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Contain("class Foo"));
         Assert.That(after, Does.Not.Contain("public Foo()"));
     }
@@ -269,7 +269,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_SnippetOnClassLine_RemovesTheType()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", contextSnippet: "public class Foo");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Foo"));
         Assert.That(after, Does.Contain("class Other"));
     }
@@ -279,7 +279,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_PreferredTargetClass_RemovesTheType()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", preferredTarget: PreferredTarget.@class);
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Foo"));
         Assert.That(after, Does.Contain("class Other"));
     }
@@ -289,7 +289,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_PreferredTargetConstructor_RemovesTheConstructor()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo", preferredTarget: PreferredTarget.constructor);
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Contain("class Foo"));
         Assert.That(after, Does.Not.Contain("public Foo()"));
     }
@@ -314,7 +314,7 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Name", contextSnippet: "Name,");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         var enumPart = after[..after.IndexOf("class Holder", StringComparison.Ordinal)];
         Assert.That(enumPart, Does.Not.Contain("Name"), "The enum member is gone.");
         Assert.That(after, Does.Contain("public void Name() { }"), "The class member is left alone.");
@@ -325,7 +325,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_EnumMemberBesideSameNamedClass_SnippetOnClassLine_RemovesTheClass()
     {
         var (result, after) = await RemoveAsync(EnumBesideCtorlessClass, "Circle", contextSnippet: "public class Circle");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Circle"));
         Assert.That(after, Does.Contain("enum Kind { Circle }"));
     }
@@ -335,7 +335,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_RecordConstructor_PreferredTargetConstructor_RemovesTheConstructor()
     {
         var (result, after) = await RemoveAsync(RecordWithConstructor, "Pt", preferredTarget: PreferredTarget.constructor);
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Contain("record Pt(int X)"));
         Assert.That(after, Does.Not.Contain(": this(0)"));
     }
@@ -345,7 +345,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_ContainerNamesCtorlessType_RemovesTheType()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Other", containerName: "Other");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Other"));
         Assert.That(after, Does.Contain("class Foo"));
     }
@@ -355,7 +355,7 @@ public sealed class MemberTargetToolTests
     public async Task Remove_EnumMemberBesideClassWithConstructor_SnippetOnClassLine_RemovesTheClass()
     {
         var (result, after) = await RemoveAsync(EnumBesideClassWithConstructor, "Circle", contextSnippet: "public class Circle");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Not.Contain("class Circle"));
         Assert.That(after, Does.Contain("enum Kind { Circle }"));
     }
@@ -365,8 +365,8 @@ public sealed class MemberTargetToolTests
     public async Task Remove_PreferredTargetConstructor_NoDeclaredConstructor_IsNotFound()
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Other", preferredTarget: PreferredTarget.constructor);
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(after, Is.EqualTo(TypeAndConstructor));
     }
 
@@ -393,7 +393,7 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after, Does.Contain("Foo(1);"));
         Assert.That(after.Split("void Foo(int x)").Length - 1, Is.EqualTo(1));
     }
@@ -421,7 +421,7 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
         Assert.That(after.Split("void Foo()").Length - 1, Is.EqualTo(2));
         Assert.That(after, Does.Contain("public override void Foo()"));
     }
@@ -444,8 +444,8 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -464,8 +464,8 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "_a", containerName: "Counter");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -484,7 +484,7 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Changed");
-        Assert.That(result.IsError, Is.False);
+        Assert.That(result, Is.Null);
         Assert.That(after, Does.Not.Contain("Changed"));
     }
 
@@ -510,8 +510,8 @@ public sealed class MemberTargetToolTests
             }
             """);
         var (result, after) = await RemoveAsync(source, "Changed", containerName: "Notifier");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 }

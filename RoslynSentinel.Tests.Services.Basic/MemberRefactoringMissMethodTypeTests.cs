@@ -67,11 +67,10 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_MisspeltMethod_OffersTheNearMethodAndKeepsTheSearchedFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.view, methodName: "ComputeTotl", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
-        AssertRetryTarget(message, result.ErrorData?.Facts, "ComputeTotl", "ComputeTotal");
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.view, methodName: "ComputeTotl", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
+        AssertRetryTarget(message, result.Facts, "ComputeTotl", "ComputeTotal");
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
         var search = result.Facts.OfType<NameSearchHint>().Single();
         Assert.That(search, Is.EqualTo(new NameSearchHint(SearchMode.text, "ComputeTotl")), "The name can still be searched as text.");
@@ -82,10 +81,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureView_NoSimilarMethod_StatesTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.view, methodName: AlienName, autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.view, methodName: AlienName, autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
     }
@@ -95,8 +93,8 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task MethodSignatureAdd_ExistingParameterName_CarriesTheDeclarationReadFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.add, methodName: "ComputeTotal", paramName: "rate", paramType: "int", autoStage: true));
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.add, methodName: "ComputeTotal", paramName: "rate", paramType: "int", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var read = result.Facts.OfType<ReadTargetHint>().Single();
         Assert.That((read.StartLine, read.EndLine), Is.EqualTo(((int?)5, (int?)5)));
     }
@@ -121,10 +119,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.add, methodName: AlienName, paramName: "extra", paramType: "int", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.add, methodName: AlienName, paramName: "extra", paramType: "int", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -146,10 +143,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.remove, methodName: AlienName, paramName: "tax", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).MethodSignature(reason: "test message", filePath: workspace.PathOf(FileName), operation: MethodParameterAction.remove, methodName: AlienName, paramName: "tax", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -175,10 +171,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IDisposable", action: AddRemoveAction.add, autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IDisposable", action: AddRemoveAction.add, autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -202,10 +197,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IPriced", action: AddRemoveAction.remove, autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyBaseType(reason: "test message", filePath: workspace.PathOf(FileName), typeName: AlienName, baseTypeName: "IPriced", action: AddRemoveAction.remove, autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -234,10 +228,9 @@ public sealed class MemberRefactoringMissMethodTypeTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.addTopLevelType, namespaceName: AlienName, newMemberSource: "public class Gadget { }", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.addTopLevelType, namespaceName: AlienName, newMemberSource: "public class Gadget { }", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Namespaces declared in"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");

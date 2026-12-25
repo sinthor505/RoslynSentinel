@@ -70,10 +70,10 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var blockers = result.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
         Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Ping:Referenced" }));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
     }
@@ -85,10 +85,10 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong", "Missing"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong", "Missing"], autoStage: true));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var blockers = result.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
         Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Missing:NotFound" }));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
     }
@@ -100,9 +100,9 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, memberName: "Keep", memberNames: ["Ping"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, memberName: "Keep", memberNames: ["Ping"], autoStage: true));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
     }
 
@@ -134,13 +134,13 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource("int")), ("Consumer.cs", ConsumerSource("using static TestProj.Shared;")));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refused = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true));
+        var refused = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true));
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var offer = refused.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
         Assert.That(offer.Symbol, Is.EqualTo("M:TestProj.Consumer.Twice(System.Int32)"));
         Assert.That(offer.Factory, Is.EqualTo("M:TestProj.Shared.Twice(System.Int32)"));
-        var route = refused.ErrorData.Facts.OfType<RoslynSentinel.Services.Basic.Refactoring.SharedMethodRemovalHint>().ExactlyOne();
+        var route = refused.Facts!.OfType<RoslynSentinel.Services.Basic.Refactoring.SharedMethodRemovalHint>().ExactlyOne();
         Assert.That((route.Symbol, route.Factory), Is.EqualTo((offer.Symbol, offer.Factory)));
 
         var semantic = new SemanticFindReplaceService(
@@ -169,9 +169,9 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource(parameterType)), ("Consumer.cs", ConsumerSource(header, useDoc)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var refused = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true));
+        var refused = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Consumer.cs"), operation: MemberAction.remove, containerName: "Consumer", memberName: "Twice", autoStage: true));
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        Assert.That(refused.ErrorData!.StructuredDetail, Is.Null);
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(refused.StructuredDetail, Is.Null);
     }
 }

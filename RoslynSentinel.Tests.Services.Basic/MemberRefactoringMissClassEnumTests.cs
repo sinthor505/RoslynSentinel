@@ -139,10 +139,9 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.add, className: AlienName, paramName: "tax", paramType: "int", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.add, className: AlienName, paramName: "tax", paramType: "int", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -166,10 +165,9 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: AlienName, paramName: "rate", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: AlienName, paramName: "rate", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -207,10 +205,9 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculator", paramName: "rate", contextSnippet: "public int Total => _rate;", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.remove, className: "OrderPricingCalculator", paramName: "rate", contextSnippet: "public int Total => _rate;", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("contextSnippet is not inside any constructor of 'OrderPricingCalculator' that declares parameter 'rate'."));
         Assert.That(message, Does.Contain($"Constructors declaring 'rate' start at line {FixtureLineOf("public OrderPricingCalculator(int rate, string currency)")}, {FixtureLineOf("public OrderPricingCalculator(int rate)")}."));
         Assert.That(result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single().StartLine, Is.EqualTo(FixtureLineOf("public OrderPricingCalculator(int rate, string currency)")));
@@ -240,10 +237,9 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var result = await TestCall.Run(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.view, className: AlienName, autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => SignatureTools(workspace).ConstructorParameter(reason: "test message", filePath: workspace.PathOf(FileName), operation: AddRemoveViewAction.view, className: AlienName, autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched class, interface, struct, record and enum declarations matching this name"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
@@ -271,10 +267,9 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyEnum(reason: "test message", filePath: workspace.PathOf(FileName), enumName: AlienName, values: "Pending", autoStage: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => tools.ModifyEnum(reason: "test message", filePath: workspace.PathOf(FileName), enumName: AlienName, values: "Pending", autoStage: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -300,10 +295,9 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: AlienName, memberNames: ["Total"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: AlienName, memberNames: ["Total"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        AssertNoCandidate(result.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused move must not write the file.");
     }
 

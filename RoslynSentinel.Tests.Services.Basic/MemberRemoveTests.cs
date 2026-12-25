@@ -85,12 +85,9 @@ public sealed class MemberRemoveTests
             """);
         using var workspace = InMemoryWorkspace.Create(("Helper.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Helper.cs"), operation: MemberAction.remove, memberName: "GetName", autoStage: true));
-        Assert.That(result.IsError, Is.True, "A member with a real caller must be refused by default.");
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Message, Does.Contain("caller"));
-        Assert.That(result.Code, Is.EqualTo("TargetIneligible"));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Helper.cs"), operation: MemberAction.remove, memberName: "GetName", autoStage: true));
+        Assert.That(result.Message, Does.Contain("caller"), "A member with a real caller must be refused by default.");
+        Assert.That(result.ErrorCode, Is.EqualTo("TargetIneligible"));
         Assert.That(workspace.ReadText("Helper.cs"), Does.Contain("public string GetName()"));
     }
 
