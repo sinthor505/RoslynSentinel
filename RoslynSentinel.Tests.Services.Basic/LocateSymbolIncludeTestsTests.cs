@@ -85,13 +85,13 @@ public class LocateSymbolIncludeTestsTests
     }
 
     // The exclusion note is a payload OtherData item (Source Search).
-    private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result) => result.SuccessData switch
+    private static List<OtherDataItem> NotesOf(object result) => result switch
     {
         SymbolSearchResult located => located.OtherData ?? [],
-        _ => throw new InvalidOperationException($"Unexpected payload type {result.SuccessData?.GetType().Name}"),
+        _ => throw new InvalidOperationException($"Unexpected payload type {result?.GetType().Name}"),
     };
 
-    private static bool HasSearchNote(SentinelCallToolResult<object> result) => NotesOf(result).Any(n => n.Source == OtherDataItem.Sources.Search);
+    private static bool HasSearchNote(object result) => NotesOf(result).Any(n => n.Source == OtherDataItem.Sources.Search);
 
     // ---- Engine layer ----
 
@@ -141,9 +141,9 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsFalse_AppHit_StatusMessageNamesTheExclusion()
     {
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: AppOnlySymbol, includeTests: false));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: AppOnlySymbol, includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
     }
 
@@ -151,10 +151,10 @@ public class LocateSymbolIncludeTestsTests
     [Category("MessageTextSubject")]
     public async Task Impl_IncludeTestsFalse_TestOnlySymbol_ZeroHitHintNamesTheExclusion()
     {
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var located = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var located = (SymbolSearchResult)result;
         Assert.That(located.Matches, Is.Empty);
         // The searched App project declares the similar name AppMarkerType, so the candidate retry is the orientation fact; no whole-solution lead.
         Assert.That(located.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
@@ -171,10 +171,10 @@ public class LocateSymbolIncludeTestsTests
     [Category("MessageTextSubject")]
     public async Task Impl_IncludeTestsFalse_NameDeclaredNowhere_ZeroHitHintSaysTestProjectsHoldNoMatch()
     {
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
-        var located = (SymbolSearchResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var located = (SymbolSearchResult)result;
         Assert.That(located.Matches, Is.Empty);
         Assert.That(located.Facts.OfType<SymbolListHint>().Single().ProjectName, Is.Null, "the search was not narrowed to a project");
         Assert.That(located.Facts.OfType<RetryTargetHint>(), Is.Empty, "no candidate is declared in the searched projects");
@@ -188,18 +188,18 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsTrue_TestOnlySymbol_FoundWithoutExclusionNote()
     {
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: true));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: true);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
     public async Task Impl_IncludeTestsOmitted_TestOnlySymbol_Found()
     {
-        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol));
+        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol);
 
-        Assert.That(result.IsError, Is.False, "the default for includeTests is true");
+        Assert.That(ServiceError.IsError(result), Is.False, "the default for includeTests is true");
         Assert.That(HasSearchNote(result), Is.False);
     }
 }

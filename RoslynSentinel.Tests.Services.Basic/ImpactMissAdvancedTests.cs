@@ -49,18 +49,17 @@ public sealed class ImpactMissAdvancedTests
             ? InMemoryWorkspace.Create((FileName, Fixture), (extra.Name, extra.Source))
             : InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>(workspace.Manager).InspectSymbol(reason: "test message", filePath: workspace.PathOf(filePathRelative), contextSnippet: snippet, aspect: InspectSymbolAspect.blastRadius));
-        Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
-        Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData?.Message);
+        var error = await Support.Basic.ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>(workspace.Manager).InspectSymbol(reason: "test message", filePath: workspace.PathOf(filePathRelative), contextSnippet: snippet, aspect: InspectSymbolAspect.blastRadius));
+        Assert.That(error.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), error.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         if (outlineFileName is not null)
         {
-            var hints = r.Facts.OfType<DeclarationNotFoundHint>().ToList();
+            var hints = error.Facts.OfType<DeclarationNotFoundHint>().ToList();
             Assert.That(hints, Has.Count.EqualTo(1));
             Assert.That(hints[0].Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
             Assert.That(hints[0].FilePath, Is.EqualTo(workspace.PathOf(outlineFileName)));
         }
-        return r.ErrorData?.Message ?? string.Empty;
+        return error.Message ?? string.Empty;
     }
 
     // ---- InspectSymbol(blastRadius): AnalyzeImpactAsync ----

@@ -28,7 +28,7 @@ public sealed class InspectSymbolRowsTests
         }
         """;
 
-    private static async Task<SentinelCallToolResult<object>> InspectAsync(string snippet, InspectSymbolAspect aspect)
+    private static async Task<ResultError> InspectAsync(string snippet, InspectSymbolAspect aspect)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Calc));
         using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
@@ -38,7 +38,7 @@ public sealed class InspectSymbolRowsTests
             workspace.Manager,
             NullLogger<SymbolNavigationService>.Instance);
 
-        return await TestCall.Run(() => service.InspectSymbol(reason: "test inspect rows", workspace.PathOf(FileName), snippet, aspect));
+        return await Support.Basic.ServiceError.ExpectAsync(() => service.InspectSymbol(reason: "test inspect rows", workspace.PathOf(FileName), snippet, aspect));
     }
 
     [TestCase(InspectSymbolAspect.info)]
@@ -47,9 +47,8 @@ public sealed class InspectSymbolRowsTests
     {
         var result = await InspectAsync("return left + right;", aspect);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>().Count(), Is.EqualTo(2));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.StructuredDetail!.OfType<AmbiguousCandidate>().Count(), Is.EqualTo(2));
     }
 
     [TestCase(InspectSymbolAspect.info)]
@@ -58,8 +57,7 @@ public sealed class InspectSymbolRowsTests
     {
         var result = await InspectAsync("return left * right;", aspect);
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.StructuredDetail!.OfType<SnippetFailureDetail>(), Is.Not.Empty);
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.StructuredDetail!.OfType<SnippetFailureDetail>(), Is.Not.Empty);
     }
 }

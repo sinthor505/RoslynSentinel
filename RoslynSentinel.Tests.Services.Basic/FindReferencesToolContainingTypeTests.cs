@@ -63,14 +63,14 @@ public class FindReferencesToolContainingTypeTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
         // The fixture is a test project; without filePath its hits are hidden by default unless includeTests is set.
-        var result = await TestCall.Run(() => tools.FindReferences(
+        var result = await tools.FindReferences(
             reason: "containerName step 8: by-name Run narrowed to First without filePath",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             containingType: "First",
-            includeTests: true));
+            includeTests: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var json = JsonSerializer.Serialize(result);
         Assert.That(json, Does.Contain("Use"), "The caller of First.Run (Consumer.Use) must be returned.");
     }
@@ -80,14 +80,14 @@ public class FindReferencesToolContainingTypeTests
     {
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Navigation.SymbolRelationshipService>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.FindReferences(
+        var result = await tools.FindReferences(
             reason: "containerName step 8: by-name Run narrowed to First with filePath pinned",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             filePath: _docPath,
-            containingType: "First", includeTests: false));
+            containingType: "First", includeTests: false);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var json = JsonSerializer.Serialize(result);
         Assert.That(json, Does.Contain("Use"), "The caller of First.Run (Consumer.Use) must be returned.");
     }

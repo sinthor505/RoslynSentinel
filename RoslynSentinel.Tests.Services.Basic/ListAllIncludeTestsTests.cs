@@ -77,27 +77,27 @@ public class ListAllIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
-        ((SymbolListResult)result.SuccessData!).Symbols;
+    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(object result) =>
+        ((SymbolListResult)result).Symbols;
 
-    private static string StatusOf(SentinelCallToolResult<object> result) =>
-        string.Join(" ", ((SymbolListResult)result.SuccessData!).OtherData?
+    private static string StatusOf(object result) =>
+        string.Join(" ", ((SymbolListResult)result).OtherData?
             .Where(i => i.Source == OtherDataItem.Sources.Search).Select(i => i.Message) ?? Enumerable.Empty<string>());
 
     // The retry with includeTests: true is a typed fact on the result (RetryInputsHint), not status text.
-    private static RetryInputsHint? HiddenTestRetry(SentinelCallToolResult<object> result) =>
-        ((SymbolListResult)result.SuccessData!).Facts.OfType<RetryInputsHint>().SingleOrDefault();
+    private static RetryInputsHint? HiddenTestRetry(object result) =>
+        ((SymbolListResult)result).Facts.OfType<RetryInputsHint>().SingleOrDefault();
 
     [Test]
     public async Task IncludeTestsFalse_SkipsTestProjectDeclarations()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false));
+        var result = await _impl.ListAll(reason: "test message", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
         Assert.That(names, Does.Contain("Run_InAppProject"), "the non-test project must still be listed");
         Assert.That(names, Does.Not.Contain("TestMethod_InTestProject"), "the test project must be skipped when includeTests is false");
-        Assert.That(((SymbolListResult)result.SuccessData!).OtherData, Has.Some.Matches<OtherDataItem>(
+        Assert.That(((SymbolListResult)result).OtherData, Has.Some.Matches<OtherDataItem>(
             i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Info),
             "the hidden-test note is a Search item at Info");
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
@@ -110,9 +110,9 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsTrue_ListsTestProjectDeclarations()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: true));
+        var result = await _impl.ListAll(reason: "test message", includeTests: true);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
         Assert.That(names, Does.Contain("TestMethod_InTestProject"));
         Assert.That(names, Does.Contain("Run_InAppProject"));
@@ -122,9 +122,9 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsOmitted_ListsTestProjectDeclarations()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message"));
+        var result = await _impl.ListAll(reason: "test message");
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
         Assert.That(names, Does.Contain("TestMethod_InTestProject"), "the default for includeTests is true");
         Assert.That(StatusOf(result), Does.Not.Contain(ExclusionPhrase));
@@ -133,9 +133,9 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ExplicitTestProjectName_ListsItsSymbolsWithoutExclusionNote()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", projectName: "TestsProj", includeTests: false));
+        var result = await _impl.ListAll(reason: "test message", projectName: "TestsProj", includeTests: false);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
         Assert.That(names, Does.Contain("TestMethod_InTestProject"), "naming the test project explicitly must list it even with includeTests: false");
         Assert.That(StatusOf(result), Does.Not.Contain(ExclusionPhrase));
@@ -144,10 +144,10 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_TruncatedPath_StatusMessageNamesTheExclusion()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false, maxItems: 1));
+        var result = await _impl.ListAll(reason: "test message", includeTests: false, maxItems: 1);
 
-        Assert.That(result.IsError, Is.False);
-        var list = (SymbolListResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var list = (SymbolListResult)result;
         Assert.That(list.Summary!.TotalCount, Is.GreaterThan(list.Symbols.Count), "two declarations exist in the included project and the cap is 1");
         Assert.That(list.OtherData, Has.Some.Matches<OtherDataItem>(
             i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution),
@@ -162,10 +162,10 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ZeroMatchesOnlyBecauseOfExclusion_StatusMessageNamesTheExclusion()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false,
-            nameFilter: "TestMethod_InTestProject", exactMatch: true));
+        var result = await _impl.ListAll(reason: "test message", includeTests: false,
+            nameFilter: "TestMethod_InTestProject", exactMatch: true);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(EntriesOf(result), Is.Empty);
         Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
         var retry = HiddenTestRetry(result);
@@ -177,9 +177,9 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_NameInBothProjects_ReturnsOnlyAppEntryAndNamesTheTestProject()
     {
-        var hidden = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: false));
+        var hidden = await _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: false);
 
-        Assert.That(hidden.IsError, Is.False);
+        Assert.That(ServiceError.IsError(hidden), Is.False);
         Assert.That(EntriesOf(hidden).Count, Is.EqualTo(1), "only the non-test project's SharedName may be listed");
         Assert.That(StatusOf(hidden), Does.Contain("TestsProj"), "the status message must name the hidden test project");
         Assert.That(StatusOf(hidden), Does.Contain(ExclusionPhrase));
@@ -187,9 +187,9 @@ public class ListAllIncludeTestsTests
         Assert.That(retry, Is.Not.Null, "the hidden test project's declaration is the retry fact");
         Assert.That(retry!.Set["includeTests"], Is.EqualTo("true"));
 
-        var shown = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: true));
+        var shown = await _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: true);
 
-        Assert.That(shown.IsError, Is.False);
+        Assert.That(ServiceError.IsError(shown), Is.False);
         Assert.That(EntriesOf(shown).Count, Is.EqualTo(2), "includeTests: true must also list the test project's SharedName");
         Assert.That(StatusOf(shown), Does.Not.Contain(ExclusionPhrase));
         Assert.That(HiddenTestRetry(shown), Is.Null, "nothing is hidden, so there is no retry fact");

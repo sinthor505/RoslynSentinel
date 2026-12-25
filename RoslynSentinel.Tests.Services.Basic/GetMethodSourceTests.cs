@@ -231,12 +231,10 @@ public class GetMethodSourceTests
     [Test]
     public async Task GetMethodSource_MethodNameWrongCase_ReturnsMethodNotFoundWithRowForCorrectNameAsync()
     {
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "bar"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "bar"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Bar"));
     }
 
@@ -252,12 +250,10 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "run", containerName: "A"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "run", containerName: "A"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Run"));
     }
 
@@ -336,12 +332,10 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "A", "B" }));
         Assert.That(candidates[0].Line, Is.Not.EqualTo(candidates[1].Line));
@@ -461,14 +455,12 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "A"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "A"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("(int x)"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("(string s)"));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo("Ambiguous"));
+        Assert.That(result.Message, Does.Contain("(int x)"));
+        Assert.That(result.Message, Does.Contain("(string s)"));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Kind), Is.All.EqualTo("constructor"));
     }
@@ -485,12 +477,10 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Get"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Get"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
     }
@@ -548,16 +538,14 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "B"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "B"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(1));
         Assert.That(candidates[0].ContainingType, Is.EqualTo("A"));
         Assert.That(candidates[0].Selections!.Select(s => s.ContainerName), Does.Contain("A"));
-        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        var target = result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That(target.StartLine, Is.EqualTo(3));
         Assert.That(target.EndLine, Is.EqualTo(5));
     }
@@ -574,11 +562,9 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "Nope"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "Nope"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        var message = result.ErrorData!.Message;
+        var message = result.Message;
         Assert.That(message, Does.Contain("No type named 'Nope'"));
         Assert.That(message, Does.Contain("Types declared here"));
         Assert.That(message, Does.Contain("is declared in"));
@@ -637,15 +623,13 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "Outer.Missing"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Run", containerName: "Outer.Missing"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
-        var message = result.ErrorData!.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
+        var message = result.Message;
         Assert.That(message, Does.Contain("Types declared here"));
         Assert.That(message, Does.Contain("Inner"));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "Inner", "Other" }));
     }
@@ -819,12 +803,10 @@ public class GetMethodSourceTests
             });
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Get(int)"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: _documentPath, methodName: "Get(int)"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
     }

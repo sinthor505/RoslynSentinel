@@ -142,11 +142,10 @@ public class GetOperationDetailTests
             new { FilePath = Path.Combine(_tempDir, "C.cs"), Outcome = ItemRecordOutcome.Succeeded, BeforeSource = (string?)null },
         });
 
-        var firstPage = await TestCall.Run(() => _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2));
-        var firstData = (OperationDetailResult)firstPage.SuccessData!;
+        var firstPage = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2);
+        var firstData = (OperationDetailResult)firstPage;
         Assert.That(firstData.Items, Has.Count.EqualTo(2));
-        // Only delivery sets the envelope flag; the tool's own cursor is the payload's NextOffset.
-        Assert.That(firstPage.HasMoreData, Is.False);
+        // The tool's own cursor is the payload's NextOffset.
         Assert.That(firstData.NextOffset, Is.EqualTo(2));
 
         var secondPage = await _tools.WorkspaceReadNavigation.GetOperationDetail(reason: "test message", changeId: changeId, maxItems: 2, offset: firstData.NextOffset!.Value);

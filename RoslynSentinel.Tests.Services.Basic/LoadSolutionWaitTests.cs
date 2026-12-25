@@ -40,13 +40,13 @@ public class LoadSolutionWaitTests
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
-        var toolCall = TestCall.Run(() => tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath, timeoutSeconds: 120));
+        var toolCall = tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath, timeoutSeconds: 120);
         await load;
         var loadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;
 
-        Assert.That(result.IsError, Is.False, "the call must wait for the running load and succeed");
-        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Contain("already loaded"));
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False, "the call must wait for the running load and succeed");
+        Assert.That(((LoadSolutionResult)result).Message, Does.Contain("already loaded"));
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.EqualTo(loadedAt), "the same-path call must not start a second load");
     }
 
@@ -59,13 +59,13 @@ public class LoadSolutionWaitTests
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
-        var toolCall = TestCall.Run(() => tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
+        var toolCall = tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
         await load;
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;
 
-        Assert.That(result.IsError, Is.False, "the forced call must wait for the running load and then reload it");
-        Assert.That(((LoadSolutionResult)result.SuccessData!).Message, Does.Contain("reloaded"));
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False, "the forced call must wait for the running load and then reload it");
+        Assert.That(((LoadSolutionResult)result).Message, Does.Contain("reloaded"));
         Assert.That(firstLoadedAt, Is.Not.Null);
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.Not.Null);
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.GreaterThan(firstLoadedAt), "the forced reload must produce a later load timestamp");

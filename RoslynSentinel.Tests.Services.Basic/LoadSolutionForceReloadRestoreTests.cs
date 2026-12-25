@@ -238,8 +238,8 @@ public class LoadSolutionForceReloadRestoreTests
         }
 
         using var firstManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        await TestCall.Run(() => CreateService(firstManager, FailingRestore)
-            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120));
+        await CreateService(firstManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120);
         using var secondManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var second = await CreateService(secondManager, FailingRestore)
             .LoadSolution(new ToolCallReason("forced reload, restore runs again and fails"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
