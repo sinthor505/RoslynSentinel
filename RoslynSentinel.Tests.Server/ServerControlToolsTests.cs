@@ -88,7 +88,6 @@ public class ServerControlToolsTests
         var sample = new LaunchedTestInstance(
             Url: "http://127.0.0.1:51234/mcp",
             Pid: 777,
-            Mode: "claude-lean",
             SolutionPath: @"C:\repo\RoslynSentinel.slnx",
             WorkingDir: @"C:\repo\.roslynsentinel\test-instances\777",
             BuildSource: new TestInstanceBuildSource(@"C:\repo\.roslynsentinel\build\out", DateTime.UtcNow, "abc1234", false, true),
@@ -140,7 +139,6 @@ public class ServerControlToolsTests
             return Task.FromResult(new LaunchedTestInstance(
                 "http://127.0.0.1:51234/mcp",
                 777,
-                surface.ReportedMode,
                 @"C:\repo\RoslynSentinel.slnx",
                 @"C:\repo\wd",
                 new TestInstanceBuildSource(@"C:\repo\out", DateTime.UtcNow, null, null, false),
@@ -257,7 +255,23 @@ public class ServerControlToolsTests
         Assert.That(launches, Is.EqualTo(new[] { new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner) }));
         var launched = (LaunchedTestInstance)result.SuccessData!;
         Assert.That(launched.Toolset, Is.EqualTo(ToolSurfaceNames.PlanStepRunner));
-        Assert.That(launched.Mode, Is.Null);
+    }
+
+    [TestCase(ToolSurfaceSource.File, "my-file-set")]
+    [TestCase(ToolSurfaceSource.Inline, ToolSurfaceNames.Inline)]
+    [TestCase(ToolSurfaceSource.ModeAlias, "all")]
+    public async Task LaunchTestInstance_DefaultSurface_ParentWithoutShippedToolset_UsesClaudeLean(ToolSurfaceSource source, string parentToolset)
+    {
+        var none = new HashSet<string>();
+        var parent = new ActiveToolSurface(parentToolset, none, none, none, none, toolsetName: parentToolset, source: source);
+        var tools = new ServerControlTools(_workspaceManager, activeToolSurface: parent);
+        var launches = CaptureLaunches(tools);
+
+        var result = await tools.McpServerControlTool(
+            reason: "test message", operation: McpServerControlOperation.LaunchTestInstance);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(launches, Is.EqualTo(new[] { new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean) }));
     }
 
     [Test]

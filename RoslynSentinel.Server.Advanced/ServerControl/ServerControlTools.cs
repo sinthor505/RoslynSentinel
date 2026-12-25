@@ -53,7 +53,7 @@ public class ServerControlTools
 
     /// <param name="hostOptions">Supplies the effective --respawn value for the StopServer text; null (tests) means Auto.</param>
     /// <param name="testInstances">Owns the test-instance registry; null (tests) builds a private one.</param>
-    /// <param name="activeToolSurface">Supplies this server's toolset or --mode string, the default surface of a launched test instance; null means claude-lean.</param>
+    /// <param name="activeToolSurface">Supplies this server's shipped toolset, the default surface of a launched test instance; null or any other source means claude-lean.</param>
     /// <param name="gatedExit">Exits the process after StopServer's response is written (the outgoing-message filter drives it); null (tests, hosts without the filter) falls back to the blind-timer <see cref="ProcessExitScheduler"/>.</param>
     /// <param name="tabToolsetState">Persists the toolset set a StopServer restart starts with; null (not launched by the MCP launcher) makes toolsets/keepToolsets a no-op with a message.</param>
     /// <param name="toolsetService">Supplies the currently enabled toolsets for StopServer's keepToolsets=true; null means none.</param>
@@ -106,7 +106,7 @@ public class ServerControlTools
                         throw new ResultErrorException(refusal);
                     }
 
-                    var surface = TestInstanceSurface.ForLaunch(toolset, tools, _activeToolSurface?.ToolsetName, _activeToolSurface?.Source, _activeToolSurface?.ModeArg);
+                    var surface = TestInstanceSurface.ForLaunch(toolset, tools, _activeToolSurface?.ToolsetName, _activeToolSurface?.Source);
                     var launch = LaunchOverride ?? _testInstances.LaunchAsync;
                     return await launch(build ?? TestInstanceBuildMode.Auto, surface, additionalTools, cancellationToken);
 

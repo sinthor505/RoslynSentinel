@@ -242,7 +242,7 @@ public sealed class TestInstanceLauncher
             registered = true;
             EnsureExitHook();
 
-            return new LaunchedTestInstance(url, process.Id, surface.ReportedMode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url), surface.ReportedToolset)
+            return new LaunchedTestInstance(url, process.Id, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url), surface.ReportedToolset)
             {
                 Facts = [new TestInstanceHint(TestInstanceHintKey.StopWhenDone, process.Id)],
             };
@@ -419,7 +419,6 @@ public sealed class TestInstanceLauncher
         {
             TestInstanceSurfaceKind.Toolset => "--toolset=" + surface.Value,
             TestInstanceSurfaceKind.Tools => "--tools=" + surface.Value,
-            TestInstanceSurfaceKind.LegacyMode => "--mode=" + surface.Value,
             _ => throw new ArgumentOutOfRangeException(nameof(surface), surface.Kind, "No server flag for this surface kind."),
         };
 
@@ -839,7 +838,7 @@ public sealed class TestInstanceLauncher
         }
 
         public RunningTestInstance ToRow(bool alive, DateTime now) =>
-            new(Pid, _url, _surface?.ReportedMode, _solutionPath, _workingDir, StartedUtc, Math.Round((now - StartedUtc).TotalSeconds, 1), _exePath, alive, _surface?.ReportedToolset);
+            new(Pid, _url, _solutionPath, _workingDir, StartedUtc, Math.Round((now - StartedUtc).TotalSeconds, 1), _exePath, alive, _surface?.ReportedToolset);
 
         public void Dispose()
         {

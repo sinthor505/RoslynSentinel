@@ -21,7 +21,6 @@ public class LaunchedTestInstanceRenderSeamTests
         var launched = new LaunchedTestInstance(
             Url: "http://127.0.0.1:51234/mcp",
             Pid: 777,
-            Mode: "claude-lean",
             SolutionPath: @"C:\repo\RoslynSentinel.slnx",
             WorkingDir: @"C:\repo\.roslynsentinel\test-instances\777",
             BuildSource: new TestInstanceBuildSource(@"C:\repo\.roslynsentinel\build\out", DateTime.UtcNow, null, null, false),

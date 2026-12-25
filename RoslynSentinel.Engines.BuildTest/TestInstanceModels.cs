@@ -6,18 +6,17 @@ namespace RoslynSentinel.Engines.BuildTest;
 public enum TestInstanceSurfaceKind
 {
     Toolset,
-    Tools,
-    LegacyMode
+    Tools
 }
 
 /// <summary>The tool surface a test instance is launched with.</summary>
 /// <param name="Kind">The flag the value goes to.</param>
-/// <param name="Value">A comma-separated list of shipped toolset names or of tool or class names, or a legacy mode string.</param>
+/// <param name="Value">A comma-separated list of shipped toolset names or of tool or class names.</param>
 public sealed record TestInstanceSurface(TestInstanceSurfaceKind Kind, string Value)
 {
     /// <summary>The surface for a launch: the caller's <paramref name="toolset"/> or <paramref name="tools"/>; with neither,
-    /// the parent's shipped toolset, else its legacy mode, else claude-lean.</summary>
-    public static TestInstanceSurface ForLaunch(string? toolset, string? tools, string? parentToolset, ToolSurfaceSource? parentSource, string? parentModeArg)
+    /// the parent's shipped toolset (or list), else claude-lean.</summary>
+    public static TestInstanceSurface ForLaunch(string? toolset, string? tools, string? parentToolset, ToolSurfaceSource? parentSource)
     {
         if (!string.IsNullOrWhiteSpace(toolset))
         {
@@ -34,14 +33,9 @@ public sealed record TestInstanceSurface(TestInstanceSurfaceKind Kind, string Va
             return new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, parentToolset);
         }
 
-        // TODO: LegacyMode pass-through for a parent started with --mode; remove with the legacy flags (JSON toolsets P4).
-        return string.IsNullOrWhiteSpace(parentModeArg)
-            ? new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean)
-            : new TestInstanceSurface(TestInstanceSurfaceKind.LegacyMode, parentModeArg);
+        // TODO: a child built before the toolset flags does not start
+        return new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean);
     }
-
-    /// <summary>The <c>mode</c> a launch result reports; null unless the child got <c>--mode</c>.</summary>
-    public string? ReportedMode => Kind == TestInstanceSurfaceKind.LegacyMode ? Value : null;
 
     /// <summary>The <c>toolset</c> a launch result reports. A tools list is the child's inline toolset.</summary>
     public string? ReportedToolset => Kind switch
@@ -87,7 +81,6 @@ public sealed record TestInstanceHowToCall(string Note, string ToolsList, string
 public sealed record LaunchedTestInstance(
     string Url,
     int Pid,
-    string? Mode,
     string SolutionPath,
     string WorkingDir,
     TestInstanceBuildSource BuildSource,
@@ -105,7 +98,6 @@ public sealed record LaunchedTestInstance(
 public sealed record RunningTestInstance(
     int Pid,
     string Url,
-    string? Mode,
     string SolutionPath,
     string WorkingDir,
     DateTime StartedUtc,

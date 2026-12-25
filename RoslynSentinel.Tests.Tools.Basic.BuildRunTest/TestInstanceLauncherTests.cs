@@ -333,15 +333,14 @@ public class TestInstanceLauncherTests
 
         Assert.That(Args(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner), Is.EqualTo(new[] { "--toolset=planstep-runner" }));
         Assert.That(Args(TestInstanceSurfaceKind.Tools, "ReadFile,GitTools"), Is.EqualTo(new[] { "--tools=ReadFile,GitTools" }));
-        Assert.That(Args(TestInstanceSurfaceKind.LegacyMode, "all"), Is.EqualTo(new[] { "--mode=all" }));
     }
 
     [Test]
     public void BuildServerArguments_ToolsetList_PassesThrough()
     {
         const string list = "claude-lean,subagenteval";
-        var requested = TestInstanceSurface.ForLaunch(list, null, null, null, null);
-        var inherited = TestInstanceSurface.ForLaunch(null, null, list, ToolSurfaceSource.Shipped, null);
+        var requested = TestInstanceSurface.ForLaunch(list, null, null, null);
+        var inherited = TestInstanceSurface.ForLaunch(null, null, list, ToolSurfaceSource.Shipped);
 
         foreach (var surface in new[] { requested, inherited })
         {
@@ -356,17 +355,25 @@ public class TestInstanceLauncherTests
     public void Launch_DefaultSurface_FollowsParent()
     {
         Assert.That(
-            TestInstanceSurface.ForLaunch(null, null, ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped, null),
+            TestInstanceSurface.ForLaunch(null, null, ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped),
             Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner)));
         Assert.That(
-            TestInstanceSurface.ForLaunch(null, null, "all", ToolSurfaceSource.ModeAlias, "all"),
-            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.LegacyMode, "all")));
-        Assert.That(
-            TestInstanceSurface.ForLaunch(null, null, ToolSurfaceNames.Inline, ToolSurfaceSource.Inline, string.Empty),
-            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean)));
-        Assert.That(
-            TestInstanceSurface.ForLaunch(null, "ReadFile", ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped, null),
+            TestInstanceSurface.ForLaunch(null, "ReadFile", ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped),
             Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Tools, "ReadFile")));
+    }
+
+    // ModeAlias is what a --mode (or halted) parent reports.
+    [TestCase(ToolSurfaceSource.File, "my-file-set")]
+    [TestCase(ToolSurfaceSource.Inline, ToolSurfaceNames.Inline)]
+    [TestCase(ToolSurfaceSource.ModeAlias, "all")]
+    [TestCase(null, null)]
+    public void Launch_DefaultSurface_ParentWithoutShippedToolset_ChildGetsClaudeLean(ToolSurfaceSource? source, string? parentToolset)
+    {
+        var surface = TestInstanceSurface.ForLaunch(null, null, parentToolset, source);
+        var args = TestInstanceLauncher.BuildServerArguments(surface, null, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
+
+        Assert.That(args, Does.Contain("--toolset=" + ToolSurfaceNames.ClaudeLean));
+        Assert.That(args.Any(arg => arg.StartsWith("--mode", StringComparison.Ordinal)), Is.False);
     }
 
     [Test]
