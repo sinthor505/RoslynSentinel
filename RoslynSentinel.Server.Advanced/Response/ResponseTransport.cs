@@ -2,7 +2,6 @@ using System.Diagnostics;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced.Response;

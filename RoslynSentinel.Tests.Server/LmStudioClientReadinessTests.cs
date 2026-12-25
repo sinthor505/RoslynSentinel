@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Server.Advanced.Llm;
 
-namespace RoslynSentinel.Tests.Common;
+namespace RoslynSentinel.Tests.Server;
 
 // LlmOptions is static (process-wide) and reads ROSLYNSENTINEL_LLM_MODEL, so this fixture mutates shared state and must not
 // run in parallel with other fixtures that read it; SetUp/TearDown clear the env var and re-run Configure to restore it.

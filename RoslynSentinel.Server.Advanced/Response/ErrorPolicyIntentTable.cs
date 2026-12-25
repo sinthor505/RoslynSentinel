@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common.ErrorPolicy;
+namespace RoslynSentinel.Server.Advanced.Response;
 
 /// <summary>Whether a tool call (or one operation of a dispatch tool) can change state or only reads it.</summary>
 public enum ErrorPolicyIntent
@@ -110,7 +110,7 @@ public static class ErrorPolicyIntentTable
         ["LocateSymbol"] = Fixed(L),
         ["McpServerControl"] = Dispatch("operation", E, lookup: "GetServerStatus,ListTestInstances", edit: "StopServer,LaunchTestInstance,StopTestInstance"),
         ["McpServerStatus"] = Fixed(L),
-        [ToolSurface.ToolSurfaceNames.SearchTool] = Dispatch("mode", L, lookup: "showList,showSchemas", edit: ""),
+        [RoslynSentinel.Common.ToolSurface.ToolSurfaceNames.SearchTool] = Dispatch("mode", L, lookup: "showList,showSchemas", edit: ""),
         ["McpToolsetControl"] = Fixed(E),
         ["Member"] = Dispatch("operation", E, lookup: "view", edit: "addMember,addTopLevelType,remove,replace"),
         ["MethodSignature"] = Dispatch("operation", E, lookup: "view", edit: "add,remove,addParams,removeParams"),

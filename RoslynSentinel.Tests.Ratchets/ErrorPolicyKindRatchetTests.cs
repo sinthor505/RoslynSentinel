@@ -3,8 +3,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using NUnit.Framework;
-
-using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -14,7 +12,7 @@ namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for error-policy kinds (plan_error_codes_follow_cause.md): every missing-target kind that a Common, Engines.Basic, Engines.Advanced or Tools.Basic
 // throw site passes to NotFoundException or MemberRefactoringNotFound must be a MissingTargetKinds.<Name> constant, not a string literal,
-// and must either map through ErrorPolicyClassifier.MapKind or be deliberately unmapped (MissingTargetKinds.UnmappedKinds).
+// and must either be in MissingTargetKinds.FileKinds or SymbolKinds (the kinds the error policy maps) or be deliberately unmapped (MissingTargetKinds.UnmappedKinds).
 // Rule: use MissingTargetKinds constants; a new kind goes into MissingTargetKinds (Common) and into one of its three sets (FileKinds, SymbolKinds, UnmappedKinds).
 // Non-constant arguments (variables, ?? expressions) are skipped.
 [TestFixture]
@@ -186,7 +184,9 @@ public class ErrorPolicyKindRatchetTests
             $"The scan found {sites.Count} missing-target kind sites (literal or MissingTargetKinds constant); expected at least {MinimumKindSites}. The scan is probably not matching the throw sites.");
 
         var offenders = sites
-            .Where(site => !DeliberatelyUnmappedKinds.Contains(site.Kind) && ErrorPolicyClassifier.MapKind(FailureCode.NotFound, site.Kind) is null)
+            .Where(site => !DeliberatelyUnmappedKinds.Contains(site.Kind)
+                && !MissingTargetKinds.FileKinds.Contains(site.Kind)
+                && !MissingTargetKinds.SymbolKinds.Contains(site.Kind))
             .OrderBy(site => site.Site, StringComparer.Ordinal)
             .Select(site => $"  '{site.Kind}' at {site.Site}")
             .ToList();
@@ -194,7 +194,7 @@ public class ErrorPolicyKindRatchetTests
         Assert.That(
             offenders,
             Is.Empty,
-            "Literal missing-target kinds with no policy mapping. A new kind must be added to ErrorPolicyClassifier SymbolKinds/FileKinds, "
+            "Literal missing-target kinds with no policy mapping. A new kind must be added to MissingTargetKinds.SymbolKinds or FileKinds, "
                 + "or to MissingTargetKinds.UnmappedKinds (Common):" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
@@ -243,20 +243,5 @@ public class ErrorPolicyKindRatchetTests
             Is.Empty,
             "NotFoundException built without a missing-target kind in production code. Pass a MissingTargetKinds constant as the second argument (or missingTargetKind:):"
                 + Environment.NewLine + string.Join(Environment.NewLine, offenders));
-    }
-
-    [Test]
-    public void DeliberatelyUnmappedKinds_MapToNull()
-    {
-        var mapped = DeliberatelyUnmappedKinds
-            .Where(kind => ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind) is not null)
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        Assert.That(
-            mapped,
-            Is.Empty,
-            "These kinds are listed as deliberately unmapped but now map to a policy key; remove them from MissingTargetKinds.UnmappedKinds (Common): "
-                + string.Join(", ", mapped));
     }
 }

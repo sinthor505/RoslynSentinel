@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Common.NotFound;
 
@@ -116,11 +115,11 @@ public static class MissingTargetKinds
     /// <summary>Unmapped kind: a recorded operation (an undo record named by changeId).</summary>
     public const string Operation = "operation";
 
-    /// <summary>Kinds that map to <see cref="ErrorPolicyTargetKind.File"/>.</summary>
+    /// <summary>Kinds that map to <c>ErrorPolicyTargetKind.File</c>.</summary>
     public static readonly IReadOnlySet<string> FileKinds =
         new HashSet<string>(new[] { Document, File }, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kinds that map to <see cref="ErrorPolicyTargetKind.Symbol"/>.</summary>
+    /// <summary>Kinds that map to <c>ErrorPolicyTargetKind.Symbol</c>.</summary>
     public static readonly IReadOnlySet<string> SymbolKinds = new HashSet<string>(
         new[]
         {

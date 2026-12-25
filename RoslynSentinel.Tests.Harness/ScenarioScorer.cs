@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RoslynSentinel.AgentLoop;
-using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Tests.Harness;
 

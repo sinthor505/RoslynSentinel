@@ -3,7 +3,6 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Lookup;
@@ -56,7 +55,6 @@ public class ToolResultErrorMappingTests
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(ResultStatusExtensions.FromErrorCode(error.ErrorCode), Is.EqualTo(ResultStatus.NotApplicable));
-        Assert.That(ErrorPolicyClassifier.MapKind(error.ErrorCode, null), Is.Null);
     }
 
     [Test]

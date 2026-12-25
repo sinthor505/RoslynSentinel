@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Tests.Server;

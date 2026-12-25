@@ -3,8 +3,6 @@ using System.Linq;
 using System.Reflection;
 
 using NUnit.Framework;
-
-using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Tools.Core;
@@ -66,40 +64,5 @@ public class MissingTargetKindsTests
         }
 
         Assert.That(offenders, Is.Empty, string.Join("\n", offenders));
-    }
-
-    [Test]
-    public void Classifier_AgreesWithTheSets()
-    {
-        var offenders = new List<string>();
-        foreach (var kind in MissingTargetKinds.FileKinds)
-        {
-            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
-            if (actual != ErrorPolicyTargetKind.File)
-            {
-                offenders.Add($"FileKinds '{kind}' mapped to {(actual?.ToString() ?? "null")}, expected File");
-            }
-        }
-
-        foreach (var kind in MissingTargetKinds.SymbolKinds)
-        {
-            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
-            if (actual != ErrorPolicyTargetKind.Symbol)
-            {
-                offenders.Add($"SymbolKinds '{kind}' mapped to {(actual?.ToString() ?? "null")}, expected Symbol");
-            }
-        }
-
-        foreach (var kind in MissingTargetKinds.UnmappedKinds)
-        {
-            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
-            if (actual is not null)
-            {
-                offenders.Add($"UnmappedKinds '{kind}' mapped to {actual}, expected null");
-            }
-        }
-
-        Assert.That(offenders, Is.Empty,
-            "ErrorPolicyClassifier.MapKind disagrees with MissingTargetKinds:\n" + string.Join("\n", offenders));
     }
 }

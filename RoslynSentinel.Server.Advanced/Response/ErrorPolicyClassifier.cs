@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common.ErrorPolicy;
+namespace RoslynSentinel.Server.Advanced.Response;
 
 /// <summary>The kind of target a missing-target error refers to, used to pick an error-policy key.</summary>
 public enum ErrorPolicyTargetKind

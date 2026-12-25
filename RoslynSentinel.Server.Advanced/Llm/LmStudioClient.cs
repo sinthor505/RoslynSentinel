@@ -3,9 +3,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common.Llm;
+namespace RoslynSentinel.Server.Advanced.Llm;
 
 /// <summary>
 /// <see cref="ILlmClient"/> implementation talking to a locally-hosted LM Studio server over its
@@ -58,7 +60,7 @@ public sealed class LmStudioClient : ILlmClient
         if (_model is null)
         {
             var error = ModelNotSetError();
-            throw new ErrorVocabulary.EditRefusedException(error.ErrorCode, error.Message);
+            throw new RoslynSentinel.Common.ErrorVocabulary.EditRefusedException(error.ErrorCode, error.Message);
         }
 
         await EnsureFitsContextAsync(_model, systemPrompt, userPrompt, maxTokens, cancellationToken);

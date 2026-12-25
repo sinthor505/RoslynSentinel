@@ -7,6 +7,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.RoslynFeatures;
+using RoslynSentinel.Server.Advanced.Llm;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Experimental;

@@ -3,8 +3,9 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Workspace;
+using RoslynSentinel.Server.Advanced.Response;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("HaltInfo")]

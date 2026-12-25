@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
 
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Common.CallGuards;
+namespace RoslynSentinel.Server.Advanced.Response;
 
 /// <summary>
 /// Describes why the session (or part of its tool surface) is currently halted, in one place, so a
