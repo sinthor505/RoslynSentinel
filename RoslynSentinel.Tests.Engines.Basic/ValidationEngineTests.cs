@@ -3,6 +3,7 @@
 // All tests run in-memory via AdhocWorkspace (no MSBuild/project-file loading).
 
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -118,5 +119,57 @@ public class ValidationEngineTests
         Assert.That(result, Is.Not.Null, "Should always return a report, never throw");
         Assert.That(!result.IsError, Is.False, "Type-mismatch compile error should fail validation");
         Assert.That(result.Diagnostics, Is.Not.Empty, "At least one error diagnostic expected");
+    }
+
+    private const string OneError =
+        "public class Greeter\n{\n    public void A() { Missing(); }\n}\n";
+
+    private const string TwoIdenticalErrors =
+        "public class Greeter\n{\n    public void A() { Missing(); }\n    public void B() { Missing(); }\n}\n";
+
+    private Task<DiagnosticReport> ValidateOverBaselineAsync(string baselineSource, string newSource)
+    {
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("Source", [("Greeter.cs", baselineSource)]));
+        return _engine.ValidateChangesAsync(new Dictionary<FilePathWrapper, string>
+        {
+            [new FilePathWrapper("Greeter.cs")] = newSource
+        });
+    }
+
+    [Test]
+    public async Task ValidateChanges_AddsSecondIdenticalError_RefusesAndReportsOnlyTheAddedOne()
+    {
+        var result = await ValidateOverBaselineAsync(OneError, TwoIdenticalErrors);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.Diagnostics.Select(d => (d.Id, d.StartLine)), Is.EqualTo(new[] { ("CS0103", 4) }));
+    }
+
+    [Test]
+    public async Task ValidateChanges_AddsIdenticalErrorAboveExistingOne_ReportsTheAddedLine()
+    {
+        var result = await ValidateOverBaselineAsync(OneError,
+            "public class Greeter\n{\n    public void B() { int y = 0; Missing(); }\n    public void A() { Missing(); }\n}\n");
+
+        Assert.That(result.Diagnostics.Select(d => (d.Id, d.StartLine)), Is.EqualTo(new[] { ("CS0103", 3) }));
+    }
+
+    [Test]
+    public async Task ValidateChanges_ExistingErrorMovesToOtherLine_Passes()
+    {
+        var result = await ValidateOverBaselineAsync(OneError,
+            "public class Greeter\n{\n    public int Added;\n\n    public void A() { Missing(); }\n}\n");
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ValidateChanges_RemovesOneOfTwoIdenticalErrors_Passes()
+    {
+        var result = await ValidateOverBaselineAsync(TwoIdenticalErrors, OneError);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Diagnostics, Is.Empty);
     }
 }

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Compile gate misses a repeated identical error - resolved (2026-12-25)
+
+Compile gate misses a repeated identical error (2026-12-23) - `ValidationEngine.cs:262,:373` keeps the baseline as a set of `Id|Message|Path`, so once a file holds an error an identical second one passes the strict gate (also after any `validateOnApply:false` write); decided 2026-12-23 (owner): fix by counting per key; check: a write adding a second identical error is refused; effort S
+
+Evidence: ValidationEngine counts baseline errors per Id|Message|Path; ValidationEngineTests (second identical error refused, moved error passes, one of two removed passes); commit subject: fix: count baseline diagnostics per key in the compile gate
+
 ## Phase 6e: the rest of Common - resolved (2026-12-25)
 
 Phase 6e: the rest of `Common` (2026-12-20) - approved plan, 11 steps, Batched, after `plan_query_kind_result_shapes`; hint types, tool attributes, error policy and telemetry move up, `ToolEnums.cs` is split to its real homes, `FailureRouter` and `ToolGraph` go, no file stays in the root namespace; four interim groups stay in `Common` with reasons; effort L - [plan](plans/closed/plan_common_phase6e_rest_of_common.md), [roadmap](plans/plan_roadmap_layering_and_project_splits.md)

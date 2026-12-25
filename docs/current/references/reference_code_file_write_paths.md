@@ -31,7 +31,8 @@ In order, the method:
 5. (Removed 2026-11-09.) There is no external-drift check here any more: a target in `GetExternalFileChanges()` is not refused and
    does not latch the session. Drift on a file the writer read or edited is caught per agent by step 7b, and in-memory text that lags
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
-6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock.
+6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock. Only introduced errors reject: baseline and candidate errors are
+   compared by occurrence count per (id, message, path), so a second identical error is refused and a moved one is not.
 7. Enters the workspace write scope (`WorkspaceKernel.EnterWriteAsync`, a `WorkspaceWriteScope`), then (under it, in this order) `RefuseIfConcurrentEdit` (refuses with
    `ToolErrorCode.ConcurrentEditRefused` when another known agent wrote a target after this call started) and
    `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write

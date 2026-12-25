@@ -77,7 +77,7 @@ public class ValidationEngine
     /// <summary>
     /// Validates proposed file changes using the current workspace snapshot.
     /// Returns only NEWLY INTRODUCED errors -> errors present after the change that were
-    /// not already present before it (delta approach).
+    /// not already present before it (delta approach). A repeat of an already present error counts as new.
     /// When errors are found, writes a blob to .roslynsentinel/validation/ for manual review.
     /// </summary>
     public async Task<DiagnosticReport> ValidateChangesAsync(IReadOnlyDictionary<FilePathWrapper, string> fileChanges,
@@ -262,7 +262,7 @@ public class ValidationEngine
             Debug.WriteLine($"Compiling project {candidateProject.Name} (baseline + candidate)...");
 
             // A project absent from the error baseline has no baseline errors, so every candidate error is introduced.
-            var baselineErrors = new HashSet<string>();
+            var baselineErrors = new List<Diagnostic>();
             if (baselineProject != null)
             {
                 var baselineCompilation = await baselineProject.GetCompilationAsync(cancellationToken);
@@ -276,8 +276,7 @@ public class ValidationEngine
                 baselineErrors = baselineCompilation
                     .GetDiagnostics(cancellationToken)
                     .Where(d => d.Severity == DiagnosticSeverity.Error)
-                    .Select(DiagnosticKey)
-                    .ToHashSet();
+                    .ToList();
             }
 
             var candidateCompilation = await candidateProject.GetCompilationAsync(cancellationToken);
@@ -288,18 +287,14 @@ public class ValidationEngine
                 continue;
             }
 
-            foreach (var diagnostic in candidateCompilation.GetDiagnostics(cancellationToken))
-            {
-                if (diagnostic.Severity != DiagnosticSeverity.Error)
-                {
-                    continue;
-                }
+            var candidateErrors = candidateCompilation
+                .GetDiagnostics(cancellationToken)
+                .Where(d => d.Severity == DiagnosticSeverity.Error);
 
+            foreach (var diagnostic in SelectIntroducedErrors(baselineErrors, candidateErrors))
+            {
                 Debug.WriteLine($"Found new error in project {candidateProject.Name}: {diagnostic.GetMessage()}");
-                if (!baselineErrors.Contains(DiagnosticKey(diagnostic)))
-                {
-                    introducedDiagnostics.Add(diagnostic.ToInfo(includeSourceLine: true));
-                }
+                introducedDiagnostics.Add(diagnostic.ToInfo(includeSourceLine: true));
             }
         }
 
@@ -312,8 +307,45 @@ public class ValidationEngine
         // Deliberately excludes line position: an edit anywhere above a pre-existing error shifts
         // its line number, which would otherwise make the same baseline error look "newly introduced"
         // in the candidate. (Id, Message, Path) is stable across such line shifts.
+        // The key is not unique: baseline and candidate are compared by occurrence count per key.
         var location = d.Location.GetLineSpan();
         return $"{d.Id}|{d.GetMessage()}|{location.Path}";
+    }
+
+    /// <summary>
+    /// The candidate errors beyond the baseline's count for the same <see cref="DiagnosticKey"/>: a key present n times before
+    /// and m times after yields m - n diagnostics (none when m is not larger). The ones returned are picked from those whose
+    /// source line text matches no baseline occurrence, the last ones first, so the report points at the added line rather than at
+    /// a pre-existing one that only moved.
+    /// </summary>
+    private static List<Diagnostic> SelectIntroducedErrors(IEnumerable<Diagnostic> baselineErrors, IEnumerable<Diagnostic> candidateErrors)
+    {
+        var baselineLinesByKey = baselineErrors.GroupBy(DiagnosticKey).ToDictionary(g => g.Key, g => g.Select(ErrorLineText).ToList());
+        var candidates = candidateErrors.ToList();
+        var introduced = new HashSet<Diagnostic>(ReferenceEqualityComparer.Instance);
+        foreach (var group in candidates.GroupBy(DiagnosticKey))
+        {
+            var unmatchedBaselineLines = baselineLinesByKey.GetValueOrDefault(group.Key) ?? [];
+            var excess = group.Count() - unmatchedBaselineLines.Count;
+            if (excess <= 0)
+            {
+                continue;
+            }
+
+            // Each baseline occurrence matches at most one candidate, so at least `excess` candidates stay unmatched.
+            var unmatched = group.Where(d => !unmatchedBaselineLines.Remove(ErrorLineText(d))).ToList();
+            introduced.UnionWith(unmatched.TakeLast(excess));
+        }
+
+        return candidates.Where(introduced.Contains).ToList();
+    }
+
+    private static string ErrorLineText(Diagnostic diagnostic)
+    {
+        var location = diagnostic.Location;
+        return location.SourceTree is { } tree
+            ? tree.GetText().Lines[location.GetLineSpan().StartLinePosition.Line].ToString().Trim()
+            : string.Empty;
     }
 }
 /// <summary>
