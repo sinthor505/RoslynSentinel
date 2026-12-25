@@ -1,6 +1,6 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 is done (2026-12-24, two plans): the root contract is `IOperationSuccess` (failures throw, no status on the root); open item 2 is settled in its stage plan and item 3 is closed; the owner settled items 4 and 6 on 2026-12-24.
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 is done (2026-12-24, two plans): the root contract is `IOperationSuccess` (failures throw, no status on the root); open item 2 is settled in its stage plan and item 3 is closed; the owner settled items 4 and 6 on 2026-12-24; the stage 4 plan is approved (2026-12-25): [plan](../plans/plan_query_kind_result_shapes.md).
 
 ## Progress
 
@@ -10,7 +10,7 @@
 | Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
 | Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | done 2026-12-24 (e3fe0f663, 0d142cca3..9914abee9); 55 types still implement `IOperationResult` and move with their area's own stage: [plan](../plans/closed/plan_operation_success_contract.md) | L |
 | Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | done 2026-12-24 (1623bf1c8..3eda420ec); one line left on purpose, `ValidateAndApplyService.ValidateAndApplyAsync`, cleared by `plan_apply_changes_result_outcome` Step 23: [plan](../plans/closed/plan_result_root_on_named_dtos.md) | L |
-| Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | **next**, plan approved 2026-12-25 for the Core, Basic, Git and BuildTest projects (49 baseline lines, 15 steps); Advanced and Analysis wait until an area is touched: [plan](../plans/plan_query_kind_result_shapes.md) | L |
 | Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
 | Result taxonomy stage 7: text side channels | done 2026-12-25: [plan](../plans/closed/plan_otherdata_payload_pruning.md) | L |
