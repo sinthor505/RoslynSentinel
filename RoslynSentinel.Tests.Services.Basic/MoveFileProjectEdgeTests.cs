@@ -77,10 +77,10 @@ public sealed class MoveFileProjectEdgeTests
 
     private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteService tools, string source, string destination, bool addProjectReferences)
+    private static Task<NamespaceChangeView> MoveAsync(WholeFileWriteService tools, string source, string destination, bool addProjectReferences)
     {
         var moves = new List<FileMovePair> { new() { SourcePath = source, DestinationPath = destination } };
-        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: moves, namespaceHandling: MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false));
+        return tools.MoveFileTool(reason: "test message", moves: moves, namespaceHandling: MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false);
     }
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
@@ -160,25 +160,25 @@ public sealed class MoveFileProjectEdgeTests
     }
 
     // Every text the caller can read from a result: the error message and the findings on either the error or the success payload.
-    private static string AllText(SentinelCallToolResult<NamespaceChangeView> result)
+    private static string AllText(ResultError error)
     {
-        var parts = new List<string>();
-        if (result.ErrorData is { } error)
-        {
-            parts.Add(error.Message);
-            parts.AddRange((error.OtherData ?? []).Select(finding => finding.Message));
-        }
-
-        parts.AddRange((result.SuccessData?.OtherData ?? []).Select(finding => finding.Message));
+        var parts = new List<string> { error.Message };
+        parts.AddRange((error.OtherData ?? []).Select(finding => finding.Message));
         return string.Join("\n", parts);
     }
 
-    // The compile gate's refusal message names only the files its errors bind to; the diagnostics (with their CS ids) ride on StructuredDetail.
-    private static string DetailText(SentinelCallToolResult<NamespaceChangeView> result) =>
-        string.Join("\n", (result.ErrorData?.StructuredDetail ?? []).Select(item => System.Text.Json.JsonSerializer.Serialize(item, item.GetType())));
+    private static string AllText(NamespaceChangeView view) =>
+        string.Join("\n", (view.OtherData ?? []).Select(finding => finding.Message));
 
-    private static IEnumerable<string> FindingTexts(SentinelCallToolResult<NamespaceChangeView> result) =>
-        (result.SuccessData?.OtherData ?? []).Concat(result.ErrorData?.OtherData ?? []).Select(finding => finding.Message);
+    // The compile gate's refusal message names only the files its errors bind to; the diagnostics (with their CS ids) ride on StructuredDetail.
+    private static string DetailText(ResultError error) =>
+        string.Join("\n", (error.StructuredDetail ?? []).Select(item => System.Text.Json.JsonSerializer.Serialize(item, item.GetType())));
+
+    private static IEnumerable<string> FindingTexts(NamespaceChangeView view) =>
+        (view.OtherData ?? []).Select(finding => finding.Message);
+
+    private static IEnumerable<string> FindingTexts(ResultError error) =>
+        (error.OtherData ?? []).Select(finding => finding.Message);
 
     // The same three-project shape on the fake, for rows that refuse before any write: Tests -> Core, Extras with no reference. MoveFile reads the sources and the
     // project files from disk (planner, edge writer), so both are written under the temp root; the solution itself is in memory. Applies never reach the disk, so
@@ -263,14 +263,14 @@ public sealed class MoveFileProjectEdgeTests
 
         var result = await MoveAsync(tools, scenario.Source, scenario.Destination, addProjectReferences: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = result.SuccessData!.ChangeId;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var changeId = result.ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty, "One change covers the move and the project file.");
         var csprojAfter = File.ReadAllText(scenario.ExtrasCsprojPath);
         Assert.That(csprojAfter, Does.Contain("<ProjectReference Include=\"..\\ContosoOrders.Core\\ContosoOrders.Core.csproj\""), "The csproj gained the item with the relative path to Core.");
         Assert.That(File.Exists(scenario.Source), Is.False, "The source is gone.");
         Assert.That(File.ReadAllBytes(scenario.Destination), Is.EqualTo(sourceBefore), "The destination holds the original bytes.");
-        Assert.That(result.SuccessData.AffectedFiles.Select(file => Path.GetFullPath(file.Absolute)), Has.Some.EqualTo(Path.GetFullPath(scenario.ExtrasCsprojPath)).IgnoreCase, "The csproj is listed as affected by the same change.");
+        Assert.That(result.AffectedFiles.Select(file => Path.GetFullPath(file.Absolute)), Has.Some.EqualTo(Path.GetFullPath(scenario.ExtrasCsprojPath)).IgnoreCase, "The csproj is listed as affected by the same change.");
         // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.
         Assert.That(FindingTexts(result), Has.Some.Contain(ProjectReferenceAddedFragment), "A CsprojEdgeAdded fact names the added edge.");
 
@@ -300,12 +300,11 @@ public sealed class MoveFileProjectEdgeTests
         var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeHelper.cs");
         var extrasCsproj = workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj");
 
-        var result = await MoveAsync(tools, source, destination, addProjectReferences: false);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, source, destination, addProjectReferences: false));
 
         var surfaced = AllText(result);
         Assert.That(surfaced, Does.Contain(MoveFileParameterNames.AddProjectReferences), "The needed edge is reported as a fact that names the parameter (MissingProjectReference).");
         Assert.That(surfaced, Does.Contain("needs a ProjectReference to 'ContosoOrders.Core'"), "The fact names the edge.");
-        Assert.That(result.IsError, Is.True, "Without the edge the moved file does not compile.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "A refused move applies nothing.");
         Assert.That(workspace.HasDocument(source), Is.True, "A refused move leaves the source.");
         Assert.That(workspace.HasDocument(destination), Is.False, "A refused move writes no destination.");
@@ -313,7 +312,7 @@ public sealed class MoveFileProjectEdgeTests
 
         var control = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
-        Assert.That(control.IsError, Is.False, control.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(control), Is.False);
         Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(1), "Control: with the edge the same move applies.");
         Assert.That(workspace.HasDocument(source), Is.False, "Control: the source is gone.");
         Assert.That(workspace.HasDocument(destination), Is.True, "Control: the destination exists.");
@@ -334,10 +333,9 @@ public sealed class MoveFileProjectEdgeTests
         var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeClash.cs");
         var extrasCsproj = workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj");
 
-        var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, source, destination, addProjectReferences: true));
 
-        Assert.That(result.IsError, Is.True, "The duplicate type breaks the build.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0101"), "The refusal names the duplicate definition.");
         Assert.That(DetailText(result), Does.Not.Contain("CS0246"), "OrderLine resolved, so the compile ran with the edge added.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
@@ -363,10 +361,9 @@ public sealed class MoveFileProjectEdgeTests
         var user = workspace.PathOf(TestsFolder, "EdgeUser.cs");
         var destination = workspace.PathOf(ExtrasFolder, "Moved", "EdgeMover.cs");
 
-        var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, source, destination, addProjectReferences: true));
 
-        Assert.That(result.IsError, Is.True, "The new reference makes Dup ambiguous in Tests.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0433"), "The refusal names the ambiguity the edge causes.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
         Assert.That(workspace.HasDocument(workspace.PathOf(TestsFolder, TestsFolder + ".csproj")), Is.False, "The Tests project file is unchanged.");
@@ -406,8 +403,8 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(seamCalls, Is.EqualTo(2), "The first apply was a window miss, so the gate ran its second (and last) attempt.");
         Assert.That(foreign, Is.Not.Null);
         Assert.That(foreign!.IsError, Is.False, foreign.Summary);
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.ChangeId, Is.Not.Null.And.Not.Empty, "The retry's apply recorded its own change.");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.ChangeId, Is.Not.Null.And.Not.Empty, "The retry's apply recorded its own change.");
         Assert.That(File.ReadAllText(scenario.ExtrasCsprojPath), Is.Not.EqualTo(csprojBefore).And.Contain("<ProjectReference Include=\"..\\ContosoOrders.Core\\ContosoOrders.Core.csproj\""), "The retry wrote the project file.");
         Assert.That(File.Exists(scenario.Source), Is.False, "The source is gone.");
         Assert.That(File.ReadAllBytes(scenario.Destination), Is.EqualTo(sourceBefore), "The destination holds the original bytes.");
@@ -438,13 +435,12 @@ public sealed class MoveFileProjectEdgeTests
             foreignResults.Add(await ForeignWriteAsync(manager, scenario.ProbePath, 1 + seamCalls));
         };
 
-        var result = await MoveAsync(tools, scenario.Source, scenario.Destination, addProjectReferences: true);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(tools, scenario.Source, scenario.Destination, addProjectReferences: true));
 
         Assert.That(seamCalls, Is.EqualTo(2), "The gate tries exactly twice.");
         Assert.That(foreignResults.Select(foreign => foreign.IsError), Is.All.False, "Both foreign writes landed.");
-        Assert.That(result.IsError, Is.True, "A second miss is refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
-        Assert.That(result.ErrorData.OtherData!.Any(finding => finding.Source == "MoveFile" && finding.Severity == FindingSeverity.Warning), Is.True, "The refusal carries a MoveFile warning for the window miss.");
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
+        Assert.That(result.OtherData!.Any(finding => finding.Source == "MoveFile" && finding.Severity == FindingSeverity.Warning), Is.True, "The refusal carries a MoveFile warning for the window miss.");
         // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.
         Assert.That(FindingTexts(result), Has.Some.Contain(WorkspaceChangedFragment), "The WorkspaceChangedDuringGate fact is a finding on the refusal.");
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "The csproj is unchanged.");

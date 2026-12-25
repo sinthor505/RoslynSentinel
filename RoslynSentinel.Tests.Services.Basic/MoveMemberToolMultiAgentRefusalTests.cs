@@ -125,9 +125,9 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
+        var error = await ServiceError.CaptureAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
 
-        Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "A dry run must not be refused by the MultiAgent check");
+        Assert.That(error?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "A dry run must not be refused by the MultiAgent check");
     }
 
     [Test]
@@ -138,9 +138,9 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
+        var error = await ServiceError.CaptureAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: FileName, sourceClassName: "Src", memberNames: ["Foo"], targetClassName: "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
-        Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "SingleAgent mode must not be refused by the MultiAgent check");
+        Assert.That(error?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "SingleAgent mode must not be refused by the MultiAgent check");
     }
 
     [Test]

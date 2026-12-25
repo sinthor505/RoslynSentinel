@@ -34,10 +34,10 @@ public sealed class MoveFileSetErrorGroupTests
     private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteService tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
+    private static Task<NamespaceChangeView> MoveSetAsync(WholeFileWriteService tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
-        return TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: moves, namespaceHandling: handling, dryRun: dryRun));
+        return tools.MoveFileTool(reason: "test message", moves: moves, namespaceHandling: handling, dryRun: dryRun);
     }
 
     // The effects are recorded through ToolCallContext.Current, so a call context must be set before the MoveFile call.
@@ -48,17 +48,16 @@ public sealed class MoveFileSetErrorGroupTests
         OperationContext.Set(context);
     }
 
-    private static void AssertValidationFailed(SentinelCallToolResult<NamespaceChangeView> result)
+    private static void AssertValidationFailed(ResultError error)
     {
-        Assert.That(result.IsError, Is.True, "The move should have been refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     // The error groups ride on StructuredDetail as one extra item after any EditImpactDetail items, so the list is found by type, not by index.
-    private static IReadOnlyList<MoveSetErrorGroup> GroupsOf(SentinelCallToolResult<NamespaceChangeView> result)
+    private static IReadOnlyList<MoveSetErrorGroup> GroupsOf(ResultError error)
     {
-        Assert.That(result.ErrorData!.StructuredDetail, Is.Not.Null, "The refusal carries structured detail.");
-        var lists = result.ErrorData.StructuredDetail!.OfType<IReadOnlyList<MoveSetErrorGroup>>().ToList();
+        Assert.That(error.StructuredDetail, Is.Not.Null, "The refusal carries structured detail.");
+        var lists = error.StructuredDetail!.OfType<IReadOnlyList<MoveSetErrorGroup>>().ToList();
         Assert.That(lists, Has.Count.EqualTo(1), "Exactly one error-group list is in the detail.");
         return lists[0];
     }
@@ -75,7 +74,7 @@ public sealed class MoveFileSetErrorGroupTests
         StartMoveCall();
 
         // Only GroupA moves; Core cannot see GroupB in Tests, so the destination file breaks.
-        var result = await MoveSetAsync(BuildTools(manager), [(aSource, aDestination)], MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(manager), [(aSource, aDestination)], MoveFileNamespaceHandling.keep));
 
         AssertValidationFailed(result);
         var groups = GroupsOf(result);
@@ -98,7 +97,7 @@ public sealed class MoveFileSetErrorGroupTests
         StartMoveCall();
 
         // GroupHidden is internal; once it lives in Core, GroupUser (not in the set) cannot see it.
-        var result = await MoveSetAsync(BuildTools(manager), [(hiddenSource, hiddenDestination)], MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(manager), [(hiddenSource, hiddenDestination)], MoveFileNamespaceHandling.keep));
 
         AssertValidationFailed(result);
         var groups = GroupsOf(result);

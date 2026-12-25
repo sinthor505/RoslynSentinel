@@ -56,11 +56,10 @@ public sealed class MoveMemberOverloadSelectionTests
         var original = SaveFixture();
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.Message, Does.Contain("Save(int)"));
+        Assert.That(result.Message, Does.Contain("Save(string)"));
         var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
         Assert.That(retry.Set["memberNames"], Is.EqualTo("[\"Save(int)\"]"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -72,9 +71,9 @@ public sealed class MoveMemberOverloadSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var refusal = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
-        Assert.That(refusal.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var message = refusal.ErrorData?.Message ?? string.Empty;
+        var refusal = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
+        Assert.That(refusal.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var message = refusal.Message ?? string.Empty;
         var example = QuotedExample(message);
         Assert.That(PrintedSignatures(message), Does.Contain(example));
         var moved = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: [example], targetClassName: "Target");
@@ -90,8 +89,8 @@ public sealed class MoveMemberOverloadSelectionTests
     {
         using var probe = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
         var probeTools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(probe.Manager);
-        var refusal = await TestCall.Run(() => probeTools.MoveMemberTool(reason: "test message", sourceFilePath: probe.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
-        var signatures = PrintedSignatures(refusal.ErrorData?.Message ?? string.Empty);
+        var refusal = await ServiceError.ExpectAsync(() => probeTools.MoveMemberTool(reason: "test message", sourceFilePath: probe.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["Save"], targetClassName: "Target"));
+        var signatures = PrintedSignatures(refusal.Message ?? string.Empty);
         Assert.That(signatures, Has.Count.EqualTo(6));
         foreach (var signature in signatures)
         {

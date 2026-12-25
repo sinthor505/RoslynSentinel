@@ -142,8 +142,8 @@ public sealed class MoveMemberRefusalTests
         var original = "public class Source<T>\n{\n    public static int One() => 1;\n}\n\npublic class Target\n{\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["One"], targetClassName: "Target"));
-        Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("type parameter"));
+        var error = await ServiceError.CaptureAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Source", memberNames: ["One"], targetClassName: "Target"));
+        Assert.That(error?.Message ?? string.Empty, Does.Not.Contain("type parameter"));
     }
 
     [Test]

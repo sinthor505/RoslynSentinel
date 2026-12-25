@@ -498,10 +498,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         using var workspace = InMemoryWorkspace.Create((FileName, refactor), ("Caller.cs", caller));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New"));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["Value"], targetClassName: "New"));
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), result.ErrorData?.Message);
-        var retries = result.ErrorData!.Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), result.Message);
+        var retries = result.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(retries.Where(retry => retry.Set.ContainsKey("unresolvedSites")), Is.Empty, "A property cannot keep a forwarder, so no forwarding retry is offered.");
         Assert.That(retries.Count(retry => retry.Set.ContainsKey("callSiteFixups")), Is.EqualTo(1));
     }

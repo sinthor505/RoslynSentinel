@@ -50,25 +50,24 @@ public sealed class MoveFileTests
 
     private static WholeFileWriteService BuildTools(IWorkspaceManager manager) => BuildTools(manager,RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager));
 
-    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteService tools, string source, string destination, MoveFileNamespaceHandling handling) =>
-        TestCall.Run(() => tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: handling));
+    private static Task<NamespaceChangeView> MoveAsync(WholeFileWriteService tools, string source, string destination, MoveFileNamespaceHandling handling) =>
+        tools.MoveFileTool(reason: "test message", moves: [new FileMovePair { SourcePath = source, DestinationPath = destination }], namespaceHandling: handling);
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
 
-    private static void AssertRefused(SentinelCallToolResult<NamespaceChangeView> result, string expectedCode, params string[] expectedFragments)
+    private static void AssertRefused(ResultError error, string expectedCode, params string[] expectedFragments)
     {
-        Assert.That(result.IsError, Is.True, "The move should have been refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expectedCode));
+        Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));
         foreach (var fragment in expectedFragments)
         {
-            Assert.That(result.ErrorData.Message, Does.Contain(fragment));
+            Assert.That(error.Message, Does.Contain(fragment));
         }
 
         // Facts and options only: no policy words (CLAUDE.md, tool error text).
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("MUST"));
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("stop").IgnoreCase);
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("do not").IgnoreCase);
+        Assert.That(error.Message, Does.Not.Contain("MUST"));
+        Assert.That(error.Message, Does.Not.Contain("stop").IgnoreCase);
+        Assert.That(error.Message, Does.Not.Contain("do not").IgnoreCase);
     }
 
     [Test]
@@ -83,10 +82,10 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(source), Is.False, "The source is gone.");
         Assert.That(File.ReadAllText(destination), Is.EqualTo(text), "The destination holds the same text.");
-        var summary = result.SuccessData!;
+        var summary = result;
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.ChangeId, Is.Not.Null.And.Not.Empty);
         Assert.That(summary.Description, Does.Contain("Moved"));
@@ -104,9 +103,9 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, seeded.PathOf("ContosoOrders.Core/Renamed.cs"), seeded.PathOf("ContosoOrders.Core/RenamedAgain.cs"), MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData!.Status, Is.EqualTo("applied"));
-        Assert.That(result.SuccessData!.Description, Does.Not.Contain("was kept"));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Status, Is.EqualTo("applied"));
+        Assert.That(result.Description, Does.Not.Contain("was kept"));
     }
 
     [Test]
@@ -123,12 +122,12 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(source), Is.False);
         Assert.That(File.ReadAllText(destination), Is.EqualTo(text));
-        Assert.That(result.SuccessData!.Description, Does.Contain($"project '{CoreFolder}'"));
-        Assert.That(result.SuccessData.Description, Does.Contain($"project '{TestsFolder}'"));
-        Assert.That(result.SuccessData.Description, Does.Contain("was kept"));
+        Assert.That(result.Description, Does.Contain($"project '{CoreFolder}'"));
+        Assert.That(result.Description, Does.Contain($"project '{TestsFolder}'"));
+        Assert.That(result.Description, Does.Contain("was kept"));
     }
 
     [Test]
@@ -143,10 +142,10 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(source), Is.False);
         Assert.That(File.ReadAllText(destination), Is.EqualTo(text));
-        Assert.That(result.SuccessData!.Description, Does.Not.Contain("was kept"), "The namespace fact is for .cs files only.");
+        Assert.That(result.Description, Does.Not.Contain("was kept"), "The namespace fact is for .cs files only.");
     }
 
     // Seeds the file with exactly `text` (a leading U+FEFF is written as the UTF-8 BOM), records its bytes, moves it and asserts the destination bytes
@@ -162,7 +161,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(source), Is.False, "The source is gone.");
         Assert.That(File.ReadAllBytes(destination), Is.EqualTo(originalBytes), "The destination holds the original bytes exactly.");
     }
@@ -200,8 +199,8 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(tools, PathIn(fixture, CoreFolder, "BlobFrom.cs"), PathIn(fixture, CoreFolder, "Moved", "BlobTo.cs"), MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = result.SuccessData!.ChangeId;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var changeId = result.ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         var blobPath = OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory);
         Assert.That(blobPath, Is.Not.Null);
@@ -222,9 +221,9 @@ public sealed class MoveFileTests
         var source = PathIn(fixture, CoreFolder, "UndoFrom.cs");
         var destination = PathIn(fixture, CoreFolder, "UndoTo.cs");
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
-        Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(moved), Is.False);
 
-        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: moved.SuccessData!.ChangeId!);
+        var undone = await workspaceTools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: moved.ChangeId!);
 
         Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllText(source), Is.EqualTo(text));
@@ -246,8 +245,8 @@ public sealed class MoveFileTests
 
         var moved = await MoveAsync(tools, source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
-        var changeId = moved.SuccessData!.ChangeId!;
+        Assert.That(ServiceError.IsError(moved), Is.False);
+        var changeId = moved.ChangeId!;
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, fixture.SolutionDirectory);
         Assert.That(blobPath, Is.Not.Null);
         var blobText = File.ReadAllText(blobPath!);
@@ -275,7 +274,7 @@ public sealed class MoveFileTests
         var source = seeded.PathOf("ContosoOrders.Core/Nothing.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/Elsewhere.cs");
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep));
 
         AssertRefused(result, FailureCode.NotFound, "does not exist on disk", source);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -292,12 +291,12 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(manager), source, destination, MoveFileNamespaceHandling.keep);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.ReadAllText(Path.Combine(destination, "One.md")), Is.EqualTo("# One\r\n"));
         Assert.That(File.ReadAllText(Path.Combine(destination, "Nested", "Two.md")), Is.EqualTo("# Two\r\n"));
         Assert.That(File.Exists(Path.Combine(source, "One.md")), Is.False, "The source files are gone.");
         Assert.That(File.Exists(Path.Combine(source, "Nested", "Two.md")), Is.False, "The source files are gone.");
-        Assert.That(result.SuccessData!.AffectedFiles, Has.Count.EqualTo(4), "Both paths of each of the two moved files are listed.");
+        Assert.That(result.AffectedFiles, Has.Count.EqualTo(4), "Both paths of each of the two moved files are listed.");
     }
 
     [Test]
@@ -308,7 +307,7 @@ public sealed class MoveFileTests
         var destination = seeded.PathOf("moved.bin");
         File.WriteAllBytes(source, [0x50, 0x4B, 0x00, 0x00, 0x01, 0x02]);
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep));
 
         AssertRefused(result, FailureCode.TargetIneligible, "NUL byte", "binary");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -321,7 +320,7 @@ public sealed class MoveFileTests
         var source = seeded.PathOf("ContosoOrders.Core/Mover.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/Occupied.cs");
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep));
 
         AssertRefused(result, FailureCode.InvalidArgument, "already exists as a file", destination);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -334,7 +333,7 @@ public sealed class MoveFileTests
         var source = seeded.PathOf("ContosoOrders.Core/Mover.cs");
         var destination = seeded.PathOf(TestsFolder);
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep));
 
         AssertRefused(result, FailureCode.InvalidArgument, "already exists as a directory");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -346,7 +345,7 @@ public sealed class MoveFileTests
         using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/Same.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class Same\r\n{\r\n}\r\n"));
         var source = seeded.PathOf("ContosoOrders.Core/Same.cs");
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, source, MoveFileNamespaceHandling.keep);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, source, MoveFileNamespaceHandling.keep));
 
         AssertRefused(result, FailureCode.InvalidArgument, "resolve to the same path");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -360,13 +359,13 @@ public sealed class MoveFileTests
         var source = seeded.PathOf("docs/Readme.md");
         var destination = seeded.PathOf("docs/ReadmeMoved.md");
 
-        var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, handling);
+        var result = await ServiceError.ExpectAsync(() => MoveAsync(BuildTools(seeded.Manager), source, destination, handling));
 
         AssertRefused(result, FailureCode.InvalidArgument, "not a .cs file", "only 'keep'", handling.ToString());
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
         if (handling == MoveFileNamespaceHandling.copyAndObsolete)
         {
-            var retry = result.ErrorData!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+            var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
             Assert.That(retry.Set["namespaceHandling"], Is.EqualTo("keep"));
         }
     }

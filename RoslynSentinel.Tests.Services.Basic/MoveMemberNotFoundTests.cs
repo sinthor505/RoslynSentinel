@@ -22,10 +22,9 @@ public sealed class MoveMemberNotFoundTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean 'CalcDisc'"), "The nearest member name is suggested.");
         var retry = result.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set["memberNames"], Is.EqualTo("[\"CalcDisc\"]"), "The prefilled retry carries the nearest name.");
@@ -40,10 +39,9 @@ public sealed class MoveMemberNotFoundTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var before = workspace.ReadText("Refactor.cs");
         var tools =RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["ApplyLoyaltyBonus"], targetClassName: "Target"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["ApplyLoyaltyBonus"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result.Message ?? string.Empty;
         Assert.That(message, Does.Contain("has a similar name"), "The no-candidate sentence is present.");
         Assert.That(message, Does.Contain("does not exist in 'Src'"), "The does-not-exist fact is present.");
         Assert.That(message, Does.Not.Contain("tell the user"), "No policy wording.");
@@ -77,8 +75,8 @@ public sealed class MoveMemberNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", Original));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc", "ApplyLoyaltyBonus"], targetClassName: "Target"));
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc", "ApplyLoyaltyBonus"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Refactor.cs"));
         Assert.That(result.Facts.OfType<RetryInputsHint>(), Is.Empty, "A retry that keeps the unknown name would be refused again.");
     }
@@ -91,8 +89,8 @@ public sealed class MoveMemberNotFoundTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", overloaded));
         var before = workspace.ReadText("Refactor.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc"], targetClassName: "Target"));
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: ["CalcDsc"], targetClassName: "Target"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
         var hints = result.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(hints, Has.Count.EqualTo(2), "One retry per signature of the overloaded name.");
@@ -101,8 +99,8 @@ public sealed class MoveMemberNotFoundTests
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(before), "A refused move must not write the file.");
 
         // The hinted value must be accepted: repeat the call with it.
-        var retry = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: offered[0], targetClassName: "Target"));
-        Assert.That(retry.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.NotFound));
-        Assert.That(retry.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Ambiguous));
+        var retry = await ServiceError.CaptureAsync(() => tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf("Refactor.cs"), sourceClassName: "Src", memberNames: offered[0], targetClassName: "Target"));
+        Assert.That(retry?.ErrorCode, Is.Not.EqualTo(FailureCode.NotFound));
+        Assert.That(retry?.ErrorCode, Is.Not.EqualTo(FailureCode.Ambiguous));
     }
 }

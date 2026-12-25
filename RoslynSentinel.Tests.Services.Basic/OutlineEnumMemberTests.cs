@@ -58,8 +58,8 @@ public class OutlineEnumMemberTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
-        ((SymbolListResult)result.SuccessData!).Symbols;
+    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(object result) =>
+        ((SymbolListResult)result).Symbols;
 
     [Test]
     public async Task GetFileOutline_EnumMembers_AreListedQualifiedAsync()
@@ -78,16 +78,16 @@ public class OutlineEnumMemberTests
     [Test]
     public async Task ListAll_EnumMemberBareNameFilter_StillFindsQualifiedRowAsync()
     {
-        var bare = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "Overnight", exactMatch: true));
+        var bare = await _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "Overnight", exactMatch: true);
 
-        Assert.That(bare.IsError, Is.False);
+        Assert.That(ServiceError.IsError(bare), Is.False);
         var bareEntries = EntriesOf(bare);
         Assert.That(bareEntries, Has.Count.EqualTo(1));
         Assert.That(bareEntries[0].Name, Is.EqualTo("ShippingKinds.Overnight"));
 
-        var qualified = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "ShippingKinds.Overnight", exactMatch: true));
+        var qualified = await _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "ShippingKinds.Overnight", exactMatch: true);
 
-        Assert.That(qualified.IsError, Is.False);
+        Assert.That(ServiceError.IsError(qualified), Is.False);
         Assert.That(EntriesOf(qualified).Select(e => e.Name).ToList(), Is.EqualTo(new[] { "ShippingKinds.Overnight" }));
     }
 }

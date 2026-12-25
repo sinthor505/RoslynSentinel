@@ -20,6 +20,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -61,15 +62,14 @@ public class MutatingToolRejectionMessageTests
     private static WorkspaceServiceSet BuildTools(IWorkspaceManager workspaceManager) =>
         RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-    private static void AssertRoutedThroughLookupHelper(SentinelCallToolResult<object> result)
+    private static void AssertRoutedThroughLookupHelper(ResultError? error)
     {
-        Assert.That(!result.IsError, Is.False, "the rename-desync edit should be rejected by pre-apply validation");
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("\"Id\":"),
+        Assert.That(error, Is.Not.Null, "the rename-desync edit should be rejected by pre-apply validation");
+        Assert.That(error!.Message, Does.Not.Contain("\"Id\":"),
             "must not leak the raw ValidationResult.Diagnostics.ToJson() blob to the model");
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("\"Severity\":"),
+        Assert.That(error!.Message, Does.Not.Contain("\"Severity\":"),
             "must not leak the raw ValidationResult.Diagnostics.ToJson() blob to the model");
-        Assert.That(result.ErrorData!.Message, Does.Contain("does not contain a definition"),
+        Assert.That(error!.Message, Does.Contain("does not contain a definition"),
             "should surface CompilerErrorLookupHelper's human-readable CS1061 guidance");
     }
 
@@ -83,7 +83,7 @@ public class MutatingToolRejectionMessageTests
         WholeFileWriteService wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(workspace.Manager), workspace.Manager, validationEngine, diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance));
 
         var helperPath = workspace.PathOf("ContosoOrders.Core/Helper.cs");
-        var result = await TestCall.Run(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: helperPath, content: HelperFileContentRenamed));
+        var result = await ServiceError.CaptureAsync(() => wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: helperPath, content: HelperFileContentRenamed));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -102,7 +102,7 @@ public class MutatingToolRejectionMessageTests
         {
             [helperPath] = HelperFileContentRenamed
         };
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply, changes: changes));
+        var result = await ServiceError.CaptureAsync(() => wholeFileWriteTools.ApplyDiffTool(reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply, changes: changes));
 
         AssertRoutedThroughLookupHelper(result);
     }
@@ -129,7 +129,7 @@ public class MutatingToolRejectionMessageTests
             "+    public static string FormatValue(string value) => value;\n" +
             " }\n";
 
-        var result = await TestCall.Run(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff));
+        var result = await ServiceError.CaptureAsync(() => wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", action: ProposedChangeAction.apply, filePath: helperPath, unifiedDiff: unifiedDiff));
 
         AssertRoutedThroughLookupHelper(result);
     }
