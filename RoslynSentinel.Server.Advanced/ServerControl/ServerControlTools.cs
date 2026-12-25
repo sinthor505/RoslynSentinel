@@ -3,7 +3,6 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
@@ -27,6 +26,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
 using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

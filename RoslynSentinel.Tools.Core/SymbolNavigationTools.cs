@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Core;
 

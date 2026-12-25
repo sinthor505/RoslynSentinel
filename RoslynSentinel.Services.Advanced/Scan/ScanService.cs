@@ -65,8 +65,7 @@ public class ScanService
         _config = config ?? new SentinelConfiguration();
     }
 
-    [Produces(DataTag.ResultId)]
-    public async Task<object> RunScanDetectorTool(ToolCallReason reason, [Consumes(DataTag.DetectorName)] DetectorId detector, [ExternalInputRequired(DataTag.Scope)] ScopeLevel scope, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Consumes(DataTag.ProjectName, required: false)] string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> RunScanDetectorTool(ToolCallReason reason, DetectorId detector, ScopeLevel scope, string? filePath = null, string? scopeName = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var result = await RunScanDetectorCoreAsync(detector, scope, filePath, scopeName, cancellationToken);
@@ -429,7 +428,6 @@ public class ScanService
         }
     }
 
-    [Produces(DataTag.Report)]
     public Task<object> DescribeScanDetectorsTool(ToolCallReason reason, [ToolOption(ToolOptionTag.Domain)] string? domain = null, [ToolOption(ToolOptionTag.Detector)] string? detector = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
@@ -460,8 +458,7 @@ public class ScanService
         return ruleNames.Count == 0 ? descriptor : descriptor with { Rules = _config.GetRuleStatuses(ruleNames.ToList()) };
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> AnalyzeMethodTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [ToolOption(ToolOptionTag.Aspect)] string aspect, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> AnalyzeMethodTool(ToolCallReason reason, string filePath, string methodName, [ToolOption(ToolOptionTag.Aspect)] string aspect, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -505,8 +502,7 @@ public class ScanService
         return resolvedFilePath;
     }
 
-    [Produces(DataTag.ApiBaseline)]
-    public async Task<object> ScanBreakingChangesTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ApiBaseline)] List<PublicApiMember> baseline, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> ScanBreakingChangesTool(ToolCallReason reason, List<PublicApiMember> baseline, string? projectName = null, string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -514,8 +510,7 @@ public class ScanService
         return result;
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> ScanDuplicateBlocksInClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName)] string className, [ToolOption(ToolOptionTag.Filter)] int minStatements = 4, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> ScanDuplicateBlocksInClassTool(ToolCallReason reason, string filePath, string className, [ToolOption(ToolOptionTag.Filter)] int minStatements = 4, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -523,9 +518,8 @@ public class ScanService
         return result;
     }
 
-    [Produces(DataTag.Report)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName is required when persistBaseline=false (the default), but optional when persistBaseline=true (omit to scan the whole solution). Enforced at runtime, not by the schema.
-    public async Task<object> GetPublicApiSurfaceTool(ToolCallReason reason, [Consumes(DataTag.ProjectName, required: true)] string? projectName = null, [ToolOption(ToolOptionTag.PersistBaseline)] bool persistBaseline = false, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.IncludeMethods)] bool includeMethods = true, [ToolOption(ToolOptionTag.IncludeProperties)] bool includeProperties = true, [ToolOption(ToolOptionTag.IncludeTypes)] bool includeTypes = true, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetPublicApiSurfaceTool(ToolCallReason reason, string? projectName = null, [ToolOption(ToolOptionTag.PersistBaseline)] bool persistBaseline = false, string? filePath = null, [ToolOption(ToolOptionTag.IncludeMethods)] bool includeMethods = true, [ToolOption(ToolOptionTag.IncludeProperties)] bool includeProperties = true, [ToolOption(ToolOptionTag.IncludeTypes)] bool includeTypes = true, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);

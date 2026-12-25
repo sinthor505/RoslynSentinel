@@ -9,6 +9,7 @@ using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Core;
 

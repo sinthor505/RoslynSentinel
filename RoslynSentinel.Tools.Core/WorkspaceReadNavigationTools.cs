@@ -11,6 +11,7 @@ using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Core;
 

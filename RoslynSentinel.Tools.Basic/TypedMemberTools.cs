@@ -8,6 +8,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Basic;
 

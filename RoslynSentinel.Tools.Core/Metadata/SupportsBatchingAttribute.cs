@@ -1,4 +1,4 @@
-﻿namespace RoslynSentinel.Common;
+﻿namespace RoslynSentinel.Tools.Core.Metadata;
 
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Parameter, AllowMultiple = false)]
 public sealed class SupportsBatchingAttribute : Attribute

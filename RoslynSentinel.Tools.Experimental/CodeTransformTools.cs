@@ -20,6 +20,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Experimental;
 

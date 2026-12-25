@@ -5,6 +5,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Basic;
 

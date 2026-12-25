@@ -27,6 +27,7 @@ using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Advanced;
 

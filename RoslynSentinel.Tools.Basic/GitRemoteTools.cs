@@ -2,12 +2,12 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Basic;
 

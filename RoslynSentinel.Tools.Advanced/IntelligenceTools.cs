@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Advanced;
 

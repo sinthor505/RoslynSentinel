@@ -30,11 +30,10 @@ public class QualityService
         _logger = logger;
     }
 
-    [Produces(DataTag.Report)]
     public async Task<object> GetTestCoverageMapTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Consumes(DataTag.SymbolName, required: true)] string methodName,
+        string filePath,
+        string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -43,11 +42,10 @@ public class QualityService
         return result;
     }
 
-    [Produces(DataTag.Report)]
     public async Task<object> GetMethodComplexityTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Consumes(DataTag.SymbolName, required: true)] string methodName,
+        string filePath,
+        string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -59,13 +57,12 @@ public class QualityService
 
     // ── 7. AnalyzeForeachForLinqConversionTool ────────────────────────────────────
 
-    [Produces(DataTag.ResultOnly)]
     public async Task<object> AnalyzeForeachForLinqConversionTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
-        [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null,
-        [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
+        string filePath,
+        string contextSnippet,
+        string? lineBefore = null,
+        string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -80,13 +77,12 @@ public class QualityService
 
     // ── 2. AnalyzeSwitchForPatternConversionTool ─────────────────────────────────
 
-    [Produces(DataTag.Analysis)]
     public async Task<object> AnalyzeSwitchForPatternConversionTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
-        [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null,
-        [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
+        string filePath,
+        string contextSnippet,
+        string? lineBefore = null,
+        string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {

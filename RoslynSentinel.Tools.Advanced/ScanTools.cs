@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Advanced;
 

@@ -2,13 +2,13 @@ using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.SubAgent;
 using RoslynSentinel.SubAgent.Harness;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.SubAgent;
 

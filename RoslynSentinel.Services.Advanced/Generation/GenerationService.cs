@@ -36,12 +36,11 @@ public class GenerationService
         _logger = logger;
     }
 
-    [Produces(DataTag.ResultOnly)]
     public object GenerateClassesFromJsonTool(
         ToolCallReason reason,
-        [ExternalInputRequired(DataTag.Json)] string json,
-        [ExternalInputRequired(DataTag.ClassName)] string rootClassName,
-        [ExternalInputRequired(DataTag.Namespace)] string @namespace
+        string json,
+        string rootClassName,
+        string @namespace
         // RequestContext<CallToolRequestParams> requestParams = null,
         // CancellationToken cancellationToken = default
         )
@@ -50,11 +49,10 @@ public class GenerationService
         return generated;
     }
 
-    [Produces(DataTag.ResultOnly)]
     public async Task<object> GenerateHttpClientTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [ExternalInputRequired(DataTag.ClassName)] string controllerName,
+        string filePath,
+        string controllerName,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -69,10 +67,9 @@ public class GenerationService
         return result;
     }
 
-    [Produces(DataTag.ResultOnly)]
     public async Task<object> GenerateDefaultConfigJsonTool(
         ToolCallReason reason,
-        [Consumes(DataTag.ProjectName, required: true)] string projectName,
+        string projectName,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -95,13 +92,12 @@ public class GenerationService
         return result.UpdatedText;
     }
 
-    [Produces(DataTag.ResultOnly)]
     public async Task<object> InterpolateStringSafeTool(
         ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
-        [Consumes(DataTag.LineBefore)] string? lineBefore = null,
-        [Consumes(DataTag.LineAfter)] string? lineAfter = null,
+        string filePath,
+        string contextSnippet,
+        string? lineBefore = null,
+        string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {

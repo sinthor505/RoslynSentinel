@@ -232,7 +232,7 @@ public class WholeFileWriteService
 
     public async Task<NamespaceChangeView> MoveFileTool(
         ToolCallReason reason,
-        // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
+        // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the Consumes/ExternalInputRequired tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).
         List<FileMovePair> moves,
         MoveFileNamespaceHandling namespaceHandling,

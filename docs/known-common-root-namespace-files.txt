@@ -2,9 +2,6 @@
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/ConsumesAttribute.cs
-RoslynSentinel.Common/DataTag.cs
-RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/OtherDataItem.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
@@ -17,12 +14,10 @@ RoslynSentinel.Common/LargeResultHelper.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/OmittedPart.cs
-RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
 RoslynSentinel.Common/SummarizeListResult.cs
-RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs

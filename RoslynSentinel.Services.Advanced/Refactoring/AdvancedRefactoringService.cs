@@ -73,8 +73,7 @@ public class AdvancedRefactoringService
     /// </summary>
     private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, bool createsFiles = false, Action? recordEffects = null) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths), createsFiles: createsFiles, recordEffects: recordEffects);
 
-    [Produces(DataTag.ChangeId)]
-    public async Task<object> ConvertAnonymousToNamedTool(ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> ConvertAnonymousToNamedTool(ToolCallReason reason, string filePath, string newClassName, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -92,8 +91,7 @@ public class AdvancedRefactoringService
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: true));
     }
 
-    [Produces(DataTag.ChangeId)]
-    public async Task<object> InlineClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string rawSourceFilePath, [Consumes(DataTag.SourceFilepath, required: true)] string rawTargetFilePath, [Consumes(DataTag.SymbolName, required: true)] string className, string? targetClassName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> InlineClassTool(ToolCallReason reason, string rawSourceFilePath, string rawTargetFilePath, string className, string? targetClassName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawSourceFilePath, cancellationToken);
@@ -106,9 +104,8 @@ public class AdvancedRefactoringService
         return targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: true)));
     }
 
-    [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of (startLine and endLine) or contextSnippet must be supplied; none of these params is individually required by the schema.
-    public async Task<object> InvertAssignmentsTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> InvertAssignmentsTool(ToolCallReason reason, string filePath, int startLine = 0, int endLine = 0, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -156,8 +153,7 @@ public class AdvancedRefactoringService
         return tail.Contains("Updated ", StringComparison.Ordinal) ? $"{description} {tail} Call sites need manual follow-up." : $"{description} {tail}";
     }
 
-    [Produces(DataTag.ChangeId)]
-    public async Task<object> IntroduceParameterObjectTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, string? newTypeName = null, string[]? parameterNames = null, [ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> IntroduceParameterObjectTool(ToolCallReason reason, string filePath, string methodName, string? newTypeName = null, string[]? parameterNames = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -182,8 +178,7 @@ public class AdvancedRefactoringService
         return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: true));
     }
 
-    [Produces(DataTag.ChangeId)]
-    public async Task<object> IntroduceSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ContextSnippet, required: true)]string contextSnippet, [ExternalInputRequired(DataTag.SymbolName)]string newName, [ExternalInputRequired(DataTag.SymbolKind)]IntroduceAsType newType, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> IntroduceSymbolTool(ToolCallReason reason, string filePath, string contextSnippet, string newName, IntroduceAsType newType, string? lineBefore = null, string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -246,9 +241,8 @@ public class AdvancedRefactoringService
     // revisit only if those engine methods start returning the extracted type's text alongside Changes.
     // newType=class was removed in favor of MoveMemberTool, which supersedes it (targetClassName omitted from the
     // solution -> same new-class behavior) and additionally supports moving into an EXISTING class.
-    [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: newTypeName required for newType=interface/superclass; memberNames required for newType=partial; none individually required by the schema. Enforced at runtime.
-    public async Task<AppliedChangeSummary> ExtractMembersTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)]string filePath, [Consumes(DataTag.SymbolName, required: true)]string className, [ExternalInputRequired(DataTag.SymbolKind)]ExtractAsType newType, [ExternalInputRequired(DataTag.SymbolName)]string? newTypeName = null, [ExternalInputRequired(DataTag.SymbolName)]string[]? memberNames = null, [ExternalInputRequired(DataTag.SourceFilepath)]string[]? memberFilePaths = null, [ExternalInputRequired(DataTag.ClassName)]string[]? classNames = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> ExtractMembersTool(ToolCallReason reason, string filePath, string className, ExtractAsType newType, string? newTypeName = null, string[]? memberNames = null, string[]? memberFilePaths = null, string[]? classNames = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    // [ToolOption(ToolOptionTag.AutoStage, required: false)][Description("true (default) = write immediately; false = return content without writing.")] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
@@ -328,9 +322,8 @@ public class AdvancedRefactoringService
         };
     }
 
-    [Produces(DataTag.ResultOnly)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: className required for action=implement/sync; not needed for action=verify. Enforced at runtime, not by the schema.
-    public async Task<object> SyncInterfaceTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string interfaceName, [Consumes(DataTag.Action, required: true)] SyncInterfaceAction action, [Consumes(DataTag.SymbolName)] string? className = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> SyncInterfaceTool(ToolCallReason reason, string filePath, string interfaceName, SyncInterfaceAction action, string? className = null, string? projectName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -384,9 +377,8 @@ public class AdvancedRefactoringService
         throw new InvalidArgumentException($"Unknown action '{action}'. Valid values: implement, sync, verify.");
     }
 
-    [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: methodName required for kind=parameter; not needed otherwise. Enforced at runtime, not by the schema.
-    public async Task<object> InlineSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string targetName, [Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Consumes(DataTag.SymbolName)] string? methodName = null, [Consumes(DataTag.SymbolName)] string? containerName = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> InlineSymbolTool(ToolCallReason reason, string filePath, string targetName, InlineKind kind, string? methodName = null, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -440,10 +432,9 @@ public class AdvancedRefactoringService
         throw new InvalidArgumentException($"Unknown kind '{kind}'. Valid values: method, variable, field, parameter.");
     }
 
-    [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of (startLine and endLine) or contextSnippet must be supplied. name is required for wrapper=using/region; optional for wrapper=tryCatch (defaults to exception type "Exception"). None of these is individually required by the schema.
     // TOOL-OPTION-REQUIRED-FLAG-STALE: wrapper is now a nullable enum (WrapRangeWrapper) with a null default, kept after startLine/endLine so existing positional call sites still bind; the schema still reports it optional, and a null wrapper is rejected with "wrapper is required".
-    public async Task<AppliedChangeSummary> WrapRangeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [ExternalInputRequired(DataTag.Wrapper)] WrapRangeWrapper? wrapper = null, [ExternalInputRequired(DataTag.SymbolName)] string? name = null, [ExternalInputRequired(DataTag.SymbolName)] string catchVariableName = "ex", [ExternalInputRequired(DataTag.SourceCode)] string? catchBody = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> WrapRangeTool(ToolCallReason reason, string filePath, int startLine = 0, int endLine = 0, WrapRangeWrapper? wrapper = null, string? name = null, string catchVariableName = "ex", string? catchBody = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       // [Description(ToolParams.AutoStage)][ToolOptionAttribute(ToolOptionTag.AutoStage)] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
@@ -617,8 +608,7 @@ public class AdvancedRefactoringService
         }
     }
 
-    [Produces(DataTag.ChangeId)]
-    public async Task<AppliedChangeSummary> MoveTypeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string typeName, string destination, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> MoveTypeTool(ToolCallReason reason, string filePath, string typeName, string destination, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                        // [Description(ToolParams.AutoStage)] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
         bool allowWidenToInternal = false,

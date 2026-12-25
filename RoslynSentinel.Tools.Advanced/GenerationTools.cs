@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
@@ -18,6 +17,7 @@ using RoslynSentinel.Services.Advanced.Generation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Tools.Advanced;
 

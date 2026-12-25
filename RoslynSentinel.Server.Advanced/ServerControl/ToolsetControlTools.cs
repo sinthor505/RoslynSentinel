@@ -12,6 +12,7 @@ using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 

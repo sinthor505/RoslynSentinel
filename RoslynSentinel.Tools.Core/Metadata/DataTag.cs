@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Tools.Core.Metadata;
 
 public enum DataTag
 {

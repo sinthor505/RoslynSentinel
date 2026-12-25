@@ -63,7 +63,6 @@ public class AsyncifyService
 
     // ── scan_migration_candidates ─────────────────────────────────────────────
 
-    [Produces(DataTag.MigrationCandidate)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName is required when scope=project; filePath is required when scope=file (and skips the flag phase). Enforced at runtime, not by the schema.
     public async Task<object> ScanAsyncMigrationCandidatesTool(
         ToolCallReason reason,
@@ -215,10 +214,9 @@ public class AsyncifyService
 
     // ── get_async_migration_progress ─────────────────────────────────────────
 
-    [Produces(DataTag.AsyncMigrationProgressReport)]
     public async Task<AsyncMigrationProgressReport> GetAsyncMigrationProgressTool(
         ToolCallReason reason,
-        [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
+        string? projectName = null,
         // RequestContext<CallToolRequestParams> requestParams = null,        
         CancellationToken cancellationToken = default)
     {
@@ -278,7 +276,6 @@ public class AsyncifyService
 
     // ── remove_migration_candidates ──────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: filePath is required when scope=file; projectName only applies when scope=project (null there means the whole solution). Enforced at runtime, not by the schema.
     public async Task<BatchResultSummary> ClearAsyncMigrationCandidateFlagsTool(
         ToolCallReason reason,
@@ -372,7 +369,6 @@ public class AsyncifyService
 
     // ── bridge_async_methods ──────────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<BridgeAsyncMethodsResult> BridgeAsyncMethodsTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
@@ -408,7 +404,6 @@ public class AsyncifyService
 
     // ── uplift_callers ────────────────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<UpliftCallersResult> UpliftCallersTool(
         ToolCallReason reason,
         List<UpliftTarget> targets,
@@ -450,7 +445,6 @@ public class AsyncifyService
 
     // ── propagate_cancellation_token ──────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<BatchResultSummary> PropagateCancellationTokenTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
@@ -476,8 +470,6 @@ public class AsyncifyService
 
     // ── add_cancellation_token ────────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
-    [Produces(DataTag.CancellationTokenSlot)]
     public async Task<BatchResultSummary> AddCancellationTokenTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
@@ -503,7 +495,6 @@ public class AsyncifyService
 
     // ── extract_event_handlers ────────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<BatchResultSummary> ExtractEventHandlersTool(
         ToolCallReason reason,
         List<HandlerExtractTarget> targets,
@@ -525,7 +516,6 @@ public class AsyncifyService
 
     // ── event_handlers_to_async ───────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<BatchResultSummary> EventHandlersToAsyncTool(
         ToolCallReason reason,
         string? projectName = null,
@@ -547,7 +537,6 @@ public class AsyncifyService
 
     // ── asyncify (macro) ──────────────────────────────────────────────────────
 
-    [Produces(DataTag.BatchResultSummary)]
     public async Task<BatchResultSummary> AsyncifyTool(
         ToolCallReason reason,
         string? projectName = null,
@@ -3595,14 +3584,12 @@ public class AsyncifyService
     // which only ever controlled this batch-failure breaker and left the model stuck retrying
     // a tool that could never unblock it. Moved out of the base/Basic toolset into Advanced
     // since this breaker only gates the AsyncifyTool/BulkCommentTool batch-mutation tools that live here.
-    [Produces(DataTag.ResultOnly)]
     public string ResetAsyncifyMutationBreakerTool(ToolCallReason reason)
     {
         _workspaceManager.Breakers.Manual.Reset();
         return "Mutation circuit breaker reset. Failure counters cleared. Batch mutating tools re-enabled.";
     }
 
-    [Produces(DataTag.ResultOnly)]
     public BreakerStatusReport GetAsyncifyMutationBreakerStatusTool(ToolCallReason reason)
     {
         return _workspaceManager.Breakers.Manual.GetBreakerStatus();

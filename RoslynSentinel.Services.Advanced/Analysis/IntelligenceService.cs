@@ -40,8 +40,7 @@ public class IntelligenceService
         _antiPatternEngine = antiPatternEngine;
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> GetComprehensiveHealthReportTool(ToolCallReason reason, List<HealthEngineType>? engines = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Offset)] int offset = 0, [ToolOption(ToolOptionTag.ResultLimit)] int limit = 10, [ToolOption(ToolOptionTag.Timeout)] int timeoutSeconds = 25, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetComprehensiveHealthReportTool(ToolCallReason reason, List<HealthEngineType>? engines = null, string? projectName = null, string? filePath = null, [ToolOption(ToolOptionTag.Offset)] int offset = 0, [ToolOption(ToolOptionTag.ResultLimit)] int limit = 10, [ToolOption(ToolOptionTag.Timeout)] int timeoutSeconds = 25, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -49,16 +48,14 @@ public class IntelligenceService
         return result;
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> GetSolutionMetricsTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ProjectName)] string? projectName = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetSolutionMetricsTool(ToolCallReason reason, string? projectName = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         var result = await _metricsEngine.GetSolutionMetricsAsync(projectName, cancellationToken);
         return result;
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> GetCodeInventoryTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetCodeInventoryTool(ToolCallReason reason, string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -66,8 +63,7 @@ public class IntelligenceService
         return results;
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> GetDiRegistrationsTool(ToolCallReason reason, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Filter)] string? lifetimeFilter = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetDiRegistrationsTool(ToolCallReason reason, string? projectName = null, string? filePath = null, [ToolOption(ToolOptionTag.Filter)] string? lifetimeFilter = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -75,8 +71,7 @@ public class IntelligenceService
         return result;
     }
 
-    [Produces(DataTag.ResultOnly)]
-    public async Task<object> GetCallGraphTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [ToolOption(ToolOptionTag.Direction)] string direction = "forward", [ToolOption(ToolOptionTag.MaxDepth)] int maxDepth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetCallGraphTool(ToolCallReason reason, string filePath, string methodName, [ToolOption(ToolOptionTag.Direction)] string direction = "forward", [ToolOption(ToolOptionTag.MaxDepth)] int maxDepth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -108,8 +103,7 @@ public class IntelligenceService
         throw new InvalidArgumentException($"Unknown direction '{direction}'. Valid values: forward, reverse, tree.");
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<string> PreviewMoveFileToNamespaceFolderTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<string> PreviewMoveFileToNamespaceFolderTool(ToolCallReason reason, string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -117,8 +111,7 @@ public class IntelligenceService
         return result.ToJsonSummary();
     }
 
-    [Produces(DataTag.Report)]
-    public async Task<object> TraceVariableLifetimeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName)] string variableName, [Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> TraceVariableLifetimeTool(ToolCallReason reason, string filePath, string variableName, int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
     string? contextSnippet = null,
     CancellationToken cancellationToken = default)
     {

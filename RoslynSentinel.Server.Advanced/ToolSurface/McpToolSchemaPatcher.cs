@@ -13,6 +13,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Snippets;
+using RoslynSentinel.Tools.Core.Metadata;
 
 namespace RoslynSentinel.Server.Advanced.ToolSurface;
 
