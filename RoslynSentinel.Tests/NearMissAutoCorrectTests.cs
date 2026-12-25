@@ -186,7 +186,7 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: false, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the unique slip with auto-correction switched off",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
@@ -195,10 +195,7 @@ public class NearMissAutoCorrectTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "with the option off the slip is rejected as before");
-            Assert.That(DetailOf(result.ErrorData).NearMisses![0].Replacement, Is.EqualTo("ShippingKinds.Overnight"));
-            Assert.That(result.SuccessData, Is.Null,
-                "no substitution finding when the option is off");
+            Assert.That(DetailOf(result).NearMisses![0].Replacement, Is.EqualTo("ShippingKinds.Overnight"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the rejected edit wrote nothing");
         }
     }

@@ -46,16 +46,16 @@ public class ReplaceSnippetValidateRejectionTests
     private static InMemoryWorkspace CreateWorkspace() =>
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RenameDeclarationOnly(InMemoryWorkspace workspace, ProposedChangeAction action) =>
-        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+    private static Task<ResultError> RenameDeclarationOnly(InMemoryWorkspace workspace, ProposedChangeAction action) =>
+        ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: action,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RenameDeclarationOnlyAsBatch(InMemoryWorkspace workspace, ProposedChangeAction action) =>
-        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+    private static Task<ResultError> RenameDeclarationOnlyAsBatch(InMemoryWorkspace workspace, ProposedChangeAction action) =>
+        ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only, as a batch",
             action: action,
             batchEdits:
@@ -94,11 +94,10 @@ public class ReplaceSnippetValidateRejectionTests
 
         var result = await RenameDeclarationOnly(workspace, ProposedChangeAction.validate);
 
-        Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
-        AssertValidateRejectionBody(result.ErrorData);
+        AssertValidateRejectionBody(result);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
+            Assert.That(result.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout));
         }
@@ -114,11 +113,10 @@ public class ReplaceSnippetValidateRejectionTests
 
         var result = await RenameDeclarationOnlyAsBatch(workspace, ProposedChangeAction.validate);
 
-        Assert.That(result.IsError, Is.True, "the rename leaves a broken call site, so validate must reject it");
-        AssertValidateRejectionBody(result.ErrorData);
+        AssertValidateRejectionBody(result);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
+            Assert.That(result.StructuredDetail, Is.Not.Null, "validate carries the same structured detail as apply");
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout));
         }
@@ -138,12 +136,10 @@ public class ReplaceSnippetValidateRejectionTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(validated.IsError, Is.True);
-            Assert.That(validated.ErrorData?.Message, Does.Not.Contain(RepeatSentence));
-            Assert.That(applied.IsError, Is.True);
-            Assert.That(applied.ErrorData?.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
-            Assert.That(applied.ErrorData?.Message, Does.Contain("The file is unchanged"));
-            Assert.That(appliedAgain.ErrorData?.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
+            Assert.That(validated.Message, Does.Not.Contain(RepeatSentence));
+            Assert.That(applied.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
+            Assert.That(applied.Message, Does.Contain("The file is unchanged"));
+            Assert.That(appliedAgain.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
         }
     }
 
@@ -159,11 +155,9 @@ public class ReplaceSnippetValidateRejectionTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(validated.IsError, Is.True);
-            Assert.That(validated.ErrorData?.Message, Does.Not.Contain(RepeatSentence));
-            Assert.That(applied.IsError, Is.True);
-            Assert.That(applied.ErrorData?.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
-            Assert.That(appliedAgain.ErrorData?.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
+            Assert.That(validated.Message, Does.Not.Contain(RepeatSentence));
+            Assert.That(applied.Message, Does.Not.Contain(RepeatSentence), "validate is a dry run and must not make the first apply a repeat");
+            Assert.That(appliedAgain.Message, Does.Contain(RepeatSentence), "control: a second real apply of the same rejected edit is a repeat");
         }
     }
 }

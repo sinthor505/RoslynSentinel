@@ -79,7 +79,7 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        Task<ResultError> Send() => ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
@@ -91,12 +91,11 @@ public class ReplaceSnippetCrossFileRejectionTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(first.IsError && second.IsError, Is.True);
-            Assert.That(first.ErrorData?.Message, Does.Not.Contain("You already sent this exact edit"));
-            Assert.That(second.ErrorData?.Message, Does.Contain("You already sent this exact edit and it was rejected the same way"));
-            Assert.That(second.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
-            Assert.That(second.ErrorData?.Message, Does.Contain("The hints list the options"));
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("Do what the next step below says"), "the note states facts and options, not an instruction");
+            Assert.That(first.Message, Does.Not.Contain("You already sent this exact edit"));
+            Assert.That(second.Message, Does.Contain("You already sent this exact edit and it was rejected the same way"));
+            Assert.That(second.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(second.Message, Does.Contain("The hints list the options"));
+            Assert.That(second.Message, Does.Not.Contain("Do what the next step below says"), "the note states facts and options, not an instruction");
         }
     }
 
@@ -107,24 +106,20 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "retry with a different oldContent but the same newContent",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "decimal CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(first.IsError && second.IsError, Is.True);
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("You already sent this exact edit"));
-        }
+        Assert.That(second.Message, Does.Not.Contain("You already sent this exact edit"));
     }
 
     // A rejection whose errors all sit inside the edited file gets no edit-impact Next step, so the repeat note must not point at one.
@@ -134,24 +129,23 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        Task<SentinelCallToolResult<ReplaceSnippetResult>> Send() => TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        Task<ResultError> Send() => ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the discount body to use an undeclared name",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "=> a;",
             newContent: "=> undeclaredValue;"));
 
-        var first = await Send();
+        await Send();
         var second = await Send();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(first.IsError && second.IsError, Is.True);
-            Assert.That(second.ErrorData?.Message, Does.Contain("You already sent this exact edit"));
-            Assert.That(second.ErrorData?.Message, Does.Contain("Options: a changed edit"));
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("Change the edit"), "facts and options, not an instruction");
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("The hints list the options"), "there is no next step to point at");
-            Assert.That(second.ErrorData?.Message, Does.Not.Contain("cannot succeed"));
+            Assert.That(second.Message, Does.Contain("You already sent this exact edit"));
+            Assert.That(second.Message, Does.Contain("Options: a changed edit"));
+            Assert.That(second.Message, Does.Not.Contain("Change the edit"), "facts and options, not an instruction");
+            Assert.That(second.Message, Does.Not.Contain("The hints list the options"), "there is no next step to point at");
+            Assert.That(second.Message, Does.Not.Contain("cannot succeed"));
         }
     }
 

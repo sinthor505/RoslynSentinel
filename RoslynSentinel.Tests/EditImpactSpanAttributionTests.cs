@@ -305,12 +305,12 @@ public class EditImpactSpanAttributionTests
             }
         };
 
-        var siblingTask = TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var siblingTask = tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator and give it a base interface",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
-            newContent: "public interface IPricingPolicyContract { }\n\n    public class OrderPricingCalculator : IPricingPolicyContract"));
+            newContent: "public interface IPricingPolicyContract { }\n\n    public class OrderPricingCalculator : IPricingPolicyContract");
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.That(siblingTask.IsCompleted, Is.False, "the sibling must still be in flight, with no rejection recorded yet");
 
@@ -324,7 +324,7 @@ public class EditImpactSpanAttributionTests
         release.SetResult();
         var sibling = await siblingTask;
 
-        Assert.That(sibling.IsError, Is.False, "the sibling declares the interface, so it applies");
+        Assert.That(ServiceError.IsError(sibling), Is.False, "the sibling declares the interface, so it applies");
         var message = caller?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {

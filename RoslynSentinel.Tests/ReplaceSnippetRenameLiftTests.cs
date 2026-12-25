@@ -48,13 +48,13 @@ public class ReplaceSnippetRenameLiftTests
     private static InMemoryWorkspace CreateWorkspace() =>
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
-    private static Task<SentinelCallToolResult<ReplaceSnippetResult>> RenameMethodDeclarationOnly(InMemoryWorkspace workspace) =>
-        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+    private static Task<ReplaceSnippetResult> RenameMethodDeclarationOnly(InMemoryWorkspace workspace) =>
+        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)"));
+            newContent: "CalculateDiscountedTotal(decimal a)");
 
     [Test]
     public async Task FlagOn_DeclarationOnlyMethodRename_IsLiftedAndTheCallerIsUpdated()
@@ -64,9 +64,9 @@ public class ReplaceSnippetRenameLiftTests
 
         var result = await RenameMethodDeclarationOnly(workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.Manager.LastRollbackOnPartialFailure, Is.True, "the rename lift's write must roll back a partial failure");
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        var summary = result.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(decimal a)"));
@@ -87,14 +87,13 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateWorkspace();
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await RenameMethodDeclarationOnly(workspace);
+        var result = await ServiceError.ExpectAsync(() => RenameMethodDeclarationOnly(workspace));
 
-        Assert.That(result.IsError, Is.True, "with the flag off the declaration-only rename must still be rejected");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
@@ -370,7 +369,7 @@ public class ReplaceSnippetRenameLiftTests
 
         // 2. The declaration rename is lifted and rewrites the caller file.
         var lifted = await RenameMethodDeclarationOnly(workspace);
-        Assert.That(lifted.IsError, Is.False, lifted.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(lifted), Is.False);
 
         // 3. oldContent is the caller's old text, which the lift removed: an ordinary not-found, without the rejected-origin note.
         var notFound = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
@@ -424,15 +423,15 @@ public class ReplaceSnippetRenameLiftTests
 
         var result = await RenameMethodDeclarationOnly(workspace);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(summary, Does.Contain("Rewritten call sites:"));
             Assert.That(summary, Does.Contain("OrderCheckout.cs:5  decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
-            Assert.That(result.Hints, Has.Count.EqualTo(1));
-            Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.DoNotRepeat));
-            Assert.That(result.Hints[0].Text, Is.EqualTo(RenameLifter.AlreadyUpdatedSentence));
+            Assert.That(result.ResponseHints, Has.Count.EqualTo(1));
+            Assert.That(result.ResponseHints![0].Kind, Is.EqualTo(ResponseHintKind.DoNotRepeat));
+            Assert.That(result.ResponseHints[0].Text, Is.EqualTo(RenameLifter.AlreadyUpdatedSentence));
             Assert.That(summary, Does.Not.Contain(RenameLifter.AlreadyUpdatedSentence));
         }
     }
@@ -555,7 +554,7 @@ public class ReplaceSnippetRenameLiftTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
-        Assert.That((await RenameMethodDeclarationOnly(workspace)).IsError, Is.False);
+        Assert.That(ServiceError.IsError(await RenameMethodDeclarationOnly(workspace)), Is.False);
         const string staleOld = "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m);";
 
         var stale = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
