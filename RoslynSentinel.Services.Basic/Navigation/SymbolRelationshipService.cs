@@ -294,7 +294,7 @@ public class SymbolRelationshipService
 
     // The includeTests retry, only when test hits were dropped.
     private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> IncludeTestsFacts(bool offer)
-        => offer ? [WorkspaceReadNavigationService.HiddenTestRetry()] : [];
+        => offer ? [NavigationRetries.HiddenTestRetry()] : [];
 
     /// <summary>
     /// Zero-hit explanation for FindReferences: names the project scope that was searched.

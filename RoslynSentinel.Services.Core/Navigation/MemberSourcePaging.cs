@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -30,7 +31,11 @@ public static class MemberSourcePaging
             nextStartLine = member.MemberStartLine + count;
         }
 
-        List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message)];
+        // A snippet or adjacent line that picked the constructor does not match the type, so the retry drops them.
+        RetryInputsHint? readTheType = member.IsConstructorForTypeName
+            ? new RetryInputsHint(new Dictionary<string, string> { ["preferredTarget"] = "class" }, ["contextSnippet", "lineBefore", "lineAfter"])
+            : null;
+        List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message) { Fact = readTheType }];
         if (longLine)
         {
             notes.Add(LongLineItem(filePath, member.MemberStartLine, nextStartLine, member.MemberEndLine));
@@ -55,7 +60,6 @@ public static class MemberSourcePaging
         ReadTargetHint? continuation = null;
         if (nextStartLine is { } next)
         {
-            message += $" To continue after it, read from startLine {next}" + (endLine is { } end ? $" to endLine {end}." : ".");
             continuation = new ReadTargetHint(filePath, StartLine: next, EndLine: endLine);
         }
 

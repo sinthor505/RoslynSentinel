@@ -1,2 +1,2 @@
 isError=null
-{"solutionRoot":"<SOLUTIONDIR>","offloaded":true,"resultId":"<GUID32>","sizeBytes":25205,"sizeChars":25205,"itemCount":201,"isError":false,"message":"Result is 25205 chars (threshold: 19200). Result contains 201 item(s). Use GetLargeResult(reason: \"page through the stored result\", resultId: \"<GUID32>\") to page through results.","workspaceVersion":0}
+{"solutionRoot":"<SOLUTIONDIR>","offloaded":true,"resultId":"<GUID32>","sizeBytes":25145,"sizeChars":25145,"itemCount":201,"isError":false,"message":"Result is 25145 chars (threshold: 19200). Result contains 201 item(s). Use GetLargeResult(reason: \"page through the stored result\", resultId: \"<GUID32>\") to page through results.","workspaceVersion":0}

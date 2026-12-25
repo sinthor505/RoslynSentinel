@@ -723,6 +723,27 @@ public class SearchModeTests
             i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
             "the no-declaration explanation is a Search note at Info");
         Assert.That(string.Join(" ", notes.Select(i => i.Message)), Does.Contain("No method declaration found with container 'NoSuchContainerType'"));
+        var symbolSearch = ((SymbolListResult)result).Facts.OfType<RoslynSentinel.Engines.Core.NotFound.NameSearchHint>().Single();
+        Assert.That(symbolSearch, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.NameSearchHint(SearchMode.symbol, "Target")));
+    }
+
+    [TestCase("SearchModeProbeImp", true)]
+    [TestCase("NoSuchDeclaration", false)]
+    public async Task Search_DeclarationKindMode_NameMiss_OffersExactMatchFalseOnlyWhenASubstringMatches(string query, bool substringExists)
+    {
+        using var h = await CreateHarnessAsync();
+
+        var result = await h.Tools.Search.Search(
+            reason: "search declaration-kind name miss retry facts",
+            mode: SearchMode.@class,
+            query: query, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+
+        var list = (SymbolListResult)result;
+        Assert.That(list.Symbols, Is.Empty);
+        Assert.That(list.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.NameSearchHint>(),
+            Does.Contain(new RoslynSentinel.Engines.Core.NotFound.NameSearchHint(SearchMode.symbol, query)));
+        Assert.That(list.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>()
+            .Any(retry => retry.Set.TryGetValue("exactMatch", out var value) && value == "false"), Is.EqualTo(substringExists));
     }
 
     [Test]

@@ -448,7 +448,8 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         Assert.That(((SymbolListResult)result).Symbols, Is.Empty);
         Assert.That(SearchNotesText(result), Does.Contain("class"));
         Assert.That(SearchNotesText(result), Does.Contain("Nope"));
-        Assert.That(SearchNotesText(result), Does.Contain("mode: symbol"));
+        var symbolSearch = ((SymbolListResult)result).Facts.OfType<RoslynSentinel.Engines.Core.NotFound.NameSearchHint>().Single();
+        Assert.That(symbolSearch.Mode, Is.EqualTo(SearchMode.symbol));
     }
 
 
@@ -805,6 +806,8 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         Assert.That(payload.Summary.TruncatedFileCount, Is.EqualTo(0));
         Assert.That(payload.Summary.ByFile.Sum(f => f.Count), Is.EqualTo(5));
         Assert.That(payload.OtherData, Has.Some.Matches<OtherDataItem>(i => i.Source == OtherDataItem.Sources.Search && i.Severity == FindingSeverity.Caution), "the truncation warning is a Search note at Caution");
+        var retry = payload.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["maxResults"] = "5" }));
     }
 
     [Test]

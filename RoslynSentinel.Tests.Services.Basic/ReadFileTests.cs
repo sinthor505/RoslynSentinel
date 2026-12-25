@@ -960,8 +960,8 @@ public class ReadFileTests
         Assert.That(ServiceError.IsError(result), Is.False);
         var view = (MemberSourceViewResult)result;
         Assert.That(view.Member.Kind, Is.EqualTo("constructor"));
-        // TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)
-        Assert.That(((MemberSourceViewResult)result).OtherData!.Any(item => item.Source == "MemberSource" && item.Message.Contains("preferredTarget: class")), Is.True);
+        var retry = (RoslynSentinel.Common.EngineHints.RetryInputsHint)view.OtherData!.Single(item => item.Source == "MemberSource").Fact!;
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["preferredTarget"] = "class" }));
     }
 
     [Test]

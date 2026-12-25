@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
@@ -88,7 +89,20 @@ public sealed class MemberSourcePagingTests
         Assert.That(view.NextStartLine, Is.EqualTo(MethodStartLine + 1));
         Assert.That(view.Member.IsComplete, Is.False);
         Assert.That(view.Member.Source.Count(c => c == '\n'), Is.EqualTo(1));
-        Assert.That(view.OtherData!.Select(i => i.Source), Does.Contain(nameof(ReadNotice.LineExceedsBudget)));
+        var next = (RoslynSentinel.Engines.Core.NotFound.ReadTargetHint)view.OtherData!.Single(i => i.Source == nameof(ReadNotice.LineExceedsBudget)).Fact!;
+        Assert.That(next.StartLine, Is.EqualTo(view.NextStartLine));
+    }
+
+    [Test]
+    public void ConstructorViewOfATypeName_CarriesThePreferredTargetClassRetry()
+    {
+        var member = new SymbolNavigationEngine.MemberSourceInfo("Order", "constructor", "public Order() { }", 1, 1, true) { IsConstructorForTypeName = true };
+
+        var view = RoslynSentinel.Services.Core.Navigation.MemberSourcePaging.ToViewResult(member, "note", "Order.cs");
+
+        var retry = (RetryInputsHint)view.OtherData!.Single().Fact!;
+        Assert.That(retry.Set["preferredTarget"], Is.EqualTo("class"));
+        Assert.That(retry.Remove, Is.EqualTo(new[] { "contextSnippet", "lineBefore", "lineAfter" }));
     }
 
     private static string ClassWithMethod(int bodyLines, string bodyLine) =>

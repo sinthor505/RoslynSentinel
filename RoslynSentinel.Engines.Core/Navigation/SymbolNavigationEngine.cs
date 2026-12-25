@@ -2396,6 +2396,11 @@ public class SymbolNavigationEngine
         /// <summary>What the caller should also know about the pick (constructor, local function, shadowed name); null when nothing.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public string? Note { get; init; }
+
+        /// <summary>This is a constructor whose name also names exactly one type in the file, so the same read with
+        /// preferredTarget class returns that type.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsConstructorForTypeName { get; init; }
     }
     /// <summary>
     /// Lists the direct members of one container (class/struct/interface/record) in one file,
@@ -2619,7 +2624,7 @@ public class SymbolNavigationEngine
         string? hint = null;
         if (resolved.Kind == CandidateKind.Constructor && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
         {
-            hint = $"'{memberName}' also names the type {memberName}, and this is its constructor; preferredTarget: class returns the type.";
+            hint = $"'{memberName}' also names the type {memberName}, and this is its constructor.";
         }
 
         if (resolved.Kind == CandidateKind.LocalFunction)
@@ -2633,7 +2638,10 @@ public class SymbolNavigationEngine
             hint = hint is null ? shadowHint : hint + " " + shadowHint;
         }
 
-        return info with { Note = hint };
+        // Only a single type of the name: a preferredTarget class read over several would be ambiguous.
+        var isConstructorForTypeName = resolved.Kind == CandidateKind.Constructor
+            && allNameCandidates.Count(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum) == 1;
+        return info with { Note = hint, IsConstructorForTypeName = isConstructorForTypeName };
     }
 
     // A row whose retry must ask for the constructor: an omitted preferredTarget reads the type.

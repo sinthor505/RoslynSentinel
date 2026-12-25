@@ -598,6 +598,11 @@ public class WorkspaceReadNavigationService
                 : new[] { nameFilter };
         var entries = new List<SolutionSymbolEntry>();
         var totalMatches = 0;
+        // Visible declarations that only a substring match would list; counted for the exactMatch retry.
+        var substringOnlyMatches = 0;
+        bool InContainer(string? container) => string.IsNullOrEmpty(containingType)
+            || string.Equals(container, containingType, StringComparison.OrdinalIgnoreCase)
+            || (container?.EndsWith("." + containingType, StringComparison.OrdinalIgnoreCase) ?? false);
         var allMatches = maxItems is null ? null : new List<(string FilePath, string ProjectName)>();
         foreach (var project in projects)
         {
@@ -640,13 +645,17 @@ public class WorkspaceReadNavigationService
                                 || bareName.Contains(f, StringComparison.OrdinalIgnoreCase));
                         if (!matches)
                         {
+                            if (exactMatch && !isHiddenTestProject && InContainer(item.Container)
+                                && nameFilters.Any(f => item.Name.Contains(f, StringComparison.OrdinalIgnoreCase) || bareName.Contains(f, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                substringOnlyMatches++;
+                            }
+
                             continue;
                         }
                     }
 
-                    if (!string.IsNullOrEmpty(containingType)
-                        && !string.Equals(item.Container, containingType, StringComparison.OrdinalIgnoreCase)
-                        && !(item.Container?.EndsWith("." + containingType, StringComparison.OrdinalIgnoreCase) ?? false))
+                    if (!InContainer(item.Container))
                     {
                         continue;
                     }
@@ -683,7 +692,7 @@ public class WorkspaceReadNavigationService
             : BuildHiddenTestMatchHint(hiddenByProject, hasVisibleHits: totalMatches > 0);
 
         // The hidden-test note's next step: the caller's own call with includeTests: true (a fact; Rendering builds the call).
-        IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> hiddenTestFacts = hiddenTestHint is null ? [] : [HiddenTestRetry()];
+        IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> hiddenTestFacts = hiddenTestHint is null ? [] : [NavigationRetries.HiddenTestRetry()];
 
         if (totalMatches > entries.Count)
         {
@@ -693,18 +702,29 @@ public class WorkspaceReadNavigationService
             {
                 truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info));
             }
-            truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.", FindingSeverity.Caution));
+            truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} matching declarations (cap {maxItems}); summary counts ALL matches, by project and by file, use it to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.", FindingSeverity.Caution));
             return new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems)) { Facts = hiddenTestFacts };
         }
 
+        // A symbol search of one name is a ready call (a fact); it takes no '|' alternatives, so those keep the text advice.
+        IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> symbolSearchFacts = nameFilters is [var soleName]
+            ? [new NameSearchHint(SearchMode.symbol, soleName)]
+            : [];
+
+        // TODO: a container miss drops the hidden-test note and retry, so matches only in test projects go unreported.
         if (totalMatches == 0 && !string.IsNullOrEmpty(containingType))
         {
-            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containerName to look up a member by name.", FindingSeverity.Info) }));
+            var lookupAdvice = symbolSearchFacts.Count > 0 ? "." : "; use mode: symbol with containerName to look up a member by name.";
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'){lookupAdvice}", FindingSeverity.Info) })) { Facts = symbolSearchFacts };
         }
 
         if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))
         {
-            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match){(string.IsNullOrEmpty(fileGlob) ? string.Empty : $" under fileGlob '{fileGlob}'")}. Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })) { Facts = hiddenTestFacts };
+            IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> substringFacts = substringOnlyMatches > 0
+                ? [new RetryInputsHint(new Dictionary<string, string> { ["exactMatch"] = "false" }, [])]
+                : [];
+            var kindsAdvice = symbolSearchFacts.Count > 0 ? string.Empty : " Use mode: symbol to search every kind at once.";
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match){(string.IsNullOrEmpty(fileGlob) ? string.Empty : $" under fileGlob '{fileGlob}'")}.{kindsAdvice}" + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })) { Facts = [.. hiddenTestFacts, .. substringFacts, .. symbolSearchFacts] };
         }
 
         if (hiddenTestHint is null)
@@ -864,10 +884,6 @@ public class WorkspaceReadNavigationService
             ? $"+{totalText} more in test projects ({perProject}), hidden because includeTests is false."
             : $"{totalText} match(es) in test projects ({perProject}) are hidden because includeTests is false.";
     }
-
-    // The one includeTests retry, shared by the navigation services: the caller's own call with includeTests: true.
-    // Not verified (hidden hits are counted, not listed), so no first hit.
-    public static RetryInputsHint HiddenTestRetry() => new(new Dictionary<string, string> { ["includeTests"] = "true" }, []);
 
     // Spelled as the caller of Search(mode: text) writes it; this method's own parameter is called pattern.
     private const string SearchQueryInput = "query";
@@ -1299,7 +1315,7 @@ public class WorkspaceReadNavigationService
             var recovery = await BuildRecoveryHintAsync(documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
             var recoveryHint = recovery?.Text;
             // At most one retry-inputs fact: hidden test hits of the pattern itself first, else the verified relaxation.
-            RetryInputsHint? retryFact = hiddenHint.Length > 0 ? HiddenTestRetry() : recovery?.Retry;
+            RetryInputsHint? retryFact = hiddenHint.Length > 0 ? NavigationRetries.HiddenTestRetry() : recovery?.Retry;
             if (!string.IsNullOrEmpty(fileGlob) && globMatchedDocCount == 0)
             {
                 // A glob that matches no document in any project is an empty answer, not a failure.
@@ -1370,7 +1386,7 @@ public class WorkspaceReadNavigationService
         }
         else if (totalMatchCount > returnedMatchCount)
         {
-            warnings.Add($"{totalMatchCount} matches found, returning the first {returnedMatchCount}. Narrow fileGlob/pattern or increase maxResults to see more.");
+            warnings.Add($"{totalMatchCount} matches found, returning the first {returnedMatchCount}.");
         }
 
         if (recordSideEffects)
@@ -1388,10 +1404,17 @@ public class WorkspaceReadNavigationService
         {
             payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, warning, FindingSeverity.Caution));
         }
+        // Hidden test hits beside visible ones: the same call with includeTests: true shows them.
+        List<RoslynSentinel.Common.EngineHints.IEngineHint> resultFacts = hiddenHint.Length > 0 ? [NavigationRetries.HiddenTestRetry()] : [];
+        if (totalMatchCount > returnedMatchCount)
+        {
+            // Rows cut by the cap: the same call with a cap that holds every match.
+            resultFacts.Add(new RetryInputsHint(new Dictionary<string, string> { ["maxResults"] = totalMatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture) }, []));
+        }
+
         return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems))
         {
-            // Hidden test hits beside visible ones: the same call with includeTests: true shows them.
-            Facts = hiddenHint.Length > 0 ? [HiddenTestRetry()] : [],
+            Facts = resultFacts,
         };
     }
 

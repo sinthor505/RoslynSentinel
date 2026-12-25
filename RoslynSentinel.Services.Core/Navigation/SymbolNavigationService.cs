@@ -79,12 +79,14 @@ public class SymbolNavigationService
             // Only the empty path pays for the retry: say where the hidden test-project hits are, or that none exist.
             var hiddenNote = "";
             var testRetryFoundNothing = false;
+            var testRetryFoundHits = false;
             if (excluded > 0)
             {
                 var withTests = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, true, cancellationToken: cancellationToken)).Where(InGlob).ToList();
                 testRetryFoundNothing = withTests.Count == 0;
+                testRetryFoundHits = withTests.Count > 0;
                 hiddenNote = withTests.Count > 0
-                    ? $" {withTests.Count} declaration(s) were found in test project(s) ({string.Join(", ", withTests.GroupBy(l => l.ProjectName).Select(g => $"{g.Key} {g.Count()}"))}), hidden because includeTests is false; pass includeTests: true to see them."
+                    ? $" {withTests.Count} declaration(s) were found in test project(s) ({string.Join(", ", withTests.GroupBy(l => l.ProjectName).Select(g => $"{g.Key} {g.Count()}"))}), hidden because includeTests is false."
                     : $" {excluded} test project(s) were also searched and hold no match, so the name is not declared anywhere in the solution.";
             }
 
@@ -116,6 +118,10 @@ public class SymbolNavigationService
                 containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null, cancellationToken: cancellationToken); // arm I container arguments; ignored while the inventory switch is off
             var message = described.Message;
             List<IEngineHint> facts = [.. described.Facts];
+            if (testRetryFoundHits)
+            {
+                facts.Add(NavigationRetries.HiddenTestRetry());
+            }
 
             // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
             if (exactMatch && !byDocCommentId)
@@ -123,7 +129,7 @@ public class SymbolNavigationService
                 var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken: cancellationToken)).Where(InGlob).ToList();
                 if (substringMatches.Count > 0)
                 {
-                    message += $" exactMatch=false would match {substringMatches.Count} declaration(s).";
+                    message += $" {substringMatches.Count} declaration(s) match the name as a substring.";
                     // The substring search just ran, so the repeated call is verified: name the hit when there is only one (several: the count above, no guess).
                     var onlyHit = substringMatches is [var single] ? single.FullyQualifiedName : null;
                     facts.Add(new RetryInputsHint(new Dictionary<string, string> { ["exactMatch"] = "false" }, [], onlyHit));
@@ -139,8 +145,11 @@ public class SymbolNavigationService
         }
 
         return new SymbolSearchResult(result, excluded > 0
-            ? [new OtherDataItem(OtherDataItem.Sources.Search, $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them.")]
-            : null);
+            ? [new OtherDataItem(OtherDataItem.Sources.Search, $"{excluded} test project(s) were excluded because includeTests is false.")]
+            : null)
+        {
+            Facts = excluded > 0 ? [NavigationRetries.HiddenTestRetry()] : [],
+        };
     }
 
     public async Task<object> InspectSymbol(

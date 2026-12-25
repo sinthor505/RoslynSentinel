@@ -259,6 +259,7 @@ public class LocateSymbolNotFoundCandidateTests
             Assert.That(found.Facts.OfType<SymbolListHint>(), Is.Empty);
             // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.
             Assert.That(DiagnosisOf(found), Does.Contain("hidden because includeTests is false"));
+            Assert.That(found.Facts.OfType<RetryInputsHint>().Any(hint => hint.Set.TryGetValue("includeTests", out var value) && value == "true"), Is.True);
         }
         finally
         {

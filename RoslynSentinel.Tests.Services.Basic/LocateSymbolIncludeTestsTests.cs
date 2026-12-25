@@ -35,7 +35,6 @@ public class LocateSymbolIncludeTestsTests
 
     private const string TestsSource = "public class TestMarkerType { }";
     private const string AppSource = "public class AppMarkerType { }";
-    private const string IncludeTestsHint = "includeTests: true";
     private const string TestOnlySymbol = "TestMarkerType";
     private const string AppOnlySymbol = "AppMarkerType";
 
@@ -145,6 +144,8 @@ public class LocateSymbolIncludeTestsTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
+        var retry = ((SymbolSearchResult)result).Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["includeTests"] = "true" }));
     }
 
     [Test]
@@ -159,12 +160,12 @@ public class LocateSymbolIncludeTestsTests
         // The searched App project declares the similar name AppMarkerType, so the candidate retry is the orientation fact; no whole-solution lead.
         Assert.That(located.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
         Assert.That(located.Facts.OfType<SymbolListHint>(), Is.Empty);
-        Assert.That(located.Facts.OfType<RetryInputsHint>(), Is.Empty, "no substring of the name is declared in the searched projects");
+        var retry = located.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["includeTests"] = "true" }), "only the include-tests retry: no substring of the name is declared in the searched projects");
         Assert.That(HasSearchNote(result), Is.True, "the exclusion is an OtherData item from source Search");
         // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field on SymbolSearchResult or its OtherData item; only the text carries them.
         var note = NotesOf(result).Single(item => item.Source == OtherDataItem.Sources.Search).Message;
         Assert.That(note, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
-        Assert.That(note, Does.Contain(IncludeTestsHint));
     }
 
     [Test]
