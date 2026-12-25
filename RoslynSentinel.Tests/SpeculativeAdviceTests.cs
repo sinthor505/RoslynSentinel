@@ -264,7 +264,7 @@ public class SpeculativeAdviceTests
         Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
         Assert.That(result.Message, Does.Contain("d41f7a02"));
         Assert.That(result.Message, Does.Contain("RoslynSentinel.Common/Foo.cs"));
-        // TODO: SIGNAL-GAP: NoSimilarName carries no field saying the hedge was replaced by a recorded delete; the test keeps the text check below.
+        // SIGNAL-GAP: NoSimilarName carries no field saying the hedge was replaced by a recorded delete; the test keeps the text check below.
         Assert.That(result.Message, Does.Not.Contain("may since have been renamed or moved"));
         Assert.That(OperationContext.Current!.HasEditEffectFact, Is.True);
     }
@@ -281,7 +281,7 @@ public class SpeculativeAdviceTests
         Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
         Assert.That(result.Facts.Cast<FileNotFoundHint>().Single().Path, Is.EqualTo("OtherFoo.cs"));
         Assert.That(result.Message, Does.Contain("d41f7a02"));
-        // TODO: SIGNAL-GAP: a Candidate fact does not say the "does not exist" hedge was replaced by a recorded delete; the test keeps the text check below.
+        // SIGNAL-GAP: a Candidate fact does not say the "does not exist" hedge was replaced by a recorded delete; the test keeps the text check below.
         Assert.That(result.Message, Does.Not.Contain("it does not exist in this solution"));
     }
 

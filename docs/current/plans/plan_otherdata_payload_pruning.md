@@ -174,6 +174,256 @@ project errors; `HowToCall.Note`; `EditImpactResult.NextStep`; `DocCloseResult.W
 
 Other plans own `DocumentEditResult` members, the write result and `ApplyChangesResult.Summary`.
 
+**Not reviewed** (added by step 13): rows of `scripts/Get-SideChannelInventory.ps1` that no verdict above names.
+No verdict was given and no code changed for them. `otherData` rows are not listed: the first sentence of this
+section covers them. Project names omit `RoslynSentinel.`; the script over-reports (helpers and constants too).
+
+- `AgentLoop/AgentTranscript.cs`: AgentTranscript.IncompleteReason, AgentTranscript.FinalMessage
+- `AgentLoop/LmStudioAgentClient.cs`: LmStudioAgentClient.IncompleteDetailsObject.Reason,
+  ResponseIncompleteException.Reason
+- `AgentLoop/LoopAssist.cs`: LoopAssistTracker.CollapseNote, LoopAssistTracker.ExtractNextStep,
+  LoopAssistTracker.StripPlaceholderReason
+- `AgentLoop/SubAgentEvalResult.cs`: SubAgentEvalResult.StopReason, SubAgentEvalResult.Notes,
+  SubAgentEvalResult.Message
+- `Common/BuildModel/DiagnosticReport.cs`: DiagnosticReport.Message, DiagnosticInfo.Message
+- `Common/CallContext/OperationContext.cs`: OperationContext.Reason
+- `Common/CallGuards/BatchResultSummary.cs`: BatchResultSummary.FailuresByReason, BatchResultSummary.Message
+- `Common/CallGuards/FailureSummary.cs`: FailureSummary.ByReason
+- `Common/CallGuards/HaltInfo.cs`: HaltInfo.Reason, HaltInfo.OrientationReason, HaltInfo.MutationReason
+- `Common/CallGuards/ICircuitBreaker.cs`: ICircuitBreaker.StateMessage, IManualCircuitBreaker.GetBreakerDirective
+- `Common/CallGuards/LoopLatchRefusal.cs`: LoopLatchRefusal.RefusalMessage
+- `Common/CallGuards/PayloadFailureText.cs`: PayloadFailureText.ReadHint
+- `Common/Data/EngineProgress.cs`: EngineProgress.Message
+- `Common/EditApplication/WriteFailureExceptions.cs`: WriteFailure.Summary, PartialWriteException.Detail,
+  PartialWriteException.ErrorDataDetail
+- `Common/EditApplication/WriteRefusal.cs`: WriteFailureFile.Detail
+- `Common/EditApplication/WriteRefusalText.cs`: WriteRefusalText.FoldPendingReason
+- `Common/EngineHints/BlockReason.cs`: BlockReason.Detail
+- `Common/Envelope/WireKeys.cs`: WireKeys.Message
+- `Common/Envelope/WireShapeKeys.cs`: WireShapeKeys.Detail, WireShapeKeys.StructuredDetail
+- `Common/ErrorVocabulary/GitFailedException.cs`: GitFailedException._errorDataDetail,
+  GitFailedException.ErrorDataDetail
+- `Common/ErrorVocabulary/SentinelException.cs`: SentinelException.ErrorDataDetail, EditRefusedException.Detail,
+  EditRefusedException.ErrorDataDetail
+- `Common/IOperationError.cs`: IOperationError.Message
+- `Common/IResultStatus.cs`: ResultStatusExtensions.FailureCountMessage
+- `Common/ItemFailure.cs`: ItemFailure.Detail
+- `Common/Llm/SubAgentResult.cs`: SubAgentResult.StopReason, SubAgentResult.Message
+- `Common/Lookup/DocumentLookup.cs`: DocumentLookupResult.Message
+- `Common/Lookup/SymbolResolution.cs`: SymbolResolution.Note
+- `Common/NotFound/FileNotFoundHint.cs`: FileNotFoundText.Message
+- `Common/NotFound/MissingTargetKinds.cs`: MissingTargetKinds.UsingDirective
+- `Common/NotFound/NotFoundEvidence.cs`: NotFoundEvidence.BlobNote, NotFoundEvidence.OwnRemovalNote,
+  NotFoundEvidence.AfterNote, NotFoundEvidence.GitNote
+- `Common/NotFound/NotFoundText.cs`: NotFoundText.Message
+- `Common/OperationLedger/EditAttributionLedger.cs`: EditAttribution.Reason, EditAttributionLedger.SanitizeReason
+- `Common/OperationLedger/LedgerEntryBase.cs`: CallSiteLedgerEntry.BlockReason
+- `Common/OperationLedger/OperationItemRecord.cs`: OperationItemRecord.Reason, OperationItemRecord.AppliedByReason
+- `Common/OtherDataItem.cs`: OtherDataItem.Message
+- `Common/ResultContract/ResultContract.cs`: ResultError.Message, ResultError.Detail
+- `Common/ToolCallHint.cs`: ToolCallHint.Next
+- `Common/ToolErrorDetail.cs`: ToolErrorDetail.ToErrorMessage, ToolErrorDetail.ToCodeAndMessage
+- `Common/WorkspaceManagement/WorkspaceReloadFailure.cs`: WorkspaceStaleText.Reason
+- `DummyConsole/DummyApp/RealWorldTest.cs`: FeatureGateErrorResponse.ErrorMessage
+- `Engines.Advanced/AntiPatternEngine.cs`: ObsoleteCallerFinding.ObsoleteMessage
+- `Engines.Advanced/AsyncBatchEngine.cs`: UpliftBatchResult.Message, UpliftBatchMultiMethodResult.Message,
+  UpliftBatchMultiResult.Message, PropagateCtResult.Message, PropagateCtFileResult.Message,
+  PropagateCtBatchResult.Message, AsyncBatchEngine.DiagSummary
+- `Engines.Advanced/AsyncOptimizationEngine.cs`: AsyncOptimizationEngine.CandidateScoredItem.Reason
+- `Engines.Advanced/CodeAugmentEngine.cs`: AddUsingsPreview.Warning
+- `Engines.Advanced/CodeGenerationEngine.cs`: FluentBuilderResult.Message
+- `Engines.Advanced/CommentingEngine.cs`: CommentingEngine.MemberCommentOutcome.FailureReason,
+  CommentingEngine.MemberCommentOutcome.Message
+- `Engines.Advanced/Data/AsyncSafetyReport.cs`: AsyncSafetyReport.Reason
+- `Engines.Advanced/Data/GenerateToStringResult.cs`: GenerateToStringResult.Warning
+- `Engines.Advanced/Migration/BridgeBatchResult.cs`: BridgeBatchResult.StopReason
+- `Engines.Advanced/Migration/BridgeSkippedInfo.cs`: BridgeSkippedInfo.Reason
+- `Engines.Advanced/Migration/MigrationCandidateFinding.cs`: MigrationCandidateFinding.Reason,
+  MigrationCandidateFinding.Summary
+- `Engines.Advanced/Migration/MigrationLedger.cs`: LedgerOperation.Reason
+- `Engines.Advanced/ParameterObjectEngine.cs`: ParameterObjectEngine.ParameterObjectImplementers.Warning,
+  ParameterObjectEngine.ParameterObjectAppliedEdits.Warning
+- `Engines.Advanced/TestingEngine.cs`: TestScaffoldResult.Message
+- `Engines.Analysis/ControlFlowEngine.cs`: ControlFlowAnalysisResult.Message, DataFlowAnalysisResult.Message,
+  DataFlowSummary.DataFlowWarnings
+- `Engines.Analysis/SearchResult.cs`: SearchResult.Detail
+- `Engines.Basic/CopyAndObsolete/CopyAndObsoleteCallerRewrite.cs`: CopyAndObsoleteCallerRewrite.RemoveDirective
+- `Engines.Basic/CopyAndObsolete/CopyAndObsoleteMigration.cs`: CopyAndObsoleteMigration.ShortMessage,
+  CopyAndObsoleteMigration.BaseSetRefusalMessage
+- `Engines.Basic/CopyAndObsolete/ForwarderCleanup.cs`: ForwarderCleanup.BuildUseMessage
+- `Engines.Basic/CopyAndObsoleteCallerRewriteResult.cs`: CallerRewriteResult.Notes
+- `Engines.Basic/CopyAndObsoleteMigrationResult.cs`: RemainingObsoleteCaller.ErrorMessage
+- `Engines.Basic/Docs/DocTrailerEngine.cs`: DocTrailerIdResult.Message, DocTrailerEngine.InvalidIdMessage
+- `Engines.Basic/EditValidation/CallBindingCheck.cs`: CallBindingDiscrepancy.Detail,
+  CallBindingCheckResult.FailureReason
+- `Engines.Basic/Extraction/MemberExtractionEngine.cs`: MemberExtractionEngine.DuplicatedCompanionMessage
+- `Engines.Basic/MemberEdit/MemberEditEngine.cs`: MemberEditEngine.ReplaceWarnings, MemberEditEngine.BuildRemovalHint
+- `Engines.Basic/MemberExtractionTypes.cs`: ExtractionRefusalDetail.Detail, ExtractionRefusedException._detail
+- `Engines.Basic/MemberMove/MovePositionMap.cs`: PositionMapLineMismatch.Detail
+- `Engines.Basic/MoveBindCheck.cs`: MoveBindCheckResult.Note
+- `Engines.Basic/MoveMemberResult.cs`: MoveMemberResult.Notes
+- `Engines.Basic/MoveSetPlanResult.cs`: MoveOffender.Detail, MoveFact.Detail, NeededProjectEdge.Reason
+- `Engines.Basic/MoveSetPlanner.cs`: MoveSetPlanner.KeptNamespaceDetail
+- `Engines.Basic/PreviewCallSite.cs`: PreviewCallSite.BlockReason
+- `Engines.Basic/SemanticReplace/ConstructionReplacer.cs`: ConstructionReplacer.SymbolHint,
+  ConstructionReplacer.FactoryHint, ConstructionReplacer.SiteDecision.SkipReason,
+  ConstructionReplacer.BuildNotAssignableMessage, ConstructionReplacer.BuildNotAssignableGenericMessage,
+  ConstructionReplacer.UnknownProjectFilterMessage
+- `Engines.Basic/SemanticReplace/InvocationReplacer.cs`: InvocationReplacer.MethodHint,
+  InvocationReplacer.RecursionPathReason, InvocationReplacer.SiteClassification.SkipReason,
+  InvocationReplacer.GetSkipReason, InvocationReplacer.GetGuardSkipReason, InvocationReplacer.WouldNotBindReason,
+  InvocationReplacer.GetExtensionSkipReason
+- `Engines.Basic/SemanticReplace/NullForgivingRemover.cs`: NullForgivingRemover.SymbolHint
+- `Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs`: SemanticReplaceEngine.AliasRetargetHint,
+  SemanticReplaceEngine.UnattributedNamedArgumentReason
+- `Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs`: ChangeSignatureEngine.ArgumentPlan.SkipReason,
+  ChangeSignatureEngine.CrefOutcome.SkipReason, ChangeSignatureEngine.CallResolution.SkipReason,
+  ChangeSignatureEngine.CallArgumentMap.SkipReason
+- `Engines.Basic/TestCategoryApplyEngine.cs`: TestCategoryProjectApplyResult.Message, TestCategoryApplyResult.Message
+- `Engines.Basic/TestCategoryTaggingModels.cs`: TestCategoryPlan.Warnings
+- `Engines.Basic/TestCategoryTextEditor.cs`: TestCategoryEditSkip.Reason
+- `Engines.Basic/TypeFiles/BasicRefactoringEngine.cs`: RenameSymbolResult.Message
+- `Engines.BuildTest/RerunPass.cs`: RerunPass.FirstRunMessage
+- `Engines.BuildTest/TestRerun.cs`: TestRerun.TearDownRerunDetail
+- `Engines.BuildTest/TestRunEngine.cs`: TestCaseResult.ErrorMessage, TestRunEngine.InvalidFilterDetail,
+  TestRunEngine.NoTrxDetail, TestRunEngine.SilentExitDetail
+- `Engines.Core.Workspace/CrossProcessWriteLock.cs`: WriteLockHolder.Reason, WriteLockAcquireResult.BusyMessage
+- `Engines.Core.Workspace/MutationCircuitBreaker.cs`: MutationCircuitBreaker.StateMessage,
+  MutationCircuitBreaker.GetBreakerDirective
+- `Engines.Core.Workspace/OrientationCircuitBreaker.cs`: OrientationCircuitBreaker.StateMessage
+- `Engines.Core.Workspace/UnrecoverableCircuitBreaker.cs`: UnrecoverableCircuitBreaker._unrecoverableHaltMessage,
+  UnrecoverableCircuitBreaker.StateMessage
+- `Engines.Core/EditApplication/ApplyOutcome.cs`: ApplyOutcome.NotReversibleReason
+- `Engines.Core/EditApplication/BatchEditFailure.cs`: BatchEditFailure.Message
+- `Engines.Core/EditApplication/CollateralChangeGuard.cs`: CollateralChangeGuard.BuildMessage
+- `Engines.Core/EditApplication/ContextHelper.cs`: ContextHelper.GenerateMethodSummary
+- `Engines.Core/EditApplication/ProjectEditResult.cs`: ProjectEditResult.Message, ProjectEditResult.ToJsonSummary
+- `Engines.Core/Navigation/SkippedCallSite.cs`: SkippedCallSite.Reason
+- `Engines.Core/Navigation/UsageTargetResolver.cs`: UsageTargetResolver.DescribeTypeMatchHint
+- `Engines.Core/Navigation/VariableLifetimeReport.cs`: VariableLifetimeReport.Message
+- `Engines.Core/NotFound/DeclarationNotFound.cs`: DeclarationNotFoundText.Message
+- `Engines.Core/NotFound/MemberRefactoringNotFound.cs`: MemberRefactoringNotFound.ModifierMessage,
+  MemberRefactoringNotFound.BaseTypeMessage
+- `Engines.Core/NotFound/SyntaxTargetMessages.cs`: SyntaxTargetMessages.BuildInlineHint
+- `Engines.Core/OperationLedger/OperationSummary.cs`: OperationSummary.Directive, OperationSummary.Message
+- `Engines.Core/Resolution/MemberSelection.cs`: MemberSelection.BuildNotFoundGuidance
+- `Engines.Core/Resolution/SyntaxTargetResolver.cs`: SyntaxTargetResolver.BuildShadowedLocalFunctionHint,
+  SyntaxTargetResolver.AmbiguityMessage, SyntaxTargetResolver.ResolveBySnippetWithWarning
+- `Engines.Core/Resolution/TypeNameLookup.cs`: TypeNameLookup.NotFoundMessage, TypeNameLookup.AmbiguousMessage
+- `Engines.Core/SnippetMatching/SnippetErrorFormatter.cs`: SnippetErrorFormatter.Candidate.Notes,
+  SnippetErrorFormatter.AmbiguityAdvice
+- `Engines.Core/Snippets/DiffHunkFailure.cs`: DiffHunkFailure.Reason
+- `Engines.Core/Support/AttributeTextEditBuilder.cs`: AttributeTextEditBuilder.CommentsNotAllowedMessage
+- `Engines.Core/Support/BestInsertionResult.cs`: BestInsertionResult.Reason
+- `Engines.Core/Support/CompilerErrorLookupHelper.cs`: CompilerErrorLookupHelper.HideNameInHint
+- `Engines.Core/Support/DiscoveryEngine.cs`: ApiSurfaceEntry.XmlDocSummary, DiscoveryEngine.ExtractXmlDocSummary
+- `Engines.Core/Support/MsAugmentResult.cs`: MsAugmentResult.Message
+- `Engines.Core/Support/RefactoringToolHelpers.cs`: RefactoringToolHelpers.SummarizeEngineMessage,
+  RefactoringToolHelpers.EngineReason, RefactoringToolHelpers.AlreadyInStateMessage, NoOpHandling.Message
+- `Engines.Core/Support/StaticConversionEdits.cs`: StaticConversionResult.Notes,
+  StaticConversionEdits.GetIneligibilityReason, StaticConversionReferenceCollector.Notes
+- `Engines.Core/Support/SummaryCommentEditor.cs`: SummaryCommentEditor.BuildSummaryTargetHint
+- `Git/CasCommitResult.cs`: CasCommitResult.Detail
+- `Git/CliGitReader.cs`: CliGitReader.GetCommitMessage
+- `Git/CommitMessageResult.cs`: CommitMessageResult.Message, CommitMessageResult.Detail
+- `Git/FallbackGitReader.cs`: FallbackGitReader._firstFallbackReason, FallbackGitReader._lastDeclineReason,
+  FallbackGitReader.FirstFallbackReason, FallbackGitReader.LastDeclineReason, FallbackGitReader.GetCommitMessage
+- `Git/GitBackendWarmup.cs`: GitBackendSnapshot.FirstFallbackReason, GitBackendSnapshot.LastDeclineReason,
+  GitBackendSnapshot.LastInProcessCommitDeclineReason
+- `Git/GitCheckoutResult.cs`: GitCheckoutResult.Note
+- `Git/GitCommitEntry.cs`: GitCommitEntry.Message
+- `Git/GitCommitResult.cs`: GitCommitResult.Message
+- `Git/GitConfigResult.cs`: GitConfigResult.Note
+- `Git/GitDiffResult.cs`: GitDiffResult.Warning
+- `Git/GitEngine.cs`: GitEngine.FileDiffLoad.ErrorDetail, GitEngine.GitHunkRefusal.Detail, GitEngine.PartialHunkNotes
+- `Git/GitHookResults.cs`: HookPathResult.Detail, HookLaunchResult.Detail, BlockingHookResult.Detail,
+  ShLocateResult.Detail
+- `Git/GitHunksResult.cs`: GitHunksResult.Note
+- `Git/GitProcess.cs`: GitProcess.TimedOutDetail, GitProcess.NotDrainedDetail
+- `Git/GitReader.cs`: CommitMessage.Message, LogCommit.Message, CommitHeader.Message, IGitReader.GetCommitMessage
+- `Git/GitRemoteResult.cs`: GitRemoteResult.Detail
+- `Git/GitResult.cs`: GitResult.ErrorDetail
+- `Git/GitRevertResult.cs`: GitRevertResult.Message
+- `Git/GitRunResult.cs`: GitRunResult.FailureDetail
+- `Git/GitShowResult.cs`: GitShowResult.Message, GitShowResult.Warning
+- `Git/GitStageHunksResult.cs`: GitStageHunksResult.Warning, GitStageHunksResult.Note
+- `Git/GitStashEntry.cs`: GitStashEntry.Message
+- `Git/GitStashResult.cs`: GitStashResult.Message, GitStashResult.Note
+- `Git/GitTagResult.cs`: GitTagResult.Note
+- `Git/GitWorktreeResult.cs`: GitWorktreeResult.Note
+- `Git/InProcessCommitRoute.cs`: InProcessCommitRoute._lastDeclineReason, InProcessCommitRoute.LastDeclineReason,
+  InProcessCommitRoute.AppendOutcome:reason
+- `Git/Libgit2GitReader.cs`: Libgit2GitReader.GetCommitMessage
+- `Rendering/BatchEditHintRenderer.cs`: BatchEditHintRenderer.Caveat
+- `Rendering/EditNextStepRenderer.cs`: EditNextStepRenderer.ChangeSignatureCaveat,
+  EditNextStepRenderer.MethodSignatureCaveat, EditNextStepRenderer.BatchCaveat,
+  EditNextStepRenderer.TakenMemberPendingReason
+- `Rendering/FactRenderDispatcher.cs`: FactRenderDispatcher.GapProbe.Reason
+- `Rendering/GitHintRenderer.cs`: GitHintRenderer.StashReloadPendingReason
+- `Rendering/HintGaps.cs`: HintGap.Reason
+- `Rendering/OversizedEditHintRenderer.cs`: OversizedEditHintRenderer.UsingLinesCaveat,
+  OversizedEditHintRenderer.OtherwiseSplitCaveat, OversizedEditHintRenderer.SplitCaveat,
+  OversizedEditHintRenderer.NoWholeFileWriteCaveat
+- `Rendering/RetryInputsHintRenderer.cs`: RetryInputsHintRenderer.NoCallPendingReason
+- `Rendering/TargetNotFoundHintRenderer.cs`: TargetNotFoundHintRenderer.SymbolNoNamePendingReason,
+  TargetNotFoundHintRenderer.GitTargetPendingReason, TargetNotFoundHintRenderer.OtherPendingReason
+- `Server.Advanced/Delivery/ToolResultMarshaller.cs`: ToolResultMarshaller.PageSequenceAsync:message,
+  ToolResultMarshaller.FitAndStoreAsync:message, ToolResultMarshaller.DetachAsync:message
+- `Server.Advanced/Lifecycle/LaunchBuildMarker.cs`: LaunchBuildMarker.TakeEnvelopeWarning
+- `Server.Advanced/Paging/OffloadPointerResult.cs`: OffloadPointerResult.Message
+- `Server.Advanced/Paging/SequencePager.cs`: SequencePage.ViolationDetail
+- `Server.Advanced/Response/GuardStages.cs`: GuardStages.OrientationBlockReason
+- `Server.Advanced/Response/ResponseTransport.cs`: ResponseTransport.StaleReason, ResponseTransport.TakeLaunchWarning
+- `Server.Advanced/ServerControl/LargeResultReader.cs`: LargeResultReader.StoredResultFromOlderServerMessage
+- `Server.Advanced/ServerControl/ServerControlTools.cs`: ServerControlTools.ControlTestInstancesValueAsync:note
+- `Server.Advanced/ToolArgumentRewrites.cs`: ToolArgumentRewrites.IgnoreRule.Reason
+- `Server.Advanced/ToolArgumentValidator.cs`: ToolArgumentValidator.GetUnknownParameterHint
+- `Server.Advanced/ToolLoopLatch.cs`: ToolLoopLatch.NextStepDirective, ToolLoopLatch.LatchedTool.NextStep
+- `Server.Advanced/ToolTelemetryRecorder.cs`: ToolTelemetryRecorder.BeginGuidance
+- `Services.Advanced/Asyncify/AsyncifyLoopResult.cs`: AsyncifyLoopResult.Message
+- `Services.Advanced/Asyncify/AsyncifyService.cs`: AsyncifyService.AsyncifyLoopTool:directive,
+  AsyncifyService.BuildUpliftDirective, AsyncifyService.AsyncifyRunState.StopReason,
+  AsyncifyService.AsyncifyRunState.BridgeStopReason, AsyncifyService.CleanupFailureNote
+- `Services.Advanced/Asyncify/BridgeAsyncMethodsResult.cs`: BridgeAsyncMethodsResult.Message
+- `Services.Advanced/Asyncify/FlagCandidateTarget.cs`: FlagCandidateTarget.Reason
+- `Services.Advanced/Asyncify/FlagMigrationCandidateResult.cs`: FlagMigrationCandidateResult.Summary
+- `Services.Advanced/Asyncify/MigrationEnvelope.cs`: TopCandidateSummaryEntry.Summary
+- `Services.Advanced/Asyncify/UpliftCallersResult.cs`: UpliftCallersResult.Message
+- `Services.Advanced/Refactoring/CommentingResult.cs`: CommentingResult.SkippedByReason
+- `Services.Advanced/Scan/ScanDescriptor.cs`: ScanDescriptor.ScopeHint
+- `Services.Advanced/Scan/ScanService.cs`: ScanService.DisabledRulesNote
+- `Services.Advanced/SubAgent/SubAgentRunNaming.cs`: SubAgentLaunchException.Detail
+- `Services.Basic/Docs/DocListResult.cs`: DocListResult.Message
+- `Services.Basic/Docs/DocReadResult.cs`: DocReadResult.Message, DocReadResult.Warning
+- `Services.Basic/Docs/DocWriteResult.cs`: DocWriteResult.Message
+- `Services.Basic/Docs/DocumentationService.cs`: DocumentationService.BuildFallbackWarning
+- `Services.Basic/FileEdits/TypeDeclarationEditGuard.cs`: TypeDeclarationEditGuard.ComposeNoTypeLeftMessage
+- `Services.Basic/FileEdits/WorkspaceFileEditService.cs`: WorkspaceFileEditService.RepeatedRejectionNote,
+  WorkspaceFileEditService.RepeatedRejectionFollowNextStep, WorkspaceFileEditService.RejectedOriginNote,
+  WorkspaceFileEditService.ResolveEditMatch.TokenNote, WorkspaceFileEditService.RenameLiftOutcome.Note
+- `Services.Basic/Navigation/SymbolRelationshipService.cs`: SymbolRelationshipService.HiddenFamilyNote
+- `Services.Basic/Refactoring/QualifyCrefsReport.cs`: QualifyCrefsProjectOutcome.Message, QualifyCrefsSummary.Message
+- `Services.Basic/Refactoring/RefactoringStructuralService.cs`: RefactoringStructuralService.RequiredParamsHint
+- `Services.Basic/Refactoring/ResidualMentionSummarizer.cs`: ResidualMentionSummarizer.NamespaceNote
+- `Services.Basic/Refactoring/TestCategoryApplyReport.cs`: TestCategoryProjectOutcome.Message,
+  TestCategoryAppliedSummary.Message
+- `Services.Basic/Refactoring/TestCategoryTaggingService.cs`: TestCategoryTaggingService.BuildSummary:warnings,
+  TestCategoryTaggingService.BuildDetail:warnings, TestCategoryTaggingService.ShapeEdit:staleReason
+- `Services.Basic/Refactoring/UnresolvedCallSiteGroup.cs`: UnresolvedReasonCount.Reason
+- `Services.Basic/WorkspaceManagement/DriftMessages.cs`: DriftMessages.BuildHint
+- `Services.Core/Navigation/SearchRetryProbe.cs`: SearchRetryProbe.ProbeReason
+- `Services.Core/Navigation/WorkspaceReadNavigationService.cs`:
+  WorkspaceReadNavigationService.BuildHiddenTestMatchHint
+- `Services.Core/ToolErrorMapper.cs`: ToolErrorMapper.ToErrorMessage
+- `Services.Core/WorkspaceManagement/SolutionRestoreAdvisor.cs`: RestoreRunOutcome.Note,
+  RestoreBeforeLoadOutcome.Note, SolutionRestoreAdvisor.BuildUnrestoredHint
+- `Services.Core/WorkspaceManagement/WorkspaceManagementService.cs`: WorkspaceManagementService.BuildPostLoadHint
+- `Tools.Core/Envelope/LargeResultInfo.cs`: LargeResultInfo.Message
+- `Tools.Core/Envelope/SentinelCallToolResult.cs`: SentinelCallToolResult.Message
+- `Tools.Core/ToolParams.cs`: ToolParams.Reason
+- `Tools.Experimental/CodeTransformTools.cs`: CodeTransformTools.MethodLookupHint, CodeTransformTools.ClassLookupHint
+- `Utilities.PlanStepRunner/Program.cs`: StepOutcome.StopReason
+
 ## Tests
 
 Baseline: 0 failures. Nothing is judged against a number; no eval. No tool description or parameter changes, so the

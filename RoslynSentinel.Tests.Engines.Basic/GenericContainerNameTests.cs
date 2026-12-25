@@ -92,7 +92,7 @@ public class GenericContainerNameTests
         // The local file has no similar name and no retry; the type exists in B.cs.
         Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
         Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - the other-file hit is text only; no fact or candidate row carries B.cs.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - the other-file hit is text only; no fact or candidate row carries B.cs.
         Assert.That(text.Message, Does.Contain("B.cs"));
     }
 
@@ -112,7 +112,7 @@ public class GenericContainerNameTests
         Assert.That(retry[0].FailedValue, Is.EqualTo("OrderPricingCalculater"));
         Assert.That(retry[0].CorrectedValue, Is.EqualTo("OrderPricingCalculator"));
         Assert.That(text.Facts.OfType<DeclarationNotFoundHint>(), Is.Empty, "a similar type exists, so the no-similar-name fact is not added");
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the source-order listing of declared types has no fact.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the source-order listing of declared types has no fact.
         Assert.That(text.Message, Does.Contain("Types declared here: OrderPricingCalculator, PlainType"));
     }
 
@@ -127,7 +127,7 @@ public class GenericContainerNameTests
 
         Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
         Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the "no file declares it" sentence has no fact of its own.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the "no file declares it" sentence has no fact of its own.
         Assert.That(text.Message, Does.Contain("A type named 'ShippingLabelPrinter' that no file declares does not exist."));
     }
 
@@ -397,7 +397,7 @@ public class SyntaxTargetResolverTests
         var text = SyntaxTargetMessages.DescribeContainerNotFound(root, "NonExistent");
         Assert.That(text.Facts.OfType<RetryTargetHint>(), Is.Empty);
         Assert.That(text.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
         Assert.That(text.Message, Does.Contain("Types declared here:"));
         Assert.That(text.Message, Does.Contain("Container"));
     }

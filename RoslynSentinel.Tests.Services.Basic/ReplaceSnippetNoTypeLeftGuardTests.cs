@@ -210,7 +210,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     // The warning naming the moved types is the behaviour under test and Finding has no typed field for them;
     // the category sits on this helper because the message check is here.
     [Category("MessageTextSubject")]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/TypeDeclarationEditGuard.cs:16 the NamespaceRemoved item has no typed field for the moved type names; suggest a typed MovedTypes list on the item
+    // SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/TypeDeclarationEditGuard.cs:16 the NamespaceRemoved item has no typed field for the moved type names; suggest a typed MovedTypes list on the item
     private static void AssertNamespaceWarning(IEnumerable<OtherDataItem> findings, params string[] typeNames)
     {
         var warnings = findings.Where(finding => finding.Source == "NamespaceRemoved").ToList();

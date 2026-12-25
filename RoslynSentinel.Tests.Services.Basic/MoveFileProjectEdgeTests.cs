@@ -271,7 +271,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(File.Exists(scenario.Source), Is.False, "The source is gone.");
         Assert.That(File.ReadAllBytes(scenario.Destination), Is.EqualTo(sourceBefore), "The destination holds the original bytes.");
         Assert.That(result.AffectedFiles.Select(file => Path.GetFullPath(file.Absolute)), Has.Some.EqualTo(Path.GetFullPath(scenario.ExtrasCsprojPath)).IgnoreCase, "The csproj is listed as affected by the same change.");
-        // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.
+        // SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind, so the added-edge fact is only identifiable by its message; a per-fact Source or code would replace this text check.
         Assert.That(FindingTexts(result), Has.Some.Contain(ProjectReferenceAddedFragment), "A CsprojEdgeAdded fact names the added edge.");
 
         await WaitForReloadAsync(manager);
@@ -438,7 +438,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(seamCalls, Is.EqualTo(2), "The gate tries exactly twice.");
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
         Assert.That(result.OtherData!.Any(finding => finding.Source == "MoveFile" && finding.Severity == FindingSeverity.Warning), Is.True, "The refusal carries a MoveFile warning for the window miss.");
-        // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.
+        // SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.
         Assert.That(FindingTexts(result), Has.Some.Contain(WorkspaceChangedFragment), "The WorkspaceChangedDuringGate fact is a finding on the refusal.");
         Assert.That(File.ReadAllBytes(scenario.ExtrasCsprojPath), Is.EqualTo(csprojBefore), "The csproj is unchanged.");
         Assert.That(File.ReadAllBytes(scenario.Source), Is.EqualTo(sourceBefore), "The source is unchanged.");

@@ -517,7 +517,7 @@ public class ReplaceSnippetRenameLiftTests
 
     // H2(c): the lift's wire verdict covers every rename (it used to carry only the first), each with its own rewritten-use count.
     [Test]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item
+    // SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item
     [Category("MessageTextSubject")]
     public async Task FlagOn_TwoMethodsRenamedInOneEdit_BothLiftedWithOneVerdictEach()
     {

@@ -1184,7 +1184,7 @@ public class WholeFileWriteService
         var removed = Math.Max(linesRemoved, activeRemoved);
         if (removed > LargeShrinkRejectionThreshold)
         {
-            // TODO: SIGNAL-GAP: the removed percent is message text only; OtherDataItem has no numeric field.
+            // SIGNAL-GAP: the removed percent is message text only; OtherDataItem has no numeric field.
             var measured = activeRemoved > linesRemoved ? "active code lines" : "lines";
             findings.Add(new OtherDataItem(OtherDataItem.Sources.LargeRemoval, $"{path}: this diff removes {removed:P0} of the file's {measured}.", FindingSeverity.Caution));
         }

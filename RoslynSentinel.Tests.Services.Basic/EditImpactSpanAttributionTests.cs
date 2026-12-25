@@ -451,7 +451,7 @@ public class EditImpactSpanAttributionTests
     }
 
     [Test]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item
+    // SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (WithLiftFinding) the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item
     [Category("MessageTextSubject")]
     public async Task LiftedRename_ReportsVerdictLiftedInTheFindings()
     {

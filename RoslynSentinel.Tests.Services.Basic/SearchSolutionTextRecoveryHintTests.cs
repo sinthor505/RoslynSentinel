@@ -49,7 +49,7 @@ public class SearchSolutionTextRecoveryHintTests
 
     // The zero-hit notes are in TextSearchResult.OtherData: Source Search, or OrientationBreaker when tripped.
     // The hint's counts and candidate names exist only in the item text, so the wording checks below stay (this class is the wording subject).
-    // TODO: SIGNAL-GAP: WorkspaceReadNavigationService.BuildRecoveryHintAsync has no typed per-candidate count or project list; the counts are only in the warning text.
+    // SIGNAL-GAP: WorkspaceReadNavigationService.BuildRecoveryHintAsync has no typed per-candidate count or project list; the counts are only in the warning text.
     private static List<OtherDataItem> NoteItems(object result) =>
         ((TextSearchResult)result).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
 

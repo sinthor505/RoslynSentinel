@@ -137,7 +137,7 @@ public class ScopedLedgerOperatingModeTests
         {
             Assert.That(unrelatedRefused.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
             Assert.That(unrelatedRefused.Failure.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerOwnedByOtherAgent));
-            // TODO: SIGNAL-GAP: the opener id 'A' and blocking tool name are only in Failure.Summary text; no typed field carries them.
+            // SIGNAL-GAP: the opener id 'A' and blocking tool name are only in Failure.Summary text; no typed field carries them.
             Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("'A'"));
             Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MoveMember"));
             Assert.That(unrelatedRefused.Failure.Summary, Does.Contain("MULTI-AGENT:"));

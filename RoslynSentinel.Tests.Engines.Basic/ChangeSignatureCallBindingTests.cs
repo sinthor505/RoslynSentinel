@@ -149,7 +149,7 @@ public class ChangeSignatureCallBindingTests
 
         var message = await RefusalMessageAsync(workspace, "Saver.cs", "Save", "Save(int a, int b)", ChangeSignatureOldSignature.remove, new ExistingParameterSpec(0));
 
-        // TODO: SIGNAL-GAP: RefusalException (CallBindingCheck.cs:532) puts only the first site in Facts and has no site count field; the second site and the count are text-only (ChangeSignatureEngine.cs:1476 is the caller).
+        // SIGNAL-GAP: RefusalException (CallBindingCheck.cs:532) puts only the first site in Facts and has no site count field; the second site and the count are text-only (ChangeSignatureEngine.cs:1476 is the caller).
         Assert.That(message, Does.Contain("2 call site(s)"), "Both calls count toward the refusal");
         Assert.That(message, Does.Contain("Caller.cs:7"));
         Assert.That(message, Does.Contain("Caller.cs:8"));

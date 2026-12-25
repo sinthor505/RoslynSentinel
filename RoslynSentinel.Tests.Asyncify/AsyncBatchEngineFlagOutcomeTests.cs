@@ -366,7 +366,7 @@ public class AsyncBatchEngineFlagOutcomeTests
     // RunBridgeBatchAsync: the bridge validates, but the disk write fails because the file is read-only. The skip is
     // told apart from a precondition skip (no AttemptedSource) and a validation skip (has Diagnostics) by its fields.
     // The second run over the writable file proves the read-only attribute was the only obstacle.
-    // TODO: SIGNAL-GAP: BridgeSkippedInfo has no outcome or cause enum that names a write failure.
+    // SIGNAL-GAP: BridgeSkippedInfo has no outcome or cause enum that names a write failure.
     [Test, CancelAfter(60000)]
     public async Task RunBridgeBatch_DiskWriteFails_SkippedAsWriteFailureNotPrecondition()
     {

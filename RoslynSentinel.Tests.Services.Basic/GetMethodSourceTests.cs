@@ -164,7 +164,7 @@ public class GetMethodSourceTests
         Assert.That(ServiceError.IsError(result), Is.False);
         var data = (MethodSourceResult)result;
         Assert.That(data.Source, Does.Contain("return y * 2;"));
-        // TODO: SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message
+        // SIGNAL-GAP: MethodSourceResult has no typed field for the enclosing method of a resolved local function; "Outer" is only in the item message
         Assert.That(data.OtherData!.Any(f => f.Source == "LocalFunctionResolved" && f.Message.Contains("Outer")), Is.True);
     }
 
@@ -430,7 +430,7 @@ public class GetMethodSourceTests
         var candidates = ambiguous.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         // The first overload (lines 3-5 of the fixture) starts at the row's Line.
-        // TODO: SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)
+        // SIGNAL-GAP: AmbiguousCandidate carries no end line; the range end below is the fixture's known last line (5)
         var startLine = candidates[0].Line;
         var endLine = startLine + 2;
         Assert.That(startLine, Is.EqualTo(3));

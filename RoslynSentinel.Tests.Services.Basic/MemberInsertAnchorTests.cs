@@ -242,7 +242,7 @@ public class MemberInsertAnchorTests
             Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>(), Is.Empty, "no declared type is similar, so no retry row");
         }
-        // TODO: SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).
+        // SIGNAL-GAP: the declared-type listing ("Types declared here") is message text only; no fact carries the type names (SyntaxTargetMessages.cs:286).
         DeclarationNotFoundAssert.HasHint(result.Facts, RoslynSentinel.Common.NotFound.DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FixtureRelativePath));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
     }

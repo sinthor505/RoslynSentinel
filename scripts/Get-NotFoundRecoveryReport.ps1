@@ -18,7 +18,8 @@
     none        - no further tool call in the transcript
 
   A message counts as "guided" when it contains a next-step marker (Did you mean, Try, Rerun, pass, call,
-  Verify, omit, ...). Messages without one are dead-end candidates. Messages are grouped by a template
+  Verify, omit, ...), or when the response envelope carries a non-empty root hints array (next-call advice
+  kept outside the message). Messages with neither are dead-end candidates. Messages are grouped by a template
   (quoted names, numbers and paths replaced) so one defect shows as one row.
 
   Heuristic only: "next call" ignores parallel calls and sub-agent interleaving. Read the example messages
@@ -90,6 +91,12 @@ $shellTools ='Bash', 'PowerShell', 'Grep', 'Glob', 'Read', 'Edit', 'Write', 'Not
 $useRx = [regex]'"type":"tool_use","id":"(?<id>toolu_[^"]+)","name":"(?<n>[^"]+)"'
 $idRx = [regex]'"tool_use_id":"(?<id>toolu_[^"]+)"'
 $tsRx = [regex]'"timestamp":"(?<ts>[^"]+)"'
+
+# Guidance is a next-step marker in the message, or a root hints entry on the envelope.
+function Test-Guided([string]$message, $envelope) {
+    if ($guideRx.IsMatch($message)) { return $true }
+    return [bool]($envelope.PSObject.Properties['hints'] -and $envelope.hints)
+}
 
 # The text a result says about itself: statusMessage in older transcripts, the successData.otherData messages now.
 function Get-ResultNote($envelope) {
@@ -179,7 +186,7 @@ foreach ($f in $files) {
         $mode = if ($args0.PSObject.Properties['mode']) { [string]$args0.mode } elseif ($args0.PSObject.Properties['operation']) { [string]$args0.operation } else { '' }
         $row = [pscustomobject]@{
             Tool = $tool; Mode = $mode; Code = $code
-            Guided = $guideRx.IsMatch($msg)
+            Guided = Test-Guided $msg $e
             Template = Get-Template $msg
             Message = $msg
             Args = (($args0 | ConvertTo-Json -Compress -Depth 3) -replace '"reason":"[^"]*",?', '')
@@ -255,7 +262,7 @@ if ($AgentLogRoot -or $AgentLog) {
             $argsText = ($a0 | ConvertTo-Json -Compress -Depth 3) -replace '"reason":"[^"]*",?', '' -replace ',\}', '}'
             $rows.Add([pscustomobject]@{
                 Tool = $tool; Mode = $mode; Code = $code
-                Guided = $guideRx.IsMatch($msg)
+                Guided = Test-Guided $msg $o
                 Template = Get-Template $msg
                 Message = $msg
                 Args = $argsText

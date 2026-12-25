@@ -159,7 +159,7 @@ public class ReadFileTests
         Assert.That(data.Source, Does.Contain("line1<LF>").And.Contain("line5<LF>"));
         var readNotes = data.OtherData!.Where(item => item.Source == "ReadFile").ToList();
         Assert.That(readNotes, Has.Count.EqualTo(1));
-        // TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)
+        // SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.ReadFile)
         Assert.That(readNotes[0].Message, Does.Contain("not verbatim"));
     }
 
@@ -468,7 +468,7 @@ public class ReadFileTests
 
             Assert.That(data.Source, Is.EqualTo(content));
             Assert.That(explanations, Has.Count.EqualTo(1));
-            // TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)
+            // SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)
             Assert.That(explanations[0].Message, Does.Contain("No solution is loaded"));
             Assert.That(explanations[0].Fact, Is.EqualTo(new RoslynSentinel.Common.NotFound.SolutionNotLoadedHint(RoslynSentinel.Common.NotFound.SolutionNotLoadedHintKey.NotLoaded)));
         }
@@ -533,7 +533,7 @@ public class ReadFileTests
             Assert.That(data.Source, Does.Contain("line1<CRLF>").And.Contain("line2<CRLF>"));
             var readNotes = data.OtherData!.Where(item => item.Source == "ReadFile").ToList();
             Assert.That(readNotes, Has.Count.EqualTo(1));
-            // TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)
+            // SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.ReadFileWithoutSolutionAsync)
             Assert.That(readNotes[0].Message, Does.Contain("not verbatim"));
             Assert.That(readNotes[0].Message, Does.Contain("No solution is loaded"));
         }
@@ -877,7 +877,7 @@ public class ReadFileTests
             Assert.That(ServiceError.IsError(result), Is.False);
             var readNotes = ((FileSourceResult)result).OtherData!.Where(item => item.Source == "ReadFile").ToList();
             Assert.That(readNotes, Has.Count.EqualTo(1));
-            // TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)
+            // SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.ReadFile)
             Assert.That(readNotes[0].Message, Does.Contain("(CRLF): 2"));
         }
         finally

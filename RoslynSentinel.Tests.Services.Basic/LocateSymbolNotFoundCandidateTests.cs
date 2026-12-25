@@ -91,7 +91,7 @@ public class LocateSymbolNotFoundCandidateTests
         Assert.That(list.ProjectName, Is.Null, "the search was not narrowed to a project");
         Assert.That(found.Facts.OfType<RetryTargetHint>(), Is.Empty);
         Assert.That(found.Facts.OfType<RetryInputsHint>(), Is.Empty);
-        // TODO SIGNAL-GAP: the scope count (1 project searched) has no typed field on SymbolSearchResult or its otherData item.
+        // SIGNAL-GAP: the scope count (1 project searched) has no typed field on SymbolSearchResult or its otherData item.
         Assert.That(DiagnosisOf(found), Does.Contain("1 project(s)"), "the scope names the one project searched");
     }
 
@@ -146,7 +146,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             var found = MissOf(result);
             Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
-            // TODO SIGNAL-GAP: the member inventory of the containing type has no typed field; only the otherData text carries it.
+            // SIGNAL-GAP: the member inventory of the containing type has no typed field; only the otherData text carries it.
             Assert.That(DiagnosisOf(found), Does.Contain(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
         }
         finally
@@ -168,7 +168,7 @@ public class LocateSymbolNotFoundCandidateTests
 
             var found = MissOf(result);
             Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
-            // TODO SIGNAL-GAP: the member inventory has no typed field, so its absence is checked on the otherData text.
+            // SIGNAL-GAP: the member inventory has no typed field, so its absence is checked on the otherData text.
             Assert.That(DiagnosisOf(found), Does.Not.Contain("declares"));
         }
         finally
@@ -232,7 +232,7 @@ public class LocateSymbolNotFoundCandidateTests
             var found = MissOf(await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
 
             Assert.That(found.Facts, Is.Empty, "a settled whole-solution miss on a current workspace has no next step");
-            // TODO SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.
+            // SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.
             Assert.That(DiagnosisOf(found), Does.Contain("test project(s) were also searched and hold no match"));
         }
         finally
@@ -257,7 +257,7 @@ public class LocateSymbolNotFoundCandidateTests
             // The searched App project declares the similar name AppMarkerType, so the candidate fact is the orientation; no whole-solution lead.
             Assert.That(found.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
             Assert.That(found.Facts.OfType<SymbolListHint>(), Is.Empty);
-            // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.
+            // SIGNAL-GAP: the hidden-declaration count and its test project have no typed field; only the otherData text carries them.
             Assert.That(DiagnosisOf(found), Does.Contain("hidden because includeTests is false"));
             Assert.That(found.Facts.OfType<RetryInputsHint>().Any(hint => hint.Set.TryGetValue("includeTests", out var value) && value == "true"), Is.True);
         }

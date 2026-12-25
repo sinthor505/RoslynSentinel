@@ -83,9 +83,10 @@ that does not own the behaviour, write it at the owning layer and say so in your
 **No code or field separates this failure from another one?** First read the result type's declaration:
 the signal is often there and unused (a write refusal has `Code` and `FailedFiles` next to `Summary`). If it
 really is missing, do not pin the text in a new test. Write the
-structured asserts you can, add `// TODO: SIGNAL-GAP: <missing code or field>` in the test, and add to your report
-a line starting `SIGNAL-GAP:` with the production `file:line`, the causes that look alike and the code or
-field you suggest. If the test could then pass for the wrong reason, do not add it; report the gap only. This is
+structured asserts you can, add `// SIGNAL-GAP: <missing code or field>` (a plain comment, not a `TODO`) in the
+test, and add to your report a line starting `SIGNAL-GAP:` with the production `file:line`, the causes that look alike
+and the code or field you suggest (a typed field is added only for a production consumer, never just for a test). If
+the test could then pass for the wrong reason, do not add it; report the gap only. This is
 a finding about the product, not a failure of your task.
 
 **Changing an existing text check:** replace it with an equally specific code or field check. That is not

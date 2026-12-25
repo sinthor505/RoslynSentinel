@@ -120,7 +120,7 @@ public class ConstructionSiteFindingsTests
         _ => throw new InvalidOperationException($"Unexpected payload type {payload?.GetType().Name}"),
     };
 
-    // TODO: SIGNAL-GAP: a typed construction-site kind and line on OtherDataItem; LinesOf parses the kind label and line out of Message (ConstructionSiteFinder.cs AddKind).
+    // SIGNAL-GAP: a typed construction-site kind and line on OtherDataItem; LinesOf parses the kind label and line out of Message (ConstructionSiteFinder.cs AddKind).
     private static List<int> LinesOf(IEnumerable<OtherDataItem>? findings, string label) =>
         (findings ?? [])
             .Where(f => f.Message.StartsWith(label + ": Use.cs:", StringComparison.Ordinal))

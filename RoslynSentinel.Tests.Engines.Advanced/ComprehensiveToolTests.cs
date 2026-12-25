@@ -92,7 +92,7 @@ public class ComprehensiveToolTests
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(async () => await _impactAnalyzer.AnalyzeImpactAsync("C.cs", "using"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Symbol));
-        // TODO: SIGNAL-GAP: NotFoundException carries no typed field for the innermost node kind (UsingDirectiveSyntax); only the message names it.
+        // SIGNAL-GAP: NotFoundException carries no typed field for the innermost node kind (UsingDirectiveSyntax); only the message names it.
         Assert.That(ex.Message, Does.Contain("innermost node (UsingDirective"));
     }
 }

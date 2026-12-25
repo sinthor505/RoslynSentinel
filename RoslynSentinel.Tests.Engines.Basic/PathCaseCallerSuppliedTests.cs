@@ -48,7 +48,7 @@ public class PathCaseCallerSuppliedTests
 
         var text = await SyntaxTargetMessages.DescribeContainerNotFoundAsync(solution, root, "Order", CancellationToken.None);
 
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - an other-file hit is text only; no fact or candidate row carries the declaring path.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundAsync) - an other-file hit is text only; no fact or candidate row carries the declaring path.
         Assert.That(text.Message, Does.Not.Contain("is declared in"));
     }
 

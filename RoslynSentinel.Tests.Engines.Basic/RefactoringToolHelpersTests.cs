@@ -187,7 +187,7 @@ public class RefactoringToolHelpersTests
     public void CheckEngineResult_GenuineFailure_UsesEngineCodeOneLineReasonAndToolHint(EditOutcome outcome, string expectedCode)
     {
         // A genuine failure is an error even when the tool's no-op handling is a success, and even when text came back.
-        // TODO SIGNAL-GAP: no typed field carries the engine reason or the tool hint; EditRefusedException.Detail is null here. Production: RefactoringToolHelpers.cs EngineFailure.
+        // SIGNAL-GAP: no typed field carries the engine reason or the tool hint; EditRefusedException.Detail is null here. Production: RefactoringToolHelpers.cs EngineFailure.
         var error = GuardError(Edit(outcome, "class Secret { }", "// ErrorDetails: File not found.\nclass Secret { }"), NoOpHandling.Success(SuccessText));
 
         Assert.That(error.ErrorCode, Is.EqualTo(expectedCode));

@@ -40,6 +40,22 @@ try {
         Assert-That ($rows[0].Args -match '"query":"Foo"') 'arguments come from the tool_use input'
         Assert-That ($rows[0].Code -eq 'NotFound') 'error code is read from the result'
     }
+
+    # A hint-only record: the message has no next-step marker, the advice is in the root hints array.
+    $hintRoot = Join-Path $tempRoot 'hints'
+    New-Item -ItemType Directory -Path $hintRoot -Force | Out-Null
+    $hintEnvelope = '{"isError":true,"errorData":{"errorCode":"NotFound","message":"Symbol Bar not found."},"hints":[{"kind":"NextCall","text":"to look it up.","tool":"Search","arguments":{"mode":"symbol"}}]}'
+    $bareEnvelope = '{"isError":true,"errorData":{"errorCode":"NotFound","message":"Symbol Baz not found."}}'
+    $hintLines = @(foreach ($pair in @(@('toolu_HINT1', $hintEnvelope), @('toolu_BARE1', $bareEnvelope))) {
+        @{ type = 'assistant'; timestamp = '2026-12-14T11:00:00.000Z'; message = @{ role = 'assistant'; content = @([ordered]@{ type = 'tool_use'; id = $pair[0]; name = 'mcp__srv__Search'; input = [ordered]@{ mode = 'symbol'; query = $pair[0] } }) } } | ConvertTo-Json -Compress -Depth 8
+        @{ type = 'user'; timestamp = '2026-12-14T11:00:01.000Z'; message = @{ role = 'user'; content = @(@{ type = 'tool_result'; tool_use_id = $pair[0]; is_error = $true; content = $pair[1] }) } } | ConvertTo-Json -Compress -Depth 8
+    })
+    Set-Content -LiteralPath (Join-Path $hintRoot 'session.jsonl') -Value $hintLines -Encoding UTF8
+    $hintCsv = Join-Path $tempRoot 'hints.csv'
+    $null = (& $script -ProjectsRoot $hintRoot -CsvPath $hintCsv *>&1 | Out-String)
+    $hintRows = @(if (Test-Path -LiteralPath $hintCsv) { Import-Csv -LiteralPath $hintCsv })
+    Assert-That (@($hintRows | Where-Object { $_.Message -match 'Bar' -and $_.Guided -eq 'True' }).Count -eq 1) 'a hint-only record is classed guided'
+    Assert-That (@($hintRows | Where-Object { $_.Message -match 'Baz' -and $_.Guided -eq 'False' }).Count -eq 1) 'the same record without hints is classed unguided'
 }
 finally {
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue

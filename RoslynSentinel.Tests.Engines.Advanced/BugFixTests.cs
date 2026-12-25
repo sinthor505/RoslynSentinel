@@ -2081,7 +2081,7 @@ public class Foo : IFoo
                 ("A.cs", "public class A\r\n{\r\n    public virtual void Run() { }\r\n}"),
                 ("B.cs", "public class B\r\n{\r\n    public virtual void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync(null, "Run", contextSnippet: "no such text"));
-            // TODO: SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.
+            // SIGNAL-GAP: RetryTargetHint carries no tool kind, so a callers retry and an implementations retry look alike (production: SymbolNavigationEngine.cs:2335, RetryForDeclaration). Suggest a Kind field on RetryTargetHint.
             var retry = ex!.Facts.OfType<RoslynSentinel.Common.NotFound.RetryTargetHint>().ToList();
             Assert.That(retry, Is.Not.Empty);
             Assert.That(retry.Select(hint => hint.Selection.Name), Has.All.EqualTo("Run"));

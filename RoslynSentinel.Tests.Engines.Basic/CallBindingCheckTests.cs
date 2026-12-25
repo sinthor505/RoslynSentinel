@@ -488,7 +488,7 @@ public class CallBindingCheckTests
         Assert.That(discrepancy.Kind, Is.EqualTo(CallBindingDiscrepancyKind.OccurrenceCountMismatch));
         Assert.That(discrepancy.Name, Is.EqualTo("Save"));
         Assert.That(discrepancy.EnclosingMemberId, Is.EqualTo("M:N.Caller.Run(N.Target)"));
-        // TODO: SIGNAL-GAP: CallBindingDiscrepancy (CallBindingCheck.cs:115) has no typed before/after occurrence counts; OccurrenceCountMismatch (CallBindingCheck.cs:465) carries them only in Detail text.
+        // SIGNAL-GAP: CallBindingDiscrepancy (CallBindingCheck.cs:115) has no typed before/after occurrence counts; OccurrenceCountMismatch (CallBindingCheck.cs:465) carries them only in Detail text.
         Assert.That(discrepancy.Detail, Does.Contain("appears 1 time(s) in this member today and 2 afterwards"));
     }
 

@@ -230,7 +230,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Assert.That(page.Unit, Is.EqualTo("lines"));
             Assert.That(page.Total, Is.EqualTo(LineCount()));
             Assert.That(page.Offset, Is.EqualTo(nextOffset));
-            // TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message
+            // SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message
             Assert.That(PageInfo(page).Message, Does.Contain($"(file lines {100 + page.Offset}-{100 + page.Offset + page.Returned - 1})"));
             string chunk = page.Envelope!["successData"]!["source"]!.GetValue<string>();
             Assert.That(chunk.Count(c => c == '\n'), Is.EqualTo(page.Returned), "each unit is one whole line");
@@ -376,7 +376,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
 
         Assert.That(page.Envelope, Is.Not.Null, "still paged by sequence");
         Assert.That(page.Offset, Is.EqualTo(nextOffset));
-        // TODO: SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message
+        // SIGNAL-GAP: no typed field says the requested path was ignored; the note is only in the page item message
         Assert.That(PageInfo(page).Message, Does.Contain("path 'successData.alpha' was ignored").And.Contain("offset counts records"));
     }
 

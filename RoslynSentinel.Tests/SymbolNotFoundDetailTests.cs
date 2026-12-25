@@ -233,7 +233,7 @@ public class SymbolNotFoundDetailTests
     // ── DescribeAsync (candidate and orientation facts) ───────────────────────
 
     [Test]
-    // TODO: SIGNAL-GAP: DescribeAsync lists up to 10 exact-name ties and counts the rest in message text only; no typed row or omitted count.
+    // SIGNAL-GAP: DescribeAsync lists up to 10 exact-name ties and counts the rest in message text only; no typed row or omitted count.
     public async Task Describe_ManyExactNameTies_OffersThreeRetries()
     {
         var classes = "namespace Fixture;\n" + string.Concat(Enumerable.Range(1, 12).Select(i => $"public class Holder{i:D2} {{ public void Classify() {{ }} }}\n"));

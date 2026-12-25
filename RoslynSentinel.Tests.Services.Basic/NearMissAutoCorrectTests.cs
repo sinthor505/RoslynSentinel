@@ -200,7 +200,7 @@ public class NearMissAutoCorrectTests
 
     [Test]
     [Category("MessageTextSubject")]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text
+    // SIGNAL-GAP: RoslynSentinel.Engines.Core/NotFound/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text
     public async Task AutoCorrectOn_HideMode_FindingNamesOnlyTheCorrectedLineAsync()
     {
         using var workspace = CreateWorkspace();

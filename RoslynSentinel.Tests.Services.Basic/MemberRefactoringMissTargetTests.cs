@@ -76,7 +76,7 @@ public sealed class MemberRefactoringMissTargetTests
     {
         if (facts is null)
         {
-            // TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.
+            // SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.
             Assert.That(message, Does.Contain("similar name"));
         }
         else

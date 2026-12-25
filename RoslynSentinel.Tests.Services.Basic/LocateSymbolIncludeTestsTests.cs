@@ -163,7 +163,7 @@ public class LocateSymbolIncludeTestsTests
         var retry = located.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["includeTests"] = "true" }), "only the include-tests retry: no substring of the name is declared in the searched projects");
         Assert.That(HasSearchNote(result), Is.True, "the exclusion is an OtherData item from source Search");
-        // TODO SIGNAL-GAP: the hidden-declaration count and its test project have no typed field on SymbolSearchResult or its OtherData item; only the text carries them.
+        // SIGNAL-GAP: the hidden-declaration count and its test project have no typed field on SymbolSearchResult or its OtherData item; only the text carries them.
         var note = NotesOf(result).Single(item => item.Source == OtherDataItem.Sources.Search).Message;
         Assert.That(note, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
     }
@@ -181,7 +181,7 @@ public class LocateSymbolIncludeTestsTests
         Assert.That(located.Facts.OfType<RetryTargetHint>(), Is.Empty, "no candidate is declared in the searched projects");
         Assert.That(located.Facts.OfType<RetryInputsHint>(), Is.Empty, "the name is not a substring of any declared name");
         Assert.That(HasSearchNote(result), Is.True, "the exclusion is an OtherData item from source Search");
-        // TODO SIGNAL-GAP: the excluded test-project count and the "hold no match" diagnosis have no typed field on SymbolSearchResult or its OtherData item.
+        // SIGNAL-GAP: the excluded test-project count and the "hold no match" diagnosis have no typed field on SymbolSearchResult or its OtherData item.
         var note = NotesOf(result).Single(item => item.Source == OtherDataItem.Sources.Search).Message;
         Assert.That(note, Does.Contain("test project(s) were also searched and hold no match"));
     }

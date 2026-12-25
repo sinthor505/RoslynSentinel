@@ -24,7 +24,7 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [TestFixture]
 [Category("WorkspaceTools")]
 // Every pin is on a success OtherData note (the exclusion note is the signal under test); there is no error for ErrorAssert.
-// TODO: SIGNAL-GAP: BuildHiddenTestMatchHint (WorkspaceReadNavigationService.cs) has no typed hidden count or per-project list; the "+N ... (Project M)" pins are note text only.
+// SIGNAL-GAP: BuildHiddenTestMatchHint (WorkspaceReadNavigationService.cs) has no typed hidden count or per-project list; the "+N ... (Project M)" pins are note text only.
 [Category("MessageTextSubject")]
 public class SearchSolutionTextIncludeTestsTests
 {

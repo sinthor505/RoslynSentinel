@@ -72,7 +72,7 @@ public class MemberNotFoundDetailTests
     {
         var ex = await ThrownForMissingAsync("CalculateDiscountedTotal2");
 
-        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the member listing by kind has no fact or candidate row.
+        // SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the member listing by kind has no fact or candidate row.
         Assert.That(ex.Message, Does.Contain("methods: CalcDisc, DescribeOrder, SummarizeShipping"));
         Assert.That(ex.Message, Does.Contain("fields: _unrelatedField"));
 
@@ -146,7 +146,7 @@ public class MemberNotFoundDetailTests
     {
         var ex = await ThrownForMissingAsync("NoSuchMember", "OrderPricingCalculator");
 
-        // TODO: SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the per-type member listing has no fact or candidate row.
+        // SIGNAL-GAP: MemberNotFoundDetail.cs (DescribeAsync) - the per-type member listing has no fact or candidate row.
         Assert.That(ex.Message, Does.Contain("Members declared in type 'OrderPricingCalculator' of 'Calc.cs'"));
 
         // The container exists, so no container retry and no type-missing fact is offered.
@@ -159,7 +159,7 @@ public class MemberNotFoundDetailTests
     {
         var ex = await ThrownForMissingAsync("NoSuchMember", "Missing");
 
-        // TODO: SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
+        // SIGNAL-GAP: SyntaxTargetMessages.cs (DescribeContainerNotFoundCore) - the list of declared type names has no fact or candidate row.
         Assert.That(ex.Message, Does.Contain("Type 'Missing' is not declared in this file (types declared here: OrderPricingCalculator)"));
 
         // 'Missing' is similar to no declared type, so there is no retry; the file is the read target and the outline is the hint.

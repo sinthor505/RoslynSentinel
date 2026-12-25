@@ -71,7 +71,7 @@ public class SolutionWideFunctionalTests
         // Assert
         var item = report.OtherData!.Single();
         Assert.That(item.Source, Is.EqualTo(OtherDataItem.Sources.ComprehensiveHealth));
-        // TODO SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.
+        // SIGNAL-GAP: ComprehensiveHealthReport has no typed field that tells a timed-out report from a completed one.
         Assert.That(item.Message, Contains.Substring("timed out"));
     }
 }

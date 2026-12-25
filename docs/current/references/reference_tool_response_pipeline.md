@@ -163,7 +163,8 @@ An `Envelope` file (`LargeResultHelper.StoreEnvelopeAsync`) holds the full marsh
 | Older `ResultWrapperType` values, including `Raw` | Legacy cases in `GetLargeResult` | Per type |
 
 Both Envelope readers mark the page `AlreadyPaged` and fill `DefaultBudgetChars - PageSafetyMarginChars` (64), with no
-tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bound.
+tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bound. The next-page call is a
+`RetryInputsHint` in `EnvelopePageResult.Facts`, rendered into `hints` (none in marshaller mode `off`), not call text.
 
 ### Hints a tool can give
 

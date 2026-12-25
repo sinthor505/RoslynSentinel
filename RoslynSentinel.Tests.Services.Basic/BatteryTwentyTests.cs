@@ -103,7 +103,7 @@ public class BatteryTwentyTests
             _ => null,
         } ?? Enumerable.Empty<OtherDataItem>();
 
-    // TODO: SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.
+    // SIGNAL-GAP: no typed field separates a no-match note, a glob-matched-nothing note or a cap-truncation note from one another; only the note text does, so the text checks stay.
     private static string SearchNotesText(object payload) =>
         string.Join(" ", OtherItemsOf(payload).Select(i => i.Message));
 

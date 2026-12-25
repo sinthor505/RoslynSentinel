@@ -57,9 +57,12 @@ A golden file of a complete response may contain message text: a rewording regen
 
 - First read the members of the result type, inherited and computed ones included; the signal is often there and unused.
   Example: a write refusal (`WriteRejectedException`) has `ErrorCode` and `Failure.FailedFiles`, so matching "stale" in `Summary` is not needed.
-- Write the structured asserts that are possible, put `// TODO SIGNAL-GAP: <missing code or field>` in the test, and
-  report `SIGNAL-GAP:` with the production `file:line`, the causes that look alike, and the suggested signal. Suggest a
-  typed field when the difference is data (a name, a path, a count); a new code only when a caller would react differently.
+- Write the structured asserts that are possible, put `// SIGNAL-GAP: <missing code or field>` in the test (a plain
+  comment, not a `TODO`), and report `SIGNAL-GAP:` with the production `file:line`, the causes that look alike, and the
+  suggested signal. Suggest a typed field when the difference is data (a name, a path, a count); a new code only when a
+  caller would react differently.
+- A typed field is added only when a production consumer reads the fact. A test that wants one is not a reason: the
+  text check stays, with its `// SIGNAL-GAP:` comment.
 - If the test could then pass for the wrong reason, do not add it; report the gap and the missing test.
 - The dispatcher handles the report: `dispatch-implementer` skill, "Replies and what to do with them".
 

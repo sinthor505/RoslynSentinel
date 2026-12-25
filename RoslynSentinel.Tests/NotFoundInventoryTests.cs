@@ -197,7 +197,7 @@ public class NotFoundInventoryTests
         return TestSolutionBuilder.CreateSolutionWithProject(ProjectName, files.ToArray());
     }
 
-    // TODO: SIGNAL-GAP: the member inventory appended to a symbol miss is message text only (no fact or candidate row), so these tests pin the text.
+    // SIGNAL-GAP: the member inventory appended to a symbol miss is message text only (no fact or candidate row), so these tests pin the text.
     private static async Task<string> BuildSymbolTextAsync(
         Solution solution, string query, bool wholeSolution = false, string? containingType = null, string? containerFilePath = null) =>
         (await SymbolNotFoundDetail.DescribeAsync(

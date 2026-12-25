@@ -35,7 +35,7 @@ public class ListAllIncludeTestsTests
 
     private const string TestsSource = "public class UnitTest1 { public void TestMethod_InTestProject() { } } public class SharedName { }";
     private const string AppSource = "public class App { public void Run_InAppProject() { } } public class SharedName { }";
-    // TODO: SIGNAL-GAP: the hidden-declaration count and project are only in the Search note; no typed field on SymbolListResult carries them.
+    // SIGNAL-GAP: the hidden-declaration count and project are only in the Search note; no typed field on SymbolListResult carries them.
     private const string ExclusionPhrase = "hidden because includeTests is false";
 
     private string _dir = string.Empty;

@@ -242,7 +242,7 @@ public sealed class MoveFileSetTests
         Assert.That(File.Exists(Path.Combine(destination, "Nested", "Two.md")), Is.True, "The files landed at the destination.");
         Assert.That(Directory.Exists(Path.Combine(source, "Nested")), Is.False, "The emptied subfolder is removed.");
         Assert.That(Directory.Exists(source), Is.False, "The emptied source folder is removed.");
-        // TODO: SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.
+        // SIGNAL-GAP: removed, left-in-place and would-remove folder facts differ only by message text (WholeFileWriteService.ResolveSourceFolderFacts); a typed fact code would replace these text checks.
         Assert.That((moved.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
         Assert.That((moved.OtherData ?? []).Select(finding => finding.Message), Has.None.Contain("is left in place"));
 
