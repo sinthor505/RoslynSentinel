@@ -1115,7 +1115,7 @@ public class CoreRefactoringService
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
-            await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "safe_delete_unused_symbol", apply, changeId, cancellationToken);
+            await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "safe_delete_unused_symbol", apply, changeId);
             // ApplyChangesResult has no ApplyOutcome, so From cannot take the change id: set it with 'with'.
             var deleteSummary = AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId };
             deleteSummary = writeTarget.WithFinding(deleteSummary);

@@ -90,8 +90,7 @@ public static class OperationBlobWriter
         string changeId,
         List<OperationItemRecord> items,
         string? solutionRoot,
-        ILogger? logger = null,
-        CancellationToken cancellationToken = default)
+        ILogger? logger = null)
     {
         if (string.IsNullOrEmpty(solutionRoot))
         {
@@ -145,8 +144,7 @@ public static class OperationBlobWriter
             await File.WriteAllTextAsync(
                 filePath,
                 JsonSerializer.Serialize(payload, PrettyJson),
-                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-                cancellationToken);
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
             if (!File.Exists(filePath))
             {
@@ -155,7 +153,6 @@ public static class OperationBlobWriter
 
             return BlobWriteResult.Success(fileName);
         }
-        // TODO: cancellation: propagating OCE would report cancelled for a change already applied with no undo blob; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
         catch (Exception ex)
         {
             // Logged at ErrorData with the exception attached: the previous catch discarded it
@@ -308,10 +305,9 @@ public static class OperationBlobWriter
         string changeId,
         List<OperationItemRecord> items,
         string? solutionRoot,
-        ILogger? logger = null,
-        CancellationToken cancellationToken = default)
+        ILogger? logger = null)
     {
-        var blob = await WriteAsync(toolName, changeId, items, solutionRoot, logger, cancellationToken);
+        var blob = await WriteAsync(toolName, changeId, items, solutionRoot, logger);
 
         if (blob.IsIntegrityFailure)
         {

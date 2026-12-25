@@ -87,8 +87,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             beforeTexts = await ValidateAndApplyHelper.ReadBeforeTextsAsync(
                 workspaceManager, changes.Keys.Select(k => (string)k).Concat((deletePaths ?? []).Select(k => (string)k)), cancellationToken);
         }
-        // TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "ValidateAndApply pre-image read failed for {OperationName}", operationName);
             var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-image read");
@@ -171,8 +170,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
                 ? new DiagnosticReport(false, [])
                 : await validationEngine.ValidateChangesAsync(changes, allRemovePaths, cancellationToken);
         }
-        // TODO: cancellation: ToolErrorMapper maps OCE to a Cancelled result; decide rethrow vs result; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "ValidateAndApply pre-validate failed for {OperationName}", operationName);
             var error = ToolErrorDetail.ToResultError(ex, $"{operationName} pre-validate");

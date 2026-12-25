@@ -89,11 +89,18 @@ In order, the method:
    caller passes `expectedEdits` (MoveMember does), `CollateralChangeGuard` refuses with
    `ToolErrorCode.CollateralChangeRefused` if a file's proposed text differs from its pre-image plus those `TextChange`s.
    Files with no pre-image (new files) or no entry are unchecked.
+8b. **Cancellation stops being honoured here.** A cancel is honoured up to this point (lease wait, compile gate, both locks,
+   pre-image capture, guards): `OperationCanceledException` propagates, nothing is written, and the translator maps it to
+   `Cancelled`. After one last `ThrowIfCancellationRequested`, the deletes, the write loop and its retry delays, the rollback,
+   the in-memory sync and the undo blob (`OperationBlobWriter`, `OperationBlobHelper`; neither takes a token) all ignore the
+   token, so a cancelled call finishes the batch and leaves an undo record. A `RetryFailedChanges` cancelled before the write
+   keeps its cached content. Not covered: a tool that calls the chokepoint several times can still be cancelled between two
+   calls (`// TODO` in `CommentingService`).
 9. Processes deletes as their own pass, then writes each file: skips content byte-identical to the pre-image (compared to the
    EOL-converted bytes, so an EOL-only change is written, not dropped), optionally logs
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,
    registers the write in the `FileBaseline` expected-write registry (`ExpectWrite`; watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
-   (per-path lock) with retry on `IOException` (`retryCount`, 500 ms apart). Failed content is cached in `WriteChokepoint`'s `_failedChangesCache`
+   (per-path lock) with retry on `IOException` (`retryCount`, capped at 10, 500 ms apart). Failed content is cached in `WriteChokepoint`'s `_failedChangesCache`
    (`WriteFilesAsync`) for `RetryFailedChanges`.
 10. If `rollbackOnPartialFailure` and some files failed after others succeeded, restores the succeeded files to their pre-images
     (and the writer's EXISTING observed-content entries to the pre-image hashes; the restore never creates one). Inside the write

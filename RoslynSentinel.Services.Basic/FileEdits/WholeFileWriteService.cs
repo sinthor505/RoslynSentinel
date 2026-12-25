@@ -120,7 +120,7 @@ public class WholeFileWriteService
         }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
-        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, exists ? "replace_file" : "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, exists ? "replace_file" : "create_file", result, blobChangeId: changeId);
         var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
         return writeTarget.WithFinding(strippedResult);
     }
@@ -174,7 +174,7 @@ public class WholeFileWriteService
         }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
-        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, blobChangeId: changeId);
         var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
         return strippedResult;
     }
@@ -1352,7 +1352,7 @@ public class WholeFileWriteService
                     nearMissFindings = nearMissFix.Findings;
                 }
                 var changeId = Guid.NewGuid().ToString("n")[..8];
-                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, blobChangeId: changeId);
                 // PreImages (full pre-edit file content) is dropped from the default response -
                 // it's already captured in the undo blob written above (GetOperationDetailTool/
                 // UndoChangeTool can retrieve it) and was the single largest contributor to
@@ -1458,7 +1458,7 @@ public class WholeFileWriteService
                 }
 
                 var changeId = Guid.NewGuid().ToString("n")[..8];
-                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, blobChangeId: changeId);
                 var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. namespaceFindings]) };
                 object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                 return diffResponseData;
@@ -1557,7 +1557,7 @@ public class WholeFileWriteService
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
-            var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+            var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, blobChangeId: changeId);
             var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. namespaceFindings]) };
             object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
             return diffResponseData;

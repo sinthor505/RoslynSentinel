@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## A cancel never leaves a half-written batch - resolved (2026-12-25)
+
+A cancel never leaves a half-written batch (2026-12-25) - decided 2026-12-25 (owner): cancellation works until the first file is touched and returns `Cancelled`; from then on the write, rollback and undo record run without the token, because undo records of applied files must survive a cancel; `WriteChokepoint` delete and write loops and `RetryFailedChangesAsync`, `ValidateAndApplyService`, `OperationBlobWriter` (TODO markers there); check: a cancel before the first write returns `Cancelled` with nothing written, a cancel during the loop writes every file; effort M - [proposal](proposals/proposal_throw_typed_exceptions_not_failure_results.md)
+
+Evidence: last cancel check before the first file; delete/write loops, rollback, sync and undo blob take no token; markers removed; WriteCancellationTests (cancel before first write, during write and delete loops, during partial failure, retry); BulkComment gap and RetryFailedChanges blob are INBOX lines; commit subject: fix: a cancel never leaves a half-written batch
+
 ## Write guards fail closed - resolved (2026-12-25)
 
 Write guards fail closed (2026-12-23) - `WriteChokepoint.RefuseIfConcurrentEdit` and `RefuseIfForeignWriteBreaksBuildAsync` log and let the write through when the guard itself throws; decided 2026-12-23 (owner): refuse and name the guard failure; check: a test where the guard throws writes nothing; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)

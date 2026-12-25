@@ -131,7 +131,20 @@ public sealed class TestSolutionFixture : IDisposable
             throw new FileNotFoundException($"ModifyFileInSolution: '{relativePath}' does not exist under '{SolutionDirectory}'. Use AddFileToSolution for a new file.", fullPath);
         }
 
-        await File.WriteAllTextAsync(fullPath, content, cancellationToken);
+        // A reader of a just-added file (workspace text loader, background reload, virus scanner) can briefly deny write sharing.
+        const int maxAttempts = 8;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await File.WriteAllTextAsync(fullPath, content, cancellationToken);
+                break;
+            }
+            catch (IOException) when (attempt < maxAttempts)
+            {
+                await Task.Delay(100 * attempt, cancellationToken);
+            }
+        }
 
         if (reloadSolution)
         {

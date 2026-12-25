@@ -138,6 +138,9 @@ internal sealed class WriteChokepoint(
 
     private readonly ConcurrentDictionary<FilePathWrapper, string> _failedChangesCache = new();
 
+    // Upper bound of a caller's retryCount; each retry waits 500 ms per file.
+    private const int MaxWriteRetries = 10;
+
     /// <summary>
     /// Builds the failure of a chokepoint refusal: nothing written. The extras default to the values the early refusals used.
     /// A failing <paramref name="validationResult"/> with no <paramref name="code"/> is a compile rejection; any other report is
@@ -523,8 +526,20 @@ internal sealed class WriteChokepoint(
                 _editAttribution.EditAttributions);
         }
 
-        // TODO: RetryFailedChangesAsync does not pass its cancellation token to the apply call
-        return await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, null, [], false, null, StaleReadPolicy.None, false), default, operationLabel);
+        try
+        {
+            return await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, null, [], false, null, StaleReadPolicy.None, false), cancellationToken, operationLabel);
+        }
+        catch (OperationCanceledException)
+        {
+            // A cancel is only honoured before the first write, so nothing was written; ApplyAsync may already have cleared these entries.
+            foreach (var kvp in toRetry)
+            {
+                _failedChangesCache.TryAdd(kvp.Key, kvp.Value);
+            }
+
+            throw;
+        }
     }
 
     // Unrecoverable blob-integrity halt (see IUnrecoverableBreaker), checked first. It has no reset. Enforced here, at the
@@ -744,9 +759,12 @@ internal sealed class WriteChokepoint(
 
                 // ── Write: deletes, writes, rollback ─────────────────────────────
                 var write = new DiskWriteResult();
-                await ApplyDeletesAsync(attempt, write, cancellationToken);
-                await WriteFilesAsync(attempt, preImages, contentsToWrite, write, cancellationToken);
-                await RollbackAsync(attempt, preImages, write, cancellationToken);
+                // Last point where a cancel is honoured. From the first touched file on, the writes, the rollback and the in-memory sync
+                // take no token: a cancel there would leave a half-written batch with no undo record.
+                cancellationToken.ThrowIfCancellationRequested();
+                await ApplyDeletesAsync(attempt, write);
+                await WriteFilesAsync(attempt, preImages, contentsToWrite, write);
+                await RollbackAsync(attempt, preImages, write);
 
                 // ── Post-write: observed state, attribution, in-memory sync, result ──
                 RecordObservedState(attempt, contentsToWrite, write);
@@ -903,14 +921,14 @@ internal sealed class WriteChokepoint(
     // already removes the tracked Document for any affected file that no longer exists
     // on disk (originally written for the old half of a rename, but generically correct
     // here too).
-    private async Task ApplyDeletesAsync(WriteAttempt attempt, DiskWriteResult write, CancellationToken cancellationToken)
+    private async Task ApplyDeletesAsync(WriteAttempt attempt, DiskWriteResult write)
     {
         foreach (var filePath in attempt.Request.DeletePaths)
         {
             _fileBaseline.ExpectWrite(filePath, string.Empty);
             try
             {
-                await _kernel.FileSystem.DeleteAsync(filePath, cancellationToken);
+                await _kernel.FileSystem.DeleteAsync(filePath, CancellationToken.None);
                 write.Succeeded.Add(filePath);
                 _fileBaseline.RemoveHash(filePath);
                 _observedLedger.RemoveObservedForAllAgents(filePath);
@@ -919,7 +937,6 @@ internal sealed class WriteChokepoint(
                     _logger.LogInformation("Deleted {FilePathWrapper}", filePath);
                 }
             }
-            // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
             catch (Exception ex)
             {
                 write.Failed[filePath] = WorkspaceReloadCause.Sanitize(ex.Message);
@@ -934,8 +951,10 @@ internal sealed class WriteChokepoint(
     // Write phase, the write loop. write.PostImages is the exact text written per file (post EOL pre-pass). No-op writes, deletes and
     // failed writes get no entry; rollback clears it.
     // The retry loop counter is tryNumber (it was `attempt` in the old inline body, which now names the WriteAttempt).
-    private async Task WriteFilesAsync(WriteAttempt attempt, Dictionary<string, string?> preImages, Dictionary<string, string> contentsToWrite, DiskWriteResult write, CancellationToken cancellationToken)
+    private async Task WriteFilesAsync(WriteAttempt attempt, Dictionary<string, string?> preImages, Dictionary<string, string> contentsToWrite, DiskWriteResult write)
     {
+        // Bounded: the loop holds the write locks and no longer stops on a cancel.
+        var retryCount = Math.Clamp(attempt.Request.RetryCount, 0, MaxWriteRetries);
         foreach (var change in attempt.Request.Changes)
         {
             var filePath = change.Key;
@@ -962,9 +981,9 @@ internal sealed class WriteChokepoint(
             {
                 try
                 {
-                    var tree = CSharpSyntaxTree.ParseText(newContent, cancellationToken: cancellationToken);
+                    var tree = CSharpSyntaxTree.ParseText(newContent);
                     using var formattingWorkspace = new AdhocWorkspace();
-                    var formattedRoot = Formatter.Format(await tree.GetRootAsync(cancellationToken), formattingWorkspace, cancellationToken: cancellationToken);
+                    var formattedRoot = Formatter.Format(await tree.GetRootAsync(), formattingWorkspace);
                     var formattedText = formattedRoot.ToFullString();
                     if (formattedText != newContent)
                     {
@@ -991,7 +1010,7 @@ internal sealed class WriteChokepoint(
             // so the watcher sees what we actually wrote to disk.
             _fileBaseline.ExpectWrite(filePath, contentAsRead);
 
-            for (int tryNumber = 0; tryNumber <= attempt.Request.RetryCount; tryNumber++)
+            for (int tryNumber = 0; tryNumber <= retryCount; tryNumber++)
             {
                 try
                 {
@@ -1007,7 +1026,7 @@ internal sealed class WriteChokepoint(
                     {
                         encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
                     }
-                    await _kernel.FileSystem.WriteAllTextAsync(filePath, contentToWrite, encoding, cancellationToken);
+                    await _kernel.FileSystem.WriteAllTextAsync(filePath, contentToWrite, encoding, CancellationToken.None);
                     success = true;
                     write.Succeeded.Add(filePath);
                     write.PostImages[filePath] = contentAsRead;
@@ -1031,14 +1050,13 @@ internal sealed class WriteChokepoint(
                     lastError = WorkspaceReloadCause.Sanitize(ex.Message);
                     if (_logger.IsEnabled(LogLevel.Warning))
                     {
-                        _logger.LogWarning("IO error writing to {FilePathWrapper}: {Message}. Retrying... ({Attempt}/{Max})", filePath, ex.Message, tryNumber + 1, attempt.Request.RetryCount);
+                        _logger.LogWarning("IO error writing to {FilePathWrapper}: {Message}. Retrying... ({Attempt}/{Max})", filePath, ex.Message, tryNumber + 1, retryCount);
                     }
-                    if (tryNumber < attempt.Request.RetryCount)
+                    if (tryNumber < retryCount)
                     {
                         await Task.Delay(500, CancellationToken.None);
                     }
                 }
-                // TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
                 catch (Exception ex)
                 {
                     lastError = WorkspaceReloadCause.Sanitize(ex.Message);
@@ -1063,7 +1081,7 @@ internal sealed class WriteChokepoint(
     // restore the succeeded files to their pre-images so the change doesn't land
     // half-applied. Best-effort: a rollback write failure is logged, not thrown -> the
     // caller gets the write failure BuildResult throws, which names the files not restored.
-    private async Task RollbackAsync(WriteAttempt attempt, Dictionary<string, string?> preImages, DiskWriteResult write, CancellationToken cancellationToken)
+    private async Task RollbackAsync(WriteAttempt attempt, Dictionary<string, string?> preImages, DiskWriteResult write)
     {
         if (attempt.Request.RollbackOnPartialFailure && write.Failed.Count > 0 && write.Succeeded.Count > 0)
         {

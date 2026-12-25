@@ -257,6 +257,7 @@ public class CommentingService
             .Select(g => g.ToList())
             .ToList();
 
+        // TODO: a cancel between two per-file writes throws past the operation blob below, so the files already written have no undo record; break on cancel once items is non-empty, as AsyncBatchEngine does.
         foreach (var fileMembers in membersByFile)
         {
             var currentFilePath = fileMembers[0].FilePath;
@@ -354,7 +355,7 @@ public class CommentingService
 
         _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped.Count - failed);
 
-        var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(_workspaceManager.Breakers.Unrecoverable, "bulk_comment", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
+        var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(_workspaceManager.Breakers.Unrecoverable, "bulk_comment", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
 
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 

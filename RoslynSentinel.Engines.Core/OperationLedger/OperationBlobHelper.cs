@@ -26,8 +26,7 @@ public static class OperationBlobHelper
     /// regardless, so a caller that ignores it still cannot proceed.
     /// </remarks>
     public static async Task<BlobWriteResult> WriteBlobForApplyAsync(ILogger logger, IWorkspaceManager workspaceManager,
-        string toolName, ApplyChangesResult result, string? blobChangeId = null,
-        CancellationToken cancellationToken = default)
+        string toolName, ApplyChangesResult result, string? blobChangeId = null)
     {
         if (result.SucceededFiles.Count == 0)
         {
@@ -37,7 +36,7 @@ public static class OperationBlobHelper
         var changeId = blobChangeId ?? Guid.NewGuid().ToString("n")[..8];
         var items = OperationBlobWriter.BuildApplyItems(result);
         var blob = await OperationBlobWriter.WriteAsync(
-            toolName, changeId, items, workspaceManager.GetSolutionRoot(), logger, cancellationToken);
+            toolName, changeId, items, workspaceManager.GetSolutionRoot(), logger);
 
         if (blob.IsIntegrityFailure)
         {

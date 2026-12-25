@@ -337,7 +337,7 @@ public class AsyncifyService
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "remove_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "remove_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
 
         var patternLabel = pattern == null ? "all patterns" : $"pattern={pattern}";
         var directive = engineResult.TotalRemoved == 0
@@ -1058,7 +1058,7 @@ public class AsyncifyService
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "bridge_async_methods", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "bridge_async_methods", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         var summary = new BatchResultSummary
@@ -1249,7 +1249,7 @@ public class AsyncifyService
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "add_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "add_cancellation_token", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary
@@ -1844,7 +1844,7 @@ public class AsyncifyService
         _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
 
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "flag_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "flag_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         // TODO: the next-call sentences in this Directive are still text; move them to hints.
@@ -3310,7 +3310,7 @@ public class AsyncifyService
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "event_handlers_to_async", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "event_handlers_to_async", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary
@@ -3548,7 +3548,7 @@ public class AsyncifyService
 
         var changeId = Guid.NewGuid().ToString("N")[..8];
         var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-            _workspaceManager.Breakers.Unrecoverable, "extract_event_handlers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken: cancellationToken);
+            _workspaceManager.Breakers.Unrecoverable, "extract_event_handlers", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
         return new BatchResultSummary

@@ -343,6 +343,7 @@ public class WorkspaceFileEditService
     public async Task<object> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
         int retryCount = 3, CancellationToken cancellationToken = default)
     {
+        // TODO: RetryFailedChanges writes no operation blob, so a retried write cannot be undone.
         return await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
     }
 
@@ -1486,7 +1487,7 @@ public class WorkspaceFileEditService
         if (editMemory is { } appliedKeys && liftNote is null && nearMissFindings is null)
             foreach (var appliedKey in appliedKeys.Where(k => k.InsertedText is not null))
                 _appliedEdits.Remember(appliedKey.Path, appliedKey.OldContent, appliedKey.NewContent, changeId, appliedKey.InsertedText!);
-        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, operationKind, applied, blobChangeId: changeId, cancellationToken: cancellationToken);
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, operationKind, applied, blobChangeId: changeId);
         var summaryBody = liftNote is null ? applied.Summary : $"{liftNote} {applied.Summary}";
         var appliedSummary = string.Join(" ", summaryPrefixNotes.Append(summaryBody).Where(part => part is not null));
         List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(applied.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. extraFindings ?? []];
@@ -2440,7 +2441,7 @@ public class WorkspaceFileEditService
         }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
-        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, blobChangeId: changeId);
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
         var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, existedEmpty ? [new OtherDataItem(OtherDataItem.Sources.CreateFile, $"'{DisplayPath(filePathResolved)}' already existed but was empty; its content was written.")] : null) };
         return strippedResult;

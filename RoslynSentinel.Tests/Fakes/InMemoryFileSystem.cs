@@ -25,7 +25,17 @@ public sealed class InMemoryFileSystem : IFileSystem
 
     public Task<string> ReadAllTextAsync(FilePathWrapper path, CancellationToken cancellationToken) => Task.FromResult(ReadAllTextShared(path));
 
-    public Task<string?> ReadAllTextIfExistsAsync(FilePathWrapper path, CancellationToken cancellationToken) => Task.FromResult(Find(path)?.Text);
+    /// <summary>Called before every <see cref="ReadAllTextIfExistsAsync"/> (the write chokepoint's pre-image read), so a test can cancel at that point.</summary>
+    public Action<string>? BeforeRead { get; set; }
+
+    /// <summary>Called before every write and delete, so a test can cancel or throw at a known file.</summary>
+    public Action<string>? BeforeChange { get; set; }
+
+    public Task<string?> ReadAllTextIfExistsAsync(FilePathWrapper path, CancellationToken cancellationToken)
+    {
+        BeforeRead?.Invoke(path);
+        return Task.FromResult(Find(path)?.Text);
+    }
 
     public Task<string> ReadAllTextUnlockedAsync(string path, CancellationToken cancellationToken) => Task.FromResult(ReadAllTextShared(path));
 
@@ -38,6 +48,9 @@ public sealed class InMemoryFileSystem : IFileSystem
 
     public Task WriteAllTextAsync(FilePathWrapper path, string content, Encoding? encoding, CancellationToken cancellationToken)
     {
+        BeforeChange?.Invoke(path);
+        // Like the disk file system, a cancelled token stops the write.
+        cancellationToken.ThrowIfCancellationRequested();
         // A read of the written bytes drops one byte-order mark, whether the encoder or the text supplied it.
         var startsWithMark = content.Length > 0 && content[0] == '\uFEFF';
         var emitsMark = encoding is not null && encoding.GetPreamble().Length > 0;
@@ -47,6 +60,8 @@ public sealed class InMemoryFileSystem : IFileSystem
 
     public Task DeleteAsync(FilePathWrapper path, CancellationToken cancellationToken)
     {
+        BeforeChange?.Invoke(path);
+        cancellationToken.ThrowIfCancellationRequested();
         _files[path] = null;
         return Task.CompletedTask;
     }
