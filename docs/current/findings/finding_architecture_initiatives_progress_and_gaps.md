@@ -1,154 +1,138 @@
-# Finding: the four architecture initiatives improve the code, but the library goal has unowned and unenforced gaps
+# Finding: the structure now matches the target architecture; tool-shaped services and two unenforced rules remain
 
-**Status:** OPEN 2026-12-22. Review only; no fix decided. Each gap has an INBOX line dated 2026-12-22 22:55 for triage.
+**Status:** OPEN 2026-12-25. Gaps 3, 5 and 6 are closed; gaps 1, 2, 4 and 7 are open in part, and no plan owns the rest of gaps 1 and 2.
 
 ## Context
 
-Owner-requested review on 2026-12-22: is the repo's direction improving architecture, maintainability and
-flexibility? Four read-only reviews (one per initiative) were checked against source at HEAD `b0014894e`:
+Owner-requested review, first made 2026-12-22 at `b0014894e`, re-measured 2026-12-23 at `1e2f848f8` and 2026-12-25 at
+`7c6151e13` (314 commits later). Question: does the repo's direction improve architecture, maintainability and
+flexibility? The four initiatives:
 
 - [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md) (layering roadmap)
-- [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md) (PWM facade)
+- [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md) (workspace manager facade)
 - [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md) (typed exceptions)
 - [proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (engines report facts)
 
-Measured against the CLAUDE.md Architecture rules and the roadmap "Target state": `Engines.*` and `Services.*`
-are a library any .NET app could use (typed facts, no tool names, no MCP), layering is one-way, `Common` is small.
-Counts below are text-search counts on 2026-12-22 unless marked; they are a baseline, not exact.
+Measured against the CLAUDE.md Architecture rules and the roadmap "Target state". Counts are text-search counts: a
+baseline, not exact. Small differences between dates can come from the search used. No build or test was run.
+Layering roadmap Phase 6e (the rest of `Common`) was at Step 11 of 11 (docs and close-out) when this was measured.
 
 ## Scorecard
 
-| Initiative | Goal | State 2026-12-22 | Meeting it? |
+| Goal | 2026-12-22 | 2026-12-25 | Met? |
 | --- | --- | --- | --- |
-| Layering roadmap | One-way layers; small `Common`; engines/services as a library | Phases 0-5, 6a, 6b done; 6c-6f are four drafts, all "readiness round 1 not ready" | Mostly. No upward csproj edge; Basic/Advanced split enforced; `Common` 39.6k -> 30.8k lines, 58 root-namespace files |
-| Typed exceptions | Failures throw typed exceptions; results carry success only | `SentinelException` family built (`Common/ErrorVocabulary/SentinelException.cs:21-386`); `ResultErrorException` 187 -> 6 sites, all in `Server.*`/`Tools.*`; failure `EditOutcome` values gone | Yes for throws; returned failures remain unenforced (gap 2) |
-| Engines report facts | Engines/services emit facts; `Rendering` writes text | ~58 renderers, ~52 `IEngineHint` fact types, `FactRendererCoverageTests`; `ToolCallHint` absent from `Engines.*`/`Services.*`/`Git` | Yes for the ratcheted idiom; bare tool names in literals remain (gap 2) |
-| PWM facade | 300-500 line hub, 4 interfaces, fake replaced by real hub | P0-P6b done; PWM 1,743 lines, 124 members; P7 approved, not started | Real for state, partial for behaviour (gap 5) |
+| One-way layers | Held by layout only | `ProjectDirectionRatchetTests`, empty baseline; no `using` of a higher layer below `Services.*` | Yes |
+| Small `Common` | About 300 files / 30.8k lines, 58 root-namespace files | 160 files / 13.6k lines, 0 root-namespace files; four interim groups accepted by the Phase 6e plan | Yes |
+| No MCP SDK below the tools | `Common` referenced it, so every project did | Only the MCP clients `AgentLoop` and `SubAgent.Harness` use it; `SdkReferenceRatchetTests` | Yes |
+| Workspace manager is a facade | Write path, drift, status and candidates inside it | Every interface it implements is a view of its own job; those responsibilities moved out | Yes, small residue (gap 5) |
+| Failures are thrown | Chokepoint refusals returned | A refused write throws; `ApplyChangesResult` means success | Mostly (gaps 2, 4) |
+| Engines and services never name a tool | `ToolCallHint` gone from both, literals remain | Hint types moved to `Tools.Core/Hints`; literals remain | Mostly (gap 2) |
+| Services usable as a library | 63 tool-shaped methods | 63 tool-shaped methods | No (gap 1) |
 
 ## What is broken
 
-1. **The MCP SDK reaches below the tool layer, and no plan owns removing it (verified).**
-   `RoslynSentinel.Common/RoslynSentinel.Common.csproj:18` references `ModelContextProtocol` 2.5.0, so every project
-   gets it transitively; 13 `Common` files use it. 13 service files still expose tool-shaped methods
-   (`XxxTool(ToolCallReason reason, [Consumes(DataTag...)] ..., [ToolOption(...)] ...)`), many taking
-   `RequestContext<CallToolRequestParams>` and `IProgress<ProgressNotificationValue>`: `AsyncifyService.cs` (20 hits,
-   e.g. lines 81, 85, 250, 383), `AdvancedRefactoringService.cs` (10), `IntelligenceService.cs` (7), `ScanService.cs`
-   (6), plus `CoreRefactoringService`, `RefactoringStructuralService`, `DocumentationService`,
-   `RefactoringSignatureService`, `CommentingService`, `WholeFileWriteService`, `GitService`. The roadmap's Phase 6
-   "Done when" checks only `Common` and `ToolCallContext`/`AgentLoop`; no TODO, INBOX line or open plan names this.
+Gap numbers are kept from the 2026-12-22 version because other docs cite them.
 
-2. **Ratchets measure one idiom, not the rule (verified).**
-   - `EngineToolNameRatchetTests.cs:19` counts only the identifiers `ToolCallHint`, `ActiveToolSurface`,
-     `isToolActive`, `isCallable`; `ToolHintRatchetTests` needs a trigger word ("Call ", "Use "). About 151 string
-     literals in `Engines.*`/`Services.*` name a tool (~113 in `Services.Basic`: `WorkspaceFileEditService` 52,
-     `WholeFileWriteService` 47). Most are subject labels ("MoveFile: ..."); some are advice:
-     `WholeFileWriteService.cs:69` ("Use operation=ReplaceFile to overwrite"), `MoveSetPlanner.cs:173`
-     ("Options: LoadSolution with forceReload..."), `RenameLifter.cs:229`, `ImpactAnalyzer.cs:105`.
-     `CodeAugmentEngine.cs:448,470,503` names "convert_foreach_linq", which looks like a stale tool name (hypothesis).
-     So `docs/known-service-tool-names.txt` = 0 and `reference_tool_response_pipeline.md:177` ("Services no longer
-     name tools") overstate the cleanup.
-   - No ratchet counts returned failures: about 40 `new ResultError(` sites in `Engines.*`/`Services.*`
-     (`CopyAndObsolete*` 13, `SubAgentModelRun` 8, `TestCategoryTaggingEngine` 5, `RefactoringToolHelpers` 3, singles)
-     and 35 `MsAugmentResult.Fail(` calls (`MsToolAugmentEngine` 14, `CodeAugmentEngine` 11,
-     `MoveMemberCallBindingCheck` 7, `TestingEngine` 2).
-   - No ratchet asserts the project graph direction (Engines never reference Services, Services never reference
-     Tools); it holds today by layout only.
+1. **Services are still tool-shaped, and no plan owns it (OPEN; the SDK half is closed).**
+   - 63 `...Tool(` methods in 14 `Services.*` files, unchanged since 2026-12-23. Largest: `AsyncifyService` 15,
+     `AdvancedRefactoringService` 10, `IntelligenceService` 7.
+   - `ToolCallReason` appears in 30 service files. `[ToolOption]` also remains (5 files); the Phase 6e plan keeps it by
+     owner decision.
+   - No open plan or `TODO.md` entry covers this. `plan_tool_boundary_design.md` has only the JSON layout left. The
+     draft `plan_declared_result_types.md` changes the declared return types of `Services.Core` and `Services.Basic`
+     methods, and excludes `Services.Advanced`, which holds most of the tool-shaped ones.
+   - Closed: MCP SDK types and the package reference
+     ([plan_sdk_free_below_tools.md](../plans/closed/plan_sdk_free_below_tools.md)), and `Services.Advanced` -> `AgentLoop`
+     ([plan_subagent_layering_phase6f.md](../plans/closed/plan_subagent_layering_phase6f.md)).
 
-3. **The typed-exceptions rule and PWM P7 disagree on chokepoint refusals (hypothesis from reading, not traced).**
-   The exceptions proposal (Q3, around line 42) says a refusal that changed nothing throws (`EolChangeRefused`,
-   `CollateralChangeRefused`, `ConfirmationRequired`). The approved
-   [plan_pwm_p7_write_chokepoint_pipeline.md](../plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md) (lines 87-99) keeps
-   guards returning `ApplyChangesResult?` with 11 `Refuse` sites, and Step 2 moves the tool-named "Next: re-read..."
-   text from `WriteRefusal.TryMap` into a `WriteRefusalText` in `Common` instead of turning it into facts. The plan
-   does not cite the proposal or record a throw-versus-return decision.
+2. **Two rules have no test behind them (OPEN).**
+   - Returned failures: about 48 `new ResultError(` sites in `Engines.*` (32) and `Services.*` (16), against about 40
+     before; `MsAugmentResult.Fail(` in `MsToolAugmentEngine` 14, `CodeAugmentEngine` 11. Nothing counts either.
+     `ResultErrorException` does have a ratchet (6 sites, all `Tools.*`/`Server.*`).
+   - Tool names in text: `EngineToolNameRatchetTests` counts identifiers, and `ToolHintRatchetTests` needs a trigger word,
+     so a baseline of 0 does not mean no tool is named. Advice still in literals: `WholeFileWriteService.cs:73`
+     ("Use operation=ReplaceFile"), `MoveSetPlanner.cs:173` ("Options: LoadSolution..."), `RenameLifter.cs:229`,
+     `MoveFileCycleRefusal.cs:68,76`, `WorkspaceReadNavigationService.cs:727`, `CodeAugmentEngine.cs:499`
+     (`convert_foreach_linq`, which no tool here declares).
+   - Closed: the project-graph direction ratchet. New since the first version: `LayerReturnShapeRatchetTests` and the
+     tool return-shape baselines, which cover result shapes but not returned failures.
 
-4. **Half-migrations leave dual patterns (verified).**
-   - Services rebuild a returned failure into an exception, the round trip the exceptions proposal removed, one
-     layer up: `WriteRefusal.ToException(new ResultError(...))` in `IntelligenceService.cs:138`,
-     `AsyncifyService.cs:322`, `AdvancedRefactoringService.cs:216`, `RefactoringExtractionDocsService.cs:292`,
-     `TestCategoryTaggingService.cs:218`, `CoreRefactoringService.cs:741`, `QualifyCrefsService.cs:122`.
-   - `FailureRouter` (`Common`) picks a tool from `ToolGraph` and sets `ItemFailure.SuggestedTool`, a third carrier of
-     tool names to the wire, used by `AsyncifyService.cs:1393,1432`; no ratchet sees it.
-   - The roadmap (line 237) says `ToolErrorMapper` leaves `Services.Core`; it is still at `Services.Core/ToolErrorMapper.cs`.
-   - 18 below-layer files import `Services.Core.Hints` because `ToolCallHint` lives in `Common` under a `Services.*`
-     namespace (`ToolCallHint.cs:6`); layering is nominal there until Phase 6e.
+3. **Chokepoint refusals: throw or return (CLOSED).** Guards throw an internal `WriteRefusedException`, which becomes
+   `WriteRejectedException` or `PartialWriteException` for callers
+   ([plan_apply_changes_result_outcome.md](../plans/closed/plan_apply_changes_result_outcome.md)). Residue:
+   `ApplyChangesResult` still implements the obsolete `IOperationResult`.
 
-5. **PWM decomposition is real for state, partial for behaviour (verified).**
-   No helper takes PWM; `WorkspaceKernel`, `FileBaseline`, `DriftList`, `PendingFoldQueue`, `WorkspaceLoadTracker`,
-   `EditAttributionState` own their data. Remaining:
-   - The chokepoint (`ApplyProposedChangesCoreAsync` 724-1314 plus helpers to 1659, ~950 lines) is still PWM code
-     on PWM fields (`_failedChangesCache` line 57, `TODO: P7` at 1321, 1395, 1448, 1480).
-   - Watcher admission policy (`AcceptWatcherEvent`, 449-481) stays in PWM; helpers get late-bound delegates into
-     PWM state (`() => _fileWatcher!`, `() => _disposed`, `() => BaseRepoDirectory`).
-   - `_pendingFolds`, `_driftList`, `_fileBaseline` each have several writers (encapsulated, but not one owner).
-   - PWM declares 7 types (line 46), redundantly with what `IWorkspaceManager` aggregates; the "4 interfaces" target
-     is unmet. About 19 test seams remain on PWM.
-   - `FakeWorkspaceManager` (`Tests/Fakes/FakeWorkspaceManager.cs:32`) still implements `IRateLimiter` and
-     `IObservedContentLedger` with its own `_observedHashes`, reimplements the chokepoint (264-422), and
-     `ObservedContentLedgerFakeParityTests` remains.
-   - P7 reaches ~800 lines by its own estimate (Q16, lines 129-133); the rest depends on undesigned plans
-     (two interfaces, test-double end state, expected-write registry, test seams).
+4. **Half-migrations (PARTLY).**
+   - `WriteRefusal.ToException(new ResultError(...))` still turns a built result into an exception: 7 service sites and
+     16 engine sites (`ChangeNamespaceEngine` 8, `CopyAndObsoleteCallerRewrite` 6, `RefactoringToolHelpers` 2).
+   - `ToolErrorMapper` is still in `Services.Core`, although the roadmap says it goes.
+   - Closed: `FailureRouter` and `ItemFailure.SuggestedTool` are deleted; no file below `Services.*` imports a
+     `Services.*` or `Tools.*` namespace.
 
-6. **`Engines.Core` risks becoming a second `Common` (verified sizes; risk is inference).**
-   `Engines.Core` is 105 files / 22.9k lines; the Phase 6c draft would add ~100 hub-family files (121 across seven
-   families). The drafts' own readiness reviews note 6c contradicts vertical-by-area and that the `MoveFile` set-moves
-   plan would make `Git` depend on `Engines.Core` (`plan_movefile_set_moves.md:229`), an upward edge. `Common` still
-   holds engines and services (`ValidationEngine`, `ValidateAndApplyService`, `ScopedOperationLedgerEngine`,
-   `DiffEngine`, `ToolsetService`), and 19 `Tools.*` files still `using` Engines/Git namespaces.
+5. **Workspace manager decomposition (CLOSED, small residue).**
+   - The write path is `WriteChokepoint`, drift and watcher admission `WorkspaceDriftTracker`, status
+     `WorkspaceStatusReporter`, candidates `SolutionCandidateSource`. `FakeWorkspaceManager` runs the real manager and
+     chokepoint over `InMemoryFileSystem`
+     ([plan_pwm_test_double_real_hub.md](../plans/closed/plan_pwm_test_double_real_hub.md)).
+   - Residue in the manager: symbol-handle tracking that is written and never read, and test seams.
+   - Residue in the double: it still substitutes drift, rate limiter, candidates and parts of status, load state and
+     reads. 28 direct disk calls bypass the file-system seam in `Engines.Core.Workspace`
+     (`docs/known-workspace-disk-access.txt`); the `Services.Basic` file-edit services bypass it too and are not ratcheted.
 
-7. **Doc drift and process overhead (verified).**
-   - The engines-report-facts proposal (119 KB, ~1,080 lines) describes mechanisms with zero source hits
-     (`IHasEngineHints`, `IResultHintApplier`, `HintRenderContext`, `IEngineHintRenderer`, `ApplyHints`,
-     `HintsRendered`; D-Q60 to D-Q125); its Status stops at 4.1c while the roadmap says Phase 5 is complete.
-   - The typed-exceptions proposal's "Start here" lists S3, Q4, S4/S5 as next though its body records S4 done;
-     `reference_exception_wire_routes.md` (stamped CURRENT 2026-12-04) still says 146 mapper sites (now 15) and lists
-     `SubAgentLaunchException` outside the family (it now derives from `SentinelException`, `SubAgentRunNaming.cs:74`).
-   - `reference_architecture_map.md` says `Services.Advanced -> ... Engines.Basic` at line 32 and the opposite at
-     line 40; line 27 says Engines still build `ToolCallHint` (they do not); header still reads CURRENT 2026-10-09.
-   - The roadmap's "Interim" figures (16 engine uses, 59 root files) predate the baselines (10, 58).
-   - Status lines have grown into commit-hash lists (PWM proposal line 3); 22 open plans, 240 closed, an 844-line master plan.
-   - Handoff `.claude/handoff/2026-12-16_acc829c2.md` ("paused at Step 5") is stale: that plan is IMPLEMENTED.
+6. **`Engines.Core` as a second `Common` (CLOSED as a structural risk; watch the size).** It grew from 105 files / 22.9k
+   lines to 203 / 31.4k when the hub families moved in, but it is foldered by area and `Git` does not depend on it.
+   `Support/` (29 files) is the folder without an area.
 
-8. **Some moves are relocation without payoff yet (partly inference).** 158 test files moved to `Tests.Services.*`;
-   24 still name tool classes. `Engines.Analysis` and `Engines.Modernization` are still empty.
+7. **Doc drift (PARTLY).**
+   - `reference_exception_wire_routes.md` is stale (146 mapper sites, now 13; moved and removed files) and is not in
+     Phase 6e Step 11's list.
+   - The engines-report-facts proposal still describes mechanisms that were never kept (`IHasEngineHints`,
+     `HintRenderContext`, `ApplyHints`) and its Status stops at Phase 4.1c. The workspace manager proposal still says
+     PROPOSED although every phase is done.
+   - `reference_architecture_map.md` and the roadmap's Status and "Interim" table are being refreshed by Phase 6e Step 11.
+
+8. **Withdrawn.** The first version said `Engines.Analysis` and `Engines.Modernization` were empty; they held 17 and 3
+   files. The service-test move is finished and ratcheted (`ServiceTestPlacementRatchetTests`).
+
+### Write-safety defects found on the way
+
+These are behaviour bugs in `WriteChokepoint`, not architecture gaps. All are READY in [TODO.md](../TODO.md).
+
+- `RefuseIfConcurrentEdit` and `RefuseIfForeignWriteBreaksBuildAsync` log a warning and let the write through when the
+  guard itself throws.
+- `RollbackAsync` deletes a file whose pre-image is null, and `CapturePreImagesAsync` stores null for a failed read as
+  well as for a missing file. A file that could not be read, was written, and is then rolled back is lost.
+- `RetryFailedChangesAsync` can overwrite newer edits and records no undo.
 
 ## Root cause
 
-- **Enforcement targets idioms, not rules.** Each initiative built a ratchet for the pattern it was migrating
-  (`ToolCallHint`, `ResultErrorException`), so a different spelling of the same violation (a literal, a returned
-  `ResultError`, `SuggestedTool`, an MCP type in a signature) is invisible and the baselines read as done.
-- **No initiative owns the MCP boundary below `Tools.*`.** The roadmap scopes SDK removal to `Common` only; the
-  service-side tool-shaped methods predate the facts/exceptions work and fall between plans.
-- **Initiatives are designed in separate sessions.** The P7 plan was designed against PWM's internals and did not
-  pick up the exceptions proposal's chokepoint rule (gap 3).
-- **Status lives in prose.** Proposals record progress inline instead of being superseded by the roadmap, so they
-  drift once the work moves on.
+- **Ratchets are built for the pattern being migrated, not for the rule.** This held for gaps 1, 2 and 4. Where a
+  rule-level ratchet was added (project direction, SDK references, return shapes), the gap closed and stayed closed.
+- **The service API was never in a plan's scope.** The SDK plan removed protocol types from the signatures but left the
+  tool-shaped methods, and each later plan listed them as somebody else's.
+- **Status lives in prose**, so proposals drift once the roadmap takes over.
 
 ## Why it matters
 
-The stated mission makes `Engines.*`/`Services.*` a reusable library. Gaps 1, 2 and 4 mean that is not yet true and,
-worse, the green ratchets say it is. Gap 3 risks reshaping the write chokepoint (the most-used write path) twice.
-Gap 6 can undo the `Common` shrink by moving the junk drawer one project up. Gap 7 means a fresh session reading the
-proposals as guides gets an outdated picture.
+`Engines.*` and `Services.*` are meant to be a library any .NET app could use. The layers and dependencies now allow
+that, but the service methods themselves still read as tool calls. Without a count, gap 2 can grow while every baseline
+stays green.
 
 ## Recommendation
 
-Ranked by leverage; nothing here is decided.
+Ranked by leverage. Item 1 is decided and queued; the rest is open.
 
-1. Add three ratchets before more file moves: no `ModelContextProtocol` package or namespace below `Tools.*`; the
-   project-graph direction (Engines -/-> Services -/-> Tools); a shrink-only count of `new ResultError(` and
-   `MsAugmentResult.Fail(` in `Engines.*`/`Services.*`. Optionally widen the tool-name ratchet to literals that
-   start with a tool name followed by advice.
-2. Settle throw-versus-return for chokepoint refusals inside the PWM P7 plan before it runs (gap 3).
-3. Plan the MCP removal below `Tools.*`: move `XxxTool` methods and `RequestContext`/progress plumbing up into
-   `Tools.*`, with services taking `IProgress<T>` of a library type.
-4. Rebase Phase 6c on areas rather than hub families, or accept `Engines.Core` growth explicitly in the roadmap.
-5. Mark the engines-report-facts proposal SUPERSEDED (pointing to the roadmap "Target state" and
-   `reference_tool_response_pipeline.md`); refresh `reference_architecture_map.md` and
-   `reference_exception_wire_routes.md`; close the stale handoff.
+1. Fix the write-safety defects before any new restructuring.
+2. Design the service API: names without `Tool`, no `ToolCallReason` parameter, declared results. Settle it together with
+   `plan_declared_result_types.md`, since both change the same signatures.
+3. Add shrink-only ratchets for returned failures (`new ResultError(`, `MsAugmentResult.Fail(`) and for tool names in
+   string literals in `Engines.*` and `Services.*`.
+4. Finish gap 4: throw the typed exception directly at the 23 `ToException` sites, and settle where `ToolErrorMapper` goes.
+5. Mark the engines-report-facts proposal SUPERSEDED, close the workspace manager proposal, and refresh
+   `reference_exception_wire_routes.md`.
 
 ## Out of scope
 
-- Test pass state: no build or test run was made for this review.
-- Classifying all ~151 tool-name literals as label versus advice, and all ~229 `catch (Exception)` sites.
-- The closed sub-plans' individual claims and the engines-report-facts decision log line by line.
+- Test pass state: no build or test run was made.
+- Classifying every tool-name literal as label or advice, and every broad `catch (Exception)`.
+- Whether tool classes hold logic, or `Server.*` holds solution logic: not checked.
