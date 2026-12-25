@@ -15,7 +15,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Experimental;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 [TestFixture]
 [Category("CodeTransformTools")]

@@ -19,7 +19,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Tools.Experimental;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 /// <summary>
 /// T7b (plan_shared_text_builders_typed_facts Step 38): a declaration miss with no near name, raised by the real CodeTransformTools

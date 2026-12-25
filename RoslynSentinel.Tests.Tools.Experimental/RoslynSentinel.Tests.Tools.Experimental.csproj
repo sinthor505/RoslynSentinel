@@ -53,4 +53,8 @@
     <Using Include="RoslynSentinel.Tests.Support.Basic" />
   </ItemGroup>
 
+  <!-- The refusal-retry assertions are shared with Tests.Server; a link, not a test-project reference. -->
+  <ItemGroup>
+    <Compile Include="..\RoslynSentinel.Tests.Server\RefusalRetryCallAssertions.cs" Link="RefusalRetryCallAssertions.cs" />
+  </ItemGroup>
 </Project>

@@ -7,11 +7,12 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tools.Core.Envelope;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 /// <summary>
 /// Lookup misses of ThreadSafetyEngine reached through CodeTransformTools (make_method_thread_safe and convert_lock_to_semaphore_slim,

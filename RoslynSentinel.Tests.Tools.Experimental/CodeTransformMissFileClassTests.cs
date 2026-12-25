@@ -14,11 +14,12 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Experimental;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 [TestFixture]
 [Category("CodeTransformTools")]

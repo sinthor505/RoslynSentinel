@@ -1,7 +1,8 @@
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tests.Server;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 /// <summary>
 /// Lookup misses of SyntaxUpgradeEngine reached through CodeTransformTools (ConvertSwitchToExpression, UpgradeToPrimaryConstructor and

@@ -1,11 +1,12 @@
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tools.Core.Envelope;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 /// <summary>
 /// Lookup misses of MsToolAugmentEngine.GenerateToStringSafeAsync reached through CodeTransformTools.Generate(generate_to_string_safe)

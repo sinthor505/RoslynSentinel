@@ -10,7 +10,7 @@ using RoslynSentinel.Tools.Experimental;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Tools.Experimental;
 
 /// <summary>
 /// Setup shared by the lookup-miss test classes of the engines CodeTransformTools hosts (plan_not_found_error_orientation Step 5e):
