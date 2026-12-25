@@ -520,6 +520,84 @@ public class SubAgentLaunchTests
         AssertNoLocalPath(ex);
     }
 
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public async Task BuildServerAsync_WhenTheBuildLogNamesAPath_KeepsTheErrorCodes_AndReturnsNoLocalPath()
+    {
+        var buildLog =
+            $"{PrivateFolder}\\wt\\Common\\Broken.cs(12,5): error CS1002: ; expected [{PrivateFolder}\\wt\\Common\\Common.csproj]\r\n" +
+            $"  Restore log at {PrivateFolder}\\wt\\obj\\project.assets.json";
+
+        var ex = await Assert.ThrowsAsync<SubAgentLaunchException>(() =>
+            SubAgentChildServerLauncher.BuildServerAsync(
+                @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
+                (_, _, _, _) => Task.FromResult((1, buildLog, $"MSB4018 in '{PrivateFolder}\\sdk folder\\x.targets'"))));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+            Assert.That(ex.Detail, Does.Contain("CS1002").And.Contain("Broken.cs(12,5)").And.Contain("MSB4018"));
+            AssertNoLocalPath(ex);
+        }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public void RepoRootFailure_KeepsGitsReason_AndReturnsNoLocalPath()
+    {
+        var ex = SubAgentChildServerLauncher.RepoRootFailure(
+            $"fatal: detected dubious ownership in repository at '{PrivateFolder.Replace('\\', '/')}/repo'\n" +
+            "To add an exception for this directory, call:\n");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(ex.Detail, Does.Contain("dubious ownership"));
+            AssertNoLocalPath(ex);
+        }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public void SolutionLoadFailure_KeepsTheChildsCodeAndReason_AndReturnsNoLocalPath()
+    {
+        // Long enough to be cut by a per-line limit if the envelope were treated as one line of text.
+        var envelope = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            isError = true,
+            errorData = new
+            {
+                errorCode = FailureCode.NotFound,
+                message = $"LoadSolution could not open '{PrivateFolder}\\my runs\\Worktree\\x.sln'.\n" + new string('-', 300),
+                detail = $"MSB4025 reading {PrivateFolder}\\my runs\\Worktree\\x.csproj",
+            },
+        });
+
+        var ex = SubAgentChildServerLauncher.SolutionLoadFailure(envelope);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+            Assert.That(ex.Detail, Does.Contain(FailureCode.NotFound).And.Contain("x.sln").And.Contain("MSB4025"));
+            AssertNoLocalPath(ex);
+        }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public void SolutionLoadFailure_ForNonEnvelopeText_ReturnsNoLocalPath()
+    {
+        var ex = SubAgentChildServerLauncher.SolutionLoadFailure(
+            $"An error occurred invoking 'LoadSolution': MSB4025 at {PrivateFolder}\\x.csproj");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+            Assert.That(ex.Detail, Does.Contain("MSB4025"));
+            AssertNoLocalPath(ex);
+        }
+    }
+
     /// <summary>Records every log entry so a test can assert on level, text and exception.</summary>
     private sealed class CapturingLogger : ILogger
     {

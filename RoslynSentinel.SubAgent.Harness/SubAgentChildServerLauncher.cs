@@ -144,12 +144,10 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
                     ["solutionPath"] = Path.Combine(worktreePath, solutionRelativePath),
                 },
                 progress: null, options: null, cancellationToken: cancellationToken);
-            if (!ChildToolResult.IsSuccess(loadResult, out var loadError))
+            if (!ChildToolResult.IsSuccess(loadResult, out _))
             {
-                throw new SubAgentLaunchException(
-                    FailureCode.SolutionNotLoaded,
-                    "The child server started but could not load the worktree's solution.",
-                    loadError);
+                // The whole text, not IsSuccess's cut copy: a cut envelope no longer parses.
+                throw SolutionLoadFailure(ChildToolResult.Text(loadResult));
             }
 
             return new SubAgentChildServer(client, worktreePath, runDirectory, logDirectory, runId, step, git, disposeWorktree, logger);
@@ -193,10 +191,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
 
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.StdOut))
         {
-            throw new SubAgentLaunchException(
-                FailureCode.InvalidArgument,
-                "The loaded solution is not inside a git repository, so there is nothing to create an isolated worktree from.",
-                result.StdErr.Trim());
+            throw RepoRootFailure(result.StdErr);
         }
 
         return Path.GetFullPath(result.StdOut.Trim());
@@ -236,7 +231,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
                 FailureCode.BuildFailed,
                 $"Building the worktree's RoslynSentinel server failed (exit code {result.ExitCode}). " +
                 "The base ref may not compile; try a different baseBranch.",
-                Tail($"{result.StdOut}\n{result.StdErr}".Trim(), MaxBuildDetailChars));
+                SanitizeLines($"{result.StdOut}\n{result.StdErr}"));
         }
     }
 
@@ -314,6 +309,22 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
             FailureCode.Exception,
             $"Could not create the isolated worktree for this call (base ref '{baseRef}'): {WorkspaceReloadCause.Sanitize(ex.Message)}",
             SanitizeLines(ex.Message), ex);
+
+    /// <summary>The failure for a solution directory that git does not resolve to a repository.</summary>
+    // Public (not private) only so a test can check the text without running git.
+    public static SubAgentLaunchException RepoRootFailure(string gitStdErr) =>
+        new(
+            FailureCode.InvalidArgument,
+            "The loaded solution is not inside a git repository, so there is nothing to create an isolated worktree from.",
+            SanitizeLines(gitStdErr));
+
+    /// <summary>The failure for a child server that answered LoadSolution with an error.</summary>
+    // Public (not private) only so a test can check the text without starting a child server.
+    public static SubAgentLaunchException SolutionLoadFailure(string childResultText) =>
+        new(
+            FailureCode.SolutionNotLoaded,
+            "The child server started but could not load the worktree's solution.",
+            SanitizeLines(ChildToolResult.ErrorText(childResultText)));
 
     private static string SanitizeLines(string text) =>
         Tail(
@@ -507,5 +518,32 @@ public static class ChildToolResult
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The error code, message and detail of a failed envelope, one per line and JSON-decoded, so a caller can treat
+    /// their line breaks and paths as plain text. <paramref name="text"/> unchanged when it is not such an envelope.
+    /// </summary>
+    public static string ErrorText(string text)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty(WireKeys.ErrorData, out var error)
+                && error.ValueKind == JsonValueKind.Object)
+            {
+                var parts = new[] { WireKeys.ErrorCode, WireKeys.Message, "detail" }
+                    .Select(key => error.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null)
+                    .Where(part => !string.IsNullOrWhiteSpace(part));
+                return string.Join('\n', parts);
+            }
+        }
+        catch (JsonException)
+        {
+            // A transport-level error string, not an envelope.
+        }
+
+        return text;
     }
 }
