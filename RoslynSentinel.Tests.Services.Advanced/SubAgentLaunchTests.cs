@@ -522,6 +522,7 @@ public class SubAgentLaunchTests
 
     [Test]
     [Category("SubAgentChildServerLauncher")]
+    [Category("MessageTextSubject")]
     public async Task BuildServerAsync_WhenTheBuildLogNamesAPath_KeepsTheErrorCodes_AndReturnsNoLocalPath()
     {
         var buildLog =
@@ -543,6 +544,7 @@ public class SubAgentLaunchTests
 
     [Test]
     [Category("SubAgentChildServerLauncher")]
+    [Category("MessageTextSubject")]
     public void RepoRootFailure_KeepsGitsReason_AndReturnsNoLocalPath()
     {
         var ex = SubAgentChildServerLauncher.RepoRootFailure(
@@ -559,6 +561,7 @@ public class SubAgentLaunchTests
 
     [Test]
     [Category("SubAgentChildServerLauncher")]
+    [Category("MessageTextSubject")]
     public void SolutionLoadFailure_KeepsTheChildsCodeAndReason_AndReturnsNoLocalPath()
     {
         // Long enough to be cut by a per-line limit if the envelope were treated as one line of text.
@@ -585,6 +588,7 @@ public class SubAgentLaunchTests
 
     [Test]
     [Category("SubAgentChildServerLauncher")]
+    [Category("MessageTextSubject")]
     public void SolutionLoadFailure_ForNonEnvelopeText_ReturnsNoLocalPath()
     {
         var ex = SubAgentChildServerLauncher.SolutionLoadFailure(
