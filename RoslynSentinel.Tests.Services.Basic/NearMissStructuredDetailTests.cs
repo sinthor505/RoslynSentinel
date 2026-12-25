@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("CompilerErrorLookupHelper")]

@@ -5,7 +5,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // MoveMember and ChangeSignature halves of the ambiguous-name refusal tests (InMemoryWorkspace).
 // The SyncInterface halves stay in Tests.Tools.Advanced (AmbiguousNameTargetToolTests).

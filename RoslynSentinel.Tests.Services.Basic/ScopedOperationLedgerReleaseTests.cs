@@ -15,7 +15,7 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Battery.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 public class ScopedOperationLedgerReleaseTests

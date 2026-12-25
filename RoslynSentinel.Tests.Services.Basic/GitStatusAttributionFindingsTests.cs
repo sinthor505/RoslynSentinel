@@ -18,7 +18,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.GitOps;
 
-namespace RoslynSentinel.Tests.Git;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // KNOWN FLAKE on full/parallel runs (spawns git): disregard a failure here when the change did not touch process spawning; re-run the class alone first.
 // Suspected cause: pipe EOF reads starved under load. Fix pointer: GitProcess.TryRun dedicated reader threads and GitTestRepo (docs/current/issues/closed/issue_process_spawn_test_flake.md).

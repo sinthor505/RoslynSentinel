@@ -27,7 +27,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category

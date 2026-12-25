@@ -16,7 +16,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// Tests for TestCategoryTaggingTools (TagTestCategoriesTool): the dry-run summary, the reportProject paging,

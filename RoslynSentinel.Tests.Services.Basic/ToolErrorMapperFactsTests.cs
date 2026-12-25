@@ -5,7 +5,7 @@ using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.Resolution;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Step 7 (D29): ToResultError copies a ToolException's facts onto the ResultError. Step 8: the mapper no longer renders, so the
 // message carries no hint sentence.

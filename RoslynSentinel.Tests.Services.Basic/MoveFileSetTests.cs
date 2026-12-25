@@ -15,7 +15,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Tool-level tests for the multi-file MoveFile set path (plan Step 16, rows T16.1-T16.11). Same fixture style as MoveFileTests: tests that
 // move, undo or record effects use a real PersistentWorkspaceManager over a TestSolutionFixture copy of ContosoOrders (Core and Tests);

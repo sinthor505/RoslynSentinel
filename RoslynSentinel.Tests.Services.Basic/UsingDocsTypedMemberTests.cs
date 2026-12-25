@@ -7,7 +7,7 @@ using RoslynSentinel.Tests.Support;
 
 using System.Text.Json;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // In-memory (FakeWorkspaceManager) tests; split out of BatteryTwentyFourTests so they cannot leak files into the bin dir.
 [TestFixture]

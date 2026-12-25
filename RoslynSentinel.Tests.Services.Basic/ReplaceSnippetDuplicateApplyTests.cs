@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]

@@ -21,7 +21,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 public class ToolResultErrorMappingTests

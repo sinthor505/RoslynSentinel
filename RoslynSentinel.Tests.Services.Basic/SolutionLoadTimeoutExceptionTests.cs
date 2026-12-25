@@ -3,7 +3,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 public class SolutionLoadTimeoutExceptionTests

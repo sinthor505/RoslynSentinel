@@ -12,7 +12,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("WorkspaceTools")]

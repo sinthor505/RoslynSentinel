@@ -9,7 +9,7 @@ using RoslynSentinel.Tools.Core.Envelope;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Typed-envelope checks for RenameSymbol's typed callSites and response hints: a dry run carries neither callSites nor hints;
 // a real rename carries the rewritten rows (at most five per file, the rest counted in moreCount) and exactly one DoNotRepeat

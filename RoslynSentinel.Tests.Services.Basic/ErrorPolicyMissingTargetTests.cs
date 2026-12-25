@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Services.Core;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// Coverage for the missing-target side channel: <see cref="ToolErrorMapper.ToResultError"/> records the kind of a

@@ -6,7 +6,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("AdminTools")] // sentinel:auto-category

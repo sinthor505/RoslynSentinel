@@ -10,7 +10,7 @@ using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Git;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// The rename hint of <c>Git(operation: status)</c>: an unstaged move shows as a deletion plus an untracked file, and

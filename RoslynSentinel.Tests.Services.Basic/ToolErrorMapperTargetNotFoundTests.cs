@@ -5,7 +5,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Core;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Step 7b (T10, plan_dead_end_checks): ToResultError appends a TargetNotFoundHint after the exception's own facts, only for a
 // NotFoundException that names its missing target kind. A carried ResultErrorException is returned unchanged.
