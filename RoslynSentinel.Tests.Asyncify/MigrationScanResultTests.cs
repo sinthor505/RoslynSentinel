@@ -13,15 +13,11 @@ using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Core.Navigation;
-using RoslynSentinel.Tools.Advanced;
-using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Services.Advanced.Analysis;
 using RoslynSentinel.Services.Advanced.Scan;
-using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618
 
@@ -41,7 +37,6 @@ namespace RoslynSentinel.Tests.Asyncify;
 /// </summary>
 [TestFixture]
 [Category("AsyncifyTools")] // sentinel:auto-category
-// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)
 public class MigrationScanResultTests
 {
     private IWorkspaceManager _workspaceManager;
@@ -49,7 +44,7 @@ public class MigrationScanResultTests
     private AntiPatternEngine _antiPatternEngine;
     private DiffEngine _diffEngine;
     private QualityService _qualityTools;
-    private AsyncifyTools _asyncifyTools;
+    private AsyncifyService _asyncifyService;
     private ScanService _scanTools;
     private WorkspaceServiceSet _workspaceTools;
     private string _tempDir;
@@ -75,11 +70,9 @@ public class MigrationScanResultTests
 
         _qualityTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.QualityService>(_workspaceManager);
 
-        // The async-migration scan/progress tools moved from QualityTools to
-        // AsyncifyTools during the Basic/Advanced server split.
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(
             _workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
+        _asyncifyService = new AsyncifyService(
             _antiPatternEngine,
             _asyncOptimizationEngine,
             RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
@@ -94,13 +87,13 @@ public class MigrationScanResultTests
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyService>.Instance);
 
         var config = Support.Basic.TestEngines.SentinelConfiguration();
         var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _scanTools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(_workspaceManager);
 
-        _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger<WorkspaceTools>.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
+        _workspaceTools = Support.Basic.WorkspaceServiceSetFactory.Create(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), Support.Basic.TestEngines.DiffEngine(), Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager), Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config), config, NullLogger.Instance, Support.Basic.TestEngines.BuildEngine(_workspaceManager, Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager)), symbolNavEngine, Support.Basic.TestEngines.TestRunEngine(_workspaceManager), Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
 
         // Create a temp dir so GetSolutionRoot() returns a valid path for file-write tests.
         _tempDir = Path.Combine(Path.GetTempPath(), "MigrationScanResultTests_" + Guid.NewGuid().ToString("N"));
@@ -200,7 +193,7 @@ public class Svc
 {AttrStub}");
 
         var summary = SuccessAs<MigrationScanSummary>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true),
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true),
             "Should return MigrationScanSummary when summarize=true.");
         Assert.That(summary.TotalCandidates, Is.EqualTo(5));
 
@@ -243,13 +236,13 @@ public class Svc
         SetSource(BuildManyFlaggedMethods(10));
 
         var result = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 2),
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 2),
             "Inline page should be populated.");
         Assert.That(result.Candidates.Count, Is.EqualTo(3), "Page should contain 3 items.");
         Assert.That(result.TotalCandidates, Is.EqualTo(10), "TotalCandidates should reflect all candidates.");
         Assert.That(result.NextOffset, Is.EqualTo(5), "More pages exist beyond offset 2 + limit 3 = 5 < 10.");
 
-        var lastPage = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 8));
+        var lastPage = SuccessAs<MigrationCandidatePageResult>(await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 3, offset: 8));
         Assert.That(lastPage.Candidates.Count, Is.EqualTo(2));
         Assert.That(lastPage.TotalCandidates, Is.EqualTo(10));
         Assert.That(lastPage.NextOffset, Is.Null, "The last page has no next offset.");
@@ -273,7 +266,7 @@ public class Svc
         SetSource(BuildManyFlaggedMethods(55));
 
         var result = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message")); // default limit=50, offset=0
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message")); // default limit=50, offset=0
         Assert.That(result.Candidates.Count, Is.EqualTo(50), "Default limit of 50 should be applied.");
     }
 
@@ -292,7 +285,7 @@ public class Svc
         SetSource(BuildManyFlaggedMethods(500, reason));
 
         var result = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 100, offset: 0),
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 100, offset: 0),
             "The requested page must be returned inline.");
         Assert.That(result.Candidates.Count, Is.EqualTo(100), "Page should contain the requested 100 items.");
         Assert.That(result.TotalCandidates, Is.EqualTo(500), "TotalCandidates should reflect the full post-filter count, not the page size.");
@@ -311,7 +304,7 @@ public class Svc
         SetSource(BuildManyFlaggedMethods(500, reason));
 
         // ── page 1 (limit=10, offset=0) ───────────────────────────────────────
-        var page1Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 0));
+        var page1Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 0));
         Assert.That(page1Result.Candidates.Count, Is.EqualTo(10));
         Assert.That(page1Result.TotalCandidates, Is.EqualTo(500), "TotalCandidates must be the full post-filter count, not the page size.");
         Assert.That(page1Result.NextOffset, Is.EqualTo(10));
@@ -324,7 +317,7 @@ public class Svc
         Assert.That(first.Score, Is.EqualTo(75));
 
         // ── page 2 (limit=10, offset=10) -> must be disjoint from page 1 and report the same total ──
-        var page2Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 10));
+        var page2Result = SuccessAs<MigrationCandidatePageResult>(await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", limit: 10, offset: 10));
         Assert.That(page2Result.TotalCandidates, Is.EqualTo(page1Result.TotalCandidates),
             "TotalCandidates must be consistent across pages.");
         Assert.That(page2Result.NextOffset, Is.EqualTo(20));
@@ -357,13 +350,13 @@ public class Svc
 
         // Query using only the filename (suffix match).
         var suffixResult = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: "Service.cs"),
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: "Service.cs"),
             "Suffix-only filePath should succeed.");
         Assert.That(suffixResult.Candidates.Count, Is.EqualTo(1));
 
         // Query using the full absolute path -> should yield the same finding.
         var absResult = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: AbsPath),
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", filePath: AbsPath),
             "Full absolute filePath should succeed.");
         Assert.That(absResult.Candidates.Count, Is.EqualTo(1));
 
@@ -394,7 +387,7 @@ public class Svc
 }}
 {AttrStub}", "RealFile.cs");
 
-        var error = await ServiceError.ExpectAsync(() => _asyncifyTools.ScanAsyncMigrationCandidatesTool(
+        var error = await ServiceError.ExpectAsync(() => _asyncifyService.ScanAsyncMigrationCandidatesTool(
             reason: "test message", scope: ScopeLevel.file, filePath: PathOf("NonExistent.cs")));
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -408,7 +401,7 @@ public class Svc
     public async Task T8_GetAsyncMigrationProgress_NoSolution_ReturnsSolutionNotLoaded()
     {
         // Intentionally do NOT set a solution.
-        var result = await ServiceError.ExpectAsync(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
+        var result = await ServiceError.ExpectAsync(() => _asyncifyService.GetAsyncMigrationProgressTool(reason: "test message"));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
@@ -428,7 +421,7 @@ public class Svc
         var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
         var asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(manager);
         var antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(manager);
-        var asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
+        var asyncifyService = new AsyncifyService(
             antiPatternEngine,
             asyncOptimizationEngine,
             RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(
@@ -443,12 +436,12 @@ public class Svc
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance), manager, NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyService>.Instance);
 
         using var cts = new CancellationTokenSource();
         cts.Cancel(); // already cancelled
 
-        await Assert.CatchAsync<OperationCanceledException>(async () => await asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message",
+        await Assert.CatchAsync<OperationCanceledException>(async () => await asyncifyService.GetAsyncMigrationProgressTool(reason: "test message",
             cancellationToken: cts.Token));
     }
 
@@ -473,7 +466,7 @@ public class Svc
         SetSource(sb.ToString());
 
         var summary = SuccessAs<MigrationScanSummary>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, topN: 5, minScore: 70));
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, topN: 5, minScore: 70));
 
         // Normal summary counts reflect post-minScore filter (B7).
         Assert.That(summary.TotalCandidates, Is.EqualTo(4)); // minScore=70: scores 70,80,90,100
@@ -507,7 +500,7 @@ public class Svc
 {AttrStub}");
 
         var summary = SuccessAs<MigrationScanSummary>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true));
 
         Assert.That(summary.TopCandidates, Is.Null,
             "TopCandidates must be null when neither topN nor minScore is set.");
@@ -549,7 +542,7 @@ public class Svc
     public async Task<int> GetVal(System.Threading.CancellationToken ct) { return await Task.FromResult(1); }
 }");
 
-        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message");
+        var result = await _asyncifyService.GetAsyncMigrationProgressTool(reason: "test message");
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result, Is.Not.Null);
@@ -573,7 +566,7 @@ public class Svc
     public async Task DoWork() { await Task.Delay(1); }
 }");
 
-        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message", projectName: "TestProj");
+        var result = await _asyncifyService.GetAsyncMigrationProgressTool(reason: "test message", projectName: "TestProj");
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result, Is.Not.Null);
@@ -587,7 +580,7 @@ public class Svc
         SetSource("public class Svc { }");
 
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(
-            () => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message", projectName: "NoSuchProj"));
+            () => _asyncifyService.GetAsyncMigrationProgressTool(reason: "test message", projectName: "NoSuchProj"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Project));
     }
@@ -644,7 +637,7 @@ public class Svc
 {AttrStub}");
 
         var result = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message"));
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message"));
 
         Assert.That(result.Candidates.Count, Is.EqualTo(3));
 
@@ -678,7 +671,7 @@ public class Svc
     public async Task T18_Asyncify_NoSolution_ReturnsSolutionNotLoaded()
     {
         // Intentionally do NOT set a solution.
-        var result = await ServiceError.ExpectAsync(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await ServiceError.ExpectAsync(() => _asyncifyService.AsyncifyTool(reason: "test message"));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
@@ -712,7 +705,7 @@ public class Svc
 {AttrStub}");
 
         var summary = SuccessAs<MigrationScanSummary>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, minScore: 80));
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true, minScore: 80));
 
         // TotalCandidates must equal only the count of candidates with Score >= 80.
         Assert.That(summary.TotalCandidates, Is.EqualTo(2),
@@ -759,7 +752,7 @@ public class Svc
 {AttrStub}");
 
         var result = SuccessAs<MigrationCandidatePageResult>(
-            await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 85, limit: 20));
+            await _asyncifyService.ScanAsyncMigrationCandidatesTool(reason: "test message", minScore: 85, limit: 20));
 
         // All returned candidates must satisfy minScore=85.
         Assert.That(result.Candidates.Count, Is.EqualTo(3));

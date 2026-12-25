@@ -10,8 +10,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
-using RoslynSentinel.Tools.Advanced;
-using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
@@ -24,14 +22,13 @@ namespace RoslynSentinel.Tests.Asyncify;
 // Runs on a real PersistentWorkspaceManager (never FakeWorkspaceManager, which holds its own copy of the stale check).
 [TestFixture]
 [Category("AsyncifyTools")]
-// NOTE: stays on AsyncifyTools: custom construction, and Flag goes through the tool-layer ToolCall.RunAsync wrapper this file covers (plan_tool_tests_codemod_retarget)
 public class StaleReadAsyncifyTests
 {
     // Reading agent's StartSeq past any competing write, so ConcurrentEditRefused cannot pre-empt StaleRead on one process.
     private const long StartSeqAfterEveryWrite = long.MaxValue;
 
     private IWorkspaceManager _workspaceManager;
-    private AsyncifyTools _asyncifyTools;
+    private AsyncifyService _asyncifyService;
     private string _tempDir;
 
     private const string AttrStub = """
@@ -108,7 +105,7 @@ public class StaleReadAsyncifyTests
         ToolGraph toolGraph = ToolGraph.Empty;
         FailureRouter failureRouter = new FailureRouter(toolGraph);
 
-        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
+        _asyncifyService = new AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -117,7 +114,7 @@ public class StaleReadAsyncifyTests
             validationEngine,
             failureRouter,
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyService>.Instance);
     }
 
     [TearDown]
@@ -179,7 +176,7 @@ public class StaleReadAsyncifyTests
         SetSource(SvcSource, "Svc.cs");
         var external = ObserveThenChangeOnDisk("Svc.cs");
 
-        var result = await _asyncifyTools.AddCancellationTokenTool(
+        var result = await _asyncifyService.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
             dryRun: false);
@@ -209,7 +206,7 @@ public class StaleReadAsyncifyTests
         // The agent never read the file, so no StaleRead applies. The write chokepoint still sees memory differ from
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The retry
         // then writes normally.
-        var first = await _asyncifyTools.AddCancellationTokenTool(
+        var first = await _asyncifyService.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
             dryRun: false);
@@ -223,7 +220,7 @@ public class StaleReadAsyncifyTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await _asyncifyTools.AddCancellationTokenTool(
+        var result = await _asyncifyService.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
             dryRun: false);
@@ -248,19 +245,19 @@ public class StaleReadAsyncifyTests
         SetSource(FlagPhaseSource, "OrderService.cs");
         var external = ObserveThenChangeOnDisk("OrderService.cs");
 
-        var result = await _asyncifyTools.FlagAsyncMigrationCandidates(
+        var result = await _asyncifyService.FlagAsyncMigrationCandidates(
             scope: "targets",
             flagTargets: [LoadOneTarget(PathOf("OrderService.cs"))],
             dryRun: false);
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Succeeded, Is.Zero,
+        Assert.That(result.IsError, Is.True, result.Directive);
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Succeeded, Is.Zero,
             "A refused flag write must not leave the method counted as Succeeded.");
-        Assert.That(result.SuccessData.Failed, Is.EqualTo(1));
-        var reportedText = string.Join(" | ", result.SuccessData.Failures.Select(f => f.Reason))
-            + " | " + result.SuccessData.Directive;
+        Assert.That(result.Failed, Is.EqualTo(1));
+        var reportedText = string.Join(" | ", result.Failures.Select(f => f.Reason))
+            + " | " + result.Directive;
         Assert.That(reportedText, Does.Contain("StaleRead"),
             "The refusal must be reported as StaleRead, not as a generic write failure. Reported: " + reportedText);
         Assert.That(reportedText, Does.Not.Contain("Validation: 0 error(s)"),
@@ -279,7 +276,7 @@ public class StaleReadAsyncifyTests
         SetSource(HandlerSource, "TripService.cs");
         var external = ObserveThenChangeOnDisk("TripService.cs");
 
-        var result = await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message");
+        var result = await _asyncifyService.EventHandlersToAsyncTool(reason: "test message");
 
         Assert.That(ServiceError.IsError(result), Is.True);
         Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));

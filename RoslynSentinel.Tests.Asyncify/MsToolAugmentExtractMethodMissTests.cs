@@ -8,7 +8,6 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Advanced.Asyncify;
-using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
@@ -17,7 +16,7 @@ namespace RoslynSentinel.Tests.Asyncify;
 
 /// <summary>
 /// The method-name miss of MsToolAugmentEngine.ExtractMethodSafeAsync with extractEntireBody, reached through
-/// AsyncifyTools.ExtractEventHandlersTool (the only tool that passes extractEntireBody: HandlerExtractTarget.ExtractEntireBody) -
+/// AsyncifyService.ExtractEventHandlersTool (the only caller that passes extractEntireBody: HandlerExtractTarget.ExtractEntireBody) -
 /// plan_not_found_error_orientation, Step 5e slice 4. With extractEntireBody the target's ContextSnippet carries the method name, so the text
 /// names that method (not "the snippet"), offers the ranked retry for contextSnippet, and says how the parameter is read. A dry run writes nothing;
 /// the fixture file text is compared before and after anyway.
@@ -25,7 +24,6 @@ namespace RoslynSentinel.Tests.Asyncify;
 [TestFixture]
 [Category("AsyncifyTools")] // sentinel:auto-category
 [Category("MessageTextSubject")]
-// TODO: stays on AsyncifyTools: custom construction, a direct service call would skip ThrowIfOpen() (plan_tool_tests_codemod_retarget)
 public class MsToolAugmentExtractMethodMissTests
 {
     private const string FileName = "Pricing.cs";
@@ -42,7 +40,7 @@ public class MsToolAugmentExtractMethodMissTests
         """;
 
     private IWorkspaceManager _workspaceManager;
-    private AsyncifyTools _asyncifyTools;
+    private AsyncifyService _asyncifyService;
     private string _tempDir;
 
     [SetUp]
@@ -66,7 +64,7 @@ public class MsToolAugmentExtractMethodMissTests
             new MigrationLedger(),
             NullLogger<AsyncBatchEngine>.Instance);
 
-        _asyncifyTools = new AsyncifyTools(new RoslynSentinel.Services.Advanced.Asyncify.AsyncifyService(
+        _asyncifyService = new AsyncifyService(
             antiPatternEngine,
             asyncOptEngine,
             asyncBatchEngine,
@@ -75,7 +73,7 @@ public class MsToolAugmentExtractMethodMissTests
             validationEngine,
             new FailureRouter(ToolGraph.Empty),
             new MigrationLedger(),
-            NullLogger<AsyncifyTools>.Instance), _workspaceManager, NullLogger<AsyncifyTools>.Instance);
+            NullLogger<AsyncifyService>.Instance);
 
         var path = Path.Combine(_tempDir, FileName);
         File.WriteAllText(path, Source);
@@ -104,7 +102,7 @@ public class MsToolAugmentExtractMethodMissTests
     private async Task<BatchResultSummary> RunMissAsync(string methodName)
     {
         var path = Path.Combine(_tempDir, FileName);
-        var summary = await _asyncifyTools.ExtractEventHandlersTool(
+        var summary = await _asyncifyService.ExtractEventHandlersTool(
             reason: "test message",
             targets:
             [
