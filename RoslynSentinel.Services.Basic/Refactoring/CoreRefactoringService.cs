@@ -363,7 +363,7 @@ public class CoreRefactoringService
         foreach (var (oldName, found) in mentions)
         {
             var detailResultId = await ResidualMentionDetailStore.StoreAsync(found, _workspaceManager.GetSolutionRoot(), cancellationToken);
-            views.Add(new RenamedParameterMentions(oldName, ResidualMentionSummarizer.Note(oldName, found.Count, detailResultId is not null), ResidualMentionSummarizer.Summarize(found, oldName, detailResultId)));
+            views.Add(new RenamedParameterMentions(oldName, ResidualMentionSummarizer.Summarize(found, oldName, detailResultId)));
         }
 
         return views.Count == 0 ? null : views;

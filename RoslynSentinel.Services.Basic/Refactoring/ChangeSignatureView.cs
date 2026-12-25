@@ -22,4 +22,4 @@ public sealed record ChangeSignatureView : AppliedChangeSummary
 }
 
 /// <summary>The places that still mention one renamed parameter's old name.</summary>
-public sealed record RenamedParameterMentions(string OldName, string Note, ResidualMentionsView Mentions);
+public sealed record RenamedParameterMentions(string OldName, ResidualMentionsView Mentions);

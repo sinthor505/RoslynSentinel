@@ -307,7 +307,6 @@ public class SemanticFindReplaceNullForgivingTests
         Assert.That(data.TryGetProperty("changeId", out _), Is.False);
         Assert.That(data.GetProperty("filesChanged").GetInt32(), Is.EqualTo(0));
         Assert.That(data.GetProperty("sites").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(data.GetProperty("message").GetString(), Does.Contain("nothing was written"));
         AssertSeedUnchanged();
     }
 

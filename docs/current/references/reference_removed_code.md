@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ResidualMentionSummarizer.Note
+- Removed: 2026-12-24
+- Was: `RoslynSentinel.Services.Basic/Refactoring/ResidualMentionSummarizer.cs`
+- Did: built the sentence on a rename or parameter rename saying how many places still spell the old name and whether the full rows were stored.
+- Why removed: it repeated `residualMentions.total` and `residualMentions.details` (plan_otherdata_payload_pruning, Step 3).
+- Bring back if: a result carries the mentions without those fields.
+- Last commit containing it: 769c3d30e
+
 ### TestCall, TestCallTests and scripts/rewrite-testcall.ps1
 - Removed: 2026-12-24
 - Was: `RoslynSentinel.Tests.Support.Basic/TestCall.cs`, `RoslynSentinel.Tests.Tools.Basic/TestCallTests.cs`, `scripts/rewrite-testcall.ps1`

@@ -64,7 +64,7 @@ public sealed record TestCategorySkippedEdit(string Kind, string Level, string F
 
 /// <summary>
 /// Result of <c>TagTestCategoriesTool(dryRun: false)</c>: the standard applied-change summary fields (changeId, affectedFiles,
-/// description, dryRun, validated, workspaceVersion, status, note) plus totals and per-project counts. One write batch
+/// description, dryRun, validated, workspaceVersion, status) plus totals and per-project counts. One write batch
 /// (and so one undo changeId) exists per test project, so <see cref="ChangeIds"/> lists them all; <see cref="ChangeId"/>
 /// is set only when exactly one batch was written.
 /// </summary>
@@ -119,12 +119,6 @@ public sealed record TestCategoryAppliedSummary(
     /// <summary>"N of M failed" over the per-project outcomes when any failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), Projects.Count(p => p.IsError));
-
-    public string Note => ChangeIds.Count == 0
-        ? Failed > 0 || Projects.Any(p => p.IsError)
-            ? $"Nothing was written: {Projects.Count(p => p.IsError)} of {Projects.Count} test project(s) failed and {Failed} planned edit(s) did not land. See the error and skippedEdits of each entry in projects."
-            : "Nothing was written: the plan had no edits, or every planned attribute already exists."
-        : $"Written to disk; one change per test project batch: {string.Join(", ", ChangeIds)}.";
 }
 
 internal static class TestCategoryApplyReport

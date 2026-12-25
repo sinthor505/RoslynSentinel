@@ -101,18 +101,9 @@ public static class ResidualMentionSummarizer
         return new ResidualMentionsView(mentions.Count, byBucket, topFiles, examples, details);
     }
 
-    /// <summary>The one-sentence note that accompanies the summary.</summary>
-    public static string Note(string oldName, int total, bool detailsStored) =>
-        detailsStored
-            ? $"'{oldName}' still appears in {total} place(s) Rename couldn't reach; residualMentions summarises them by bucket and the full rows per bucket are behind the residualMentions.details calls."
-            : $"'{oldName}' still appears in {total} place(s) Rename couldn't reach; residualMentions summarises them by bucket and the full rows could not be stored.";
-
     /// <summary>The note of a namespace change: <paramref name="example"/> is one stale name that appears in the mentions.</summary>
-    public static string NamespaceNote(QualifiedNameChange example, int total, bool detailsStored) =>
-        $"{total} place(s) in comments, string literals or non-source files still spell a name that the namespace change made stale (for example '{example.OldName}', now '{example.NewName}'); only code references were rewritten. "
-        + (detailsStored
-            ? "residualMentions summarises them by bucket and the full rows per bucket are behind the residualMentions.details calls."
-            : "residualMentions summarises them by bucket and the full rows could not be stored.");
+    public static string NamespaceNote(QualifiedNameChange example, int total) =>
+        $"{total} place(s) in comments, string literals or non-source files still spell a name that the namespace change made stale (for example '{example.OldName}', now '{example.NewName}'); only code references were rewritten.";
 
     /// <summary>
     /// About <paramref name="maxChars"/> characters of the mention's line centred on the match (ASCII "..." marks a cut

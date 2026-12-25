@@ -53,7 +53,7 @@ public sealed record NamespaceChangeView : AppliedChangeSummary
         return view with
         {
             ResidualMentions = ResidualMentionSummarizer.Summarize(mentions, string.Empty, detailResultId),
-            ResidualMentionsNote = ResidualMentionSummarizer.NamespaceNote(example.Count == 0 ? staleNames[0] : example[0], mentions.Count, detailResultId is not null),
+            ResidualMentionsNote = ResidualMentionSummarizer.NamespaceNote(example.Count == 0 ? staleNames[0] : example[0], mentions.Count),
         };
     }
 }

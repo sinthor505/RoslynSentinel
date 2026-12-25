@@ -175,7 +175,7 @@ public class RefactoringSignatureService
         if (string.Equals(result.OldName, result.NewName, StringComparison.Ordinal))
         {
             var unchanged = new RenameSymbolView(
-                null, dryRun, null, result.OldName, result.NewName, 0, result.UpdatedHandle, null, null, docCommentIdNote, null, null, null, null,
+                null, dryRun, null, result.OldName, result.NewName, 0, result.UpdatedHandle, null, docCommentIdNote, null, null, null, null,
                 [new OtherDataItem("RenameSymbol", $"The symbol is already named '{result.NewName}'; nothing was changed.", FindingSeverity.Info)]);
             return writeTarget is null ? unchanged : writeTarget.WithFinding(unchanged);
         }
@@ -274,12 +274,10 @@ public class RefactoringSignatureService
         // Residual mentions: return only a small summary (owner ruling D2); the full rows are stored once as an Envelope
         // large result and reached through the per-bucket GetLargeResult calls in residualMentions.details.
         ResidualMentionsView? residualView = null;
-        string? residualNote = null;
         if (result.ResidualMentions is { Count: > 0 } residualMentions)
         {
             string? detailResultId = await ResidualMentionDetailStore.StoreAsync(residualMentions, _workspaceManager.GetSolutionRoot(), cancellationToken);
             residualView = ResidualMentionSummarizer.Summarize(residualMentions, result.OldName, detailResultId);
-            residualNote = ResidualMentionSummarizer.Note(result.OldName, residualMentions.Count, detailResultId is not null);
         }
 
         // H2 R3: a model followed a RenameSymbol with an edit of a call site the rename had already rewritten (stale oldContent). The
@@ -332,7 +330,6 @@ public class RefactoringSignatureService
                 result.PendingChanges.Count,
                 result.UpdatedHandle,
                 residualView,
-                residualNote,
                 docCommentIdNote,
                 fileRenamed,
                 fileRenameNote,

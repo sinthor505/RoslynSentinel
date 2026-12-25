@@ -151,9 +151,6 @@ public class SemanticFindReplaceService
                 skipped,
                 skippedSitesNotListed,
                 filesChanged = 0,
-                message = operation == SemanticReplaceOperation.replaceConstruction
-                    ? "No creation site could be rewritten, so nothing was written. See sites for the construction sites that were found and why each was skipped."
-                    : "No call site could be rewritten, so nothing was written. See sites for the uses of the method that were found and why each was skipped.",
                 sites = listedSites
             };
         }
@@ -165,7 +162,6 @@ public class SemanticFindReplaceService
             {
                 mode = "apply",
                 filesChanged = 0,
-                message = "No redundant null-forgiving '!' on this member was found in the selected projects and files, so nothing was written.",
                 sites = outcome.Sites
             };
         }

@@ -37,7 +37,7 @@ public sealed record QualifyCrefsProjectOutcome(
     string? ErrorDetail) : IOperationResult
 {
     /// <summary>Set when a failed batch left files changed: which were written or could not be restored. Null otherwise.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PartialWrite { get; init; }
 
     /// <summary>True when the project's batch was rejected (Status is "failed").</summary>
@@ -67,7 +67,7 @@ public sealed record QualifyCrefsProjectOutcome(
 
 /// <summary>
 /// Result of QualifyCrefsTool: the applied-change summary fields (changeId, affectedFiles, description, dryRun, validated,
-/// workspaceVersion, status, note) plus totals and per-project outcomes. One write batch (and so one undo changeId)
+/// workspaceVersion, status) plus totals and per-project outcomes. One write batch (and so one undo changeId)
 /// exists per project, so <see cref="ChangeIds"/> lists them all; <see cref="ChangeId"/> is set only when exactly one
 /// batch was written.
 /// </summary>
@@ -122,14 +122,6 @@ public sealed record QualifyCrefsSummary(
     /// <summary>"N of M failed" over the per-project outcomes when any failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), FailedProjects);
-
-    public string Note => DryRun
-        ? "Dry run: nothing was written. An apply validates and writes each project as one batch."
-        : ChangeIds.Count == 0 && Projects.Any(p => p.PartialWrite is not null)
-            ? string.Join(" ", Projects.Where(p => p.PartialWrite is not null).Select(p => p.PartialWrite))
-        : ChangeIds.Count == 0
-            ? "Nothing was written: no bare member crefs needed qualifying, or every project was rejected."
-            : $"Written to disk; one change per project batch: {string.Join(", ", ChangeIds)}.";
 }
 
 /// <summary>One project's raw run: the per-document counters summed, the files that carry edits, and the batch outcome.</summary>

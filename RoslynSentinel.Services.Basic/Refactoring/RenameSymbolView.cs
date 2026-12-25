@@ -19,7 +19,6 @@ public sealed record RenameSymbolView(
     [property: JsonPropertyName("filesChanged")] int FilesChanged,
     [property: JsonPropertyName("updatedHandle")] SymbolHandle? UpdatedHandle,
     [property: JsonPropertyName("residualMentions")] ResidualMentionsView? ResidualMentions,
-    [property: JsonPropertyName("residualMentionsNote")] string? ResidualMentionsNote,
     [property: JsonPropertyName("docCommentIdNote")] string? DocCommentIdNote,
     [property: JsonPropertyName("fileRenamed")] RenameSymbolFileRenamed? FileRenamed,
     [property: JsonPropertyName("fileRenameNote")] string? FileRenameNote,

@@ -39,11 +39,6 @@ public sealed record NamedArgumentsResult : IOtherDataResult
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ChangeId { get; init; }
 
-    /// <summary>Nothing-to-convert shape only: why nothing was changed.</summary>
-    [JsonPropertyName("message")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Message { get; init; }
-
     /// <summary>Call sites converted; null for the nothing-to-convert shape.</summary>
     [JsonPropertyName("totalCallSites")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

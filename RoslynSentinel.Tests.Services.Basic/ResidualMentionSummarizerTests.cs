@@ -304,21 +304,6 @@ public class ResidualMentionSummarizerTests
     }
 
     [Test]
-    public void Note_WordingDistinguishesDetailsStoredTrueFromFalse()
-    {
-        string stored = ResidualMentionSummarizer.Note(OldName, 1200, detailsStored: true);
-        string notStored = ResidualMentionSummarizer.Note(OldName, 1200, detailsStored: false);
-
-        Assert.That(stored, Does.Contain("1200"));
-        Assert.That(stored, Does.Contain("residualMentions.details"));
-        Assert.That(stored, Does.Not.Contain("could not be stored"));
-
-        Assert.That(notStored, Does.Contain("1200"));
-        Assert.That(notStored, Does.Contain("could not be stored"));
-        Assert.That(notStored, Does.Not.Contain("residualMentions.details"));
-    }
-
-    [Test]
     public void Serialize_WireOptions_UseCamelCaseKeysAndNullDetails()
     {
         var mentions = new List<ResidualMention>

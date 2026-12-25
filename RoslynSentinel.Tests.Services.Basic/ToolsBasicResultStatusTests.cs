@@ -246,12 +246,17 @@ public class ToolsBasicResultStatusTests
     }
 
     [Test]
-    public void TestCategoryAppliedSummary_NothingWrittenWithAFailedProject_NoteDiffersFromTheNoEditsNote()
+    public void TestCategoryAppliedSummary_NothingWrittenWithAFailedProject_FieldsDifferFromTheNoEditsResult()
     {
         TestCategoryAppliedSummary clean = MakeSummary(0, false, MakeOutcome("no_changes"));
         TestCategoryAppliedSummary failed = MakeSummary(1, false, MakeOutcome("no_changes"), MakeOutcome("failed", null, "boom"));
 
-        Assert.That(failed.Note, Is.Not.EqualTo(clean.Note));
+        Assert.That(clean.ChangeIds, Is.Empty);
+        Assert.That(failed.ChangeIds, Is.Empty);
+        Assert.That(clean.Failed, Is.EqualTo(0));
+        Assert.That(failed.Failed, Is.EqualTo(1));
+        Assert.That(clean.Status, Is.EqualTo("no_changes"));
+        Assert.That(failed.Status, Is.EqualTo("partially_applied"));
     }
 
     [Test]
@@ -279,7 +284,7 @@ public class ToolsBasicResultStatusTests
             "ChangeId", "ChangeIds", "AffectedFiles", "Description", "DryRun", "Validated", "WorkspaceVersion",
             "ClassLevelAdded", "MethodLevelAdded", "RemovedStale", "SkippedExisting", "Failed", "Projects", "Warnings",
             "OtherData",
-            "Status", "Note",
+            "Status",
         }));
 
         foreach (Type type in new[] { typeof(TestCategoryProjectOutcome), typeof(TestCategoryAppliedSummary) })

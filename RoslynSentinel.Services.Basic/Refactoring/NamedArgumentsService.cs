@@ -119,7 +119,6 @@ public class NamedArgumentsService
             return WithFinding(new NamedArgumentsResult
             {
                 Mode = "apply",
-                Message = "Nothing to convert: no positional call arguments matched the scope and filters.",
                 FilesChanged = 0
             });
         }
