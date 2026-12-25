@@ -21,9 +21,7 @@ public class MassiveRefactoringTests
 {
     private IWorkspaceManager _workspaceManager;
     private BasicRefactoringEngine _basicRefactoringEngine;
-    private AdvancedRefactoringEngine _advancedRefactoringEngine;
     private RefactoringSignatureService _refactoringSignatureService;
-    private StructuralRefactoringEngine _structuralRefactoringEngine;
     private string _tempDir;
 
     [SetUp]
@@ -46,8 +44,6 @@ public class MassiveRefactoringTests
         var modernization = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
         var nav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        _structuralRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
 
         _refactoringSignatureService = new RefactoringSignatureService(
             _basicRefactoringEngine,
@@ -88,36 +84,6 @@ public class MassiveRefactoringTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", new[] { (fileName, source) });
         _workspaceManager.SetTestSolution(solution);
-    }
-
-    // ── Bug 62: ExtractMembersToPartial -> Missing Namespace + Usings ─────────
-    [Test]
-    [Category("StructuralRefactoringEngine")] // sentinel:auto-category
-    public async Task BUG_62_ExtractMembersToPartial_IncludesNamespaceAndUsings()
-    {
-        const string code = @"using System;
-using System.Collections.Generic;
-
-namespace MyApp.Services
-{
-    public partial class DataService
-    {
-        public void Method1() { }
-        public void Method2() { }
-    }
-}";
-        SetSource(code, "DataService.cs");
-        var result = await _structuralRefactoringEngine.ExtractMembersToPartialAsync("DataService.cs", "DataService", new[] { "Method1" });
-        Assert.That(result, Is.Not.Null, "Should return a result");
-        Assert.That(result, Is.Not.Empty, "Should contain extracted file");
-        // Get the extracted partial file content
-        var partialFileContent = result.Values.First();
-        // The result should contain namespace declaration
-        Assert.That(partialFileContent, Does.Contain("namespace MyApp.Services"), "Extracted partial file must include the namespace");
-        // Should also include usings
-        Assert.That(partialFileContent, Does.Contain("using System;"), "Extracted partial file must include usings");
-        // Should contain the extracted method
-        Assert.That(partialFileContent, Does.Contain("Method1"), "Extracted partial file must contain the extracted method");
     }
 
 

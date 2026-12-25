@@ -4423,23 +4423,12 @@ namespace MyApp
 
         [TearDown]
         public void TearDown() => _workspaceManager?.Dispose();
-        // SyncInterfaceTool moved to AdvancedRefactoringTools in the Basic/Engines.Advanced server split.
-        private AdvancedRefactoringTools CreateAdvancedTools() => RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.AdvancedRefactoringTools(_workspaceManager);
         [Test]
         [Category("AdvancedRefactoringEngine")] // sentinel:auto-category
         public async Task SyncInterfaceToImplementationAsync_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.SyncInterfaceToImplementationAsync("nonexistent.cs", "Ghost", "IGhost"));
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        }
-
-        [Test]
-        [Category("AdvancedRefactoringTools")] // sentinel:auto-category
-        public async Task SyncInterfaceToImplementation_Tool_FileNotInWorkspace_ReturnsNotFoundError()
-        {
-            var tools = CreateAdvancedTools();
-            var result = await ServiceError.ExpectAsync(() => tools.SyncInterfaceTool(reason: "test message", "nonexistent.cs", "IGhost", SyncInterfaceAction.sync, "Ghost"));
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]

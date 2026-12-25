@@ -1,6 +1,6 @@
-// Scoped operation ledger -> the refusal text and code surfaced by ApplyProposedChangesAsync, and the
-// ExternalFileDrift LedgerRelease / LedgerFix recovery that makes the unrelated write succeed again.
-// Disk tier: the refusal and the recovered write are proven against real files in a loaded solution.
+// Scoped operation ledger -> the refusal text and code surfaced by ApplyProposedChangesAsync. The
+// LedgerRelease / LedgerFix recovery is in ScopedOperationLedgerReleaseTests.
+// Disk tier: the refusal is proven against real files in a loaded solution.
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -71,15 +71,6 @@ public class ScopedOperationLedgerRefusalTests
         return opened;
     }
 
-    private async Task<ApplyChangesResult> ProposeAppendAsync(string targetFile, string original)
-    {
-        var changes = new Dictionary<FilePathWrapper, string>
-        {
-            [_workspaceManager.ResolveFromWire(targetFile)] = original + Environment.NewLine + "// appended by test" + Environment.NewLine
-        };
-        return await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: false);
-    }
-
     private async Task<WriteRejectedException> RefusedAppendAsync(string targetFile, string original)
     {
         var changes = new Dictionary<FilePathWrapper, string>
@@ -108,51 +99,5 @@ public class ScopedOperationLedgerRefusalTests
         }
         Assert.That(await File.ReadAllTextAsync(unrelated), Is.EqualTo(unrelatedOriginal),
             "the refused write must not have reached disk");
-    }
-
-    [Test]
-    public async Task LedgerRelease_ThenUnrelatedWrite_SucceedsAsync()
-    {
-        using var fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var (tracked, unrelated) = PickTwoFiles(fixture);
-        var unrelatedOriginal = await File.ReadAllTextAsync(unrelated);
-        OpenLedgerTrackingFile(tracked);
-        var preconditionRefusal = await RefusedAppendAsync(unrelated, unrelatedOriginal);
-        Assert.That(preconditionRefusal.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked),
-            "precondition: the write must be refused while the ledger is open");
-
-        var release = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerRelease, null);
-
-        Assert.That(release.AbandonedCount, Is.EqualTo(1));
-        await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
-    }
-
-    [Test]
-    public async Task LedgerFixAll_ThenUnrelatedWrite_SucceedsAsync()
-    {
-        using var fixture = new TestSolutionFixture();
-        await _workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var (tracked, unrelated) = PickTwoFiles(fixture);
-        var unrelatedOriginal = await File.ReadAllTextAsync(unrelated);
-        OpenLedgerTrackingFile(tracked);
-
-        var fix = ExternalFileDriftService.Ledger(Ledger, ExternalFileDriftOperation.LedgerFix, "entry-1");
-
-        Assert.That(fix.LedgerReleased, Is.True);
-        await AssertUnrelatedWriteLandedAsync(unrelated, unrelatedOriginal);
-    }
-
-    // Proves the write that was refused earlier now reaches disk as a real success.
-    private async Task AssertUnrelatedWriteLandedAsync(string unrelated, string unrelatedOriginal)
-    {
-        var result = await ProposeAppendAsync(unrelated, unrelatedOriginal);
-        var absolute = _workspaceManager.ResolveFromWire(unrelated).Absolute;
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.SucceededFiles, Does.Contain(absolute));
-        }
-        Assert.That(await File.ReadAllTextAsync(unrelated), Does.Contain("// appended by test"),
-            "the write must reach disk once the ledger is released");
     }
 }

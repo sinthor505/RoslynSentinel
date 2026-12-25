@@ -224,6 +224,7 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Battery.Basic/ScopedLedgerOperatingModeTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/ScopedOperationLedgerBlockingTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/ScopedOperationLedgerRefusalTests.cs",
+            "RoslynSentinel.Tests.Battery.Basic/ScopedOperationLedgerReleaseTests.cs",
             "RoslynSentinel.Tests.Battery.Basic/UnrecoverableBreakerTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/BatteryTwentyTests.cs",
             "RoslynSentinel.Tests.Services.Basic/EditEffectEmitterTests.cs",
