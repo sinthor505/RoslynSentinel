@@ -1,6 +1,6 @@
 # Plan: move the SubAgent feature into Services.SubAgent / Tools.SubAgent so nothing at or below Services.* references AgentLoop
 
-**Status:** APPROVED 2026-12-24. Eight steps; starts after the two plans under Execution rules have landed.
+**Status:** APPROVED 2026-12-24. Eight steps; the start condition under Execution rules is met.
 
 **Part of:** [roadmap: layering fix and project splits](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6f.
 
@@ -169,9 +169,9 @@ Owner, 2026-12-23.
 
 Run mode: Batched; six of the steps need `implementer-senior`.
 
-- **Start condition:** `plan_service_tests_into_service_projects` and `plan_toolset_legacy_flag_removal` have landed
-  (they move `SubAgentLaunchTests` / `SubAgentModelRunTests` and change tables `SubAgentRegistrationTests` uses).
-  Find the moved test files by class name.
+- **Start condition:** `plan_service_tests_into_service_projects` has landed (1880c8dd0; it moved `SubAgentLaunchTests`
+  and `SubAgentModelRunTests` to `Tests.Services.Advanced`). `plan_toolset_legacy_flag_removal` runs after this plan
+  (owner, 2026-12-24: run this one regardless of the flag removal; move the tools as planned, do not delete them).
 - Overlap: the drift/status/candidate extraction run edits `IWorkspaceManager.cs` and `FakeWorkspaceManager.cs`, which
   Steps 3 and 4 build and test against. Start once its changes to them are committed.
 - Steps run one at a time: they edit the same files.
