@@ -800,7 +800,8 @@ internal sealed class WriteChokepoint(
                     null,
                     $"Validation failed with {validationReport.Diagnostics.Count} new error(s); no files written.",
                     [],
-                    validationResult: validationReport));
+                    validationResult: validationReport,
+                    facts: await StaleTargetRereadFactsAsync(attempt, cancellationToken)));
             }
 
             OperationContext.Current?.MarkGatePassed();
@@ -978,7 +979,7 @@ internal sealed class WriteChokepoint(
         var staleFiles = new Dictionary<FilePathWrapper, string>();
         foreach (var target in attempt.Request.Changes.Keys.Concat(attempt.Request.DeletePaths))
         {
-            if (!_observedLedger.TryGetObservedHash(target, out var observedHash))
+            if (!_observedLedger.TryGetObservedHash(target, out _))
             {
                 // unobserved target: allowed, but reported as a finding when it exists on disk (a new file cannot have been read)
                 if (attempt.Request.StaleReadPolicy == StaleReadPolicy.RefuseIfObservedStale && preImages.TryGetValue(target, out var unobservedDiskText) && unobservedDiskText is not null)
@@ -988,22 +989,10 @@ internal sealed class WriteChokepoint(
                 continue;
             }
 
-            // null = file missing or unreadable: counts as stale
             preImages.TryGetValue(target, out var diskText);
-            var diskMatches = diskText is not null && ContentFingerprint.Compute(diskText) == observedHash;
-
-            // no document: disk-only comparison
-            var memoryDocumentId = _kernel.Solution!.GetDocumentIdsWithFilePath(target).FirstOrDefault();
-            var memoryMatches = true;
-            if (memoryDocumentId is not null)
+            if (await StaleReasonAsync(target, diskText, cancellationToken) is { } staleReason)
             {
-                var memoryText = (await _kernel.Solution.GetDocument(memoryDocumentId)!.GetTextAsync(cancellationToken)).ToString();
-                memoryMatches = ContentFingerprint.Compute(memoryText) == observedHash;
-            }
-
-            if (!diskMatches || !memoryMatches)
-            {
-                staleFiles[target] = diskMatches ? "changed in the workspace since you last read it" : "changed on disk since you last read it";
+                staleFiles[target] = staleReason;
             }
         }
 
@@ -1019,6 +1008,68 @@ internal sealed class WriteChokepoint(
                 validationResult: attempt.ValidationReport,
                 facts: RereadFacts(staleFiles.Keys)));
         }
+    }
+
+    // Why a target this agent has read counts as stale, or null when it was never read or still matches.
+    // diskText null = file missing or unreadable: counts as stale. No in-memory document: disk-only comparison.
+    private async Task<string?> StaleReasonAsync(FilePathWrapper target, string? diskText, CancellationToken cancellationToken)
+    {
+        if (!_observedLedger.TryGetObservedHash(target, out var observedHash))
+        {
+            return null;
+        }
+
+        var diskMatches = diskText is not null && ContentFingerprint.Compute(diskText) == observedHash;
+        var memoryDocumentId = _kernel.Solution!.GetDocumentIdsWithFilePath(target).FirstOrDefault();
+        var memoryMatches = true;
+        if (memoryDocumentId is not null)
+        {
+            var memoryText = (await _kernel.Solution.GetDocument(memoryDocumentId)!.GetTextAsync(cancellationToken)).ToString();
+            memoryMatches = ContentFingerprint.Compute(memoryText) == observedHash;
+        }
+
+        if (diskMatches && memoryMatches)
+        {
+            return null;
+        }
+
+        return diskMatches ? "changed in the workspace since you last read it" : "changed on disk since you last read it";
+    }
+
+    // The compile gate runs before the stale-read guard, so a compile refusal of a stale target carries its re-read fact: the same
+    // write repeated without the gate would be refused with StaleRead. Empty when the call has no stale-read policy.
+    private async Task<IReadOnlyList<IEngineHint>> StaleTargetRereadFactsAsync(WriteAttempt attempt, CancellationToken cancellationToken)
+    {
+        if (attempt.Request.StaleReadPolicy == StaleReadPolicy.None || attempt.Request.ExactRestore)
+        {
+            return [];
+        }
+
+        var stale = new List<FilePathWrapper>();
+        foreach (var target in attempt.Request.Changes.Keys.Concat(attempt.Request.DeletePaths))
+        {
+            if (!_observedLedger.TryGetObservedHash(target, out _))
+            {
+                continue;
+            }
+
+            string? diskText;
+            try
+            {
+                diskText = await _kernel.FileSystem.ReadAllTextIfExistsAsync(target, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                diskText = null;
+            }
+
+            if (await StaleReasonAsync(target, diskText, cancellationToken) is not null)
+            {
+                stale.Add(target);
+            }
+        }
+
+        return RereadFacts(stale);
     }
 
     // Resolver-based EOL pre-pass: computes the bytes to write per file and any attribution findings (set on

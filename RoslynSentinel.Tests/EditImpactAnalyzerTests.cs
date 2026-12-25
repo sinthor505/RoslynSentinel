@@ -279,6 +279,19 @@ public class EditImpactAnalyzerTests
     }
 
     [Test]
+    public async Task RemovedMethod_NextStepKeepsTheDeclaration_AndNamesNoEditParameter()
+    {
+        var edited = Calculator[..Calculator.IndexOf("    public decimal CalcDisc", StringComparison.Ordinal)] + "}";
+
+        var (result, _) = await GateAndAnalyzeAsync(Texts((CalculatorFile, edited)));
+
+        Assert.That(result, Is.Not.Null);
+        Assert.That(PrimaryFact(result!).Key, Is.EqualTo(EditNextStepKey.Removed));
+        // The sentence is the pinned subject: DeleteFile gets it too, so it must not name a text tool's input.
+        Assert.That(Lead(result!), Does.Contain("keep its declaration").And.Not.Contain("newContent").And.Not.Contain("oldContent"));
+    }
+
+    [Test]
     public async Task NameAndAccessibilityChangedTogether_IsARename_NextStepIsRenameSymbolThenChangeAccessibility()
     {
         // Same shape as the model's edit: rename plus public -> internal in one text edit.

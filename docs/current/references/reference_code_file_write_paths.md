@@ -33,8 +33,11 @@ In order, the method:
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
 6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock. Only introduced errors reject: baseline and candidate errors are
    compared by occurrence count per (id, message, path), so a second identical error is refused and a moved one is not.
-   `DeleteFile` runs the same gate on its delete path (deleting a referenced file is refused; its `validateOnApply:false`
-   retry is offered only where the parameter is in the schema). With `reportCompileErrors` (the text tools' `validateOnApply:false`: `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff`,
+   `DeleteFile` runs the same gate on its delete path (deleting a referenced file is refused). A compile refusal of the tools
+   that take `validateOnApply` (the text tools below) carries the same-call `validateOnApply:false` retry
+   (`Services.Basic/FileEdits/CompileRefusalRetry.cs`; rendered only where the parameter is in the schema; `ReplaceRange` has no
+   such parameter and gets none). This gate runs before the stale-read check (7b), so when a target changed since the writer
+   read it the chokepoint puts a `ReadTargetHint` on the refusal and the tools offer that re-read instead of the retry. With `reportCompileErrors` (the text tools' `validateOnApply:false`: `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff`,
    `ReplaceSnippet`/`EditSnippets`) the same single compile refuses nothing: the write lands and the introduced errors are
    returned in `ApplyChangesResult.ValidationResult`. It does not mark the gate passed, so step 7's second compile does not run.
    Semantic tools are always strict.
@@ -104,8 +107,10 @@ In order, the method:
    `Cancelled`. After one last `ThrowIfCancellationRequested`, the deletes, the write loop and its retry delays, the rollback,
    the in-memory sync and the undo blob (`OperationBlobWriter`, `OperationBlobHelper`; neither takes a token) all ignore the
    token, so a cancelled call finishes the batch and leaves an undo record. A `RetryFailedChanges` cancelled before the write
-   keeps its cached content. Not covered: a tool that calls the chokepoint several times can still be cancelled between two
-   calls (`// TODO` in `CommentingService`).
+   keeps its cached content. A tool that calls the chokepoint several times handles a cancel between two calls itself:
+   `CommentingService` (`BulkComment`) and the batch async engine stop after the first write and still save the operation
+   blob, with `BulkComment` counting the rest under the `cancelled` skip reason; a cancel before any write propagates. The
+   `BulkComment` seed writes are not in the blob (`// TODO` in `CommentingService`).
 9. Processes deletes as their own pass, then writes each file: skips content byte-identical to the pre-image (compared to the
    EOL-converted bytes, so an EOL-only change is written, not dropped), optionally logs
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,

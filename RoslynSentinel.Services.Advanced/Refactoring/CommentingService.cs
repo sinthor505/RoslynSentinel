@@ -22,6 +22,9 @@ public class CommentingService
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ILogger _logger;
 
+    /// <summary>The <see cref="CommentingResult.SkippedByReason"/> key of members left out because the call was cancelled.</summary>
+    public const string CancelledReason = "cancelled";
+
     private const int DefaultMaxMembers = 200;
     private const int DefaultMaxTokens = 2000;
 
@@ -113,6 +116,7 @@ public class CommentingService
                 unresolvedProjects.Count, string.Join(", ", unresolvedProjects));
         }
 
+        // TODO: the seed-phase [ContentHash] writes are not recorded in the operation blob, so UndoChange does not restore them.
         if (seedChanges.Count > 0 && !dryRun)
         {
             try
@@ -257,99 +261,118 @@ public class CommentingService
             .Select(g => g.ToList())
             .ToList();
 
-        // TODO: a cancel between two per-file writes throws past the operation blob below, so the files already written have no undo record; break on cancel once items is non-empty, as AsyncBatchEngine does.
-        foreach (var fileMembers in membersByFile)
+        for (var fileIndex = 0; fileIndex < membersByFile.Count; fileIndex++)
         {
+            var fileMembers = membersByFile[fileIndex];
             var currentFilePath = fileMembers[0].FilePath;
-
-            // Cap/deadline checks apply per-member-slot so a file straddling the cap still processes
-            // as many of its own members as fit, same budget semantics as the old per-member loop.
-            var toProcess = new List<CommentingEngine.MemberSite>();
-            foreach (var site in fileMembers)
-            {
-                if (commented >= maxMembers)
-                {
-                    skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = "maxMembers cap reached", Outcome = ItemRecordOutcome.Skipped });
-                    touchedFiles.Add(site.FilePath);
-                    continue;
-                }
-
-                if (deadline.HasValue && DateTime.UtcNow >= deadline.Value)
-                {
-                    skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = "maxRuntimeSeconds cap reached", Outcome = ItemRecordOutcome.Skipped });
-                    touchedFiles.Add(site.FilePath);
-                    continue;
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
-                toProcess.Add(site);
-                commented++;
-            }
-
-            if (toProcess.Count == 0)
-            {
-                continue;
-            }
-
-            var (finalText, outcomes) = await _commentingEngine.CommentFileAsync(baseSolution, currentFilePath, toProcess, DefaultMaxTokens, cancellationToken);
-
-            var succeededSites = new HashSet<CommentingEngine.MemberSite>(outcomes.Where(o => o.Succeeded).Select(o => o.Site));
-            foreach (var outcome in outcomes.Where(o => !o.Succeeded))
-            {
-                skipped.Add(new FailureDetail { FilePath = outcome.Site.FilePath, MethodName = outcome.Site.MemberName, Reason = outcome.FailureReason ?? "unknown failure", Outcome = ItemRecordOutcome.Failed });
-                touchedFiles.Add(outcome.Site.FilePath);
-                failed++;
-                foreach (var fact in outcome.Facts)
-                {
-                    if (!failedFacts.Contains(fact))
-                    {
-                        failedFacts.Add(fact);
-                    }
-                }
-            }
-
-            if (finalText == null || succeededSites.Count == 0)
-            {
-                continue;
-            }
-
-            ApplyChangesResult applyResult;
+            var skippedBeforeFile = skipped.Count;
+            var failedBeforeFile = failed;
             try
             {
-                applyResult = await _workspaceManager.ApplyProposedChangesAsync(
-                    new DocumentChangeSet { { currentFilePath, finalText } }, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-            }
-            catch (Exception ex) when (ex is IWriteFailure)
-            {
-                var failure = ((IWriteFailure)ex).Failure;
-                failedFacts.AddRange(failure.Facts.Where(fact => !failedFacts.Contains(fact)).ToList());
-                var reason = failure.RefusalCode != null
-                    ? $"write refused: {failure.Summary}"
-                    : failure.Diagnostics is not null
-                    ? $"apply validation failed ({failure.Diagnostics.Diagnostics.Count} diagnostic(s))"
-                    : "apply failed";
+                // Cap/deadline checks apply per-member-slot so a file straddling the cap still processes
+                // as many of its own members as fit, same budget semantics as the old per-member loop.
+                var toProcess = new List<CommentingEngine.MemberSite>();
+                foreach (var site in fileMembers)
+                {
+                    if (commented >= maxMembers)
+                    {
+                        skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = "maxMembers cap reached", Outcome = ItemRecordOutcome.Skipped });
+                        touchedFiles.Add(site.FilePath);
+                        continue;
+                    }
+
+                    if (deadline.HasValue && DateTime.UtcNow >= deadline.Value)
+                    {
+                        skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = "maxRuntimeSeconds cap reached", Outcome = ItemRecordOutcome.Skipped });
+                        touchedFiles.Add(site.FilePath);
+                        continue;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    toProcess.Add(site);
+                    commented++;
+                }
+
+                if (toProcess.Count == 0)
+                {
+                    continue;
+                }
+
+                var (finalText, outcomes) = await _commentingEngine.CommentFileAsync(baseSolution, currentFilePath, toProcess, DefaultMaxTokens, cancellationToken);
+
+                var succeededSites = new HashSet<CommentingEngine.MemberSite>(outcomes.Where(o => o.Succeeded).Select(o => o.Site));
+                foreach (var outcome in outcomes.Where(o => !o.Succeeded))
+                {
+                    skipped.Add(new FailureDetail { FilePath = outcome.Site.FilePath, MethodName = outcome.Site.MemberName, Reason = outcome.FailureReason ?? "unknown failure", Outcome = ItemRecordOutcome.Failed });
+                    touchedFiles.Add(outcome.Site.FilePath);
+                    failed++;
+                    foreach (var fact in outcome.Facts)
+                    {
+                        if (!failedFacts.Contains(fact))
+                        {
+                            failedFacts.Add(fact);
+                        }
+                    }
+                }
+
+                if (finalText == null || succeededSites.Count == 0)
+                {
+                    continue;
+                }
+
+                ApplyChangesResult applyResult;
+                try
+                {
+                    applyResult = await _workspaceManager.ApplyProposedChangesAsync(
+                        new DocumentChangeSet { { currentFilePath, finalText } }, validateChanges: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                }
+                catch (Exception ex) when (ex is IWriteFailure)
+                {
+                    var failure = ((IWriteFailure)ex).Failure;
+                    failedFacts.AddRange(failure.Facts.Where(fact => !failedFacts.Contains(fact)).ToList());
+                    var reason = failure.RefusalCode != null
+                        ? $"write refused: {failure.Summary}"
+                        : failure.Diagnostics is not null
+                        ? $"apply validation failed ({failure.Diagnostics.Diagnostics.Count} diagnostic(s))"
+                        : "apply failed";
+                    foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
+                    {
+                        skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = reason, Outcome = ItemRecordOutcome.Failed });
+                        touchedFiles.Add(site.FilePath);
+                        failed++;
+                    }
+
+                    continue;
+                }
+
+                string? beforeSource = null;
+                applyResult.PreImages?.TryGetValue(currentFilePath, out beforeSource);
                 foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
                 {
-                    skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = reason, Outcome = ItemRecordOutcome.Failed });
+                    items.Add(new OperationItemRecord
+                    {
+                        FilePath = site.FilePath,
+                        MethodName = site.MemberName,
+                        Outcome = ItemRecordOutcome.Succeeded,
+                        BeforeSource = beforeSource,
+                    });
                     touchedFiles.Add(site.FilePath);
-                    failed++;
+                    succeeded++;
                 }
-                continue;
             }
-
-            string? beforeSource = null;
-            applyResult.PreImages?.TryGetValue(currentFilePath, out beforeSource);
-            foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
+            // A cancel never leaves a half-written batch: once a file is written, stop here and still save the undo record below.
+            // With nothing written the cancel propagates.
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && items.Count > 0)
             {
-                items.Add(new OperationItemRecord
+                skipped.RemoveRange(skippedBeforeFile, skipped.Count - skippedBeforeFile);
+                failed = failedBeforeFile;
+                foreach (var site in membersByFile.Skip(fileIndex).SelectMany(members => members))
                 {
-                    FilePath = site.FilePath,
-                    MethodName = site.MemberName,
-                    Outcome = ItemRecordOutcome.Succeeded,
-                    BeforeSource = beforeSource,
-                });
-                touchedFiles.Add(site.FilePath);
-                succeeded++;
+                    skipped.Add(new FailureDetail { FilePath = site.FilePath, MethodName = site.MemberName, Reason = CancelledReason, Outcome = ItemRecordOutcome.Skipped });
+                    touchedFiles.Add(site.FilePath);
+                }
+
+                break;
             }
         }
 

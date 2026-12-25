@@ -221,6 +221,95 @@ public class StaleReadCommentingTests
         }
     }
 
+    // Cancels the caller's token on the given completion call. One member per file, so call 2 is the second file.
+    private sealed class CancellingLlmClient(CancellationTokenSource source, int cancelOnCall) : RoslynSentinel.Common.Llm.ILlmClient
+    {
+        private int _calls;
+
+        public Task<string> CompleteAsync(string systemPrompt, string userPrompt, int maxTokens, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _calls) == cancelOnCall)
+            {
+                source.Cancel();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return Task.FromResult("Does the work.");
+        }
+    }
+
+    // Two files that need only per-file writes (their members already carry a stale [ContentHash], so nothing is seeded).
+    private (string Path, string Source)[] SetTwoStaleFiles()
+    {
+        var first = """
+            using System;
+
+            public sealed class ContentHashAttribute(string purpose, string hash) : Attribute { }
+
+            public class OrderService
+            {
+                [ContentHash("Comment", "stale-hash")]
+                public int Count() => 1;
+            }
+            """.Replace("\r\n", "\n");
+        var second = """
+            public class InvoiceService
+            {
+                [ContentHash("Comment", "stale-hash")]
+                public int Total() => 2;
+            }
+            """.Replace("\r\n", "\n");
+        (string Path, string Source)[] files = [(PathOf("OrderService.cs"), first), (PathOf("InvoiceService.cs"), second)];
+        foreach (var file in files)
+        {
+            File.WriteAllText(file.Path, file.Source);
+        }
+
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj", Path.Combine(_tempDir, "TestProj.csproj"),
+            [("OrderService.cs", first, files[0].Path), ("InvoiceService.cs", second, files[1].Path)]));
+        return files;
+    }
+
+    private CommentingService ServiceCancellingOnCall(CancellationTokenSource source, int call) =>
+        new(new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), new CancellingLlmClient(source, call)),
+            _workspaceManager, NullLogger<CommentingService>.Instance);
+
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_CancelledAfterTheFirstFileWrite_StopsAndKeepsTheUndoRecordAsync()
+    {
+        var files = SetTwoStaleFiles();
+        using var source = new CancellationTokenSource();
+
+        var result = await ServiceCancellingOnCall(source, 2).BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.solution, dryRun: false, cancellationToken: source.Token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.CommentedThisCall, Is.EqualTo(1));
+            Assert.That(result.RemainingStale, Is.EqualTo(1));
+            Assert.That(result.SkippedByReason, Is.EquivalentTo(new Dictionary<string, int> { [CommentingService.CancelledReason] = 1 }));
+            Assert.That(files.Count(f => File.ReadAllText(f.Path) != f.Source), Is.EqualTo(1), "Only the first file may be written.");
+        }
+
+        var blobPath = Directory.GetFiles(_tempDir, result.BlobName, SearchOption.AllDirectories).Single();
+        using var blob = System.Text.Json.JsonDocument.Parse(File.ReadAllText(blobPath));
+        Assert.That(blob.RootElement.GetProperty("items").GetArrayLength(), Is.EqualTo(1), "The written file must have its undo record.");
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_CancelledBeforeAnyWrite_PropagatesAndWritesNothingAsync()
+    {
+        var files = SetTwoStaleFiles();
+        using var source = new CancellationTokenSource();
+        var service = ServiceCancellingOnCall(source, 1);
+
+        await Assert.CatchAsync<OperationCanceledException>(() => service.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.solution, dryRun: false, cancellationToken: source.Token));
+
+        Assert.That(files.Select(f => File.ReadAllText(f.Path)), Is.EqualTo(files.Select(f => f.Source)));
+    }
+
     [Test, CancelAfter(60000)]
     public async Task BulkComment_BreakerOpen_IsRefusedWithMutationBreakerOpenAndWritesNothing()
     {

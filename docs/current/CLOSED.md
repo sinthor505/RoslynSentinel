@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Compile next-step text names no parameter the tool lacks - resolved (2026-12-25)
+
+2026-12-25 15:34 A DeleteFile compile refusal says "keep it in newContent", a parameter DeleteFile does not have - live check with OperationBlobHelper.cs on build 488e08e99 - RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs NextStepFor
+
+Evidence: overnight batch G slice G4 commit "fix: compile-refusal retries, caller-neutral next steps, cancel-safe BulkComment"; EditImpactAnalyzerTests
+
+## A cancel in BulkComment keeps the undo record - resolved (2026-12-25)
+
+2026-12-25 17:30 A cancel between two per-file writes of BulkComment throws past the operation blob, so files already written have no undo record (read in source) - noticed during "A cancel never leaves a half-written batch" - RoslynSentinel.Services.Advanced/Refactoring/CommentingService.cs RunAsync (TODO:)
+
+Evidence: overnight batch G slice G4 commit "fix: compile-refusal retries, caller-neutral next steps, cancel-safe BulkComment"; StaleReadCommentingTests
+
+## A stale target gets the reread, not a validateOnApply:false retry - resolved (2026-12-25)
+
+2026-12-25 16:00 A DeleteFile compile refusal for a stale-read referenced file offers validateOnApply:false, which is then refused with StaleRead (same gate-before-stale order as WriteFile) - F3 finish, DeleteFile compile gate - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs DeleteFileTool (TODO:)
+
+Evidence: overnight batch G slice G4 commit "fix: compile-refusal retries, caller-neutral next steps, cancel-safe BulkComment"; CompileRefusalRetryTests
+
+## Compile refusals offer the validateOnApply:false retry - resolved (2026-12-25)
+
+2026-12-25 15:00 Compile rejections of WriteFile, ApplyDiff, ApplyUnifiedDiff and ReplaceSnippet offer no validateOnApply:false retry hint (DeleteFile now does) - the DeleteFile brief assumed WriteFile named it - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs WriteFileTool (TODO:)
+
+Evidence: overnight batch G slice G4 commit "fix: compile-refusal retries, caller-neutral next steps, cancel-safe BulkComment"; CompileRefusalRetryTests
+
 ## Typed writer hint for ConcurrentEditRefused, MULTI-AGENT rule into the dispatch brief - resolved (2026-12-25)
 
 Typed writer hint for `ConcurrentEditRefused`, MULTI-AGENT rule into the dispatch brief (2026-12-23) - the writer becomes a typed `IEngineHint` (path, agent id, agent type, tool, time, reason) and the policy sentence ("stop and report to your dispatcher with a line starting MULTI-AGENT: ...") is dropped from every `ConcurrentEditRefused` text copy (the two guards in `WriteChokepoint`, `WorkspaceFileEditService.UndoConcurrentEditConflict`, `OpenerTrackingLedger.OpenerConflict`, and the asserts on it in `ScopedLedgerOperatingModeTests`, `Tests.Common/EditAttributionConflictRefusalTests.cs:77` and `EditAttributionRevalidationTests.cs:102`); the MULTI-AGENT rule extends the existing wording in the brief in `.claude/skills/dispatch-implementer/SKILL.md` (tool-text rule: facts and options only; owner chose option A, P7 Decision Q14); the same typed fact also carries the `WriteLockBusy` holder and the `ScopedLedgerOwnedByOtherAgent` opener, with one renderer, and closes the four SIGNAL-GAP test markers; effort M - [plan](plans/closed/plan_pwm_p7_write_chokepoint_pipeline.md)

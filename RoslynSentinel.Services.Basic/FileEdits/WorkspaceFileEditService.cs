@@ -1340,7 +1340,7 @@ public class WorkspaceFileEditService
     private async Task<EditRefusedException> ComposeCompileRejectionAsync(
         string headline, bool isRepeat, string? liftText, Dictionary<FilePathWrapper, string> changes, DiagnosticReport validation,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, IEnumerable<ImpactVerdict>? liftVerdicts, CancellationToken cancellationToken,
-        IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<OtherDataItem>? otherData = null)
+        IReadOnlyList<BatchItemSpan>? batchItemSpans = null, IReadOnlyList<OtherDataItem>? otherData = null, IReadOnlyList<IEngineHint>? retryFacts = null)
     {
         var changedPaths = changes.Keys.Select(k => (string)k).ToList();
         var impact = await EditImpactGate.AnalyzeAsync(_workspaceManager, changes, validation, cancellationToken: cancellationToken, editedSpans: editedSpans,
@@ -1371,7 +1371,7 @@ public class WorkspaceFileEditService
             lookup.Text)
         {
             StructuredDetail = RejectionDetail(impact, liftVerdicts, validation.Diagnostics, nearMisses),
-            Facts = [.. impact?.Facts ?? [], .. batchRoute, .. lookup.Facts],
+            Facts = [.. impact?.Facts ?? [], .. batchRoute, .. lookup.Facts, .. retryFacts ?? []],
             OtherData = otherData,
         };
     }
@@ -1473,7 +1473,8 @@ public class WorkspaceFileEditService
                 liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
                 liftVerdicts, cancellationToken,
                 batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null,
-                otherData: nearMissFix?.RefusalNotes);
+                otherData: nearMissFix?.RefusalNotes,
+                retryFacts: CompileRefusalRetry.FactsFor(rejection, takesValidateOnApply: toolName != nameof(ReplaceRange)));
         }
         var applied = result!;
         ForgetFileMemories(targetPath);

@@ -789,13 +789,13 @@ public static class EditImpactAnalyzer
                 {
                     if (change.NewNameTakenIn is { } takenMemberFile && change.NewNameTakenLine > 0)
                     {
-                        return $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {change.Container} (at {takenMemberFile}:{change.NewNameTakenLine} and {change.File}:{change.Line}), so the rename would create a duplicate member and {files} file(s) still use {name}: keep {name} in newContent, or pick a name {change.Container} does not declare.";
+                        return $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {change.Container} (at {takenMemberFile}:{change.NewNameTakenLine} and {change.File}:{change.Line}), so the rename would create a duplicate member and {files} file(s) still use {name}: keep the name {name}, or pick a name {change.Container} does not declare.";
                     }
 
                     if (change.NewNameTakenIn is { } takenIn && change.NewNameTakenLine == 0)
                     {
                         var takenFile = Path.GetFileName(takenIn);
-                        return $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {takenFile}, so the rename would create a duplicate type and {files} file(s) still use {name}: keep {name} in newContent, or pick a name no file declares. "
+                        return $"This edit renames {name} to {change.NewName}, but {change.NewName} is already declared in {takenFile}, so the rename would create a duplicate type and {files} file(s) still use {name}: keep the name {name}, or pick a name no file declares. "
                             + $"If {takenFile} is the superseded copy, delete that file, or remove its {change.NewName} declaration, in the same step as this change.";
                     }
 
@@ -836,9 +836,9 @@ public static class EditImpactAnalyzer
                 {
                     // Lead with "keep it": a model that removed an unrelated member by accident read "change
                     // every affected use" as "delete the tests that use it" (run 20261110-075436-856).
-                    var lead = $"This edit removes {name} and {files} file(s) still use it. If you did not mean to remove {name}, " +
-                        $"keep it in newContent. If removing it is intended, update those uses (never delete or disable a test to make it compile): ";
-                    return lead + batch;
+                    // A delete has no text to keep the declaration in and no edit batch to join, so the wording names neither.
+                    return $"This edit removes {name} and {files} file(s) still use it. If you did not mean to remove {name}, " +
+                        $"keep its declaration. If removing it is intended, update those uses first, or in the same call where one call can edit every affected file (never delete or disable a test to make it compile).";
                 }
         }
     }
@@ -861,9 +861,9 @@ public static class EditImpactAnalyzer
             var count = uses.Select(u => (File: Path.GetFileName(u.FilePath.ToString()), u.StartLine)).Distinct().Count();
             return change.Kind == SymbolChangeKind.Renamed
                 ? $"This edit renames {change.DeclarationKind} {change.OldName} to {change.NewName} in {member}, but {count} use(s) of {change.OldName} are outside your edit: "
-                    + $"widen oldContent to cover every use (for example the whole {member} body), or add a batchEdits item per use, so all uses are renamed in the same call."
+                    + $"rename every use in the same call (for example by replacing the whole {member} body)."
                 : $"This edit removes {change.DeclarationKind} {change.OldName} from {member} and {count} use(s) of it are outside your edit: "
-                    + $"keep {change.OldName} in newContent, or widen oldContent to cover every use and update them in the same call.";
+                    + $"keep the declaration of {change.OldName}, or update every use in the same call.";
         }
 
         return NextStepFor(change, uses);
