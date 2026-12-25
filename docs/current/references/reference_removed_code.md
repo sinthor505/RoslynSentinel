@@ -32,6 +32,16 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### WorkspaceFileContent.ReadAllTextShared and HasUtf8BomAsync (moved to DiskFileSystem)
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Engines.Core.Workspace/WorkspaceFileContent.cs`
+- Did: read a file without blocking a concurrent delete or rename, and probed a file for a UTF-8 BOM.
+- Why removed: moved to `DiskFileSystem` (`ReadAllTextShared`, `HasUtf8Bom`) in
+  `RoslynSentinel.Engines.Core/WorkspaceManagement/IFileSystem.cs`; workspace code reaches them through `IFileSystem`
+  (plan_pwm_test_double_real_hub, Step 1).
+- Bring back if: never; call `IFileSystem` (or `DiskFileSystem.Instance`).
+- Last commit containing it: cde3a0da2
+
 ### Mode table (ToolClassRegistry mode sets and their helpers)
 - Removed: 2026-12-25
 - Was: `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs` (`ModeToToolClasses`, `ClaudeLeanMode`, `ExperimentalMode`,

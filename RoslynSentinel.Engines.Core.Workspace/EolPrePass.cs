@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.LineEndings;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -16,9 +17,12 @@ internal sealed class EolPrePass
 {
     private readonly ILogger _logger;
 
-    public EolPrePass(ILogger logger)
+    private readonly IFileSystem _fileSystem;
+
+    public EolPrePass(ILogger logger, IFileSystem? fileSystem = null)
     {
         _logger = logger;
+        _fileSystem = fileSystem ?? DiskFileSystem.Instance;
     }
 
     /// <summary>Per-instance EOL mode override; the effective mode is this, else <see cref="EolPolicyOptions.Mode"/>. Lets tests pick a mode without touching the static.</summary>
@@ -27,7 +31,7 @@ internal sealed class EolPrePass
     /// <summary>Resolves the EOL style for a file from the effective mode, the pre-image text and .editorconfig.</summary>
     public string ResolveEol(string filePath, string? preImageText)
     {
-        return EolResolver.Resolve(ModeOverride ?? EolPolicyOptions.Mode, preImageText, EditorConfigEolReader.Read(filePath));
+        return EolResolver.Resolve(ModeOverride ?? EolPolicyOptions.Mode, preImageText, EditorConfigEolReader.Read(filePath, _fileSystem));
     }
 
     // Resolver-based EOL pre-pass for ApplyProposedChangesAsync (plan_eol_policy_and_write_chokepoint.md step 5).
@@ -49,7 +53,7 @@ internal sealed class EolPrePass
         foreach (var change in changes)
         {
             string filePath = change.Key;
-            var editorConfigEol = EditorConfigEolReader.Read(filePath);
+            var editorConfigEol = EditorConfigEolReader.Read(filePath, _fileSystem);
             preImages.TryGetValue(filePath, out var pre);
 
             if (!EolWritePolicy.TryComputeContentToWrite(mode, filePath, pre, change.Value, editorConfigEol, exactRestore, out var contentToWrite, out var refusalMessage, verbatim))

@@ -53,7 +53,7 @@ internal sealed class DocumentFolder(
                     return;
                 }
 
-                var diskText = await FileIoHelper.ReadAllTextIfExistsAsync(path, ct);
+                var diskText = await kernel.FileSystem.ReadAllTextIfExistsAsync(path, ct);
                 if (diskText is null)
                 {
                     return;
@@ -245,7 +245,7 @@ internal sealed class DocumentFolder(
                 continue;
             }
 
-            if (!File.Exists(filePath))
+            if (!kernel.FileSystem.FileExists(filePath))
             {
                 loadTracker.NoteFileFolded(filePath);
                 // File is gone (e.g. the old half of a rename) -> drop its tracked Document so
@@ -259,7 +259,7 @@ internal sealed class DocumentFolder(
             string content;
             try
             {
-                content = await FileIoHelper.ReadAllTextAsync(filePath, cancellationToken);
+                content = await kernel.FileSystem.ReadAllTextAsync(filePath, cancellationToken);
             }
             catch (Exception ex)
             {

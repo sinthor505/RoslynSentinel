@@ -4,6 +4,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
+
 namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
@@ -22,11 +24,15 @@ internal sealed class WorkspaceKernel : IDisposable
     internal TimeSpan SlowReadWaitThreshold { get; set; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Creates a kernel that logs slow read waits to <paramref name="logger"/>.</summary>
-    public WorkspaceKernel(ILogger logger)
+    public WorkspaceKernel(ILogger logger, IFileSystem? fileSystem = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;
+        FileSystem = fileSystem ?? DiskFileSystem.Instance;
     }
+
+    /// <summary>The disk access of this workspace.</summary>
+    internal IFileSystem FileSystem { get; }
 
     public MSBuildWorkspace? Workspace { get; private set; }
 
@@ -57,8 +63,8 @@ internal sealed class WorkspaceKernel : IDisposable
         return filePath is not null ? Path.GetDirectoryName(filePath) : null;
     }
 
-    /// <summary>Directory the cross-process write lock is rooted in: the test root if set, else <see cref="SolutionRoot"/>.</summary>
-    internal string? WriteLockRoot() => TestSolutionRoot ?? SolutionRoot();
+    /// <summary>Directory the cross-process write lock is rooted in: the test root if set, else what <see cref="FileSystem"/> makes of <see cref="SolutionRoot"/>.</summary>
+    internal string? WriteLockRoot() => TestSolutionRoot ?? FileSystem.WriteLockRoot(SolutionRoot());
 
     /// <summary>Waits for the write lock (cancellable) and returns a scope that owns it until disposed.</summary>
     public async Task<WorkspaceWriteScope> EnterWriteAsync(CancellationToken cancellationToken)

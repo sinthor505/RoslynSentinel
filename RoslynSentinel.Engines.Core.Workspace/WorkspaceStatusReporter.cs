@@ -29,13 +29,13 @@ internal sealed class WorkspaceStatusReporter(WorkspaceKernel kernel, WorkspaceL
             foreach (var doc in _kernel.Solution.Projects.SelectMany(p => p.Documents))
             {
                 var path = doc.FilePath;
-                if (path == null || !File.Exists(path))
+                if (path == null || !_kernel.FileSystem.FileExists(path))
                 {
                     continue;
                 }
 
                 var baseline = _loadTracker.TryGetFoldedAt(PathKeys.Of(path), out var foldedAt) && foldedAt > loadedUtc ? foldedAt : loadedUtc;
-                if (File.GetLastWriteTimeUtc(path) > baseline)
+                if (_kernel.FileSystem.GetLastWriteTimeUtc(path) > baseline)
                 {
                     staleCount++;
                     if (sampleStaleFiles.Count < 5)

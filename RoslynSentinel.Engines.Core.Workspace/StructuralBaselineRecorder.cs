@@ -28,18 +28,18 @@ internal sealed class StructuralBaselineRecorder(WorkspaceKernel kernel, FileBas
 
         foreach (var document in solution.Projects.SelectMany(p => p.Documents))
         {
-            if (document.FilePath is null || !File.Exists(document.FilePath))
+            if (document.FilePath is null || !_kernel.FileSystem.FileExists(document.FilePath))
             {
                 continue;
             }
 
             try
             {
-                var content = WorkspaceFileContent.ReadAllTextShared(document.FilePath);
+                var content = _kernel.FileSystem.ReadAllTextShared(document.FilePath);
                 var filePath = new FilePathWrapper(document.FilePath);
                 _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(content));
                 // Detect whether the file has a UTF-8 BOM by checking the first three bytes.
-                _fileBaseline.RecordBom(filePath, WorkspaceFileContent.HasUtf8BomAsync(document.FilePath));
+                _fileBaseline.RecordBom(filePath, _kernel.FileSystem.HasUtf8Bom(document.FilePath));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -64,14 +64,14 @@ internal sealed class StructuralBaselineRecorder(WorkspaceKernel kernel, FileBas
             .Append(solution.FilePath);
         foreach (var structuralFilePath in structuralFilePaths)
         {
-            if (string.IsNullOrEmpty(structuralFilePath) || !File.Exists(structuralFilePath))
+            if (string.IsNullOrEmpty(structuralFilePath) || !_kernel.FileSystem.FileExists(structuralFilePath))
             {
                 continue;
             }
 
             try
             {
-                _fileBaseline.RecordHash(new FilePathWrapper(structuralFilePath), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(structuralFilePath)));
+                _fileBaseline.RecordHash(new FilePathWrapper(structuralFilePath), WorkspaceFileContent.ComputeContentHash(_kernel.FileSystem.ReadAllTextShared(structuralFilePath)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -88,14 +88,14 @@ internal sealed class StructuralBaselineRecorder(WorkspaceKernel kernel, FileBas
     {
         foreach (var path in changedPaths)
         {
-            if (!WorkspaceStaleText.IsBuildConfigFile(path) || !File.Exists(path))
+            if (!WorkspaceStaleText.IsBuildConfigFile(path) || !_kernel.FileSystem.FileExists(path))
             {
                 continue;
             }
 
             try
             {
-                _fileBaseline.RecordHash(new FilePathWrapper(path), WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
+                _fileBaseline.RecordHash(new FilePathWrapper(path), WorkspaceFileContent.ComputeContentHash(_kernel.FileSystem.ReadAllTextShared(path)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

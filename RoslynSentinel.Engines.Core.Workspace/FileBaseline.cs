@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Locking;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -26,14 +27,17 @@ internal sealed class FileBaseline
 
     private readonly TimeProvider _time;
 
+    private readonly IFileSystem _fileSystem;
+
     internal sealed record ExpectedWrite(DateTime Timestamp, string Content);
 
     // How long after a recorded write an event still counts as its echo. An entry whose age is exactly the window is neither fresh nor pruned.
     internal static readonly TimeSpan EchoWindow = TimeSpan.FromSeconds(5);
 
-    internal FileBaseline(TimeProvider? time = null)
+    internal FileBaseline(TimeProvider? time = null, IFileSystem? fileSystem = null)
     {
         _time = time ?? TimeProvider.System;
+        _fileSystem = fileSystem ?? DiskFileSystem.Instance;
     }
 
     // Record-before-write: "" for a delete, the content as a disk read returns it for a write, original-or-empty for a rollback.
@@ -76,7 +80,7 @@ internal sealed class FileBaseline
                     }
 
                     // Throws here are common if the watcher checks are fill in response to the server writing it, and does not indicate a problem. The exception will be caught and handled.
-                    var onDiskContent = File.Exists(fullPath) ? WorkspaceFileContent.ReadAllTextShared(fullPath) : null;
+                    var onDiskContent = _fileSystem.FileExists(fullPath) ? _fileSystem.ReadAllTextShared(fullPath) : null;
                     var onDiskHash = onDiskContent is null ? null : WorkspaceFileContent.ComputeContentHash(onDiskContent);
                     if (logger.IsEnabled(LogLevel.Debug))
                     {
@@ -120,7 +124,7 @@ internal sealed class FileBaseline
         // narrower check just below, for a genuine tracked delete via deletePaths.
         if (TryGetFreshExpectedWrite(PathKeys.Of(fullPath), out var recordedChange))
         {
-            if (changeType is WatcherChangeTypes.Deleted && recordedChange.Content.Length == 0 && !File.Exists(fullPath))
+            if (changeType is WatcherChangeTypes.Deleted && recordedChange.Content.Length == 0 && !_fileSystem.FileExists(fullPath))
             {
                 // Our own tracked delete (ApplyProposedChangesAsync's deletePaths branch records
                 // an empty-string sentinel before deleting -> see its call site). Content can't be
@@ -145,7 +149,7 @@ internal sealed class FileBaseline
             {
                 try
                 {
-                    var onDiskContent = File.Exists(fullPath) ? WorkspaceFileContent.ReadAllTextShared(fullPath) : null;
+                    var onDiskContent = _fileSystem.FileExists(fullPath) ? _fileSystem.ReadAllTextShared(fullPath) : null;
                     if (onDiskContent == recordedChange.Content)
                     {
                         return true;

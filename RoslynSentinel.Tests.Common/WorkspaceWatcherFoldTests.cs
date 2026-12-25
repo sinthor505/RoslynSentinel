@@ -290,4 +290,13 @@ public class WorkspaceWatcherFoldTests
         Assert.That(candidates.SearchDirectory, Is.EqualTo(dir));
         Assert.That(candidates.Paths, Is.EqualTo(new[] { solution }));
     }
+
+    [Test]
+    public void SetTestSolution_OnDisk_DoesNotReportLoaded()
+    {
+        var file = Path.Combine(NewTempDir(), "A.cs");
+        using var manager = NewManager(file, Original);
+
+        Assert.That(manager.SolutionLoadStatus, Is.Not.EqualTo(SolutionLoadStatus.Loaded));
+    }
 }

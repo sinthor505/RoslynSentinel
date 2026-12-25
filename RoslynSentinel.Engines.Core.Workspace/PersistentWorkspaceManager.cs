@@ -32,6 +32,7 @@ using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.OperationLedger;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -107,7 +108,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     // encoding when writing changes back. Populated wholesale on LoadSolutionAsync and by RegisterOwnWrites, and re-read
     // from disk for every existing target at the start of each chokepoint write, because the hash gate is BOM-blind and
     // never reports a BOM-only external change. A missing file keeps its entry, so restoring a deleted file keeps its BOM.
-    private readonly FileBaseline _fileBaseline = new();
+    private readonly FileBaseline _fileBaseline;
     private readonly ObservedHashLedger _observedLedger = new();
 
     internal FileBaseline FileBaselineForTest => _fileBaseline;
@@ -199,14 +200,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     private readonly ReloadCoordinator _coordinator;
     private readonly WriteChokepoint _chokepoint;
 
-    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null)
+    public PersistentWorkspaceManager(ILogger<IWorkspaceManager> logger, IRepoProbe? repoProbe = null, SentinelConfiguration? analyzerRuleConfig = null, IWorkspaceWarmup? warmup = null, IFileSystem? fileSystem = null)
     {
         _logger = logger;
-        _kernel = new WorkspaceKernel(logger);
+        _kernel = new WorkspaceKernel(logger, fileSystem);
+        _fileBaseline = new FileBaseline(fileSystem: fileSystem);
         _loadTracker = new WorkspaceLoadTracker(_kernel);
         _folder = new DocumentFolder(_kernel, _pendingFolds, _loadTracker, _fileBaseline, () => _fileWatcher!.HasPendingOverflow, logger);
         _reader = new SolutionReader(_kernel, _loadTracker);
-        _eolPrePass = new EolPrePass(logger);
+        _eolPrePass = new EolPrePass(logger, fileSystem);
         _ledger = new OpenerTrackingLedger(new ScopedOperationLedgerEngine(), logger);
         _repoProbe = repoProbe;
         _warmup = warmup;
@@ -399,6 +401,10 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
     public void SetTestSolution(Solution solution)
     {
         _kernel.PublishForTest(solution);
+        if (_kernel.FileSystem.OnSolutionInjected(solution))
+        {
+            _loadTracker.MarkInjectedSolutionLoaded();
+        }
     }
 
     /// <summary>

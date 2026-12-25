@@ -57,7 +57,7 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
     {
         foreach (var path in paths)
         {
-            if (!File.Exists(path))
+            if (!_kernel.FileSystem.FileExists(path))
             {
                 continue;
             }
@@ -65,10 +65,10 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
             try
             {
                 var key = new FilePathWrapper(path);
-                _fileBaseline.RecordHash(key, WorkspaceFileContent.ComputeContentHash(WorkspaceFileContent.ReadAllTextShared(path)));
+                _fileBaseline.RecordHash(key, WorkspaceFileContent.ComputeContentHash(_kernel.FileSystem.ReadAllTextShared(path)));
                 if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                 {
-                    _fileBaseline.RecordBom(key, WorkspaceFileContent.HasUtf8BomAsync(path));
+                    _fileBaseline.RecordBom(key, _kernel.FileSystem.HasUtf8Bom(path));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -97,7 +97,7 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
         var driftedFiles = new List<string>();
         foreach (var document in solution.Projects.SelectMany(p => p.Documents))
         {
-            if (document.FilePath is null || !File.Exists(document.FilePath))
+            if (document.FilePath is null || !_kernel.FileSystem.FileExists(document.FilePath))
             {
                 continue;
             }
@@ -105,7 +105,7 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
             string onDiskText;
             try
             {
-                onDiskText = await File.ReadAllTextAsync(document.FilePath, cancellationToken);
+                onDiskText = await _kernel.FileSystem.ReadAllTextUnlockedAsync(document.FilePath, cancellationToken);
             }
             catch (IOException)
             {
@@ -178,7 +178,7 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
         try
         {
             var solution = _kernel.Solution;
-            if (solution is null || FilePathLock.IsLocked(fullPath) || !File.Exists(fullPath))
+            if (solution is null || FilePathLock.IsLocked(fullPath) || !_kernel.FileSystem.FileExists(fullPath))
             {
                 return false;
             }
@@ -189,7 +189,7 @@ internal sealed class WorkspaceDriftTracker(WorkspaceKernel kernel, DriftList dr
                 return false;
             }
 
-            return WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText.ToString(), WorkspaceFileContent.ReadAllTextShared(fullPath));
+            return WorkspaceFileContent.DocumentTextMatchesDisk(inMemoryText.ToString(), _kernel.FileSystem.ReadAllTextShared(fullPath));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

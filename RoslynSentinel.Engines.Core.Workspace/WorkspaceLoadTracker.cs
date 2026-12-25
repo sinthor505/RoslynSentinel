@@ -110,6 +110,15 @@ internal sealed class WorkspaceLoadTracker(WorkspaceKernel kernel) : IWorkspaceL
         toComplete?.TrySetResult();
     }
 
+    // A solution handed to the workspace without a load (see IFileSystem.OnSolutionInjected) counts as loaded.
+    internal void MarkInjectedSolutionLoaded()
+    {
+        lock (_loadStatusSync)
+        {
+            Volatile.Write(ref _terminalLoadStatus, (int)SolutionLoadStatus.Loaded);
+        }
+    }
+
     // Starts a post-write background reload (the work in body) as a tracked load: the status is already Loading when this returns
     // (Begin runs synchronously, before the pool hop), so the writing call's caller and the next call's read entry see it, and the
     // writing call itself never waits. Every Begin is paired with an End: in the task's finally, or here when the task could not be queued.

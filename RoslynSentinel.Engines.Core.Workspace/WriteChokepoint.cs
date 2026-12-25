@@ -737,7 +737,7 @@ internal sealed class WriteChokepoint(
         {
             try
             {
-                var preImage = await FileIoHelper.ReadAllTextIfExistsAsync(key, cancellationToken);
+                var preImage = await _kernel.FileSystem.ReadAllTextIfExistsAsync(key, cancellationToken);
                 preImages[key] = preImage;
                 if (preImage is null && attempt.Request.Changes.ContainsKey(key) && !attempt.Request.DeletePaths.Contains(key))
                 {
@@ -843,7 +843,7 @@ internal sealed class WriteChokepoint(
         {
             if (preImages.TryGetValue(target, out var existingText) && existingText is not null)
             {
-                _fileBaseline.RecordBom(target, WorkspaceFileContent.HasUtf8BomAsync(target));
+                _fileBaseline.RecordBom(target, _kernel.FileSystem.HasUtf8Bom(target));
             }
         }
     }
@@ -861,7 +861,7 @@ internal sealed class WriteChokepoint(
             _fileBaseline.ExpectWrite(filePath, string.Empty);
             try
             {
-                await FileIoHelper.DeleteAsync(filePath, cancellationToken);
+                await _kernel.FileSystem.DeleteAsync(filePath, cancellationToken);
                 write.Succeeded.Add(filePath);
                 _fileBaseline.RemoveHash(filePath);
                 _observedLedger.RemoveObservedForAllAgents(filePath);
@@ -958,7 +958,7 @@ internal sealed class WriteChokepoint(
                     {
                         encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
                     }
-                    await FileIoHelper.WriteAllTextAsync(filePath, contentToWrite, encoding, cancellationToken);
+                    await _kernel.FileSystem.WriteAllTextAsync(filePath, contentToWrite, encoding, cancellationToken);
                     success = true;
                     write.Succeeded.Add(filePath);
                     write.PostImages[filePath] = contentAsRead;
@@ -1026,13 +1026,13 @@ internal sealed class WriteChokepoint(
                     _fileBaseline.ExpectWrite(filePath, original ?? "");
                     if (original is null)
                     {
-                        await FileIoHelper.DeleteAsync(filePath, CancellationToken.None);
+                        await _kernel.FileSystem.DeleteAsync(filePath, CancellationToken.None);
                         _fileBaseline.RemoveHash(filePath);
                         _observedLedger.RemoveObservedForAllAgents(filePath);
                     }
                     else
                     {
-                        await FileIoHelper.WriteAllTextAsync(filePath, original, _fileBaseline.TryGetBom(filePath, out var hadBomOnRestore) && hadBomOnRestore ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
+                        await _kernel.FileSystem.WriteAllTextAsync(filePath, original, _fileBaseline.TryGetBom(filePath, out var hadBomOnRestore) && hadBomOnRestore ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
                         _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(original));
                         _observedLedger.RefreshObservedForWriter(filePath, WorkspaceFileContent.ComputeContentHash(original));
                     }
