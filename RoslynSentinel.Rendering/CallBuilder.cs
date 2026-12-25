@@ -56,6 +56,12 @@ public static class CallBuilder
             return null;
         }
 
+        // The argument validator refuses validateOnApply:false where the profile hides the parameter, so that call would not run.
+        if (set.TryGetValue("validateOnApply", out var validate) && validate == "false" && ToolCallHint.Current.IsHidden(toolName, "validateOnApply"))
+        {
+            return null;
+        }
+
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (name, value) in context.CallArguments)
         {

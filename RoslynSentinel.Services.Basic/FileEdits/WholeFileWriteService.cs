@@ -103,6 +103,7 @@ public class WholeFileWriteService
         }
         catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
         {
+            // TODO: this refusal (and those of ApplyDiff, ApplyUnifiedDiff, ReplaceSnippet) offers no validateOnApply:false retry hint; DeleteFile's does.
             var report = ex.Failure.Diagnostics;
             var nearMissFix = await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, changes, report, "WriteFile", StaleReadPolicy.RefuseIfObservedStale, cancellationToken);
             if (nearMissFix?.ApplyResult is not { } correctedResult)
@@ -126,7 +127,9 @@ public class WholeFileWriteService
 
     public async Task<object> DeleteFileTool(
     ToolCallReason reason,
-    string filePath, CancellationToken cancellationToken = default)
+    string filePath,
+    bool validateOnApply = true,
+    CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
 
@@ -147,12 +150,28 @@ public class WholeFileWriteService
         }
 
         await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
-        var result = await _workspaceManager.ApplyProposedChangesAsync(
-            changes: [],
-            cancellationToken: cancellationToken,
-            deletePaths: [filePathResolved],
-            operationLabel: "DeleteFile",
-            staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+        ApplyChangesResult result;
+        try
+        {
+            result = await _workspaceManager.ApplyProposedChangesAsync(
+                changes: [],
+                validateChanges: validateOnApply,
+                cancellationToken: cancellationToken,
+                deletePaths: [filePathResolved],
+                operationLabel: "DeleteFile",
+                staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale,
+                reportCompileErrors: !validateOnApply);
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.Diagnostics is not null)
+        {
+            var report = ex.Failure.Diagnostics;
+            var rejection = await EditImpactGate.RejectionAsync(_workspaceManager, new DocumentChangeSet(), report, "DeleteFile: deleting this file would introduce new compiler errors - nothing was deleted. Files that use each other's declarations each fail this check when deleted one at a time.\n",
+                renamedAway => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, cancellationToken, renamedAwayNames: renamedAway),
+                cancellationToken, deletePaths: [filePathResolved]);
+            // TODO: for a file changed on disk since this agent read it, this retry is refused again with StaleRead (the stale check runs after the compile gate, as for WriteFile).
+            var retry = new RetryInputsHint(new Dictionary<string, string> { ["validateOnApply"] = "false" }, []);
+            throw WriteRefusal.ToException(rejection with { Facts = [.. rejection.Facts, retry] });
+        }
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
         var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);

@@ -50,7 +50,9 @@ public class WholeFileWriteTools
     [Description("Deletes a file from disk; fails if it doesn't exist. Undoable via UndoChange.")]
     public Task<object> DeleteFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, CancellationToken cancellationToken = default) => _wholeFileWriteService.DeleteFileTool(reason, filePath, cancellationToken);
+        [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
+        [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
+        CancellationToken cancellationToken = default) => _wholeFileWriteService.DeleteFileTool(reason, filePath, validateOnApply, cancellationToken);
 
     [McpServerTool(Name = "MoveFile")]
     [Produces(DataTag.ResultOnly)]

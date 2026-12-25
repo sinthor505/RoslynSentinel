@@ -33,7 +33,8 @@ In order, the method:
    disk by step 7c. `ExternalFileDrift` lists the drift for visibility only; `Acknowledge` clears that list and never gates writes.
 6. Optionally compile-validates the whole batch (`validateChanges`, via `ValidationEngine`) before taking either lock. Only introduced errors reject: baseline and candidate errors are
    compared by occurrence count per (id, message, path), so a second identical error is refused and a moved one is not.
-   With `reportCompileErrors` (the text tools' `validateOnApply:false`: `WriteFile`, `ApplyDiff`, `ApplyUnifiedDiff`,
+   `DeleteFile` runs the same gate on its delete path (deleting a referenced file is refused; its `validateOnApply:false`
+   retry is offered only where the parameter is in the schema). With `reportCompileErrors` (the text tools' `validateOnApply:false`: `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff`,
    `ReplaceSnippet`/`EditSnippets`) the same single compile refuses nothing: the write lands and the introduced errors are
    returned in `ApplyChangesResult.ValidationResult`. It does not mark the gate passed, so step 7's second compile does not run.
    Semantic tools are always strict.

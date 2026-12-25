@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## `DeleteFile` skips the compile gate - resolved (2026-12-25)
+
+`DeleteFile` skips the compile gate (2026-12-23) - deleting a referenced `.cs` succeeds silently (`WholeFileWriteService.cs:143` passes no `validateChanges`); add `validateOnApply = true` as on `WriteFile`, the refusal naming the `validateOnApply:false` retry (also the way to delete mutually referencing files); check: deleting a referenced file is refused and the retry deletes it; effort S
+
+Evidence: DeleteFile has validateOnApply=true with a validateOnApply:false retry hint; DeleteFileCompileGateTests (refused and nothing deleted, retry deletes, unreferenced .cs and .md delete); commit subject: fix: run the compile gate on DeleteFile
+
 ## Compile-gate rule: text tools may leave errors, semantic tools are strict - resolved (2026-12-25)
 
 Compile-gate rule: text tools may leave errors, semantic tools are strict (2026-12-01) - report mode is parked, see its own line; decided 2026-12-23 (owner): state the rule (`validateOnApply:false` on text tools only, semantic tools always strict, one batch call is one atomic set under its tool's gate, item loops skip and report) and make a `validateOnApply:false` write compile and return the errors it left; `Member` gets the flag only if leaf-first ordering still bites; effort S - [idea, Decisions](ideas/idea_compile_gate_report_mode.md)

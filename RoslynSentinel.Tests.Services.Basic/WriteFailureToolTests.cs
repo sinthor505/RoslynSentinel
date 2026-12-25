@@ -552,3 +552,100 @@ public class ReportModeWriteTests
         }
     }
 }
+// DeleteFile runs the compile gate. C.cs uses class A, Free.cs is referenced by nothing. In this file so it shares the real-manager allowance.
+[TestFixture]
+[Category("WholeFileWriteTools")]
+public class DeleteFileCompileGateTests
+{
+    private const string Referenced = "namespace T;\r\npublic class A\r\n{\r\n}\r\n";
+
+    private const string User = "namespace T;\r\npublic class C\r\n{\r\n    public object Y() => new A();\r\n}\r\n";
+
+    private const string Unreferenced = "namespace T;\r\npublic class Free\r\n{\r\n}\r\n";
+
+    [SetUp]
+    public void ResetIdentity() => OperationContext.Set(null);
+
+    [TearDown]
+    public void ClearIdentity() => OperationContext.Set(null);
+
+    [Test]
+    public async Task DeleteFile_ReferencedFile_RefusedWithRetryAndNothingDeletedAsync()
+    {
+        await RunAsync(async (service, dir) =>
+        {
+            var file = Path.Combine(dir, "A.cs");
+
+            var result = await ServiceError.ExpectAsync(() => service.DeleteFileTool(reason: "test message", filePath: file));
+
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
+            var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+            Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["validateOnApply"] = "false" }));
+            Assert.That(retry.Remove, Is.Empty);
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Referenced));
+        });
+    }
+
+    [Test]
+    public async Task DeleteFile_ReferencedFileWithoutValidation_DeletesAndReturnsTheErrorsAsync()
+    {
+        await RunAsync(async (service, dir) =>
+        {
+            var file = Path.Combine(dir, "A.cs");
+
+            var result = await service.DeleteFileTool(reason: "test message", filePath: file, validateOnApply: false);
+
+            Assert.That(((ApplyChangesResult)result).ValidationResult!.Diagnostics.Select(d => d.Id), Is.EqualTo(new[] { "CS0246" }));
+            Assert.That(File.Exists(file), Is.False);
+        });
+    }
+
+    [TestCase("Free.cs")]
+    [TestCase("Notes.md")]
+    public async Task DeleteFile_NothingUsesIt_DeletesAsync(string name)
+    {
+        await RunAsync(async (service, dir) =>
+        {
+            var file = Path.Combine(dir, name);
+
+            var result = await service.DeleteFileTool(reason: "test message", filePath: file);
+
+            Assert.That(ServiceError.IsError(result), Is.False);
+            Assert.That(File.Exists(file), Is.False);
+        });
+    }
+
+    private static async Task RunAsync(Func<WholeFileWriteService, string, Task> test)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "DeleteFileGate", Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            // The solution has a path, so it has a root and the non-project Notes.md lies under it.
+            var workspace = new AdhocWorkspace();
+            workspace.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Create(), Path.Combine(dir, "Gate.sln")));
+            var project = workspace.AddProject("DeleteFileGate", LanguageNames.CSharp)
+                .WithCompilationOptions(new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .WithMetadataReferences([MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+
+            var solution = project.Solution;
+            foreach (var (name, text) in new[] { ("A.cs", Referenced), ("C.cs", User), ("Free.cs", Unreferenced) })
+            {
+                var path = Path.Combine(dir, name);
+                await File.WriteAllTextAsync(path, text);
+                solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), name, SourceText.From(text), filePath: path);
+            }
+
+            await File.WriteAllTextAsync(Path.Combine(dir, "Notes.md"), "notes\r\n");
+
+            using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+            manager.EolModeOverride = EolMode.Crlf;
+            manager.SetTestSolution(solution);
+            await test(TestServices.Create<WholeFileWriteService>(manager), dir);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+}

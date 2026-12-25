@@ -387,7 +387,9 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
-        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        // Nothing uses the added type, so the compile gate lets the delete through.
+        var targetFile = Path.Combine(fixture.SolutionDirectory, "Unused.cs");
+        await fixture.AddFileToSolution(workspaceManager, "Unused.cs", "public class Unused { }");
         // Flag the file through the test seam instead of waiting on the FileSystemWatcher, so the outcome does not depend on watcher timing.
         // The agent never read this file, so there is no observed-content entry for StaleRead to compare against.
         workspaceManager.AddExternalChangeForTest(targetFile);
@@ -406,7 +408,9 @@ public class CreateFileDeleteFileTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(workspaceManager);
 
-        var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
+        // An unreferenced file: the compile gate runs before the stale-read check and would refuse a used one first.
+        var targetFile = Path.Combine(fixture.SolutionDirectory, "Unused.cs");
+        await fixture.AddFileToSolution(workspaceManager, "Unused.cs", "public class Unused { }");
         OperationContext.Set(new OperationContext("agentA", null, "DeleteFile", null, 0));
         try
         {

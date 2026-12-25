@@ -78,4 +78,30 @@ public class CallBuilderTests
         var expected = ToolCallHint.Next("ProjectDoc", "Read the trailers", ("action", "trailers"));
         Assert.That(CallBuilder.Format(hint!), Is.EqualTo(expected));
     }
+
+    // The argument validator refuses validateOnApply:false where the parameter is hidden, so no such call is offered there.
+    [TestCase(true)]
+    [TestCase(false)]
+    [NonParallelizable] // sets the process-wide ToolCallHint.Current
+    public void SameCall_ValidateOnApplyFalse_OfferedOnlyWhereTheParameterIsNotHidden(bool hidden)
+    {
+        using var schema = JsonDocument.Parse(hidden
+            ? """{"type":"object","properties":{"filePath":{"type":"string"}}}"""
+            : """{"type":"object","properties":{"filePath":{"type":"string"},"validateOnApply":{"type":"boolean"}}}""");
+        ToolCallHint.Current = ToolSignatureCatalog.FromSchemas(
+            new[] { KeyValuePair.Create("DeleteFile", schema.RootElement.Clone()) },
+            hidden ? new Dictionary<string, IReadOnlyCollection<string>> { ["DeleteFile"] = ["validateOnApply"] } : null);
+        try
+        {
+            var context = new RenderContext("DeleteFile", _ => true, null, Original("""{"filePath":"A.cs","reason":"x"}"""));
+
+            var hint = CallBuilder.SameCall(context, "p", new Dictionary<string, string> { ["validateOnApply"] = "false" }, []);
+
+            Assert.That(hint is null, Is.EqualTo(hidden));
+        }
+        finally
+        {
+            ToolCallHint.Current = null!;
+        }
+    }
 }
