@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Phase 6f: SubAgent feature into `Services.SubAgent` / `Tools.SubAgent` - resolved (2026-12-25)
+
+Phase 6f: SubAgent feature into `Services.SubAgent` / `Tools.SubAgent` (AgentLoop layering, 2026-12-13) - approved 2026-12-24, 8 steps; starts after the service-tests and legacy-flag-removal plans land; effort L - [plan](plans/closed/plan_subagent_layering_phase6f.md), [issue](issues/closed/issue_agentloop_layering.md)
+
+Evidence: 89f808886..0a1469061 - 8 steps done, plan plans/closed/plan_subagent_layering_phase6f.md; full run of 14 projects 0 failed, live SubAgent and SubAgentEval calls work
+
 ## `otherData` and payload pruning - resolved (2026-12-25)
 
 `otherData` and payload pruning (2026-12-24) - 13 steps: delete repeated text and dead members, move next-call advice to `hints`, `FileResolved` on view results, `SIGNAL-GAP` markers become plain comments; run after Phase 6c, the service-test move, result taxonomy stage 3 and the apply-changes outcome plan; effort L - [plan](plans/closed/plan_otherdata_payload_pruning.md)

@@ -1,14 +1,14 @@
 # Plan: move the SubAgent feature into Services.SubAgent / Tools.SubAgent so nothing at or below Services.* references AgentLoop
 
-**Status:** APPROVED 2026-12-24. Eight steps; the start condition under Execution rules is met.
+**Status:** IMPLEMENTED 2026-12-25. Commits: 89f808886 (1), a3f4eeea5 (2), e155be210 (3), 89af30375 (4, red alone, fixed by the next), 2abfa9584 (4), ef3a6be30 (5), 8ee6a1fc2 (launch error text), 4de0ace6b (6), 9e27cab09 (7), 0f10bd429 (launcher fix found by Step 8), 0a1469061 (test generator fix found by Step 8). Step 8: `works`, both tools against Qwen3.5-9B on host 112u. Deviation: the hint renderer has one `SampleFacts` entry, because a fact without a `Key` property may only have one.
 
-**Part of:** [roadmap: layering fix and project splits](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6f.
+**Part of:** [roadmap: layering fix and project splits](../plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6f.
 
 ## Problem
 
 `RoslynSentinel.AgentLoop` is the eval harness, yet `Services.Advanced` (SubAgent runner) and `Tools.Advanced`
 reference it, so the library layers depend on it and its namespace says `Common`. No runtime bug is known.
-Source: [issue_agentloop_layering](../issues/issue_agentloop_layering.md).
+Source: [issue_agentloop_layering](../../issues/closed/issue_agentloop_layering.md).
 
 ## Original intent
 
@@ -29,7 +29,7 @@ Owner, 2026-12-23.
     catch-all that puts a local path and exception text on the wire.
 - **Non-goals:** a separate exe for the loop; the server stops shipping `AgentLoop`; any change in sub-agent run
   behaviour; evalqueue coordination (parked).
-- **Parent target state:** [Target state](plan_roadmap_layering_and_project_splits.md#target-state): engines and
+- **Parent target state:** [Target state](../plan_roadmap_layering_and_project_splits.md#target-state): engines and
   services are a library; references point one way.
 
 ## Decision
