@@ -16,17 +16,11 @@ namespace RoslynSentinel.Tests.Ratchets;
 [Category("ServiceTestsNameNoToolClassRatchet")]
 public class ServiceTestsNameNoToolClassRatchetTests
 {
-    private const string ToolTypeAttribute = "McpServerToolType";
-    private const string ToolMethodAttribute = "McpServerTool";
-    private const string ToolsProjectPrefix = "RoslynSentinel.Tools.";
-    private const string ServerAdvancedProject = "RoslynSentinel.Server.Advanced";
     private const string ServiceTestsPrefix = "RoslynSentinel.Tests.Services.";
     private const string BasicToolTestProject = "RoslynSentinel.Tests.Tools.Basic";
     private const string AdvancedToolTestProject = "RoslynSentinel.Tests.Tools.Advanced";
     private const string BasicProjectMarker = ".Basic";
     private const int MinimumToolClassCount = 37;
-
-    private static readonly string[] TestSideToolNames = { "BatteryToolFactory", "TestToolsAdvanced" };
 
     [Test]
     public void ServiceTests_NameNoToolClass()
@@ -53,7 +47,7 @@ public class ServiceTestsNameNoToolClassRatchetTests
     public void ToolClassSet_IsScannedNotListed()
     {
         var repo = RepoRootLocator.Find(AppContext.BaseDirectory);
-        var scanned = ScanProductionClasses(repo);
+        var scanned = TestSourceScan.ScanProductionClasses(repo);
         var toolClasses = scanned.Where(scan => scan.ToolType).Select(scan => scan.Name).ToHashSet(StringComparer.Ordinal);
 
         Assert.That(toolClasses.Count, Is.GreaterThanOrEqualTo(MinimumToolClassCount), $"the scan found {toolClasses.Count} tool classes; expected at least {MinimumToolClassCount}.");
@@ -125,12 +119,12 @@ public class ServiceTestsNameNoToolClassRatchetTests
     private static Dictionary<string, ToolHome> OffenderHomes(string repo)
     {
         var homes = new Dictionary<string, ToolHome>(StringComparer.Ordinal);
-        foreach (var scan in ScanProductionClasses(repo).Where(scan => scan.ToolType).OrderBy(scan => scan.Project, StringComparer.Ordinal))
+        foreach (var scan in TestSourceScan.ScanProductionClasses(repo).Where(scan => scan.ToolType).OrderBy(scan => scan.Project, StringComparer.Ordinal))
         {
             homes.TryAdd(scan.Name, new ToolHome(scan.Project, DestinationFor(scan.Project)));
         }
 
-        foreach (var name in TestSideToolNames)
+        foreach (var name in TestSourceScan.TestSideToolNames)
         {
             homes.TryAdd(name, new ToolHome("test-side helper", AdvancedToolTestProject));
         }
@@ -142,40 +136,6 @@ public class ServiceTestsNameNoToolClassRatchetTests
     {
         ["CoreRefactoringTools"] = new ToolHome("RoslynSentinel.Tools.Basic", BasicToolTestProject),
     };
-
-    private static IReadOnlyList<ScannedClass> ScanProductionClasses(string repo)
-    {
-        var result = new List<ScannedClass>();
-        foreach (var projectDir in ProductionProjectDirs(repo))
-        {
-            var project = Path.GetFileName(projectDir);
-            foreach (var file in EnumerateCsFiles(repo, projectDir))
-            {
-                foreach (var declaration in ParseFile(file).DescendantNodes().OfType<ClassDeclarationSyntax>())
-                {
-                    var isToolType = AttributeNames(declaration.AttributeLists).Contains(ToolTypeAttribute);
-                    var declaresTool = declaration.Members.OfType<MethodDeclarationSyntax>()
-                        .Any(method => AttributeNames(method.AttributeLists).Contains(ToolMethodAttribute));
-                    result.Add(new ScannedClass(declaration.Identifier.ValueText, project, isToolType, declaresTool));
-                }
-            }
-        }
-
-        return result;
-    }
-
-    private static IEnumerable<string> ProductionProjectDirs(string repo)
-    {
-        foreach (var dir in Directory.EnumerateDirectories(repo, ToolsProjectPrefix + "*"))
-        {
-            if (Directory.EnumerateFiles(dir, "*.csproj").Any())
-            {
-                yield return dir;
-            }
-        }
-
-        yield return Path.Combine(repo, ServerAdvancedProject);
-    }
 
     private static IEnumerable<string> EnumerateServiceTestFiles(string repo)
     {
@@ -200,8 +160,6 @@ public class ServiceTestsNameNoToolClassRatchetTests
         $"{relative} names tool class {toolName} (declared in {home.Declaring}). One-call retry: MoveFile(moves: [{{ sourcePath: \"{relative}\", destinationPath: \"{home.Destination}/{Path.GetFileName(relative)}\" }}], namespaceHandling: \"update\") moves the file back to its tool test project.";
 
     private static string RelativePath(string repo, string file) => Path.GetRelativePath(repo, file).Replace('\\', '/');
-
-    private sealed record ScannedClass(string Name, string Project, bool ToolType, bool DeclaresTool);
 
     private readonly record struct ToolHome(string Declaring, string Destination);
 }

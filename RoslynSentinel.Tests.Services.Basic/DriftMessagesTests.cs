@@ -1,6 +1,6 @@
 using RoslynSentinel.Services.Basic.WorkspaceManagement;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("DriftMessages")]

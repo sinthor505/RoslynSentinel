@@ -1,0 +1,12 @@
+# Test files outside the Tests.Services.* projects that hold only service tests (service-test placement ratchet baseline).
+# A file is flagged when a test in it names a class declared in a RoslynSentinel.Services.* project and names no tool class.
+# Each flagged file either moves to Tests.Services.Basic (or Tests.Services.Advanced), or gets a line here with its reason.
+# Hand-kept: remove a line when its file stops being flagged. New entries are not allowed without a reason.
+# Line format: <repo path> | <reason>
+RoslynSentinel.Tests.Common/ToolErrorDetailTests.cs | tests Common's ToolErrorDetail; compares it with ToolErrorMapper
+RoslynSentinel.Tests.Harness/SubAgentChildToolsetTests.cs | asserts the sub-agent child's shipped toolset against the tool catalog
+RoslynSentinel.Tests.Harness/WorktreeTeardownTests.cs | tests GitWorktreeManager; service names only set up the run
+RoslynSentinel.Tests.Tools.Basic/ServiceErrorTests.cs | tests the test helper ServiceError; compares it with ToolErrorMapper
+RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs | tests ModelEval's shipped argument sets
+RoslynSentinel.Tests.Server/AmbiguousChangeSignatureHintTests.cs | asserts a tool's ambiguous-target hint
+RoslynSentinel.Tests.Server/AmbiguousGetCallGraphHintTests.cs | asserts a tool's ambiguous-target hint
