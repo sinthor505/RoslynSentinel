@@ -1,8 +1,8 @@
 # Plan: engine methods of the Core, Basic, Git and BuildTest projects stop returning bare collections, primitives and tuples
 
-**Status:** IN PROGRESS 2026-12-25. Steps 1-7 done (9b506468b, 11025ad10, f71f24397, 407e847ce, 21603daac, 57b4a3e83, 00d680c4c); Step 6 took its fallback. 15 steps clear the 49 collection, primitive and tuple lines of the Core, Basic, Git and BuildTest projects from the two return-shape baselines.
+**Status:** IMPLEMENTED 2026-12-25. Commits: 9b506468b (1), 11025ad10 (2), f71f24397 (3), 407e847ce (4), 21603daac (5), 57b4a3e83 (6, its fallback: the constructor parameters stay, TODO.md tool gap), 00d680c4c (7), 8a4507e4d (8), a31a6ff88 (9), 92e2bf21e (10), e113272a1 (11), 432657134 (12), 0f3b5de34 (13), 1976a8fb9 (14), c083eeac5 (baseline key after Step 8), 15 with this close. The 49 collection, primitive and tuple lines of the Core, Basic, Git and BuildTest projects are gone from the two return-shape baselines.
 
-**Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 4 (Query kind).
+**Part of:** [design_result_taxonomy](../../design/design_result_taxonomy.md), stage 4 (Query kind).
 
 ## Problem
 
@@ -67,6 +67,10 @@ Confirmed by the owner 2026-12-25.
 - 2026-12-25, as built, Step 6 (its fallback): `ChangeSignature` refused all three `GitEngine` constructors (the internal one: 37 broken
   uses in 13 files, target-typed `new(...)` not migrated; the public ones: TargetIneligible). The unused field is gone, the parameters stay
   with a `// TODO:`, and the tool gap is a TODO.md entry.
+- 2026-12-25, as built, Step 8: `docs/known-symbol-picks.txt` had to follow the rename to `FindRemainingDeclarationsAsync`
+  (`FirstMatchRatchetTests`, found by the batch check, not by the step's filters).
+- 2026-12-25, Step 15: no line of these projects is left in either baseline; live on build 1976a8fb9, `ListWorkspaceSolutions` returns
+  `solutions`, `ListProjectFrameworkTargets` `projects` and `GetPublicApiSurface` `entries`. Direction: matches the original intent.
 
 ## Current design
 | Fix | Lines | Methods |

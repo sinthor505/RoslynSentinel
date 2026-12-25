@@ -1,6 +1,6 @@
 # Design: result taxonomy - what each layer returns
 
-**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 is done (2026-12-24, two plans): the root contract is `IOperationSuccess` (failures throw, no status on the root); open item 2 is settled in its stage plan and item 3 is closed; the owner settled items 4 and 6 on 2026-12-24; the stage 4 plan is approved (2026-12-25): [plan](../plans/plan_query_kind_result_shapes.md).
+**Status:** DESIGNED 2026-12-23. Owner approved the outline, the names and the stage order (2026-12-23); stage 2 (the layer ratchets) is built (2026-12-24); stage 3 is done (2026-12-24, two plans): the root contract is `IOperationSuccess` (failures throw, no status on the root); open item 2 is settled in its stage plan and item 3 is closed; the owner settled items 4 and 6 on 2026-12-24; stage 4 is done for the Core, Basic, Git and BuildTest projects (2026-12-25): [plan](../plans/closed/plan_query_kind_result_shapes.md).
 
 ## Progress
 
@@ -10,8 +10,8 @@
 | Result taxonomy stage 2: return-shape ratchets for the engine and service layers | done 2026-12-24 (76a90b9cc, ad72d294a, 4373e62f4, 2ef5cb951, 92de8328d, 6a51e9543); baselines: engine 232, service 99: [plan](../plans/closed/plan_result_return_shape_ratchets.md) | M |
 | Result taxonomy stage 3, plan 1 of 2: `IOperationSuccess` replaces `IOperationResult`, and a red Build or RunTest throws | done 2026-12-24 (e3fe0f663, 0d142cca3..9914abee9); 55 types still implement `IOperationResult` and move with their area's own stage: [plan](../plans/closed/plan_operation_success_contract.md) | L |
 | Result taxonomy stage 3, plan 2 of 2: named result DTOs of the Core and Basic projects implement `IOperationSuccess` | done 2026-12-24 (1623bf1c8..3eda420ec); one line left on purpose, `ValidateAndApplyService.ValidateAndApplyAsync`, cleared by `plan_apply_changes_result_outcome` Step 23: [plan](../plans/closed/plan_result_root_on_named_dtos.md) | L |
-| Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | **next**, plan approved 2026-12-25 for the Core, Basic, Git and BuildTest projects (49 baseline lines, 15 steps); Advanced and Analysis wait until an area is touched: [plan](../plans/plan_query_kind_result_shapes.md) | L |
-| Result taxonomy stage 5: declared types in place of `object` on services and tools | open, after result taxonomy stage 2; not designed | DS |
+| Result taxonomy stage 4: Query kind (engine bare collections, primitives and tuples) | done 2026-12-25 for the Core, Basic, Git and BuildTest projects (49 baseline lines, 9b506468b..c083eeac5); the Advanced and Analysis lines stay until an area is touched: [plan](../plans/closed/plan_query_kind_result_shapes.md) | L |
+| Result taxonomy stage 5: declared types in place of `object` on services and tools | **next**; not designed | DS |
 | Result taxonomy stage 6: Change kind (`ProposedChange` replaces `DocumentEditResult`) | open, after result taxonomy stages 3 to 5 have cleared the Core, Basic, Git and BuildTest projects, and after `plan_common_phase6c_hub_families_move`; draft parked: [plan](../plans/plan_per_operation_engine_result_types.md) | DS |
 | Result taxonomy stage 7: text side channels | done 2026-12-25: [plan](../plans/closed/plan_otherdata_payload_pruning.md) | L |
 
@@ -108,6 +108,9 @@ where the envelope sets it. An operation that ran and failed throws an exception
    primitive or string, or a bare collection. A collection goes inside a named result.
    - A building block that returns a Roslyn type (`ISymbol`, `Solution`, `Document`, a syntax node) or a
      collection of Roslyn types is not an operation and is exempt. Rule 1 still applies to it.
+   - An `*Engine` holds operations. A helper or state holder that another project calls lives in a class named for its job
+     (`ScopedOperationLedger`, `GitRootLocator`, `DeclaredNamespaces`). Moving a real operation out of an engine to avoid the
+     ratchet is a violation of this rule (owner, 2026-12-25).
 3. **Homes for information.** New information on a result goes to exactly one of these:
 
    | Information | Home |
@@ -254,8 +257,8 @@ Violations of rule 2 per project (public methods of `*Engine` and `*Service` cla
 - The class columns are the probe's. The ratchet's classifier counts a RoslynSentinel type that derives
   from a collection as "named, no root" and has no "other" here, so its engine totals are named 77,
   collection 128, primitive 19, tuple 8 (`plans/closed/plan_result_return_shape_ratchets.md`, Grounding).
-- The last column is an upper bound: callers in the same layer and in tests are not counted, and all 12
-  `Engines.BuildTest` rows suggest that a call through an interface is not counted either.
+- The last column is an upper bound: callers in the same layer and in tests are not counted. The 12
+  `Engines.BuildTest` rows were right: only their own classes called them, and they are internal since stage 4.
 - No engine or service project is Experimental. `Tools.Experimental` calls into `Engines.Advanced`; its
   share of those 140 methods is not measured.
 - Untyped tool returns (`docs/known-untyped-tool-returns.txt`, 82 lines): `Tools.Core` 8, `Tools.Basic` 36,

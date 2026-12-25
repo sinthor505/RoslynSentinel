@@ -309,7 +309,7 @@ To `RoslynSentinel.Engines.Core` (53 files):
 - RoslynSentinel.Engines.Core/OperationLedger/OperationBlobHelper.cs
 - RoslynSentinel.Engines.Core/OperationLedger/OperationBlobWriter.cs
 - RoslynSentinel.Engines.Core/OperationLedger/OperationSummary.cs
-- RoslynSentinel.Engines.Core/OperationLedger/ScopedOperationLedgerEngine.cs
+- RoslynSentinel.Engines.Core/OperationLedger/ScopedOperationLedger.cs (was ScopedOperationLedgerEngine.cs until 2026-12-25)
 - RoslynSentinel.Engines.Core/Snippets/CandidateScoreAnalyzer.cs
 - RoslynSentinel.Engines.Core/Snippets/DiffApplyException.cs
 - RoslynSentinel.Engines.Core/Snippets/DiffEngine.cs

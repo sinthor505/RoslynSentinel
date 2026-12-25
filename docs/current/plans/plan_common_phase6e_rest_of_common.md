@@ -57,7 +57,7 @@ After slices 6a to 6d and 6f, `RoslynSentinel.Common` still holds tool-layer cod
     `LmStudioClient` (one cref in `LlmOptions.cs`, one test class), `HaltInfo` (one test class), `ErrorPolicyClassifier` with `ErrorPolicyIntentTable`
     (crefs in `SentinelException.cs` and `MissingTargetKinds.cs`, one test class), `FailureRouter`, `ToolGraph` and `ItemFailure` (each other, one test class).
   - `ToolCallHint` and `LargeResultHints` to `Tools.Core`: the reported pins are all in `AppliedChangeSummary.cs`.
-- **2026-12-25, `GitFailedException` (decided):** goes to `RoslynSentinel.Git`, not `Services.Basic`. [plan_query_kind_result_shapes](plan_query_kind_result_shapes.md)
+- **2026-12-25, `GitFailedException` (decided):** goes to `RoslynSentinel.Git`, not `Services.Basic`. [plan_query_kind_result_shapes](closed/plan_query_kind_result_shapes.md)
   (draft), Step 5, adds `GitRootLocator` in `Git`, which throws it. Probe, same settings: `dry_run_ok`, one caller file rewritten.
 - **2026-12-25, question 1 (owner, "as recommended"): tool-layer code plus everything cheap.** About 49 of 207 files leave `Common`. The group that needs a
   redesign (document-lookup text, write refusals, large-result store, child process) stays, each file with a reason.

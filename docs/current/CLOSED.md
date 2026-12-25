@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result taxonomy stage 4: Query kind (Core, Basic, Git and BuildTest projects) - resolved (2026-12-25)
+
+Result taxonomy stage 4: Query kind for engine bare collections, primitives and tuples (2026-12-24) - approved plan for the Core, Basic, Git and BuildTest projects (49 baseline lines), 15 steps, Batched; before stage 5; effort L - [plan](plans/plan_query_kind_result_shapes.md), [design](design/design_result_taxonomy.md)
+
+Evidence: 9b506468b..c083eeac5; LayerReturnShapeRatchetTests, no line of these projects left; three output shapes checked live; plans/closed/plan_query_kind_result_shapes.md. The Advanced and Analysis lines stay until an area is touched.
+
 ## PWM after P7: the test double runs the real workspace manager - resolved (2026-12-25)
 
 PWM after P7: the test double runs the real workspace manager (2026-12-22) - approved plan, 3 sequential steps, Batched; start after `plan_toolset_legacy_flag_removal` is closed (both edit `Tests.Server`); effort L - [plan](plans/plan_pwm_test_double_real_hub.md), [proposal](proposals/proposal_pwm_composition_facade.md)

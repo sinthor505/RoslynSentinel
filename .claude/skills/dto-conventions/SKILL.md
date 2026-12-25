@@ -81,6 +81,7 @@ returns, where extra information goes). In short:
   on a new type: it is obsolete and its implementer count may only go down.
 - A public operation returns a named record, never `object`, a tuple, a bare primitive or a bare
   collection. An engine returns the payload type itself.
+- An `*Engine` holds operations; a helper or state holder another project calls lives in a class named for its job.
 - An engine that proposes a change to one or more files and has not written it returns `ProposedChange`
   (`RoslynSentinel.Engines.Core.EditApplication`) or a record derived from it, not a new multi-file result type.
 - `LayerReturnShapeRatchetTests` enforces this on `*Engine` and `*Service` classes; baselines
