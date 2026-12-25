@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Git;
@@ -32,8 +33,9 @@ internal static class GitStatusRenameHints
     /// <summary>
     /// Tier 1 then tier 2 findings for <paramref name="status"/>, ordered by source path within each tier. <paramref name="movePairs"/> is null to
     /// skip tier 1 (a status of another repository). Paths in the status are repo-root-relative with '/'; <paramref name="gitRoot"/> is that root.
+    /// <paramref name="offerStage"/> is true when a stage call on the same repository would be accepted.
     /// </summary>
-    internal static IReadOnlyList<OtherDataItem> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitOperations git)
+    internal static IReadOnlyList<OtherDataItem> Findings(string gitRoot, GitStatusResult status, IReadOnlyList<MovePair>? movePairs, IGitOperations git, bool offerStage = false)
     {
         try
         {
@@ -52,7 +54,7 @@ internal static class GitStatusRenameHints
                 findings.AddRange(MoveRecordFindings(deleted, untracked, movePairs, claimedDeleted, claimedUntracked));
             }
 
-            findings.AddRange(IdenticalContentFindings(git, gitRoot, deleted, untracked, claimedDeleted, claimedUntracked));
+            findings.AddRange(IdenticalContentFindings(git, gitRoot, deleted, untracked, claimedDeleted, claimedUntracked, offerStage));
             return findings;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException or InvalidOperationException)
@@ -101,7 +103,8 @@ internal static class GitStatusRenameHints
 
     /// <summary>
     /// Tier 2: renders the pairs the Git engine found (<see cref="IGitOperations.FindIdenticalContentRenames"/>: a deleted path whose HEAD content an
-    /// unclaimed untracked file holds exactly), already ordered by deleted then untracked path.
+    /// unclaimed untracked file holds exactly), already ordered by deleted then untracked path. With <paramref name="offerStage"/> each finding
+    /// carries the retry that stages its pair; without it (another repository, where staging is refused) the message says to stage both.
     /// </summary>
     internal static IReadOnlyList<OtherDataItem> IdenticalContentFindings(
         IGitOperations git,
@@ -109,12 +112,24 @@ internal static class GitStatusRenameHints
         IReadOnlyList<string> deleted,
         IReadOnlyList<string> untracked,
         ISet<string> claimedDeleted,
-        ISet<string> claimedUntracked) =>
+        ISet<string> claimedUntracked,
+        bool offerStage) =>
         [.. git.FindIdenticalContentRenames(gitRoot, deleted, untracked, claimedDeleted, claimedUntracked)
-            .Select(p => new OtherDataItem(
-                FindingSource,
-                $"{p.Deleted} -> {p.Untracked}: renamed (identical content); stage both to record the rename",
-                FindingSeverity.Info))];
+            .Select(p => offerStage
+                ? new OtherDataItem(FindingSource, $"{p.Deleted} -> {p.Untracked}: renamed (identical content)", FindingSeverity.Info)
+                {
+                    Fact = StageBothRetry(p.Deleted, p.Untracked),
+                }
+                : new OtherDataItem(FindingSource, $"{p.Deleted} -> {p.Untracked}: renamed (identical content); stage both to record the rename", FindingSeverity.Info))];
+
+    // The status call repeated as a stage of exactly the two paths. maxEntries and scope are status inputs that stage must not carry
+    // (a scope other than listed is refused beside paths). A path that the comma list would split goes as a JSON array.
+    private static RetryInputsHint StageBothRetry(string deleted, string untracked)
+    {
+        var needsJson = deleted.Contains(',') || untracked.Contains(',') || deleted.StartsWith('[');
+        var paths = needsJson ? JsonSerializer.Serialize(new[] { deleted, untracked }) : $"{deleted},{untracked}";
+        return new RetryInputsHint(new Dictionary<string, string> { ["operation"] = "stage", ["paths"] = paths }, ["maxEntries", "scope"]);
+    }
 
     /// <summary>
     /// The (source, destination, change id) of every <c>move_file</c> blob under <paramref name="solutionRoot"/> that is not undone, newest first,

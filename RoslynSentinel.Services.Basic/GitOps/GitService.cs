@@ -53,7 +53,8 @@ public class GitService
     private IReadOnlyList<OtherDataItem> StatusRenameHintFindings(string gitRoot, GitStatusResult status, bool includeMoveRecords)
     {
         var movePairs = includeMoveRecords ? GitStatusRenameHints.ReadMovePairs(_workspaceManager.GetSolutionRoot(), gitRoot) : null;
-        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitOperations);
+        // Own repo only: stage is refused beside repoPath.
+        return GitStatusRenameHints.Findings(gitRoot, status, movePairs, _gitOperations, offerStage: includeMoveRecords);
     }
 
     public async Task<object> GitTool(
@@ -198,7 +199,8 @@ public class GitService
                 result.Facts = [.. result.Facts, new GitHint(GitHintKey.CommitHashUnknown)];
             }
 
-            var truncationWarning = GitTruncationWarnings.TruncationWarning(result);
+            // Only status reads maxEntries and only hunks reads count here: a status returned by another operation ignores both.
+            var truncationWarning = GitTruncationWarnings.Apply(result, callReadsCap: operation is GitOperation.status or GitOperation.hunks);
             if (truncationWarning is not null)
             {
                 findings.Add(new OtherDataItem(OtherDataItem.Sources.Git, truncationWarning, FindingSeverity.Caution));

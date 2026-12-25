@@ -8,6 +8,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git;
@@ -1033,6 +1034,7 @@ public class GitToolsSmokeTests
         var defaultResult = await _gitTools.GitTool(reason: "default status", operation: GitOperation.status);
         var truncated = (GitStatusResult)defaultResult;
         Assert.That(GitCautions(truncated.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(truncated)?.Set, Is.EqualTo(new Dictionary<string, string> { ["maxEntries"] = "60" }));
         Assert.That(truncated.TotalUntrackedCount, Is.EqualTo(60), "counts stay complete when truncated");
         Assert.That(truncated.Untracked, Has.Count.EqualTo(10));
                 Assert.That(System.Text.Json.JsonSerializer.Serialize(truncated), Does.Not.Contain("IsError").IgnoreCase, "the envelope carries isError; the payload must not repeat it");
@@ -1042,6 +1044,7 @@ public class GitToolsSmokeTests
         Assert.That(ServiceError.IsError(bigResult), Is.False);
         var full = (GitStatusResult)bigResult;
         Assert.That(GitCautions(full.OtherData), Is.Empty);
+        Assert.That(RetryOf(full), Is.Null);
         Assert.That(full.Untracked, Has.Count.EqualTo(60), "maxEntries: 100 must return every one of the 60 entries");
         Assert.That(full.Untracked, Does.Contain("bulk00.txt").And.Contain("bulk59.txt"));
 
@@ -1050,6 +1053,12 @@ public class GitToolsSmokeTests
         Assert.That(GitCautions(((GitStatusResult)exact).OtherData), Is.Empty);
         var under = await _gitTools.GitTool(reason: "cap below total", operation: GitOperation.status, maxEntries: 59);
         Assert.That(GitCautions(((GitStatusResult)under).OtherData), Is.Not.Empty);
+        Assert.That(RetryOf((GitStatusResult)under)?.Set, Is.EqualTo(new Dictionary<string, string> { ["maxEntries"] = "60" }));
+
+        // A status returned by stage is cut too, but stage ignores maxEntries: no retry, and the sentence stays.
+        var staged = (GitStatusResult)await _gitTools.GitTool(reason: "stage everything", operation: GitOperation.stage, scope: GitStageScope.all);
+        Assert.That(GitCautions(staged.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(staged), Is.Null);
     }
 
     [TestCase(0)]
@@ -1941,6 +1950,7 @@ public class GitToolsSmokeTests
         Assert.That(tags.Tags, Has.Count.EqualTo(2));
         Assert.That(tags.TotalCount, Is.EqualTo(3));
         Assert.That(GitCautions(tags.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(tags)?.Set, Is.EqualTo(new Dictionary<string, string> { ["count"] = "3" }));
     }
 
     [Test]
@@ -2147,6 +2157,7 @@ public class GitToolsSmokeTests
         Assert.That(stash.Entries, Has.Count.EqualTo(2));
         Assert.That(stash.TotalCount, Is.EqualTo(3));
         Assert.That(GitCautions(stash.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(stash)?.Set, Is.EqualTo(new Dictionary<string, string> { ["count"] = "3" }));
     }
 
     [Test]
@@ -2750,7 +2761,27 @@ public class GitToolsSmokeTests
         Assert.That(cappedHunks.TotalHunks, Is.EqualTo(3));
         Assert.That(cappedHunks.TotalHunks, Is.GreaterThan(cappedHunks.Hunks.Count));
         Assert.That(GitCautions(cappedHunks.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(cappedHunks)?.Set, Is.EqualTo(new Dictionary<string, string> { ["count"] = "3" }));
         Assert.That(cappedHunks.Fingerprint, Is.EqualTo(all.Fingerprint), "the fingerprint covers the whole file diff, not the listed subset.");
+    }
+
+    [Test]
+    public async Task Git_Hunks_TotalAboveTheCountCap_KeepsTheSentenceAndHasNoRetryAsync()
+    {
+        // 101 changed lines, ten apart, are 101 hunks: one more than count can list.
+        var lines = CommitNumberedFile("a.txt", 1010).ToArray();
+        for (var i = 0; i < lines.Length; i += 10)
+        {
+            lines[i] += " changed";
+        }
+
+        WriteLines("a.txt", lines);
+
+        var hunks = (GitHunksResult)await _gitTools.GitTool(reason: "list hunks past the cap", operation: GitOperation.hunks, paths: "a.txt", count: 100);
+
+        Assert.That(hunks.TotalHunks, Is.EqualTo(101));
+        Assert.That(GitCautions(hunks.OtherData), Is.Not.Empty);
+        Assert.That(RetryOf(hunks), Is.Null);
     }
 
     [Test]
@@ -3211,6 +3242,8 @@ public class GitToolsSmokeTests
     }
 
     // The Caution items Git put on a payload: its truncation warnings (Source Git, Severity Caution).
+    private static RetryInputsHint? RetryOf(GitResult result) => result.Facts.OfType<RetryInputsHint>().SingleOrDefault();
+
     private static List<OtherDataItem> GitCautions(IEnumerable<OtherDataItem>? items) =>
         [.. (items ?? []).Where(i => i.Source == OtherDataItem.Sources.Git && i.Severity == FindingSeverity.Caution)];
 

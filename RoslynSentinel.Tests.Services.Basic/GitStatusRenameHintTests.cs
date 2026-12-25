@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Git;
@@ -140,6 +141,7 @@ public class GitStatusRenameHintTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(findings[0].Message, Is.EqualTo($"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename"));
+            Assert.That(findings[0].Fact, Is.Null, "no stage is offered unless the caller says one would be accepted");
             Assert.That(findings[0].Severity, Is.EqualTo(FindingSeverity.Info));
         }
         // The hint is findings only: the status payload still lists D plus untracked.
@@ -182,7 +184,19 @@ public class GitStatusRenameHintTests
         var result = await _gitTools.GitTool(reason: "test message", operation: GitOperation.status);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
+        Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content)" }));
+        var retry = ((GitStatusResult)result).OtherData!.Single(f => f.Source == OtherDataItem.Sources.Git).Fact as RetryInputsHint;
+        Assert.That(retry, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(retry!.Set, Is.EqualTo(new Dictionary<string, string> { ["operation"] = "stage", ["paths"] = $"{OldPath},{NewPath}" }));
+            Assert.That(retry.Remove, Is.EquivalentTo(new[] { "maxEntries", "scope" }));
+        }
+
+        // The retried call works: both paths are staged and git records one rename.
+        var staged = (GitStatusResult)await _gitTools.GitTool(reason: "test message", operation: GitOperation.stage, paths: retry!.Set["paths"]);
+
+        Assert.That(staged.Staged.Select(e => $"{e.Status}:{e.OriginalPath}:{e.Path}"), Is.EqualTo(new[] { $"renamed:{OldPath}:{NewPath}" }));
     }
 
     [Test]
@@ -230,6 +244,7 @@ public class GitStatusRenameHintTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(GitMessages(result), Is.EqualTo(new[] { $"{OldPath} -> {NewPath}: renamed (identical content); stage both to record the rename" }));
+        Assert.That(((GitStatusResult)result).OtherData!.Select(f => f.Fact), Is.All.Null, "stage is refused beside repoPath, so no repeat call is offered");
     }
 
     [Test]

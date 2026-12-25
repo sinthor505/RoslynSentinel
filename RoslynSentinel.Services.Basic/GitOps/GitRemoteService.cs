@@ -123,7 +123,8 @@ public class GitRemoteService
                 result.Facts = [new WorkspaceReloadHint(_workspaceManager.SolutionPath), .. result.Facts];
             }
 
-            var truncationWarning = GitTruncationWarnings.TruncationWarning(result);
+            // Only tag and stash list results carry a total, and both read count.
+            var truncationWarning = GitTruncationWarnings.Apply(result, callReadsCap: true);
             return truncationWarning is null ? result : ((IOtherDataResult)result).WithOtherData([new OtherDataItem(OtherDataItem.Sources.Git, truncationWarning, FindingSeverity.Caution)]);
         }
         else
