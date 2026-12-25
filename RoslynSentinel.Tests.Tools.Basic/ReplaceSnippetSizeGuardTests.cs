@@ -16,7 +16,6 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
-using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

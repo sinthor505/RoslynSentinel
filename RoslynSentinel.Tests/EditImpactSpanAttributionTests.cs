@@ -8,7 +8,6 @@ using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests;
 
