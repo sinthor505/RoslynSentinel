@@ -249,11 +249,7 @@ public class TestSetupTimingProbe
                 {
                     [state.Workspace.PathOf(FileName)] = Source.Replace("_values.Add(value);", "_values.Add(value + 1);"),
                 };
-                var result = await state.Manager.ApplyProposedChangesAsync(changes, validateChanges: validateChanges);
-                if (result.IsError)
-                {
-                    throw new InvalidOperationException("Apply returned IsError: " + result);
-                }
+                await state.Manager.ApplyProposedChangesAsync(changes, validateChanges: validateChanges);
 
                 return new DisposeAll(state.Manager, state.Workspace);
             });

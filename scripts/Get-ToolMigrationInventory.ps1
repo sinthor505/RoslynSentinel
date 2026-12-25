@@ -23,7 +23,7 @@
   both, and a call through a helper that never names the class is missed. Counts are by distinct file and line.
   Where this matters, take a Search(mode: references) export; the script runs standalone without it.
 
-  Also reports, per test project, whether its csproj references Tests.Support.Basic (the TestCall home), directly
+  Also reports, per test project, whether its csproj references Tests.Support.Basic (the shared test helpers), directly
   and transitively through ProjectReference.
 
 .PARAMETER OutDir
