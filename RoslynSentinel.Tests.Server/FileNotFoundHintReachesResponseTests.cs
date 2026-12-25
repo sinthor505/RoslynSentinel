@@ -76,7 +76,7 @@ public class FileNotFoundHintReachesResponseTests
         var misspeltPath = Path.Combine(root, MisspeltFileName);
         _workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(ProjectName, [(nearPath, NearSource)]));
 
-        var result = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", misspeltPath));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => _tools.ReadFileTool(reason: "test message", misspeltPath));
         var rendered = await RenderedReturnedAsync(result);
 
         Assert.That(rendered.IsError, Is.True);

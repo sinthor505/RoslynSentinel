@@ -10,6 +10,8 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace RoslynSentinel.Tests.Server;
 
 // Wire and typed-envelope checks for the response hints slot and for RenameSymbol's typed callSites. Hints serialize as
@@ -66,7 +68,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await TestCall.Run(() => impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -82,7 +84,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var group = CallSites(result)!.Single();
@@ -99,7 +101,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -117,7 +119,7 @@ public class ResponseHintsWireShapeTests
         workspace.Manager.SolutionPath = workspace.PathOf("InMemoryProject.sln");
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var file = CallSites(result)!.Single().File;

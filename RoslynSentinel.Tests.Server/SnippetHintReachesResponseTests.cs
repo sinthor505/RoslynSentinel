@@ -77,7 +77,7 @@ public class SnippetHintReachesResponseTests
         var path = Path.Combine(Path.GetTempPath(), ProjectName, FileName);
         _workspace.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(ProjectName, [(path, Source)]));
 
-        var result = await TestCall.Run(() => _tools.ReplaceSnippetTool(
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => _tools.ReplaceSnippetTool(
             reason: "test message",
             action: ProposedChangeAction.apply,
             filePath: path,

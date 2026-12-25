@@ -221,7 +221,7 @@ public class RefusalRetryCallRenderingTests
         var commentingEngine = new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), new FakeLlmClient());
         var tools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
 
-        var result = await TestCall.Run(() => tools.BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
         using var wire = await MarshalAsync(result);
 
         AssertReadsFile(wire, "OrderService.cs");
@@ -251,7 +251,7 @@ public class RefusalRetryCallRenderingTests
         MakeStale(path);
         var tools = TestToolsAdvanced.Create<AsyncifyTools>(_workspaceManager);
 
-        var result = await TestCall.Run(() => tools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file, filePath: path));
+        var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file, filePath: path));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         using var wire = await MarshalAsync(result);
 
@@ -301,7 +301,7 @@ public class RefusalRetryCallRenderingTests
         using var container = TestTools.ToolContainer(_workspaceManager);
         var tools = ActivatorUtilities.CreateInstance<RefactoringStructuralTools>(container);
 
-        var refusal = await TestCall.Run(() => tools.MemberTool(reason: "test message", path, MemberAction.remove, memberName: "_first"));
+        var refusal = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.MemberTool(reason: "test message", path, MemberAction.remove, memberName: "_first"));
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(File.ReadAllText(path), Is.EqualTo(source));

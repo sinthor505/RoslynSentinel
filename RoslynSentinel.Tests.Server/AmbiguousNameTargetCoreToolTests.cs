@@ -236,9 +236,9 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var original = "public class Worker\n{\n    public int Run(int a) => a;\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
-        var bare = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Rnu", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
+        var bare = await ServiceError.CaptureAsync(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Rnu", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
         var withSignature = await ServiceError.ExpectAsync(() => tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Rnu(int)", parameters: [new ChangeSignatureParameterInput(OriginalIndex: 0)]));
-        Assert.That(withSignature?.ErrorCode, Is.EqualTo(bare.ErrorData?.ErrorCode));
+        Assert.That(withSignature?.ErrorCode, Is.EqualTo(bare?.ErrorCode));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 

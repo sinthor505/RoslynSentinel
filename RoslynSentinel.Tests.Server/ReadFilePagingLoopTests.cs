@@ -73,7 +73,7 @@ public class ReadFilePagingLoopTests : LargeResultPagingFixtureBase
         int? next = 1;
         for (int guard = 0; next is int startLine && guard < 100; guard++)
         {
-            var read = await TestCall.Run(() => _tools.ReadFileTool(reason: "test message", path, startLine: guard == 0 && endLine is null ? null : startLine, endLine: endLine));
+            var read = await ToolCall.RunAsync("test", NullLogger.Instance, () => _tools.ReadFileTool(reason: "test message", path, startLine: guard == 0 && endLine is null ? null : startLine, endLine: endLine));
             Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
             object? marshalled = await marshaller.MarshalAsync("ReadFile", AnyMethod, read, typeof(object), Wire, CancellationToken.None);
             string wireText = marshalled as string ?? JsonSerializer.Serialize(marshalled, Wire.GetTypeInfo(typeof(object)));

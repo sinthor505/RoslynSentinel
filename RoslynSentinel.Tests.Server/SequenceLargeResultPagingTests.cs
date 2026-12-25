@@ -460,7 +460,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Path.Combine(_tempDir, "TestProj.csproj"),
             new[] { ("Big.cs", fileText, docPath) }));
 
-        var read = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
+        var read = await ToolCall.RunAsync("test", NullLogger.Instance, () => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         var data = (MethodSourceResult)read.SuccessData!;
@@ -487,8 +487,8 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             Path.Combine(_tempDir, "TestProj.csproj"),
             new[] { ("Big.cs", fileText, docPath) }));
 
-        var method = await TestCall.Run(() => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
-        var range = await TestCall.Run(() => TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4));
+        var method = await ToolCall.RunAsync("test", NullLogger.Instance, () => _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge"));
+        var range = await ToolCall.RunAsync("test", NullLogger.Instance, () => TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4));
 
         var (_, methodWire) = await MarshalAsync(method);
         var (_, rangeWire) = await MarshalAsync(range);
