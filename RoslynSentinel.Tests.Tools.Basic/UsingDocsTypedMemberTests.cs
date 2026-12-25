@@ -123,12 +123,9 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Test.cs", "public class C {}".ReplaceLineEndings("\r\n")));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("NonExistent.cs"), exactExpressionText: "GetLabel", variableName: "label"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Message, Does.Contain("NonExistent.cs"));
-        Assert.That(result.Code, Is.EqualTo("NotFound"));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
+        var error = await ServiceError.ExpectAsync(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("NonExistent.cs"), exactExpressionText: "GetLabel", variableName: "label"));
+        Assert.That(error.Message, Does.Contain("NonExistent.cs"));
+        Assert.That(error.ErrorCode, Is.EqualTo("NotFound"));
     }
 
     [Test]

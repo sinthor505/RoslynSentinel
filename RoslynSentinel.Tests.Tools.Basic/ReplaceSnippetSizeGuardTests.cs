@@ -70,11 +70,11 @@ public class ReplaceSnippetSizeGuardTests
         Assert.That(newContent.Length, Is.GreaterThan(200), "must exceed the old char cap to be a regression test");
         Assert.That(newContent.Length, Is.LessThan(2000), "must stay under the new char cap");
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var error = await ServiceError.CaptureAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: newContent));
 
-        Assert.That(result.ErrorData?.Message ?? "", Does.Not.Contain("limit"),
+        Assert.That(error?.Message ?? "", Does.Not.Contain("limit"),
             "a mid-size edit must not be rejected for size");
     }
 

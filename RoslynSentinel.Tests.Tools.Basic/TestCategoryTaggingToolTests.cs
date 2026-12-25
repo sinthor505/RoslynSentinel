@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
@@ -105,14 +106,14 @@ namespace Fixtures
         return tests.Solution;
     }
 
-    private Task<SentinelCallToolResult<object>> CallAsync(
+    private Task<object> CallAsync(
         string targets = "Targets",
         TestCategoryFramework framework = TestCategoryFramework.Auto,
         bool dryRun = true,
         string? reportProject = null,
         double maxTestShare = 1.0)
     {
-        return TestCall.Run(() => _tool.TagTestCategoriesTool(
+        return _tool.TagTestCategoriesTool(
             new ToolCallReason("testing the TagTestCategories tool"),
             targets,
             testScope: null,
@@ -122,13 +123,13 @@ namespace Fixtures
             classLevelThreshold: 0.5,
             framework: framework,
             dryRun: dryRun,
-            reportProject: reportProject));
+            reportProject: reportProject);
     }
 
-    private static JsonElement ToJson(SentinelCallToolResult<object> result)
+    private static JsonElement ToJson(object payload)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
+        Assert.That(ServiceError.IsError(payload), Is.False);
+        return JsonDocument.Parse(JsonSerializer.Serialize(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
     }
 
     [Test]
@@ -203,14 +204,13 @@ namespace Fixtures
     [Description("An unknown reportProject returns InvalidArgument listing the valid project names")]
     public async Task ReportProject_Unknown_ListsValidProjectNames()
     {
-        var result = await CallAsync(reportProject: "NoSuchProject");
+        var error = await ServiceError.ExpectAsync(() => CallAsync(reportProject: "NoSuchProject"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("reportProject"));
-        Assert.That(result.ErrorData.Message, Does.Contain("NoSuchProject"));
-        Assert.That(result.ErrorData.Message, Does.Contain("Fixtures"));
-        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("reportProject"));
+        Assert.That(error.Message, Does.Contain("NoSuchProject"));
+        Assert.That(error.Message, Does.Contain("Fixtures"));
+        var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Remove, Is.EqualTo(new[] { "reportProject" }));
         Assert.That(retry.Set, Is.Empty);
     }
@@ -246,14 +246,14 @@ namespace Fixtures
     [Description("A second apply after a successful apply writes nothing: the plan has no edits left")]
     public async Task DryRunFalse_SecondRun_ReportsNoChanges()
     {
-        var first = (TestCategoryAppliedSummary)(await CallAsync(dryRun: false)).SuccessData!;
+        var first = (TestCategoryAppliedSummary)await CallAsync(dryRun: false);
         Assert.That(
             first.OtherData!.Select(item => item.Fact).OfType<UndoChangeHint>().Select(fact => fact.ChangeId),
             Is.EqualTo(first.ChangeIds),
             "one revert fact per written batch");
 
         var second = await CallAsync(dryRun: false);
-        var retry = ((TestCategoryAppliedSummary)second.SuccessData!).OtherData!.Select(item => item.Fact).OfType<RetryInputsHint>().Single();
+        var retry = ((TestCategoryAppliedSummary)second).OtherData!.Select(item => item.Fact).OfType<RetryInputsHint>().Single();
         Assert.That(retry.Set["dryRun"], Is.EqualTo("true"));
         var json = ToJson(second);
 
@@ -267,11 +267,10 @@ namespace Fixtures
     [Description("Missing or blank targets returns InvalidArgument naming the targets parameter")]
     public async Task MissingTargets_ReturnsInvalidArgumentNamingTargets(string targets)
     {
-        var result = await CallAsync(targets: targets);
+        var error = await ServiceError.ExpectAsync(() => CallAsync(targets: targets));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("targets is required"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("targets is required"));
     }
 
     [Test]
@@ -310,17 +309,16 @@ namespace Fixtures
     [Description("A share outside 0..1 returns InvalidArgument naming maxTestShare")]
     public async Task MaxTestShareOutOfRange_ReturnsInvalidArgument()
     {
-        var result = await CallAsync(maxTestShare: 1.5);
+        var error = await ServiceError.ExpectAsync(() => CallAsync(maxTestShare: 1.5));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("maxTestShare"));
-        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("maxTestShare"));
+        var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(retry.Remove, Is.EqualTo(new[] { "maxTestShare" }));
         Assert.That(retry.Set, Is.Empty);
 
-        var apply = await CallAsync(maxTestShare: 1.5, dryRun: false);
-        var applyRetry = apply.ErrorData!.Facts.OfType<RetryInputsHint>().Single();
+        var apply = await ServiceError.ExpectAsync(() => CallAsync(maxTestShare: 1.5, dryRun: false));
+        var applyRetry = apply.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(applyRetry.Set["dryRun"], Is.EqualTo("true"), "the default share is not what was asked, so the retry only plans");
     }
 
