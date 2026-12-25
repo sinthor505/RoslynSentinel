@@ -119,8 +119,8 @@ public class ScanDetectorRuleNoteToolLevelTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    private Task<SentinelCallToolResult<object>> RunFileScan(DetectorId detector) =>
-        TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ScopeLevel.file, filePath: "Test.cs"));
+    private Task<object> RunFileScan(DetectorId detector) =>
+        _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ScopeLevel.file, filePath: "Test.cs");
 
     [Test]
     public async Task DisabledSingleRuleDetector_ReturnsEmptyResultWithNoteNamingTheRule()
@@ -129,8 +129,8 @@ public class ScanDetectorRuleNoteToolLevelTests
 
         var result = await RunFileScan(DetectorId.long_parameter_list);
 
-        Assert.That(result.IsError, Is.False, "rule disabled: scan call failed");
-        var payload = (ScanDetectorResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var payload = (ScanDetectorResult)result;
         Assert.That(payload.Items, Is.Empty, "rule disabled: empty result (honoured); a finding still present is ignored (defect)");
         var note = payload.OtherData!.Single();
         Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
@@ -144,8 +144,8 @@ public class ScanDetectorRuleNoteToolLevelTests
     {
         var result = await RunFileScan(DetectorId.long_parameter_list);
 
-        Assert.That(result.IsError, Is.False, "enabled: scan call failed");
-        var payload = (ScanDetectorResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var payload = (ScanDetectorResult)result;
         Assert.That(JsonSerializer.Serialize(payload.Items), Does.Contain("LongParameterList"), "enabled: finding present");
         Assert.That(payload.OtherData, Is.Null, "enabled: no note");
     }
@@ -158,8 +158,8 @@ public class ScanDetectorRuleNoteToolLevelTests
 
         var result = await RunFileScan(DetectorId.structural_smells);
 
-        Assert.That(result.IsError, Is.False, "rules disabled: scan call failed");
-        var note = ((ScanDetectorResult)result.SuccessData!).OtherData!.Single();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var note = ((ScanDetectorResult)result).OtherData!.Single();
         Assert.That(note.Source, Is.EqualTo(OtherDataItem.Sources.RunScanDetector));
         Assert.That(((AnalyzerRulesHint)note.Fact!).Rules, Is.EqualTo(new[] { "MultiTypeFile", "TimeAbstraction" }),
             "two of the eight structural_smells rules disabled: only those two are named");
@@ -172,15 +172,15 @@ public class ScanDetectorRuleNoteToolLevelTests
 
         var result = await RunFileScan(DetectorId.todo_fixme_comments);
 
-        Assert.That(result.IsError, Is.False, "ungated detector: scan call failed");
-        Assert.That(((ScanDetectorResult)result.SuccessData!).OtherData, Is.Null, "ungated detector: unrelated disabled rule adds no note");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((ScanDetectorResult)result).OtherData, Is.Null, "ungated detector: unrelated disabled rule adds no note");
     }
 
     private async Task<List<JsonElement>> DescribeRows(string? domain = null, string? detector = null)
     {
-        var result = await TestCall.Run(() => _scanTools.DescribeScanDetectorsTool(reason: "test message", domain: domain, detector: detector));
-        Assert.That(result.IsError, Is.False, "describe call failed");
-        var json = JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var result = await _scanTools.DescribeScanDetectorsTool(reason: "test message", domain: domain, detector: detector);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         return JsonDocument.Parse(json).RootElement.EnumerateArray().Select(row => row.Clone()).ToList();
     }
 

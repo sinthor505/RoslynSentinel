@@ -80,8 +80,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "GetLabel", kind: InlineKind.method));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "GetLabel", kind: InlineKind.method);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.Not.EqualTo(CrlfSimpleSource));
     }
 
@@ -93,8 +93,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "\"Unknown\"", newName: "unknownStatus", newType: IntroduceAsType.field));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "\"Unknown\"", newName: "unknownStatus", newType: IntroduceAsType.field);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("unknownStatus"));
     }
 
@@ -106,8 +106,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "\"Active\"", newName: "activeLabel", newType: IntroduceAsType.parameter));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "\"Active\"", newName: "activeLabel", newType: IntroduceAsType.parameter);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("activeLabel"));
     }
 
@@ -118,8 +118,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Counter.cs", CrlfConstFieldSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Counter.cs"), targetName: "Step", kind: InlineKind.field));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Counter.cs"), targetName: "Step", kind: InlineKind.field);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Counter.cs");
         Assert.That(text, Does.Contain("value + 2"));
         Assert.That(text, Does.Not.Contain("+ Step"));
@@ -132,9 +132,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", CrlfParameterSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "amount", kind: InlineKind.parameter, methodName: "Add"));
-        Assert.That(result.IsError, Is.True, "inline parameter must be refused until implemented");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented), $"error: {result.ErrorData?.Message}");
+        var result = await ServiceError.ExpectAsync(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "amount", kind: InlineKind.parameter, methodName: "Add"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented), $"error: {result?.Message}");
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(CrlfParameterSource));
     }
 
@@ -147,8 +146,8 @@ public class Calc
             ("Helper.cs", "namespace App; public class Helper { public int Value; public void Go() {} }".ReplaceLineEndings("\r\n")),
             ("Owner.cs", "namespace App; public class Owner {}".ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineClassTool(reason: "test message", rawSourceFilePath: workspace.PathOf("Helper.cs"), rawTargetFilePath: workspace.PathOf("Owner.cs"), className: "Helper", dryRun: false, returnDiff: false));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.InlineClassTool(reason: "test message", rawSourceFilePath: workspace.PathOf("Helper.cs"), rawTargetFilePath: workspace.PathOf("Owner.cs"), className: "Helper", dryRun: false, returnDiff: false);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var owner = workspace.ReadText("Owner.cs");
         Assert.That(owner, Does.Contain("Value"));
         Assert.That(owner, Does.Contain("Go"));
@@ -162,8 +161,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "string.Format(\"{0}: {1}\", OrderId, CustomerName)", newName: "formatted", newType: IntroduceAsType.localVariable));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.IntroduceSymbolTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), contextSnippet: "string.Format(\"{0}: {1}\", OrderId, CustomerName)", newName: "formatted", newType: IntroduceAsType.localVariable);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("formatted"));
     }
 
@@ -174,8 +173,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", CrlfLocalVariableSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "total", kind: InlineKind.variable));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "total", kind: InlineKind.variable);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Calc.cs");
         Assert.That(text, Does.Contain("return (2 + 3);"));
         Assert.That(text, Does.Not.Contain("var total"));
@@ -188,8 +187,8 @@ public class Calc
     {
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", CrlfRefactorSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Process"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Process");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Refactor.cs"), Is.Not.EqualTo(CrlfRefactorSource));
     }
 
@@ -202,9 +201,9 @@ public class Calc
             ("B.cs", "namespace Impl;\r\n\r\npublic class Processor : Contracts.IProcessor\r\n{\r\n    public void Process(string fullName, int years)\r\n    {\r\n        var text = fullName + years;\r\n    }\r\n}\r\n"),
             ("C.cs", "namespace Impl;\r\n\r\npublic class ExplicitProcessor : Contracts.IProcessor\r\n{\r\n    void Contracts.IProcessor.Process(string name, int age) { }\r\n}\r\n"));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("A.cs"), methodName: "Process"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("A.cs"), methodName: "Process");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result;
         Assert.That(summary.Description, Does.Not.Contain("WARNING"));
         Assert.That(summary.Description, Does.Contain("Updated 2 implementation(s) in 2 file(s)."));
         Assert.That(summary.Description, Does.Contain("Call sites need manual follow-up."));
@@ -231,9 +230,9 @@ public interface IProcessor
 }";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", interfaceOnlySource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Process"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Process");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (RoslynSentinel.Engines.Core.EditApplication.AppliedChangeSummary)result;
         Assert.That(summary.Description, Does.Contain("WARNING: The interface method was updated, but no implementations of it were found in the solution."));
     }
 
@@ -244,9 +243,8 @@ public interface IProcessor
         const string source = "public class C {}";
         using var workspace = InMemoryWorkspace.Create(("Test.cs", source));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("NonExistent.cs"), methodName: "Process"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
+        var result = await ServiceError.ExpectAsync(() => tools.IntroduceParameterObjectTool(reason: "test message", filePath: workspace.PathOf("NonExistent.cs"), methodName: "Process"));
+        Assert.That(result?.Message, Is.Not.Null.And.Not.Empty);
         Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(source));
     }
 }

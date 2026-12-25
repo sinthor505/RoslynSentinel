@@ -63,11 +63,9 @@ public class BatteryTwentyTwoTests
     public async Task RunScanDetector_UnusedReferencesWithoutProjectScope_ReturnsInvalidArgument()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.file, filePath: "Test.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Is.EqualTo("This detector requires scope=\"project\" with a valid projectName as scopeName. Received scope=\"file\", scopeName=null."));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.file, filePath: "Test.cs"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Is.EqualTo("This detector requires scope=\"project\" with a valid projectName as scopeName. Received scope=\"file\", scopeName=null."));
     }
 
     // --- GetComprehensiveHealthReportTool ---
@@ -143,16 +141,12 @@ public class BatteryTwentyTwoTests
     public async Task InspectSymbol_UnresolvableSnippet_InfoAndBlastRadiusAgree()
     {
         SetSource(RichSource, "Test.cs");
-        var resultInfo = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.info));
-        var resultBlastRadius = await TestCall.Run(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
-        Assert.That(resultInfo.IsError, Is.True);
-        Assert.That(resultBlastRadius.IsError, Is.True);
-        Assert.That(resultInfo.ErrorData, Is.Not.Null);
-        Assert.That(resultBlastRadius.ErrorData, Is.Not.Null);
-        Assert.That(resultInfo.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
-        Assert.That(resultBlastRadius.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
-        Assert.That(resultInfo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
-        Assert.That(resultBlastRadius.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
+        var resultInfo = await ServiceError.ExpectAsync(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.info));
+        var resultBlastRadius = await ServiceError.ExpectAsync(() => _symbolNavigationTools.InspectSymbol(reason: "test message", filePath: "Test.cs", contextSnippet: "ThisTextDoesNotExistAnywhere", aspect: InspectSymbolAspect.blastRadius));
+        Assert.That(resultInfo.Message, Is.Not.Null.And.Not.Empty);
+        Assert.That(resultBlastRadius.Message, Is.Not.Null.And.Not.Empty);
+        Assert.That(resultInfo.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
+        Assert.That(resultBlastRadius.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
     }
 
     // Rows in a QuerySymbolRelationships payload: the plain list, or every list of a broadened-on-empty result.
@@ -231,9 +225,9 @@ public class BatteryTwentyTwoTests
     public async Task GenerateCallTree_ValidMethod_ReturnsString()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync", direction: "tree"));
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData!.ToString(), Does.Contain("ProcessAsync"));
+        var result = await _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "ProcessAsync", direction: "tree");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.ToString(), Does.Contain("ProcessAsync"));
         //Assert.That(result.TotalRecords > 0);
     }
 
@@ -309,9 +303,7 @@ public class BatteryTwentyTwoTests
     public async Task GetCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await ServiceError.ExpectAsync(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99"));
     }
 
     // --- GetReverseCallGraph (via GetCallGraphTool "reverse") ---
@@ -330,9 +322,7 @@ public class BatteryTwentyTwoTests
     public async Task GetReverseCallGraph_NonExistentMethod_ReturnsStructuredError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99", direction: "reverse"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
+        var result = await ServiceError.ExpectAsync(() => _tools.GetCallGraphTool(reason: "test message", filePath: "Test.cs", methodName: "NoSuchMethod99", direction: "reverse"));
     }
 
     // --- MoveFileToNamespaceFolder ---
@@ -374,15 +364,14 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_UnknownProject_ReturnsNotFoundError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
         // Facts and options of ProjectNotFoundDetail (Step 5e): the miss, the loaded count, the no-similar-name fact and the project list.
-        Assert.That(result.ErrorData!.Message, Does.StartWith("Project 'NoSuchProject' was not found among the "));
-        Assert.That(result.ErrorData!.Message, Does.Contain("loaded project(s)"));
-        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "NoSuchProject");
-        Assert.That(result.ErrorData!.Message, Does.Contain("has a similar name"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Loaded projects:"));
+        Assert.That(result.Message, Does.StartWith("Project 'NoSuchProject' was not found among the "));
+        Assert.That(result.Message, Does.Contain("loaded project(s)"));
+        ErrorAssert.Is(result, FailureCode.NotFound, "NoSuchProject");
+        Assert.That(result.Message, Does.Contain("has a similar name"));
+        Assert.That(result.Message, Does.Contain("Loaded projects:"));
     }
 
     [Test]
@@ -390,8 +379,7 @@ public class BatteryTwentyTwoTests
     public async Task GetPublicApiSurface_UnknownProjectWithPersistBaseline_IsStillAnError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject", persistBaseline: true));
-        Assert.That(result.IsError, Is.True);
+        var result = await ServiceError.ExpectAsync(() => _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject", persistBaseline: true));
     }
 
     // --- FindBestInsertionPoint (now GetBestInsertionPointTool) ---
@@ -444,10 +432,10 @@ public class BatteryTwentyTwoTests
     public async Task FindReferences_KindAll_ReturnsBothCallersAndImplementations()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.all, filePath: "Test.cs", includeTests: false));
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        var json = System.Text.Json.JsonSerializer.Serialize(result.SuccessData, ModelContextProtocol.McpJsonUtilities.DefaultOptions);
+        var result = await _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.all, filePath: "Test.cs", includeTests: false);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.Not.Null);
+        var json = System.Text.Json.JsonSerializer.Serialize(result, ModelContextProtocol.McpJsonUtilities.DefaultOptions);
         Assert.That(json, Does.Contain("callers"));
         Assert.That(json, Does.Contain("implementations"));
     }
@@ -468,14 +456,12 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_ObjectCreationsForMethodName_ReturnsSemanticGuardError()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ProcessAsync", searchKind: FindUsagesSearchKind.objectCreations));
-        Assert.That(!result.IsError, Is.False, "objectCreations against a method name must be rejected, not silently return [].");
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Facts, Is.EqualTo(new[] { new RoslynSentinel.Services.Basic.Navigation.MemberCallSitesHint("ProcessAsync") }));
+        var result = await ServiceError.ExpectAsync(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ProcessAsync", searchKind: FindUsagesSearchKind.objectCreations));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new RoslynSentinel.Services.Basic.Navigation.MemberCallSitesHint("ProcessAsync") }));
 
-        var retry = await TestCall.Run(() => _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, includeTests: false));
-        Assert.That(retry.IsError, Is.False, "the call-site lookup the fact stands for must run for the same name.");
+        var retry = await _symbolRelationshipTools.FindReferences(reason: "test message", symbolName: "ProcessAsync", kind: FindReferencesKind.callers, includeTests: false);
+        Assert.That(ServiceError.IsError(retry), Is.False);
     }
 
     [Test]
@@ -485,9 +471,9 @@ public class BatteryTwentyTwoTests
         SetSource(RichSource, "Test.cs");
         // "IOrderService" has zero attribute usages, but a real implementor exists (OrderService) ->
         // broaden-on-empty should surface that under 'implementorsOf' instead of just returning [].
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.attributeUsages));
-        Assert.That(result.IsError, Is.False);
-        var payload = (SymbolRelationshipsResult)result.SuccessData!;
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "IOrderService", searchKind: FindUsagesSearchKind.attributeUsages);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var payload = (SymbolRelationshipsResult)result;
         Assert.That(payload.BroadenedKinds, Is.Not.Null, "a broadened result carries its per-kind lists");
         Assert.That(payload.BroadenedKinds!.Keys, Does.Contain("implementorsOf"));
         Assert.That(payload.OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships && n.Severity == FindingSeverity.Caution), Is.True, "the broadened note is a Caution QuerySymbolRelationships item");
@@ -498,10 +484,10 @@ public class BatteryTwentyTwoTests
     public async Task QuerySymbolRelationships_EmptyUnderAllKinds_ReturnsPlainNotFoundSignal()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ThisNameAppearsNowhereInTheSolution", searchKind: FindUsagesSearchKind.attributeUsages));
-        Assert.That(result.IsError, Is.False);
-        Assert.That(((SymbolRelationshipsResult)result.SuccessData!).Relationships, Is.Empty, "nothing was found under any kind");
-        Assert.That(HasRelationshipNote(result.SuccessData), Is.True, "the not-found note is a QuerySymbolRelationships item on the payload");
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "ThisNameAppearsNowhereInTheSolution", searchKind: FindUsagesSearchKind.attributeUsages);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((SymbolRelationshipsResult)result).Relationships, Is.Empty, "nothing was found under any kind");
+        Assert.That(HasRelationshipNote(result), Is.True, "the not-found note is a QuerySymbolRelationships item on the payload");
     }
 
 
@@ -525,9 +511,9 @@ public class ProbeAttribute : Attribute { }
 public class AttributedTarget { }
 ";
         SetSource(source, "AttributeProbe.cs");
-        var result = await TestCall.Run(() => _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Probe", searchKind: FindUsagesSearchKind.attributeUsages));
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var sites = ((SymbolRelationshipsResult)result.SuccessData!).Relationships?.Cast<object>().ToList();
+        var result = await _symbolRelationshipTools.QuerySymbolRelationships(reason: "test message", name: "Probe", searchKind: FindUsagesSearchKind.attributeUsages);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var sites = ((SymbolRelationshipsResult)result).Relationships?.Cast<object>().ToList();
         Assert.That(sites, Is.Not.Null.And.Count.EqualTo(1));
     }
 

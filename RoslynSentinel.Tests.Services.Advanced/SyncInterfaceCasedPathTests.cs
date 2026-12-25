@@ -26,9 +26,9 @@ public interface IWorker { void Work(); }";
             ("Worker.cs", workerSrc.ReplaceLineEndings("\r\n")),
             ("IWorker.cs", ifaceSrc.ReplaceLineEndings("\r\n")));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs").ToUpperInvariant(), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "test message", filePath: workspace.PathOf("Worker.cs").ToUpperInvariant(), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("IWorker.cs"), Does.Contain("void Extra()"));
         Assert.That(workspace.ReadText("Worker.cs"), Is.EqualTo(workerSrc.ReplaceLineEndings("\r\n")));
     }

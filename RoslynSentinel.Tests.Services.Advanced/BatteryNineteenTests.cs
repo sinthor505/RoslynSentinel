@@ -121,9 +121,9 @@ public interface IOrderRepository
     public async Task GenerateHttpClient_ValidController_ReturnsSummaryWithModifiedOutcome()
     {
         SetSource(ControllerSource, "Orders.cs");
-        var result = await TestCall.Run(() => _generationTools.GenerateHttpClientTool(reason: "test message", filePath: "Orders.cs", controllerName: "OrdersController"));
-        Assert.That(result.IsError, Is.False);
-        var edit = (DocumentEditResult)result.SuccessData!;
+        var result = await _generationTools.GenerateHttpClientTool(reason: "test message", filePath: "Orders.cs", controllerName: "OrdersController");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var edit = (DocumentEditResult)result;
         Assert.That(edit.Outcome, Is.EqualTo(EditOutcome.Modified), "Generation should report Modified");
         // DEFERRED (accepted 2026-10-22, finding #22): the tool returns ToJsonSummary(), which omits UpdatedText ([JsonIgnore] on EngineResultBase.UpdatedText).
         // Left as-is on purpose until scheduled; do not re-raise in reviews.
@@ -134,10 +134,9 @@ public interface IOrderRepository
     public async Task GenerateHttpClient_NonExistentFile_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await TestCall.Run(() => _generationTools.GenerateHttpClientTool(reason: "test message", filePath: "NonExistent.cs", controllerName: "OrdersController"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a message rather than throwing for an unknown file.");
+        var result = await ServiceError.ExpectAsync(() => _generationTools.GenerateHttpClientTool(reason: "test message", filePath: "NonExistent.cs", controllerName: "OrdersController"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("not found in the loaded solution"), "Tools return a message rather than throwing for an unknown file.");
     }
 
     // --- GenerateDefaultConfigJsonTool ---
@@ -147,9 +146,9 @@ public interface IOrderRepository
     {
         const string source = @"namespace TestProj; public class Order { public string T(IConfiguration config) => config[""Timeout""]; }";
         SetSource(source, "Order.cs");
-        var result = await TestCall.Run(() => _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", projectName: "TestProj"));
-        Assert.That(result.IsError, Is.False);
-        Assert.That((string)result.SuccessData!, Does.Contain("Timeout"), "A config key read in the project should appear in the generated JSON skeleton");
+        var result = await _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", projectName: "TestProj");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That((string)result, Does.Contain("Timeout"), "A config key read in the project should appear in the generated JSON skeleton");
     }
 
     [Test]
@@ -157,11 +156,10 @@ public interface IOrderRepository
     public async Task GenerateDefaultConfigJson_UnknownProject_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await TestCall.Run(() => _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", projectName: "NoSuchProject"));
-        Assert.That(result.IsError, Is.True);
+        var result = await ServiceError.ExpectAsync(() => _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", projectName: "NoSuchProject"));
         // Tools return a structured not-found error rather than throwing for an unknown project.
-        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "'NoSuchProject'");
-        Assert.That(result.ErrorData.Message, Does.Contain("Loaded projects:"));
+        ErrorAssert.Is(result, FailureCode.NotFound, "'NoSuchProject'");
+        Assert.That(result.Message, Does.Contain("Loaded projects:"));
     }
 
     // --- InterpolateStringSafeTool ---
@@ -171,9 +169,9 @@ public interface IOrderRepository
     {
         const string src = @"namespace TestProj; public class Order { public string GetLabel(int id) { return string.Format(""{0}"", id); } }";
         SetSource(src, "Order.cs");
-        var result = await TestCall.Run(() => _generationTools.InterpolateStringSafeTool(reason: "test message", filePath: "Order.cs", contextSnippet: @"string.Format(""{0}"""));
-        Assert.That(result.IsError, Is.False);
-        var edit = (DocumentEditResult)result.SuccessData!;
+        var result = await _generationTools.InterpolateStringSafeTool(reason: "test message", filePath: "Order.cs", contextSnippet: @"string.Format(""{0}""");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var edit = (DocumentEditResult)result;
         Assert.That(edit.Outcome, Is.EqualTo(EditOutcome.Modified), "Conversion should report Modified");
         // DEFERRED (accepted 2026-10-22, finding #22): the tool returns ToJsonSummary(), which omits UpdatedText ([JsonIgnore] on EngineResultBase.UpdatedText).
         // Left as-is on purpose until scheduled; do not re-raise in reviews.
@@ -184,9 +182,8 @@ public interface IOrderRepository
     public async Task InterpolateStringSafe_NonExistentFile_ReturnsMessage()
     {
         SetSource("public class C {}", "Test.cs");
-        var result = await TestCall.Run(() => _generationTools.InterpolateStringSafeTool(reason: "test message", filePath: "NonExistent.cs", contextSnippet: "string.Format"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a structured not-found error rather than throwing for an unknown file.");
+        var result = await ServiceError.ExpectAsync(() => _generationTools.InterpolateStringSafeTool(reason: "test message", filePath: "NonExistent.cs", contextSnippet: "string.Format"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("not found in the loaded solution"), "Tools return a structured not-found error rather than throwing for an unknown file.");
     }
 }

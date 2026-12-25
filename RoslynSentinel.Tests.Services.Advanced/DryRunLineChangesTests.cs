@@ -34,9 +34,9 @@ public sealed class DryRunLineChangesTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var before = workspace.ReadText("Order.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ChangeAccessibility(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "OrderId", accessibility: AccessibilityLevel.@internal, dryRun: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        AssertPlausibleDryRunLineChanges(result.SuccessData!);
+        var result = await tools.ChangeAccessibility(reason: "test message", filePath: workspace.PathOf("Order.cs"), targetName: "OrderId", accessibility: AccessibilityLevel.@internal, dryRun: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertPlausibleDryRunLineChanges(result);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(before), "A dry run must not write the file.");
     }
 
@@ -49,9 +49,9 @@ public sealed class DryRunLineChangesTests
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", fieldSource));
         var before = workspace.ReadText("Widget.cs");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ModifyModifier(reason: "test message", filePath: workspace.PathOf("Widget.cs"), targetName: "Count", modifier: NonAccessibilityModifier.@readonly, action: AddRemoveAction.add, dryRun: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        AssertPlausibleDryRunLineChanges(result.SuccessData!);
+        var result = await tools.ModifyModifier(reason: "test message", filePath: workspace.PathOf("Widget.cs"), targetName: "Count", modifier: NonAccessibilityModifier.@readonly, action: AddRemoveAction.add, dryRun: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertPlausibleDryRunLineChanges(result);
         Assert.That(workspace.ReadText("Widget.cs"), Is.EqualTo(before), "A dry run must not write the file.");
     }
 
@@ -63,9 +63,9 @@ public sealed class DryRunLineChangesTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var before = workspace.ReadText("Order.cs");
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await TestCall.Run(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.tryCatch, dryRun: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        AssertPlausibleDryRunLineChanges(result.SuccessData!);
+        var result = await tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), startLine: 11, endLine: 12, wrapper: WrapRangeWrapper.tryCatch, dryRun: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertPlausibleDryRunLineChanges(result);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(before), "A dry run must not write the file.");
     }
 }

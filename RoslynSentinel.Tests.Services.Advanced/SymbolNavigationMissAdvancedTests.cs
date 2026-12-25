@@ -134,9 +134,9 @@ public sealed class SymbolNavigationMissAdvancedTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
 
         var refused = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", filePath: workspace.PathOf(FileName), variableName: "x", lineNumber: 6));
-        var traced = await TestCall.Run(() => tools.TraceVariableLifetimeTool(reason: "test message", filePath: workspace.PathOf(FileName), variableName: "x", lineNumber: 6, contextSnippet: "Where(x => x > 0)"));
+        var traced = await tools.TraceVariableLifetimeTool(reason: "test message", filePath: workspace.PathOf(FileName), variableName: "x", lineNumber: 6, contextSnippet: "Where(x => x > 0)");
 
         Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(traced.IsError, Is.False, traced.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(traced), Is.False);
     }
 }

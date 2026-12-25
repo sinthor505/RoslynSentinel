@@ -42,9 +42,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "move a type out", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile"));
+        var result = await tools.MoveTypeTool(reason: "move a type out", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -64,9 +64,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "unnest a type", filePath: workspace.PathOf("Outer.cs"), typeName: "Inner", destination: "outerScope"));
+        var result = await tools.MoveTypeTool(reason: "unnest a type", filePath: workspace.PathOf("Outer.cs"), typeName: "Inner", destination: "outerScope");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -87,9 +87,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("ExtractMembers");
 
-        var result = await TestCall.Run(() => tools.ExtractMembersTool(reason: "split the class", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.partialClass, memberNames: ["Get"]));
+        var result = await tools.ExtractMembersTool(reason: "split the class", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.partialClass, memberNames: ["Get"]);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -109,9 +109,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("MoveType");
 
-        var result = await TestCall.Run(() => tools.MoveTypeTool(reason: "dry run move", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile", dryRun: true));
+        var result = await tools.MoveTypeTool(reason: "dry run move", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
     }
 
@@ -123,10 +123,10 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("Inline");
 
-        var result = await TestCall.Run(() => tools.InlineSymbolTool(reason: "inline a constant", filePath: workspace.PathOf("Calc.cs"), targetName: "Size", kind: InlineKind.field));
+        var result = await tools.InlineSymbolTool(reason: "inline a constant", filePath: workspace.PathOf("Calc.cs"), targetName: "Size", kind: InlineKind.field);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(((AppliedChangeSummary)result.SuccessData!).Validated, Is.True, "a real apply ran the compile gate");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((AppliedChangeSummary)result).Validated, Is.True, "a real apply ran the compile gate");
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -154,9 +154,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("ConvertAnonymousToNamed");
 
-        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "name the anonymous type", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData"));
+        var result = await tools.ConvertAnonymousToNamedTool(reason: "name the anonymous type", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -176,9 +176,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("ConvertAnonymousToNamed");
 
-        var result = await TestCall.Run(() => tools.ConvertAnonymousToNamedTool(reason: "dry run naming", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData", dryRun: true));
+        var result = await tools.ConvertAnonymousToNamedTool(reason: "dry run naming", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
     }
 
@@ -190,9 +190,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("IntroduceParameterObject");
 
-        var result = await TestCall.Run(() => tools.IntroduceParameterObjectTool(reason: "group the parameters", filePath: workspace.PathOf("Processor.cs"), methodName: "Process"));
+        var result = await tools.IntroduceParameterObjectTool(reason: "group the parameters", filePath: workspace.PathOf("Processor.cs"), methodName: "Process");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -212,9 +212,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("IntroduceSymbol");
 
-        var result = await TestCall.Run(() => tools.IntroduceSymbolTool(reason: "extract a field", filePath: workspace.PathOf("Counter.cs"), contextSnippet: "\"Unknown\"", newName: "unknownLabel", newType: IntroduceAsType.field));
+        var result = await tools.IntroduceSymbolTool(reason: "extract a field", filePath: workspace.PathOf("Counter.cs"), contextSnippet: "\"Unknown\"", newName: "unknownLabel", newType: IntroduceAsType.field);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -234,9 +234,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("SyncInterface");
 
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "implement the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "implement the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
@@ -256,9 +256,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
         var context = StartCall("SyncInterface");
 
-        var result = await TestCall.Run(() => tools.SyncInterfaceTool(reason: "sync the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker"));
+        var result = await tools.SyncInterfaceTool(reason: "sync the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var effects = context.TakePendingEffects();
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())

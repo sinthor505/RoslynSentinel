@@ -31,46 +31,41 @@ public class ScanToolsFailureTests
     [Test]
     public async Task DuplicateBlocksWithoutScopeName_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ScopeLevel.solution));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.duplicate_blocks_in_hierarchy, scope: ScopeLevel.solution));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(((ResultError)result).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
     public async Task UnknownDetectorId_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ScopeLevel.file, filePath: "Test.cs"));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: (DetectorId)999, scope: ScopeLevel.file, filePath: "Test.cs"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(((ResultError)result).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
     public async Task DescribeUnknownDetector_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.DescribeScanDetectorsTool(reason: "test message", detector: "not_a_detector"));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.DescribeScanDetectorsTool(reason: "test message", detector: "not_a_detector"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(((ResultError)result).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
     public async Task UnknownMethodAspect_ReturnsInvalidArgumentError()
     {
-        var result = await TestCall.Run(() => _scanTools.AnalyzeMethodTool(reason: "test message", filePath: "Test.cs", methodName: "M", aspect: "notAnAspect"));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.AnalyzeMethodTool(reason: "test message", filePath: "Test.cs", methodName: "M", aspect: "notAnAspect"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(((ResultError)result).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
     public async Task RunScanDetector_FileScopeWithNoFile_ReturnsInvalidArgument()
     {
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file));
+        var result = await ServiceError.ExpectAsync(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(((ResultError)result.ErrorData!).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(((ResultError)result).ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -79,10 +74,10 @@ public class ScanToolsFailureTests
         // Two files, one TODO-style comment each; scopeName alone must limit the scan to Test.cs.
         _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "// TODO: first marker\npublic class A { }"), ("Other.cs", "// FIXME: second marker\npublic class B { }")]));
 
-        var result = await TestCall.Run(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file, scopeName: "Test.cs"));
+        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.todo_fixme_comments, scope: ScopeLevel.file, scopeName: "Test.cs");
 
-        Assert.That(result.IsError, Is.False);
-        var findings = ((ScanDetectorResult)result.SuccessData!).Items.Cast<RoslynSentinel.Engines.Analysis.TodoCommentFinding>().ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var findings = ((ScanDetectorResult)result).Items.Cast<RoslynSentinel.Engines.Analysis.TodoCommentFinding>().ToList();
         Assert.That(findings, Is.Not.Empty);
         Assert.That(findings.Select(f => System.IO.Path.GetFileName(f.FilePath.Absolute)).Distinct(), Is.EqualTo(new[] { "Test.cs" }));
     }

@@ -66,10 +66,10 @@ public class BatteryTwentyFourTests
         const string misindentedSource = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n  public int OrderId { get; set; }\r\n}\r\n";
         SetSource(misindentedSource, "Order.cs");
 
-        var result = await TestCall.Run(() => _refactoringExtractionDocsTools.UsingDirective(reason: "test message", filePath: "Order.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Linq", autoStage: true));
+        var result = await _refactoringExtractionDocsTools.UsingDirective(reason: "test message", filePath: "Order.cs", operation: AddRemoveViewAction.add, namespaceName: "System.Linq", autoStage: true);
 
-        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var diffLines = ((AppliedChangeSummary)result.SuccessData!).Diff!.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var diffLines = ((AppliedChangeSummary)result).Diff!.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
         var added = diffLines.Where(line => line.StartsWith('+') && !line.StartsWith("+++") && line.Trim() != "+");
         var removed = diffLines.Where(line => line.StartsWith('-') && !line.StartsWith("---"));
         Assert.That(added, Is.EqualTo(new[] { "+using System.Linq;" }));
@@ -130,12 +130,12 @@ public class BatteryTwentyFourTests
     {
         SetSource(SimpleSource, "Order.cs");
         var versionBeforeAnyMutation = _workspaceManager.WorkspaceVersion;
-        var first = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "OrderId", accessibility: AccessibilityLevel.@internal, autoStage: true));
-        var firstSummary = (AppliedChangeSummary)first.SuccessData!;
+        var first = await _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "OrderId", accessibility: AccessibilityLevel.@internal, autoStage: true);
+        var firstSummary = (AppliedChangeSummary)first;
         Assert.That(firstSummary.WorkspaceVersion, Is.Not.Null);
         Assert.That(firstSummary.WorkspaceVersion, Is.GreaterThan(versionBeforeAnyMutation));
-        var second = await TestCall.Run(() => _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "CustomerName", accessibility: AccessibilityLevel.@internal, autoStage: true));
-        var secondSummary = (AppliedChangeSummary)second.SuccessData!;
+        var second = await _refactoringSignatureTools.ChangeAccessibility(reason: "test message", filePath: "Order.cs", targetName: "CustomerName", accessibility: AccessibilityLevel.@internal, autoStage: true);
+        var secondSummary = (AppliedChangeSummary)second;
         Assert.That(secondSummary.WorkspaceVersion, Is.GreaterThan(firstSummary.WorkspaceVersion!), "A second mutation must stamp a strictly higher version than the first.");
     }
 
@@ -198,8 +198,8 @@ public class BatteryTwentyFourTests
             File.WriteAllText(oldPath, mismatchedSource);
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(tempDir, "TestProj.csproj"), [("Mismatched.cs", mismatchedSource, oldPath)]);
             _workspaceManager.SetTestSolution(solution);
-            var result = await TestCall.Run(() => _refactoringStructuralTools.SyncTypeAndFilename(reason: "test message", filePath: oldPath));
-            Assert.That(!result.IsError, Is.True, $"Expected rename to succeed; error: {result.ErrorData?.Message}");
+            var result = await _refactoringStructuralTools.SyncTypeAndFilename(reason: "test message", filePath: oldPath);
+            Assert.That(ServiceError.IsError(result), Is.False);
             var currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(oldPath), Is.Empty, "Old path must not remain tracked as a Document after the rename, or the type would be seen as declared twice.");
             Assert.That(currentSolution.GetDocumentIdsWithFilePath(newPath), Is.Not.Empty, "New path must be tracked as a Document after the rename.");
@@ -220,9 +220,9 @@ public class BatteryTwentyFourTests
     {
         var source = "namespace TestProj;\n\npublic class Order\n{\n    public int Twice(int x)\n    {\n        return x * 2;\n    }\n}\n";
         SetSource(source, "Order.cs");
-        var result = await TestCall.Run(() => _refactoringStructuralTools.ModifyModifier(reason: "test message", filePath: "Order.cs", targetName: "Twice", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.add, autoStage: true));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await _refactoringStructuralTools.ModifyModifier(reason: "test message", filePath: "Order.cs", targetName: "Twice", modifier: NonAccessibilityModifier.@static, action: AddRemoveAction.add, autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.Status, Is.EqualTo("applied"));
         Assert.That(summary.AffectedFiles.Select(f => f.ToString()), Does.Contain("Order.cs"));
         var text = await ReadCommittedText("Order.cs");

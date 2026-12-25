@@ -40,9 +40,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "controlFlow"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
+        var result = await ServiceError.ExpectAsync(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "controlFlow"));
+        Assert.That(result.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
 
     [Test]
@@ -50,9 +49,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "controlFlow"));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "controlFlow"));
+        AssertNoCandidateText(result.Message);
     }
 
     [Test]
@@ -60,9 +58,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "dataFlow"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
+        var result = await ServiceError.ExpectAsync(() => scan.AnalyzeMethodTool(reason: "name miss candidate test", filePath: "Calc.cs", methodName: "CalcDsc", aspect: "dataFlow"));
+        Assert.That(result.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
 
     [Test]
@@ -70,9 +67,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var scan = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Scan.ScanService>(workspace);
-        var result = await TestCall.Run(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "dataFlow"));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => scan.AnalyzeMethodTool(reason: "name miss no-candidate test", filePath: "Calc.cs", methodName: "ApplyLoyaltyBonus", aspect: "dataFlow"));
+        AssertNoCandidateText(result.Message);
     }
 
     [Test]
@@ -80,9 +76,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.view, targetName: "CalcDsc"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.view, targetName: "CalcDsc"));
+        Assert.That(result.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
 
     [Test]
@@ -90,9 +85,8 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.view, targetName: "ApplyLoyaltyBonus"));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.view, targetName: "ApplyLoyaltyBonus"));
+        AssertNoCandidateText(result.Message);
     }
 
     [Test]
@@ -101,8 +95,7 @@ public class OrderPricingCalculator
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss write-tool test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "ApplyLoyaltyBonus", summaryText: "Adds a loyalty bonus."));
-        Assert.That(result.IsError, Is.True);
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss write-tool test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "ApplyLoyaltyBonus", summaryText: "Adds a loyalty bonus."));
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 
@@ -129,10 +122,9 @@ public class Counter
     {
         LoadSource("Counter.cs", UsingSource, out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
-        var result = await TestCall.Run(() => tools.UsingDirective(reason: "name miss candidate test", filePath: "Counter.cs", operation: AddRemoveViewAction.remove, namespaceName: "System.Linqq"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'System.Linq'"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("tell the user"));
+        var result = await ServiceError.ExpectAsync(() => tools.UsingDirective(reason: "name miss candidate test", filePath: "Counter.cs", operation: AddRemoveViewAction.remove, namespaceName: "System.Linqq"));
+        Assert.That(result.Message, Does.Contain("Did you mean 'System.Linq'"));
+        Assert.That(result.Message, Does.Not.Contain("tell the user"));
     }
 
     [Test]
@@ -141,9 +133,8 @@ public class Counter
         LoadSource("Counter.cs", UsingSource, out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await TestCall.Run(() => tools.UsingDirective(reason: "name miss no-candidate test", filePath: "Counter.cs", operation: AddRemoveViewAction.remove, namespaceName: "Contoso.Missing.Zzz"));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => tools.UsingDirective(reason: "name miss no-candidate test", filePath: "Counter.cs", operation: AddRemoveViewAction.remove, namespaceName: "Contoso.Missing.Zzz"));
+        AssertNoCandidateText(result.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 
@@ -152,9 +143,8 @@ public class Counter
     {
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "CalcDsc", summaryText: "Calculates the discount."));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "CalcDsc", summaryText: "Calculates the discount."));
+        Assert.That(result.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
 
     [Test]
@@ -163,9 +153,8 @@ public class Counter
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "ApplyLoyaltyBonus", summaryText: "Adds a loyalty bonus."));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.add, targetName: "ApplyLoyaltyBonus", summaryText: "Adds a loyalty bonus."));
+        AssertNoCandidateText(result.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 
@@ -174,9 +163,8 @@ public class Counter
     {
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.remove, targetName: "CalcDsc"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Did you mean 'CalcDisc'"));
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.remove, targetName: "CalcDsc"));
+        Assert.That(result.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
 
     [Test]
@@ -185,9 +173,8 @@ public class Counter
         LoadCalculator(out var workspace);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringExtractionDocsService>(workspace);
         var versionBefore = workspace.WorkspaceVersion;
-        var result = await TestCall.Run(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.remove, targetName: "ApplyLoyaltyBonus"));
-        Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!.Message);
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryComment(reason: "name miss no-candidate test", filePath: "Calc.cs", operation: AddRemoveViewAction.remove, targetName: "ApplyLoyaltyBonus"));
+        AssertNoCandidateText(result.Message);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 }

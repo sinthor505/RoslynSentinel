@@ -61,10 +61,9 @@ public sealed class ToolsAdvancedFileMissTests
     public async Task GenerateDefaultConfigJsonProjectNameMisspelt_ReturnsNotFoundWithDidYouMean()
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", projectName: "InMemoryProjct"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", projectName: "InMemoryProjct"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'"));
         Assert.That(message, Does.Contain("projectName"));
     }
@@ -73,10 +72,9 @@ public sealed class ToolsAdvancedFileMissTests
     public async Task GenerateDefaultConfigJsonProjectNameWithNoSimilarName_StatesNoSimilarNameAndListsProjects()
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", projectName: "Zzz.Missing"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Generation.GenerationService>(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", projectName: "Zzz.Missing"));
+        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'"));
         Assert.That(message, Does.Contain("Loaded projects:"));
         Assert.That(message, Does.Not.Contain("Did you mean"));

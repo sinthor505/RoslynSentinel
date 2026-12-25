@@ -62,12 +62,12 @@ public class AnalyzerRulesToolLevelTests
     {
         SetSource("public class C { void M() { try { } catch { } } }", "Test.cs");
 
-        var enabled = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(
+        var enabled = await _intelligenceTools.GetComprehensiveHealthReportTool(
             reason: "test message",
             engines: new List<HealthEngineType> { HealthEngineType.Safety },
-            filePath: "Test.cs"));
-        Assert.That(enabled.IsError, Is.False, "enabled: health report call failed");
-        var enabledReport = (ComprehensiveHealthReport)enabled.SuccessData!;
+            filePath: "Test.cs");
+        Assert.That(ServiceError.IsError(enabled), Is.False);
+        var enabledReport = (ComprehensiveHealthReport)enabled;
         var enabledCategory = FindCategory(enabledReport, "EmptyCatchBlock");
         Assert.That(enabledCategory, Is.Not.Null, "enabled: EmptyCatchBlock finding present");
         Assert.That(enabledCategory!.Count, Is.GreaterThan(0), "enabled: EmptyCatchBlock finding present");
@@ -75,12 +75,12 @@ public class AnalyzerRulesToolLevelTests
 
         _config.SetRuleStatus("EmptyCatchBlocks", false);
 
-        var disabled = await TestCall.Run(() => _intelligenceTools.GetComprehensiveHealthReportTool(
+        var disabled = await _intelligenceTools.GetComprehensiveHealthReportTool(
             reason: "test message",
             engines: new List<HealthEngineType> { HealthEngineType.Safety },
-            filePath: "Test.cs"));
-        Assert.That(disabled.IsError, Is.False, "rule disabled: health report call failed");
-        var disabledReport = (ComprehensiveHealthReport)disabled.SuccessData!;
+            filePath: "Test.cs");
+        Assert.That(ServiceError.IsError(disabled), Is.False);
+        var disabledReport = (ComprehensiveHealthReport)disabled;
         Assert.That(FindCategory(disabledReport, "EmptyCatchBlock"), Is.Null,
             "rule disabled: finding omitted (honoured); a finding still present is ignored (defect)");
         Assert.That(disabledReport.SkippedRules, Does.Contain("EmptyCatchBlocks"),
@@ -92,34 +92,34 @@ public class AnalyzerRulesToolLevelTests
     {
         SetSource("public class C { public void M(int a, int b, int c, int d) { } }", "Test.cs");
 
-        var enabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
+        var enabled = await _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
             scope: ScopeLevel.file,
-            filePath: "Test.cs"));
-        Assert.That(enabled.IsError, Is.False, "enabled: scan call failed");
-        Assert.That(System.Text.Json.JsonSerializer.Serialize(enabled.SuccessData), Does.Contain("LongParameterList"),
+            filePath: "Test.cs");
+        Assert.That(ServiceError.IsError(enabled), Is.False);
+        Assert.That(System.Text.Json.JsonSerializer.Serialize(enabled), Does.Contain("LongParameterList"),
             "enabled: LongParameterList finding present");
 
         _config.SetRuleStatus("LongParameterLists", false);
 
-        var disabled = await TestCall.Run(() => _scanTools.RunScanDetectorTool(
+        var disabled = await _scanTools.RunScanDetectorTool(
             reason: "test message",
             detector: DetectorId.long_parameter_list,
             scope: ScopeLevel.file,
-            filePath: "Test.cs"));
-        Assert.That(disabled.IsError, Is.False, "rule disabled: scan call failed");
-        Assert.That(((ScanDetectorResult)disabled.SuccessData!).Items, Is.Empty,
+            filePath: "Test.cs");
+        Assert.That(ServiceError.IsError(disabled), Is.False);
+        Assert.That(((ScanDetectorResult)disabled).Items, Is.Empty,
             "rule disabled: empty result (honoured); a finding still present is ignored (defect)");
     }
 
     [Test]
     public async Task AnalyzerRulesList_ReturnsEveryCatalogRule()
     {
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list));
+        var result = await _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(reason: "test message", action: AnalyzerRulesAction.list);
 
-        Assert.That(result.IsError, Is.False, "honoured: list call failed");
-        var rules = (List<AnalyzerRuleStatus>)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var rules = (List<AnalyzerRuleStatus>)result;
         Assert.That(rules.Select(rule => rule.Name).ToList(),
             Is.EqualTo(AnalyzerRuleCatalog.All.Select(rule => rule.Name).ToList()),
             "honoured: list names match the catalog in order");
@@ -134,13 +134,12 @@ public class AnalyzerRulesToolLevelTests
             new("NoSuchRule", true),
         };
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(
+        var result = await ServiceError.ExpectAsync(() => _workspaceTools.WorkspaceHealthMisc.AnalyzerRules(
             reason: "test message",
             action: AnalyzerRulesAction.update,
             enabled: updates));
 
-        Assert.That(result.IsError, Is.True, "rejected: update with an unknown rule name must fail");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), "rejected: InvalidArgument");
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), "rejected: InvalidArgument");
         Assert.That(_config.IsRuleEnabled("EmptyCatchBlocks"), Is.True,
             "rejected: EmptyCatchBlocks unchanged by the failed batch");
     }
