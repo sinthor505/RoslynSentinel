@@ -34,7 +34,7 @@ public class DiscoveryEngine
     /// Returns the complete public API surface of a project: all public/protected types,
     /// methods, and properties with metadata and XML doc summaries.
     /// </summary>
-    public async Task<List<ApiSurfaceEntry>> GetPublicApiSurfaceAsync(string projectName, bool includeMethods = true, bool includeProperties = true, bool includeTypes = true, CancellationToken cancellationToken = default)
+    public async Task<PublicApiSurfaceResult> GetPublicApiSurfaceAsync(string projectName, bool includeMethods = true, bool includeProperties = true, bool includeTypes = true, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var results = new List<ApiSurfaceEntry>();
@@ -118,7 +118,7 @@ public class DiscoveryEngine
             }
         }
 
-        return results;
+        return new PublicApiSurfaceResult(results);
     }
 
     private static string? ExtractXmlDocSummary(SyntaxNode node)

@@ -952,7 +952,7 @@ public class SymbolNavigationEngine
         return new TypeLookupItems<ExtensionMethodInfo>(results, lookup?.Selection);
     }
 
-    public async Task<List<ReadonlyFieldCandidate>> FindReadonlyFieldCandidatesAsync(
+    public async Task<ReadonlyFieldCandidatesResult> FindReadonlyFieldCandidatesAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -961,7 +961,7 @@ public class SymbolNavigationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (root == null)
         {
-            return new List<ReadonlyFieldCandidate>();
+            return new ReadonlyFieldCandidatesResult([]);
         }
 
         var results = new List<ReadonlyFieldCandidate>();
@@ -1007,7 +1007,7 @@ public class SymbolNavigationEngine
             }
         }
 
-        return results;
+        return new ReadonlyFieldCandidatesResult(results);
     }
 
     /// <summary>

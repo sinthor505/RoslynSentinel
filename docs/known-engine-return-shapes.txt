@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 157; collection 111, named-no-root 38, primitive 2, tuple 6
+# Counts: total 155; collection 109, named-no-root 38, primitive 2, tuple 6
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -161,6 +161,3 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
-# -- Engines.Core (2: collection 2)
-DiscoveryEngine.GetPublicApiSurfaceAsync | collection
-SymbolNavigationEngine.FindReadonlyFieldCandidatesAsync | collection

@@ -221,7 +221,8 @@ public class ScanService
                     return result34;
                 case DetectorId.readonly_field_candidates:
                     var result35 = await _symbolNavigationEngine.FindReadonlyFieldCandidatesAsync(RequireFile(scope, scopeName), cancellationToken: cancellationToken);
-                    return result35;
+                    // TODO: return the result itself once the other detectors have named results (Advanced part of result taxonomy stage 4)
+                    return result35.Candidates;
                 case DetectorId.string_magic_values:
                     var result36 = await _antiPatternEngine.FindStringMagicValuesAsync(resolvedFilePath, projectName, 3, cancellationToken: cancellationToken);
                     return result36;

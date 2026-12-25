@@ -38,7 +38,7 @@ public class SymbolNavigationEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Service { private int _count = 0; }")]);
         _workspaceManager.SetTestSolution(solution);
         var candidates = await _engine.FindReadonlyFieldCandidatesAsync("Service.cs");
-        Assert.That(candidates.Any(c => c.FieldName == "_count"), Is.True, "Non-readonly private field should be reported as readonly candidate");
+        Assert.That(candidates.Candidates.Any(c => c.FieldName == "_count"), Is.True, "Non-readonly private field should be reported as readonly candidate");
     }
 
     [Test]
@@ -47,7 +47,7 @@ public class SymbolNavigationEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Service { private readonly int _count = 0; }")]);
         _workspaceManager.SetTestSolution(solution);
         var candidates = await _engine.FindReadonlyFieldCandidatesAsync("Service.cs");
-        Assert.That(candidates.Any(c => c.FieldName == "_count"), Is.False, "Already-readonly field should NOT be reported");
+        Assert.That(candidates.Candidates.Any(c => c.FieldName == "_count"), Is.False, "Already-readonly field should NOT be reported");
     }
 
     [Test]

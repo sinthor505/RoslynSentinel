@@ -364,7 +364,7 @@ public class Model {
     {
         SetSource(RichSource, "Test.cs");
         var result = await _symbolNavigationEngine.FindReadonlyFieldCandidatesAsync("Test.cs");
-        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Candidates, Is.Not.Null);
         //Assert.That(result.Count > 0);
     }
 

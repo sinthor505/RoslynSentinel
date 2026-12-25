@@ -65,8 +65,8 @@ public class WidgetService
 
         var results = await _discoveryEngine.GetPublicApiSurfaceAsync("TestProj");
 
-        Assert.That(results, Is.Not.Empty);
-        var typeEntry = results.FirstOrDefault(r => r.Kind == "Class" && r.TypeName == "WidgetService");
+        Assert.That(results.Entries, Is.Not.Empty);
+        var typeEntry = results.Entries.FirstOrDefault(r => r.Kind == "Class" && r.TypeName == "WidgetService");
         Assert.That(typeEntry, Is.Not.Null);
         Assert.That(typeEntry!.XmlDocSummary, Does.Contain("widget service"));
     }
@@ -84,7 +84,7 @@ public class Calculator
 
         var results = await _discoveryEngine.GetPublicApiSurfaceAsync("TestProj");
 
-        var methods = results.Where(r => r.Kind == "Method").ToList();
+        var methods = results.Entries.Where(r => r.Kind == "Method").ToList();
         Assert.That(methods.Any(m => m.MemberName == "Add"), Is.True);
         Assert.That(methods.All(m => m.MemberName != "Helper"), Is.True);
     }
@@ -102,7 +102,7 @@ public class Model
 
         var results = await _discoveryEngine.GetPublicApiSurfaceAsync("TestProj");
 
-        var props = results.Where(r => r.Kind == "Property").ToList();
+        var props = results.Entries.Where(r => r.Kind == "Property").ToList();
         Assert.That(props.Any(p => p.MemberName == "Name"), Is.True);
         Assert.That(props.Any(p => p.MemberName == "Age"), Is.True);
     }
@@ -128,7 +128,7 @@ public interface IMyService
 
         var results = await _discoveryEngine.GetPublicApiSurfaceAsync("TestProj");
 
-        var typeEntry = results.FirstOrDefault(r => r.Kind == "Interface");
+        var typeEntry = results.Entries.FirstOrDefault(r => r.Kind == "Interface");
         Assert.That(typeEntry, Is.Not.Null);
         Assert.That(typeEntry!.TypeName, Is.EqualTo("IMyService"));
     }
