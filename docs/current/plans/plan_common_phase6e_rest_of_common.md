@@ -1,6 +1,6 @@
 # Plan: Phase 6e - the rest of Common: hint machinery up, leftovers placed, roadmap Phase 6 closed
 
-**Status:** APPROVED 2026-12-25. Eleven steps, Batched, run after `plan_query_kind_result_shapes`; about 47 files leave `Common` and Phase 6 closes with four interim groups.
+**Status:** IN PROGRESS 2026-12-25. Steps 1-5 of 11 done (9f8ad2291, bed55c599, f4cac0c1d, 0c598522a, bfcbe20a5); Batched; about 47 files leave `Common` and Phase 6 closes with four interim groups.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6, slice 6e (the last slice of Phase 6).
 
@@ -253,6 +253,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 ## Steps
 
 ### Step 1 - Doc-comment pins become text, resolver chain to `Engines.Core`
+- Done: 9f8ad2291
 - Files: `RoslynSentinel.Common/` `Lookup/ISymbolResolver.cs`, `Data/ChangedFile.cs`, `ErrorVocabulary/SentinelException.cs`, `Llm/LlmOptions.cs`,
   `EditApplication/ApplyChangesResult.cs`; moved from `RoslynSentinel.Common/`: `Lookup/` `SymbolWireResolver`, `MissingParameterListResolver`, `ProjectLookup`, `TestProjectCheck` to
   `RoslynSentinel.Engines.Core/Lookup/`; `NotFound/` `DeclarationNotFoundHint`, `NotFoundInventoryOptions`, `NotFoundMemberInventory`, `NotFoundText`, `RetryTargetHint`, `SymbolListHint`,
@@ -266,6 +267,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: S
 
 ### Step 2 - `ToolEnums.cs` split, enums to their homes
+- Done: bed55c599. `NonAccessibilityModifier` went to `Engines.Core` (an engine file uses it now), so 13 enums there and 30 in `Services.Core`.
 - Files: `RoslynSentinel.Common/ToolEnums.cs` (split), `RoslynSentinel.Common/Configuration/MemberReadDefaultOptions.cs`, `docs/known-common-root-namespace-files.txt`.
 - Depends on: none.
 - Effect: text-neutral (enum wire names do not change).
@@ -286,6 +288,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 3 - Delete `FailureRouter` and `ToolGraph`
+- Done: f4cac0c1d
 - Files: `RoslynSentinel.Common/` `FailureRouter.cs`, `ToolGraph.cs` (deleted), `ItemFailure.cs`, `ProducesAttribute.cs`; `RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs`; `RoslynSentinel.Tools.Advanced/`
   `ToolServiceCollectionExtensionsAdvanced.cs`, `AsyncifyTools.cs`; `RoslynSentinel.Server.Advanced/ServiceRegistrationExtensionsAdvanced.cs`; tests: `RoslynSentinel.Tests.Common/OperationOutcomeRoutingTests.cs`,
   `RoslynSentinel.Tests.Asyncify/ConvertToAsyncBridgeTests.cs`, `RoslynSentinel.Tests.Services.Advanced/` `MigrationScanResultTests.cs`, `MsToolAugmentExtractMethodMissTests.cs`, `SentinelAsyncifyToolsTests.cs`,
@@ -301,6 +304,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 4 - Dead attribute copies, then the tool attributes to `Tools.Core/Metadata`
+- Done: 0c598522a
 - Files: `RoslynSentinel.Services.Advanced/` `Refactoring/AdvancedRefactoringService.cs`, `Analysis/QualityService.cs`, `Analysis/IntelligenceService.cs`, `Asyncify/AsyncifyService.cs`, `Generation/GenerationService.cs`,
   `Scan/ScanService.cs`; from `RoslynSentinel.Common/` to `RoslynSentinel.Tools.Core/Metadata/`: `ProducesAttribute.cs`, `ConsumesAttribute.cs`, `ExternalInputRequiredAttribute.cs`, `SupportsBatchingAttribute.cs`, `DataTag.cs`;
   `docs/known-common-root-namespace-files.txt`.
@@ -313,6 +317,7 @@ Run mode: Batched (eleven steps across most projects). Lane: `implementer-senior
 - Effort: M
 
 ### Step 5 - Cheap moves
+- Done: bfcbe20a5
 - Files from `RoslynSentinel.Common/`: to `RoslynSentinel.Engines.Core/`: `ItemFailure.cs` and `OperationLedger/OperationItemRecord.cs` to `OperationLedger/`, `LinkedDocuments.cs` to `Navigation/`, `Configuration/ChangedContentOptions.cs` to
   `EditApplication/`, `Resolution/SelectionRules.cs` to `Resolution/`, `WirePathOptions.cs` and `WirePathRewriter.cs` to `Support/`; to `RoslynSentinel.Services.Core/Navigation/`: `SummarizeListResult.cs`, `ReadEnvelope.cs`; to
   `RoslynSentinel.Services.Basic/`: `Paths/DocPathGuard.cs` to `Docs/`, `Configuration/LiftRenamesOptions.cs` to `Refactoring/`, `Configuration/ReadFilePagingOptions.cs` to `Navigation/`; `ErrorVocabulary/GitFailedException.cs` to
