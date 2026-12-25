@@ -724,7 +724,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(QwenSource, snippet, result);
 
-        Assert.That(ex.Message, Does.StartWith("Your oldContent contains tool-call markup '</parameter>' that is not part of the file; remove it.\n"));
+        Assert.That(ex.Message, Does.StartWith("Your oldContent contains tool-call markup '</parameter>' that is not part of the file.\n"));
     }
 
     [Test]

@@ -210,9 +210,6 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- MatchedLooserThanRequested ----
 
-        // TODO: AmbiguityAdvice still orders the caller,
-        // and the escaped-quote, literal-escape and tool-markup diagnoses ("Send real newlines", "remove ..."); reword them as facts
-        // and options in a later slice (outside inventory rows C6a-C6e).
         private static MatchedLooserTierException BuildLooser(SnippetMatchResult result, string label)
         {
             var tier = result.NearMatches is [var firstNear, ..] ? firstNear.LowestTier : result.RequestedTolerance;
@@ -322,12 +319,12 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             {
                 sb.Append($"{label} is still ambiguous: {matches.Count} matches remain after the selectors you supplied.");
                 AppendTrail(sb, result);
-                sb.Append('\n').Append("Narrow it further: ").Append(AmbiguityAdvice(label, selectorsSupported, adjacentLinesSupported, anyMember));
+                sb.Append('\n').Append(AmbiguityAdvice(label, selectorsSupported, adjacentLinesSupported, anyMember));
             }
             else
             {
                 var tier = matches is [var first, ..] ? first.Tier.ToString() : result.RequestedTolerance.ToString();
-                sb.Append($"{label} is ambiguous: it matches {matches.Count} places in the file (at {tier}). Select one: ");
+                sb.Append($"{label} is ambiguous: it matches {matches.Count} places in the file (at {tier}). ");
                 sb.Append(AmbiguityAdvice(label, selectorsSupported, adjacentLinesSupported, anyMember));
             }
 
@@ -339,19 +336,16 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         private static string AmbiguityAdvice(string label, bool selectorsSupported, bool adjacentLinesSupported, bool anyMember)
         {
-            // TODO: parameter-name advice belongs in Rendering
-            var member = anyMember ? " (and withinMember where listed)" : string.Empty;
-            if (!adjacentLinesSupported)
+            // NOTE: facts in the message and no hint, on purpose: a hint per candidate would repeat the whole call (oldContent and
+            // newContent included), and RetryInputsHint cannot set matchLine inside one batchEdits item.
+            var matchLineSelectors = anyMember ? "matchLine or withinMember" : "matchLine";
+            var selectors = (adjacentLinesSupported, selectorsSupported) switch
             {
-                return $"pass matchLine{member} copied from one candidate below, or widen {label} with a neighbouring line.";
-            }
-
-            if (!selectorsSupported)
-            {
-                return $"pass lineBefore and/or lineAfter copied verbatim from one candidate below, or widen {label} so it matches one place only.";
-            }
-
-            return $"pass matchLine{member} copied from one candidate below, optionally with lineBefore/lineAfter, or widen {label} so it matches one place only.";
+                (false, _) => matchLineSelectors,
+                (true, false) => "lineBefore or lineAfter",
+                (true, true) => (anyMember ? "matchLine, withinMember" : "matchLine") + " or lineBefore/lineAfter",
+            };
+            return $"{selectors} selects one; each candidate lists its values. A longer {label} that matches only one place also works.";
         }
 
         private static NotFoundException BuildSelectorMismatch(
@@ -480,6 +474,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
             var groups = Enumerable.Range(0, Math.Min(listed, before.Count))
                 .GroupBy(i => (before[i], after[i])).Where(g => g.Count() > 1);
+            // TODO: the tie note still orders the caller ("Use matchLine", "Widen ... or use a different tool"); reword as facts.
             foreach (var group in groups)
             {
                 var numbers = string.Join(" and ", group.Select(i => i + 1));
@@ -729,7 +724,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             // Only reported when the file's own closest text does not contain the marker (this repo's sources mention them).
             var marker = ToolCallMarkup.FindLeaked(
                 snippet, m => result.ClosestWindows.Any(w => w.ActualLines.Any(l => l.Contains(m, StringComparison.Ordinal))));
-            return marker is null ? null : $"Your {label} contains tool-call markup '{marker}' that is not part of the file; remove it.";
+            return marker is null ? null : $"Your {label} contains tool-call markup '{marker}' that is not part of the file.";
         }
 
         // For a close best window, names the first snippet line that differs from the file's line at the same position,

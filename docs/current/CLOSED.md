@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Snippet refusal text still orders the caller - resolved (2026-12-25)
+
+Snippet refusal text still orders the caller (2026-12-24) - reword `AmbiguityAdvice`, its two lead-ins and the tool-call-markup diagnosis as facts and options, keep the selector names (the caller needs them for the retry), and delete both `TODO` markers in `SnippetErrorFormatter.cs`; effort S
+
+Evidence: this commit: AmbiguityAdvice, both lead-ins and the tool-call-markup diagnosis are facts, both TODO markers removed; the tie note is an INBOX line; plan side_channel_batch_2026_12_25
+
 ## Git hunks and worktree-add notes carry advice - resolved (2026-12-25)
 
 Git hunks and worktree-add notes carry advice (2026-11-30) - move the advice text into `GitHintRenderer`; the other notes are narration and stay; `AppliedChangeSummary.Note` stays with roadmap D-Q54; effort S - [done plan](plans/closed/plan_typed_response_hints_slot.md)

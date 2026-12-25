@@ -535,7 +535,7 @@ public class CodeTransformTools
                 case "add_guard_clauses":
                     {
                         var r = await _logicOptimizationEngine.AddGuardClausesAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "add_guard_clauses", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No parameters eligible for guard clause insertion found in '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "add_guard_clauses", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No parameters eligible for guard clause insertion found in '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -559,7 +559,7 @@ public class CodeTransformTools
                         }
 
                         var r = await _advancedStructuralEngine.ConvertExpressionBodyAsync(resolvedFilePath, methodName, direction, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_expression_body", $"method '{methodName}' in '{resolvedFilePath}'", $"Possible causes: member not found (verify name and file are correct), member already has the target body style, or contextSnippet did not uniquely match. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to confirm the member exists.", NoOpHandling.Error($"convert_expression_body ({direction}) found nothing to convert for '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_expression_body", $"method '{methodName}' in '{resolvedFilePath}'", $"Possible causes: member not found (verify name and file are correct), member already has the target body style, or contextSnippet did not uniquely match.", NoOpHandling.Error($"convert_expression_body ({direction}) found nothing to convert for '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -575,7 +575,7 @@ public class CodeTransformTools
                 case "convert_lock_to_semaphore_slim":
                     {
                         var r = await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_lock_to_semaphore_slim", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No lock statements found in '{methodName}' in '{resolvedFilePath}' to convert to SemaphoreSlim.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_lock_to_semaphore_slim", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No lock statements found in '{methodName}' in '{resolvedFilePath}' to convert to SemaphoreSlim."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -590,7 +590,7 @@ public class CodeTransformTools
                 case "convert_method_to_indexer":
                     {
                         var r = await _advancedStructuralEngine.ConvertMethodToIndexerAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_method_to_indexer", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must have exactly one parameter and return a value. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method exists.", NoOpHandling.Error($"convert_method_to_indexer: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_method_to_indexer", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must have exactly one parameter and return a value.", NoOpHandling.Error($"convert_method_to_indexer: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -674,7 +674,7 @@ public class CodeTransformTools
                         try
                         {
                             var r = await _logicOptimizationEngine.ConvertStaticToExtensionAsync(resolvedFilePath, methodName, cancellationToken);
-                            if (EngineResultGuards.GuardEngineResult(r, "convert_static_to_extension", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be static and have at least one parameter to become the 'this' parameter. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify.", NoOpHandling.Error($"convert_static_to_extension: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                            if (EngineResultGuards.GuardEngineResult(r, "convert_static_to_extension", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be static and have at least one parameter to become the 'this' parameter.", NoOpHandling.Error($"convert_static_to_extension: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                             {
                                 return outcomeGuard;
                             }
@@ -699,7 +699,7 @@ public class CodeTransformTools
                 case "convert_switch_to_expression":
                     {
                         var r = await _syntaxUpgradeEngine.ConvertSwitchToExpressionAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_switch_to_expression", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No switch statements eligible for switch expression conversion found in '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_switch_to_expression", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No switch statements eligible for switch expression conversion found in '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -714,7 +714,7 @@ public class CodeTransformTools
                 case "convert_to_async_enumerable":
                     {
                         var r = await _asyncOptimizationEngine.ConvertToAsyncEnumerableAsync(resolvedFilePath, methodName, cancellationToken: cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_to_async_enumerable", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must return Task<List<T>> or Task<IEnumerable<T>>. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method signature.", NoOpHandling.Error($"convert_to_async_enumerable: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_to_async_enumerable", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must return Task<List<T>> or Task<IEnumerable<T>>.", NoOpHandling.Error($"convert_to_async_enumerable: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -729,7 +729,7 @@ public class CodeTransformTools
                 case "extension_to_static":
                     {
                         var r = await _logicOptimizationEngine.ExtensionToStaticAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "extension_to_static", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be in a static class and have a 'this' parameter. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify.", NoOpHandling.Error($"extension_to_static: method '{methodName}' not found or not an extension method in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "extension_to_static", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be in a static class and have a 'this' parameter.", NoOpHandling.Error($"extension_to_static: method '{methodName}' not found or not an extension method in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -746,7 +746,7 @@ public class CodeTransformTools
                         try
                         {
                             var r = await _asyncOptimizationEngine.GenerateAsyncOverloadAsync(resolvedFilePath, methodName, cancellationToken);
-                            if (EngineResultGuards.GuardEngineResult(r, "generate_async_overload", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be synchronous and non-void. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method exists and its signature.", NoOpHandling.Error($"generate_async_overload: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                            if (EngineResultGuards.GuardEngineResult(r, "generate_async_overload", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must be synchronous and non-void.", NoOpHandling.Error($"generate_async_overload: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                             {
                                 return outcomeGuard;
                             }
@@ -771,7 +771,7 @@ public class CodeTransformTools
                 case "make_method_static":
                     {
                         var r = await _staticConversionEngine.MakeMethodStaticAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "make_method_static", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must not access instance members. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method exists.", NoOpHandling.Error($"make_method_static: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "make_method_static", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must not access instance members.", NoOpHandling.Error($"make_method_static: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -786,7 +786,7 @@ public class CodeTransformTools
                 case "make_method_thread_safe":
                     {
                         var r = await _threadSafetyEngine.MakeMethodThreadSafeAsync(resolvedFilePath, methodName, lockFieldName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "make_method_thread_safe", $"method '{methodName}' in '{resolvedFilePath}'", $"Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify the method name (case-sensitive).", NoOpHandling.Error($"make_method_thread_safe: method '{methodName}' not found in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "make_method_thread_safe", $"method '{methodName}' in '{resolvedFilePath}'", "Method names are case-sensitive.", NoOpHandling.Error($"make_method_thread_safe: method '{methodName}' not found in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -801,7 +801,7 @@ public class CodeTransformTools
                 case "optimize_independent_awaits":
                     {
                         var r = await _asyncOptimizationEngine.OptimizeIndependentAwaitsAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "optimize_independent_awaits", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No sequential independent awaits found to parallelize in '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "optimize_independent_awaits", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No sequential independent awaits found to parallelize in '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -816,7 +816,7 @@ public class CodeTransformTools
                 case "optimize_to_value_task":
                     {
                         var r = await _asyncOptimizationEngine.OptimizeToValueTaskAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "optimize_to_value_task", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must return Task or Task<T> and be async. Use {ToolCallHint.Call("GetFileOutline", ("filePath", resolvedFilePath))} to verify.", NoOpHandling.Error($"optimize_to_value_task: method '{methodName}' not found or not eligible in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "optimize_to_value_task", $"method '{methodName}' in '{resolvedFilePath}'", $"The method must return Task or Task<T> and be async.", NoOpHandling.Error($"optimize_to_value_task: method '{methodName}' not found or not eligible in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -831,7 +831,7 @@ public class CodeTransformTools
                 case "reduce_block_depth":
                     {
                         var r = await _logicOptimizationEngine.ReduceBlockDepthAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "reduce_block_depth", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No deeply nested blocks found to flatten in '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "reduce_block_depth", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No deeply nested blocks found to flatten in '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -846,7 +846,7 @@ public class CodeTransformTools
                 case "update_xml_docs_from_signature":
                     {
                         var r = await _refactoringEngine.UpdateXmlDocsFromSignatureAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "update_xml_docs_from_signature", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No XML doc parameters out of sync with the signature of '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "update_xml_docs_from_signature", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No XML doc parameters out of sync with the signature of '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -861,7 +861,7 @@ public class CodeTransformTools
                 case "use_exception_expressions":
                     {
                         var r = await _syntaxUpgradeEngine.UseExceptionExpressionsAsync(resolvedFilePath, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "use_exception_expressions", $"method '{methodName}' in '{resolvedFilePath}'", MethodLookupHint, NoOpHandling.Success($"No if-throw guard patterns eligible for exception expression conversion found in '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "use_exception_expressions", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"No if-throw guard patterns eligible for exception expression conversion found in '{methodName}' in '{resolvedFilePath}'."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -894,8 +894,6 @@ public class CodeTransformTools
 
     // Appended to a method-scope transform's failure when the engine itself failed (as opposed to finding nothing to
     // do). The guidance belongs to the tool layer; engines only report the outcome and a short reason.
-    private static string MethodLookupHint => $"Use {ToolCallHint.Call("GetFileOutline", ("filePath", "<file path>"))} to verify the method exists in the file and that the solution is loaded.";
-    private static string ClassLookupHint => $"Use {ToolCallHint.Call("GetFileOutline", ("filePath", "<file path>"))} to verify the class exists in the file and that the solution is loaded.";
 
     /// <summary>
     /// Builds the "filePath is required for {kind}" error for a codetransform switch case, distinguishing
@@ -939,7 +937,7 @@ public class CodeTransformTools
                         try
                         {
                             var r = await _apiGenerationEngine.AddValidationToPocoAsync(resolvedFilePath, className, cancellationToken);
-                            if (EngineResultGuards.GuardEngineResult(r, "add_validation_to_poco", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"All properties of '{className}' in '{resolvedFilePath}' already have validation attributes; nothing to add.")) is { } outcomeGuard)
+                            if (EngineResultGuards.GuardEngineResult(r, "add_validation_to_poco", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"All properties of '{className}' in '{resolvedFilePath}' already have validation attributes; nothing to add."), resolvedFilePath) is { } outcomeGuard)
                             {
                                 return outcomeGuard;
                             }
@@ -963,7 +961,7 @@ public class CodeTransformTools
                 case "class_to_record":
                     {
                         var r = await _modernizationEngine.ClassToRecordAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "class_to_record", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "class_to_record", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -979,7 +977,7 @@ public class CodeTransformTools
                         try
                         {
                             var r = await _advancedStructuralEngine.ConvertAbstractClassToInterfaceAsync(resolvedFilePath, className, cancellationToken);
-                            if (EngineResultGuards.GuardEngineResult(r, "convert_abstract_to_interface", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                            if (EngineResultGuards.GuardEngineResult(r, "convert_abstract_to_interface", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                             {
                                 return outcomeGuard;
                             }
@@ -1013,7 +1011,7 @@ public class CodeTransformTools
                         }
 
                         var r = await _codeGenerationEngine.ConvertPropertySafeAsync(resolvedFilePath, propName, direction, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_property_safe", $"property '{propName}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Property '{propName}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_property_safe", $"property '{propName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Property '{propName}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1028,7 +1026,7 @@ public class CodeTransformTools
                     {
                         var propName = propertyName ?? className;
                         var r = await _codeStyleEngine.ConvertPropertyToMethodsAsync(resolvedFilePath, propName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_property_to_methods", $"property '{propName}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Property '{propName}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_property_to_methods", $"property '{propName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Property '{propName}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1042,7 +1040,7 @@ public class CodeTransformTools
                 case "convert_to_background_service":
                     {
                         var r = await _backgroundServiceModernizationEngine.ModernizeToBackgroundServiceAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "convert_to_background_service", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "convert_to_background_service", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1075,7 +1073,7 @@ public class CodeTransformTools
                 case "document_poco_fields":
                     {
                         var r = await _documentationEngine.DocumentPocoFieldsAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "document_poco_fields", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"All properties of '{className}' in '{resolvedFilePath}' already have a [Description]; nothing to add.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "document_poco_fields", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"All properties of '{className}' in '{resolvedFilePath}' already have a [Description]; nothing to add."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1089,7 +1087,7 @@ public class CodeTransformTools
                 case "make_class_immutable":
                     {
                         var r = await _modernizationEngine.MakeClassImmutableAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "make_class_immutable", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already immutable; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "make_class_immutable", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already immutable; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1103,7 +1101,7 @@ public class CodeTransformTools
                 case "record_to_class":
                     {
                         var r = await _modernizationEngine.RecordToClassAsync(resolvedFilePath, className, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "record_to_class", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "record_to_class", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1117,7 +1115,7 @@ public class CodeTransformTools
                 case "replace_constructor_with_factory":
                     {
                         var r = await _advancedStructuralEngine.ReplaceConstructorWithFactoryAsync(resolvedFilePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "replace_constructor_with_factory", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "replace_constructor_with_factory", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1131,7 +1129,7 @@ public class CodeTransformTools
                 case "sort_members":
                     {
                         var r = await _memberTransformEngine.SortMembersAsync(resolvedFilePath, className, cancellationToken: cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "sort_members", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Members of '{className}' in '{resolvedFilePath}' are already sorted; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "sort_members", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Members of '{className}' in '{resolvedFilePath}' are already sorted; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1145,7 +1143,7 @@ public class CodeTransformTools
                 case "upgrade_to_primary_constructor":
                     {
                         var r = await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "upgrade_to_primary_constructor", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "upgrade_to_primary_constructor", $"class '{className}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1215,7 +1213,7 @@ public class CodeTransformTools
                         }
 
                         var r = await _testingEngine.AddBenchmarkStubAsync(resolvedFilePath, className, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "add_benchmark_stub", $"'{className}.{methodName}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"add_benchmark_stub failed for '{className}.{methodName}' in '{resolvedFilePath}': file not found, class not found, or method not found.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(r, "add_benchmark_stub", $"'{className}.{methodName}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"add_benchmark_stub failed for '{className}.{methodName}' in '{resolvedFilePath}': file not found, class not found, or method not found."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1246,7 +1244,7 @@ public class CodeTransformTools
                         }
 
                         var result = await _codeGenerationEngine.GenerateConstructorAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(result, "generate_constructor", $"class '{className}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"generate_constructor failed for '{className}' in '{resolvedFilePath}': file not found or class not found.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(result, "generate_constructor", $"class '{className}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"generate_constructor failed for '{className}' in '{resolvedFilePath}': file not found or class not found."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }
@@ -1297,7 +1295,7 @@ public class CodeTransformTools
                         }
 
                         var result = await _antiPatternEngine.GenerateEqualityOverridesAsync(resolvedFilePath, className, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(result, "generate_equality_overrides", $"class '{className}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"generate_equality_overrides failed for '{className}' in '{resolvedFilePath}': file not found or class not found.")) is { } outcomeGuard)
+                        if (EngineResultGuards.GuardEngineResult(result, "generate_equality_overrides", $"class '{className}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"generate_equality_overrides failed for '{className}' in '{resolvedFilePath}': file not found or class not found."), resolvedFilePath) is { } outcomeGuard)
                         {
                             return outcomeGuard;
                         }

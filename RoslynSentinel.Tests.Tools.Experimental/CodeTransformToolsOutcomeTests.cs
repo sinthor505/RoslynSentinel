@@ -491,4 +491,31 @@ public class Counter
             Assert.That(row.Call ?? string.Empty, Does.Not.Contain("contextSnippet"));
         }
     }
+
+    // A refusal from the engine-result guard carries the targeted file as a fact, for the layer above to render.
+    [Test]
+    public void GuardEngineResult_Refusal_CarriesTheSourceOutlineFactWithTheFilePath()
+    {
+        var path = SetSource("Counter.cs", CounterWithoutTargetMethod);
+        var resolved = _workspace.ResolveFromWire(path);
+        var guard = typeof(CodeTransformTools).Assembly
+            .GetType("RoslynSentinel.Tools.Experimental.EngineResultGuards", throwOnError: true)!
+            .GetMethod("GuardEngineResult")!;
+        var engineResult = new RoslynSentinel.Engines.Core.EditApplication.DocumentEditResult
+        {
+            Outcome = RoslynSentinel.Engines.Core.EditApplication.EditOutcome.NoCandidatesFound,
+            FilePath = resolved,
+        };
+
+        var thrown = Assert.Throws<System.Reflection.TargetInvocationException>(() => guard.Invoke(null,
+        [
+            engineResult, "some_transform", "method 'M'", string.Empty,
+            RoslynSentinel.Engines.Core.Support.NoOpHandling.Error("nothing to do."), resolved,
+        ]));
+
+        var error = RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(thrown!.InnerException!, _workspace, "some_transform");
+        var fact = error.Facts.OfType<RoslynSentinel.Common.EngineHints.SourceOutlineHint>().Single();
+        Assert.That(fact.FilePath, Is.EqualTo(resolved.ToString()));
+        Assert.That(fact.Purpose, Is.EqualTo(RoslynSentinel.Common.EngineHints.SourceOutlinePurpose.LocateMember));
+    }
 }

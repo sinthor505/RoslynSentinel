@@ -357,7 +357,7 @@ public class ContextHelperSelectorTests
                 "Candidates 1 and 2 have identical surrounding lines, so lineBefore/lineAfter cannot tell them apart. " +
                 "Use matchLine (and withinMember where listed), or widen oldContent."));
             Assert.That(ex.Message, Does.Not.Contain("different tool"));
-            Assert.That(ex.Message, Does.Not.Contain("longer oldContent"));
+            Assert.That(ex.Message, Does.Contain("matchLine, withinMember or lineBefore/lineAfter selects one"));
         }
     }
 
@@ -397,7 +397,7 @@ public class ContextHelperSelectorTests
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.StillAmbiguous));
             Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("is still ambiguous: 3 matches remain after the selectors you supplied"));
-            Assert.That(ex.Message, Does.Contain("pass matchLine (and withinMember where listed) copied from one candidate below"));
+            Assert.That(ex.Message, Does.Contain("\nmatchLine, withinMember or lineBefore/lineAfter selects one; each candidate lists its values. A longer oldContent that matches only one place also works.\n"));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6, in A):\n  withinMember=\"A\" matchLine=5 lineBefore="));
             Assert.That(ex.Message, Does.Contain("Candidate 3 of 3 (lines 19-20, in B):\n  matchLine=19 lineBefore="));
             Assert.That(ex.Message, Does.Not.Contain("different tool"));
@@ -500,7 +500,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(ex!.Message, Does.Contain(
-                "pass lineBefore and/or lineAfter copied verbatim from one candidate below, or widen contextSnippet so it matches one place only."));
+                "lineBefore or lineAfter selects one; each candidate lists its values. A longer contextSnippet that matches only one place also works."));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6):\n  lineBefore=\"{\" lineAfter=\"return;\""));
             Assert.That(ex.Message, Does.Contain("cannot tell them apart. Widen contextSnippet with distinguishing text, or use a different tool."));
             Assert.That(ex.Message, Does.Not.Contain("matchLine"));
