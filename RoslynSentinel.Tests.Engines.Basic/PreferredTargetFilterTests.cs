@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Engines.Core.Support;
 

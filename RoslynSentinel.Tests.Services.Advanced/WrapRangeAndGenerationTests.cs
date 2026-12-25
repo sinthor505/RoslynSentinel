@@ -2,6 +2,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Support.Basic;

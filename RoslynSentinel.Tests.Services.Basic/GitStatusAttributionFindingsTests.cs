@@ -8,10 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Tests;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Fakes;

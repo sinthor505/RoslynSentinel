@@ -3,6 +3,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -151,7 +152,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_MisspeltFile_ReturnsCandidateText()
     {
-        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NearPath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NearPath, containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all));
 
         AssertCandidateText(result, nameof(FailureCode.NotFound));
     }
@@ -159,7 +160,7 @@ public class FileNotFoundConsumerPathTests
     [Test]
     public async Task GetFileOutline_NonExistentFile_ReturnsNoCandidateText()
     {
-        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NonePath, containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: NonePath, containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all));
 
         AssertNoCandidateText(result, nameof(FailureCode.NotFound));
     }

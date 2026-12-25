@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Core.NotFound;
 

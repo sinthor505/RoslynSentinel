@@ -24,7 +24,6 @@ RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
-RoslynSentinel.Common/ToolEnums.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs

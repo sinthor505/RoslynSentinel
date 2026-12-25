@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;

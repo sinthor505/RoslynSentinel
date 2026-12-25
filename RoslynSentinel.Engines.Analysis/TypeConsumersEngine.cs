@@ -5,12 +5,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Analysis;
 

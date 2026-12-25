@@ -6,6 +6,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 

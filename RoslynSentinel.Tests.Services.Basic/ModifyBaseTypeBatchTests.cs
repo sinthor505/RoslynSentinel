@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

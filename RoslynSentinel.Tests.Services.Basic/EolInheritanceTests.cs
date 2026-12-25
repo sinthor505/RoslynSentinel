@@ -11,6 +11,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;

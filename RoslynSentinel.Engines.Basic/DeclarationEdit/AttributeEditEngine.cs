@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -18,6 +17,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Basic.DeclarationEdit;
 

@@ -8,7 +8,6 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -17,6 +16,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 

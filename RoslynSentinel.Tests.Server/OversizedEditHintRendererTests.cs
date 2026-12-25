@@ -5,6 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Server;

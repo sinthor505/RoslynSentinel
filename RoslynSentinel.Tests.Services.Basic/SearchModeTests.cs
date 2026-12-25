@@ -2,6 +2,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
@@ -86,7 +87,7 @@ public class SearchModeTests
             reason: "search positive control for a negative assert",
             mode: mode,
             query: query,
-            exactMatch: exactMatch, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            exactMatch: exactMatch, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(control), Is.False);
         Assert.That(Serialize(control), Does.Contain(expected),
@@ -102,7 +103,7 @@ public class SearchModeTests
 
         var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
             reason: "search mode query required regression",
-            mode: SearchMode.callers, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            mode: SearchMode.callers, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Facts, Is.Empty, "a missing query names the missing value and offers no example call");
@@ -133,7 +134,7 @@ public class SearchModeTests
             reason: "search text context lines two-before-and-after regression",
             mode: SearchMode.text,
             query: "public class MarkedProbe",
-            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
+            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var hit = ((TextSearchResult)result).Matches
@@ -158,7 +159,7 @@ public class SearchModeTests
         var result = await h.Tools.Search.Search(
             reason: "search text context lines omitted regression",
             mode: SearchMode.text,
-            query: "public class MarkedProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "public class MarkedProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var hit = ((TextSearchResult)result).Matches
@@ -176,7 +177,7 @@ public class SearchModeTests
             reason: "search text context lines clamp to ten regression",
             mode: SearchMode.text,
             query: "probe.Target",
-            contextLines: 50, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
+            contextLines: 50, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var hit = ((TextSearchResult)result).Matches
@@ -194,7 +195,7 @@ public class SearchModeTests
             reason: "search symbol contextLines rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 2, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -211,7 +212,7 @@ public class SearchModeTests
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("Invoke"),
@@ -228,7 +229,7 @@ public class SearchModeTests
             mode: SearchMode.implementations,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
@@ -246,7 +247,7 @@ public class SearchModeTests
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            contextSnippet: "void Target();", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var json = Serialize(result);
@@ -267,7 +268,7 @@ public class SearchModeTests
             mode: SearchMode.callers,
             query: "Target",
             filePath: ProbeFilePath(h),
-            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
@@ -277,7 +278,7 @@ public class SearchModeTests
             mode: SearchMode.callers,
             query: "Invoke",
             filePath: ProbeFilePath(h),
-            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(control), Is.False);
     }
@@ -290,7 +291,7 @@ public class SearchModeTests
         var result = await h.Tools.Search.Search(
             reason: "search attribute mode regression",
             mode: SearchMode.attribute,
-            query: "ProbeMarker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "ProbeMarker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("MarkedProbe"));
@@ -305,7 +306,7 @@ public class SearchModeTests
             reason: "search attribute excludes test projects regression",
             mode: SearchMode.attribute,
             query: "ProbeMarker",
-            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(withoutTests), Is.False);
         var withoutTestsJson = Serialize(withoutTests);
@@ -317,7 +318,7 @@ public class SearchModeTests
             reason: "search attribute includes test projects regression",
             mode: SearchMode.attribute,
             query: "ProbeMarker",
-            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(withTests), Is.False);
         Assert.That(Serialize(withTests), Does.Contain("TestMarkedProbe"),
@@ -334,7 +335,7 @@ public class SearchModeTests
             reason: "search attribute hasAttribute co-attribute filter regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
+            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var json = Serialize(result);
@@ -355,7 +356,7 @@ public class SearchModeTests
             reason: "search attribute hasAttribute spelling variants regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: hasAttribute, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
+            hasAttribute: hasAttribute, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var json = Serialize(result);
@@ -374,7 +375,7 @@ public class SearchModeTests
             reason: "search attribute hasAttribute no match regression",
             mode: SearchMode.attribute,
             query: "CoFoo",
-            hasAttribute: "NoSuchCoAttribute", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
+            hasAttribute: "NoSuchCoAttribute", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var json = Serialize(result);
@@ -396,7 +397,7 @@ public class SearchModeTests
             reason: "search symbol hasAttribute rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
+            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -412,7 +413,7 @@ public class SearchModeTests
             reason: "search attribute test-only attribute excluded regression",
             mode: SearchMode.attribute,
             query: "TestOnlyMarker",
-            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(withoutTests), Is.False);
         Assert.That(Serialize(withoutTests), Does.Not.Contain("TestOnlyUsage"),
@@ -422,7 +423,7 @@ public class SearchModeTests
             reason: "search attribute test-only attribute included regression",
             mode: SearchMode.attribute,
             query: "TestOnlyMarker",
-            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(withTests), Is.False);
         Assert.That(Serialize(withTests), Does.Contain("TestOnlyUsage"),
@@ -452,7 +453,7 @@ public class SearchModeTests
             reason: "search references fileGlob rejection regression",
             mode: SearchMode.references,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         // fileGlob applies to text, symbol and declaration-kind modes; usage modes still refuse it (TODO in FindMisplacedSearchParameters).
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -471,7 +472,7 @@ public class SearchModeTests
             reason: "search class fileGlob accepted regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var symbols = ((SymbolListResult)result).Symbols;
@@ -488,7 +489,7 @@ public class SearchModeTests
             reason: "search class fileGlob matching no file regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolListResult)result).Symbols, Is.Empty,
@@ -506,7 +507,7 @@ public class SearchModeTests
             reason: "search symbol substring hint with matching fileGlob",
             mode: SearchMode.symbol,
             query: "SearchModeProbeIm",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
@@ -530,7 +531,7 @@ public class SearchModeTests
             reason: "search symbol substring hint with excluding fileGlob",
             mode: SearchMode.symbol,
             query: "SearchModeProbeIm",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
@@ -548,7 +549,7 @@ public class SearchModeTests
             reason: "search symbol fileGlob accepted regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var matches = ((SymbolSearchResult)result).Matches;
@@ -565,7 +566,7 @@ public class SearchModeTests
             reason: "search symbol fileGlob matching no file regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "**/NoSuchFile.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolSearchResult)result).Matches, Is.Empty);
@@ -584,7 +585,7 @@ public class SearchModeTests
             reason: "search references maxResults is ignored outside text mode",
             mode: SearchMode.references,
             query: "Target",
-            maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(error?.ErrorCode, Is.Not.EqualTo(FailureCode.InvalidArgument),
             "A text-only maxResults passed to mode references must be ignored, not rejected.");
@@ -599,7 +600,7 @@ public class SearchModeTests
             reason: "search text containingType rejection regression",
             mode: SearchMode.text,
             query: "Target",
-            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -616,7 +617,7 @@ public class SearchModeTests
             reason: "search method containingType container filter regression",
             mode: SearchMode.method,
             query: "Target",
-            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            containerName: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
@@ -633,7 +634,7 @@ public class SearchModeTests
         var result = await h.Tools.Search.Search(
             reason: "search class pipe alternatives exact match regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImpl|SearchModeProbeCaller", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "SearchModeProbeImpl|SearchModeProbeCaller", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
@@ -650,7 +651,7 @@ public class SearchModeTests
         var result = await h.Tools.Search.Search(
             reason: "search method pipe alternatives exact match regression",
             mode: SearchMode.method,
-            query: "Target|Invoke", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "Target|Invoke", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("Target"),
@@ -668,7 +669,7 @@ public class SearchModeTests
             reason: "search class pipe alternatives substring match regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImp|SearchModeProbeCall",
-            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("SearchModeProbeImpl"),
@@ -687,7 +688,7 @@ public class SearchModeTests
         var single = await h.Tools.Search.Search(
             reason: "search class single name without pipe regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(single), Is.False);
         Assert.That(Serialize(single), Does.Contain("SearchModeProbeImpl"),
@@ -698,7 +699,7 @@ public class SearchModeTests
         var partial = await h.Tools.Search.Search(
             reason: "search class partial name without pipe exact regression",
             mode: SearchMode.@class,
-            query: "SearchModeProbeImp", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "SearchModeProbeImp", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(partial), Is.False);
         Assert.That(((SymbolListResult)partial).Symbols, Is.Empty,
@@ -715,7 +716,7 @@ public class SearchModeTests
             reason: "search declaration-kind containingType no-match status regression",
             mode: SearchMode.method,
             query: "Target",
-            containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            containerName: "NoSuchContainerType", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var notes = ((RoslynSentinel.Services.Core.Data.SymbolListResult)result).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
@@ -736,7 +737,7 @@ public class SearchModeTests
         var result = await h.Tools.Search.Search(
             reason: "search declaration-kind name miss retry facts",
             mode: SearchMode.@class,
-            query: query, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: query, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         var list = (SymbolListResult)result;
         Assert.That(list.Symbols, Is.Empty);
@@ -792,7 +793,7 @@ public class SearchModeTests
             reason: "search text hasAttribute rejection regression",
             mode: SearchMode.text,
             query: "Target",
-            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
+            hasAttribute: "CoBar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -808,7 +809,7 @@ public class SearchModeTests
             reason: "search symbol contextSnippet rejection regression",
             mode: SearchMode.symbol,
             query: "SearchModeProbeImpl",
-            contextSnippet: "public class SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            contextSnippet: "public class SearchModeProbeImpl", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -824,7 +825,7 @@ public class SearchModeTests
             reason: "search text exactMatch rejection regression",
             mode: SearchMode.text,
             query: "Target",
-            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -840,7 +841,7 @@ public class SearchModeTests
             reason: "search text filePath rejection regression",
             mode: SearchMode.text,
             query: "Target",
-            filePath: ProbeFilePath(h), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            filePath: ProbeFilePath(h), fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -857,7 +858,7 @@ public class SearchModeTests
             reason: "search references projectName rejection regression",
             mode: SearchMode.references,
             query: "Target",
-            projectName: "ContosoOrders.Core", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            projectName: "ContosoOrders.Core", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
@@ -894,7 +895,7 @@ public class SearchModeTests
             mode: SearchMode.symbol,
             query: "Target",
             maxResults: 200,
-            contextLines: 0, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
+            contextLines: 0, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Serialize(result), Does.Contain("SearchModeProbe"), "The accepted call must have searched the solution.");
@@ -910,7 +911,7 @@ public class SearchModeTests
             mode: SearchMode.text,
             query: "Target",
             fileGlob: "**/*.cs",
-            contextLines: 1, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
+            contextLines: 1, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((TextSearchResult)result).Matches, Is.Not.Empty, "The fileGlob must match documents of the solution.");

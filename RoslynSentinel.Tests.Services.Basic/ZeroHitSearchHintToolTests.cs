@@ -11,6 +11,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.OperationLedger;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 

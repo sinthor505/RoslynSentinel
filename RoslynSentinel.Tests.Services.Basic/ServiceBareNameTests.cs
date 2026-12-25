@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Services.Basic;

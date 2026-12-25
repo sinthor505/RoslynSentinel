@@ -1,7 +1,9 @@
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 

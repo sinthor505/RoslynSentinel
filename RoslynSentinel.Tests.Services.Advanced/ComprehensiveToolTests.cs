@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
@@ -163,7 +164,7 @@ public class ComprehensiveToolTests
         // was the root cause behind a live agent skipping OrderStatus.cs entirely while adding
         // summary comments to every other file in a solution.
         SetSource("namespace N;\npublic enum Status\n{\n    Pending,\n    Shipped\n}", "Status.cs");
-        var result = await _workspaceTools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Status.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all);
+        var result = await _workspaceTools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Status.cs", containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var types = ((FileOutlineResult)result).Types;

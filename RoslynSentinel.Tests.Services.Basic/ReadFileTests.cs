@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

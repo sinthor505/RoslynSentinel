@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
@@ -11,6 +10,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;

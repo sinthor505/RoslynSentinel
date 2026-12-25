@@ -1,6 +1,7 @@
 using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;

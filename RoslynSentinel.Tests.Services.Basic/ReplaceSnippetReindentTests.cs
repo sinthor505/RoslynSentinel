@@ -4,6 +4,7 @@
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;

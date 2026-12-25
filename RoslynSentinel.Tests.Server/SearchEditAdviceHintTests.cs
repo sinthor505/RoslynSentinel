@@ -8,6 +8,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;

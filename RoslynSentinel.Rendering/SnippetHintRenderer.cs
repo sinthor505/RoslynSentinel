@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

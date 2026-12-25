@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.EditValidation;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;

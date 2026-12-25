@@ -12,6 +12,7 @@ using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

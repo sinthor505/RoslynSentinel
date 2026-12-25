@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Git;
 using RoslynSentinel.Common.BuildModel;
 

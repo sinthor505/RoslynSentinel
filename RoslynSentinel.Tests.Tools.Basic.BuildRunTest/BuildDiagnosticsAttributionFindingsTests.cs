@@ -2,12 +2,14 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

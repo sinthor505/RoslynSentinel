@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Git.Vocabulary;
 
 namespace RoslynSentinel.Git;
 

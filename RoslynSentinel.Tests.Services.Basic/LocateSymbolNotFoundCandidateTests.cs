@@ -5,6 +5,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -53,7 +54,7 @@ public class LocateSymbolNotFoundCandidateTests
     public void TearDown() => _workspaceManager?.Dispose();
 
     private Task<object> SearchSymbolAsync(string query, bool exactMatch = true) =>
-        _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+        _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: query, exactMatch: exactMatch, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
     // A symbol search that matched nothing succeeds with no rows: the miss is typed Facts on the result, and its diagnosis is an otherData item.
     private static SymbolSearchResult MissOf(object result)
@@ -120,7 +121,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", projectName: ProjectName, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
             var found = MissOf(result);
             var list = (SymbolListHint)found.Facts.Single();
@@ -142,7 +143,7 @@ public class LocateSymbolNotFoundCandidateTests
             OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var on = NotFoundInventoryOptions.OverrideForCurrentContext(true);
 
-            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
             var found = MissOf(result);
             Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
@@ -164,7 +165,7 @@ public class LocateSymbolNotFoundCandidateTests
             OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var off = NotFoundInventoryOptions.OverrideForCurrentContext(false);
 
-            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+            var result = await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
             var found = MissOf(result);
             Assert.That(found.Facts.Single(), Is.InstanceOf<SymbolListHint>());
@@ -229,7 +230,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var found = MissOf(await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            var found = MissOf(await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
 
             Assert.That(found.Facts, Is.Empty, "a settled whole-solution miss on a current workspace has no next step");
             // SIGNAL-GAP: the count of excluded test projects has no typed field; only the otherData text carries it.
@@ -252,7 +253,7 @@ public class LocateSymbolNotFoundCandidateTests
         {
             OperationContext.Set(new OperationContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
 
-            var found = MissOf(await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
+            var found = MissOf(await _tools.Search.Search(reason: "test message", mode: SearchMode.symbol, query: "TestMarkerType", includeTests: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default));
 
             // The searched App project declares the similar name AppMarkerType, so the candidate fact is the orientation; no whole-solution lead.
             Assert.That(found.Facts.OfType<RetryTargetHint>().Select(hint => hint.Selection.Name), Does.Contain("AppMarkerType"));
@@ -294,7 +295,7 @@ public class LocateSymbolNotFoundCandidateTests
             using var provider = TestTools.ToolContainer(_workspaceManager);
             object result = viaLocateSymbol
                 ? await Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.Navigation.SymbolNavigationService>(provider).LocateSymbol(reason: "test message", symbolName: "CalcDsc", filePath: file)
-                : await new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider)).Search.Search(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
+                : await new RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet(WorkspaceHealthMisc: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceHealthMiscService>(provider), WorkspaceBuildTest: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.BuildTest.WorkspaceBuildTestService>(provider), WorkspaceFileEdit: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(provider), WorkspaceManagement: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.WorkspaceManagement.WorkspaceManagementService>(provider), WorkspaceReadNavigation: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Core.Navigation.WorkspaceReadNavigationService>(provider), Search: Microsoft.Extensions.DependencyInjection.ActivatorUtilities.GetServiceOrCreateInstance<RoslynSentinel.Services.Basic.Navigation.SearchService>(provider)).Search.Search(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, contextSnippet: null, lineBefore: null, lineAfter: null, hasAttribute: null, contextLines: 0, ct: default);
 
             var found = MissOf(result);
             var diagnosis = string.Join(" ", (found.OtherData ?? []).Select(item => item.Message));

@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;

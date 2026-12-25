@@ -24,9 +24,11 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Rendering;

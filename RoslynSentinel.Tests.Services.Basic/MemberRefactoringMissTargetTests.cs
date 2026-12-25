@@ -5,6 +5,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

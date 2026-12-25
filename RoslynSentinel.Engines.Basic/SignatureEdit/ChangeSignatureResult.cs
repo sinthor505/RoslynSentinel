@@ -1,6 +1,7 @@
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 

@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core.CallArgs;
 

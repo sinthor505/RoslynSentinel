@@ -31,12 +31,15 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.EditApplication;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 

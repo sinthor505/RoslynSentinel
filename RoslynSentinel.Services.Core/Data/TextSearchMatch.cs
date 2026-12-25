@@ -1,5 +1,5 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Core.Data;
 

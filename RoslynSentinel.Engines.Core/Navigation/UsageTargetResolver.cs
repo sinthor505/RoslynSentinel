@@ -23,6 +23,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using RoslynSentinel.Engines.Core.Support;
 
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Core.Navigation;
 

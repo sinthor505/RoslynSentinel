@@ -14,6 +14,7 @@ using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.Paging;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;

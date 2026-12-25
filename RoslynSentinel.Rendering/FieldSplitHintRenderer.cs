@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

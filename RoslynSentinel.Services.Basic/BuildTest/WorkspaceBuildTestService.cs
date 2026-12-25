@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.WorkspaceManagement;

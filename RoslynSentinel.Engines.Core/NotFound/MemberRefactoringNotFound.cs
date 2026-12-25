@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.NotFound;
 
@@ -248,7 +249,7 @@ public static class MemberRefactoringNotFound
     /// accessibility keyword is not a value the parameter takes). Not a throw: the edit outcome stays AlreadyInTargetState.
     /// </summary>
     public static DeclarationNotFoundText ModifierMessage(string modifier, string targetName, MemberDeclarationSyntax? target, string paramName = "modifier")
-        => NoEffectMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", name => System.Enum.IsDefined(typeof(RoslynSentinel.Common.NonAccessibilityModifier), name));
+        => NoEffectMessage("modifier", modifier, paramName, ModifierNames(target), $"'{targetName}'", name => System.Enum.IsDefined(typeof(RoslynSentinel.Engines.Core.Vocabulary.NonAccessibilityModifier), name));
 
     /// <summary>
     /// Result message for RemoveBaseType when the type's base list does not name <paramref name="baseTypeName"/>: the base types it does

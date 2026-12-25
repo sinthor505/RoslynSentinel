@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;

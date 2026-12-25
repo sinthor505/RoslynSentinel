@@ -3,6 +3,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;

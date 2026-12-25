@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 

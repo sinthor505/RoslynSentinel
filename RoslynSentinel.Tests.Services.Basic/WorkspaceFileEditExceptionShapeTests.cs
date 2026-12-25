@@ -9,7 +9,6 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
@@ -26,6 +25,7 @@ using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

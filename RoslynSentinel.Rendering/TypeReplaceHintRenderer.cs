@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Rendering;

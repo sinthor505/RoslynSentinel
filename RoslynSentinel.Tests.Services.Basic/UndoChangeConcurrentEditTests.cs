@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Services.Basic.Refactoring;
 using Microsoft.Extensions.DependencyInjection;

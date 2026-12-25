@@ -12,6 +12,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

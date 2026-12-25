@@ -4,6 +4,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Advanced.Asyncify;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Core.CallArgs;
 

@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.GitOps;
 

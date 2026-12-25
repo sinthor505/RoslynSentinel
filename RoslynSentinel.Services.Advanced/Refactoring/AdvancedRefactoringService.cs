@@ -18,9 +18,11 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Advanced.Refactoring;
 

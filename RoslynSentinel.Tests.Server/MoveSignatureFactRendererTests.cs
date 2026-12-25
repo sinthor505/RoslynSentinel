@@ -2,6 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.Refactoring;
 

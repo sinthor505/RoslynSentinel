@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618

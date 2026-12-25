@@ -6,6 +6,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.GitOps;
 

@@ -1,4 +1,5 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Vocabulary;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core.CallArgs;
 
 namespace RoslynSentinel.Tools.Basic;

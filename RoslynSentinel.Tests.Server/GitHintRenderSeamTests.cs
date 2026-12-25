@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;

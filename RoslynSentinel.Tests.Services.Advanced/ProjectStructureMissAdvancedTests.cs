@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;

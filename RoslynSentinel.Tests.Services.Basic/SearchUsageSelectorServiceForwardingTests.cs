@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

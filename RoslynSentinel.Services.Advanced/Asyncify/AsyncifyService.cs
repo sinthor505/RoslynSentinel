@@ -18,7 +18,9 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Advanced.Asyncify;
 

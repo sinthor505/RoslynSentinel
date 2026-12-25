@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.GitOps;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Services.Basic.Refactoring;

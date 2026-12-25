@@ -5,6 +5,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Git;
+using RoslynSentinel.Git.Vocabulary;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Fakes;
 

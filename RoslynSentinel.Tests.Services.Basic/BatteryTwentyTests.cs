@@ -17,10 +17,12 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
@@ -293,7 +295,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchSolutionText_LiteralPattern_ReturnsNoWarning()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(OtherItemsOf(result).Where(i => i.Severity == FindingSeverity.Caution), Is.Empty, "no warning note");
@@ -303,7 +305,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchSolutionText_RegexLikePattern_ReturnsRegexOnlyMatches()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: @"^namespace TestProj", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: @"^namespace TestProj", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -316,7 +318,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource(SimpleSource, "Test.cs");
         // "Order" contains no regex metacharacters, so the line is matched both ways at one position.
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -329,7 +331,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchSolutionText_NoMatches_ReturnsEmptySuccess()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False, "zero matches is a valid empty answer, not a failure");
         var payload = (TextSearchResult)result;
@@ -348,7 +350,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchSolutionText_NoMatches_WarningDescribesMatchingSemantics()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "ThisPatternDoesNotAppearAnywhere", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False, "zero matches is a valid empty answer, not a failure");
         Assert.That(SearchNotesText(result), Does.Contain("case-insensitive and per line"));
@@ -360,7 +362,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         const string widgetSource = "public class WidgetHolder\n{\n    public int A() { return 1; } // Widget\n    public int B() { return 2; } // Widget\n    public int C() { return 3; } // Widget\n}\n";
         SetSource(widgetSource, "Test.cs");
         // Literal and regex both match each line, which is one row: 2 requested -> 2 distinct lines.
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Widget", maxResults: 2, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Widget", maxResults: 2, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -378,7 +380,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         // perfectly normal literal substring to search for. Must not throw a parse error, and
         // literal search must still work.
         SetSource("namespace TestProj; // array like foo[bar\npublic class Order { }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "foo[bar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "foo[bar", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -390,7 +392,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchSolutionText_WireRow_OmitsColumnAndKind()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         var payload = (TextSearchResult)result;
         var wire = System.Text.Json.JsonSerializer.SerializeToNode(payload, RoslynSentinel.Common.Envelope.WireJson.Options)!;
@@ -410,7 +412,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchKindMode_ClassWithExactQuery_ReturnsOnlyThatClassAsync()
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var entries = ((SymbolListResult)result).Symbols;
@@ -423,7 +425,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchKindMode_MethodWithSubstringQuery_ReturnsOnlyMatchingMethodsAsync()
     {
         SetSource("namespace TestProj; public class Order { public void GetOrder() { } public void SetOrder() { } public void Delete() { } }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", exactMatch: false, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var entries = ((SymbolListResult)result).Symbols;
@@ -431,7 +433,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         Assert.That(entries, Has.All.Property("Name").Contains("Order"));
 
         // exact match with default (exactMatch=true) finds nothing for "Order": a valid empty answer, not an error
-        var resultExact = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var resultExact = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: "Order", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
         Assert.That(ServiceError.IsError(resultExact), Is.False);
         Assert.That(((SymbolListResult)resultExact).Symbols, Is.Empty);
         Assert.That(SearchNotesText(resultExact), Does.Contain("Order"));
@@ -442,7 +444,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchKindMode_QueryMatchesNothing_ReturnsEmptySuccessNamingTheKindAsync()
     {
         SetSource("namespace TestProj; public class Order { }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolListResult)result).Symbols, Is.Empty);
@@ -457,7 +459,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchKindMode_NoQuery_StillListsEveryDeclarationOfTheKindAsync()
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var entries = ((SymbolListResult)result).Symbols;
@@ -476,7 +478,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         }
         SetSource(sb.ToString(), "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
 
@@ -516,7 +518,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         }
         SetSources(files.ToArray());
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var list = (SymbolListResult)result;
@@ -535,7 +537,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource("namespace TestProj; public class Order { } public class Customer { }", "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.@class, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((SymbolListResult)result).Summary, Is.Null);
@@ -545,7 +547,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchCallersMode_ContainingType_NarrowsAmbiguousMemberName()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } } public class Beta { public void Run() { } } public class Caller { public void Use(Beta b) { b.Run(); } }", "Test.cs");
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Beta", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Beta", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var callers = (CallersSearchResult)result;
@@ -556,7 +558,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     public async Task SearchCallersMode_ContainingType_IsNotRejectedAsMisplaced()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } }", "Test.cs");
-        var error = await ServiceError.CaptureAsync(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+        var error = await ServiceError.CaptureAsync(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(error?.Message ?? string.Empty, Does.Not.Contain("ignores:"));
         Assert.That(error?.ErrorCode, Is.Not.EqualTo(FailureCode.Exception));
@@ -598,7 +600,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         }
         """, "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "return a + b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "return a + b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -620,7 +622,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         }
         """, "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "using System", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "using System", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -638,7 +640,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         SetSources(("OrderService.cs", "namespace TestProj; public class OrderService { public int Marker() => 1; }"),
             ("PaymentTests.cs", "namespace TestProj; public class PaymentTests { public int Marker() => 2; }"));
         var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "{OrderService.cs,PaymentTests.cs}", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "{OrderService.cs,PaymentTests.cs}", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -655,7 +657,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         SetSources(("Foo1.cs", "namespace TestProj; public class Foo1 { public int Marker() => 1; }"),
             ("Foo9.cs", "namespace TestProj; public class Foo9 { public int Marker() => 2; }"));
         var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "Foo[19].cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "Foo[19].cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -670,7 +672,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource(SimpleSource, "Test.cs");
         var result = await ServiceError.ExpectAsync(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order",
-            fileGlob: "{Foo,Bar", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+            fileGlob: "{Foo,Bar", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("{"));
@@ -686,7 +688,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Order",
-            fileGlob: "NoSuchFile*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "NoSuchFile*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
@@ -723,7 +725,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         SetRootedSources((Path.Combine("ProjA", "Order.cs"), "namespace TestProj; public class Order { public int Marker() => 1; }"),
             (Path.Combine("ProjB", "Payment.cs"), "namespace TestProj; public class Payment { public int Marker() => 2; }"));
         var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: glob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: glob, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -739,7 +741,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetRootedSources((Path.Combine("ProjA", "Order.cs"), "namespace TestProj; public class Order { public int Marker() => 1; }"));
         var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker",
-            fileGlob: "NoSuchProj/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            fileGlob: "NoSuchProj/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False, "a glob matching zero files is an empty answer, not a failure");
         Assert.That(((TextSearchResult)result).Summary.TotalCount, Is.EqualTo(0));
@@ -760,8 +762,8 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
             ("Beta.cs", "namespace TestProj; public class Beta { public int Marker() => 2; }"),
             ("Gamma.cs", "namespace TestProj; public class Gamma { public int Marker() => 3; }"));
 
-        var firstRun = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
-        var secondRun = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var firstRun = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var secondRun = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "Marker", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         var firstPayload = (TextSearchResult)firstRun;
         var secondPayload = (TextSearchResult)secondRun;
@@ -781,7 +783,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource("namespace TestProj;\n// CapMarker one\n// CapMarker two\n// CapMarker three\n", "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -797,7 +799,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource("namespace TestProj;\n// CapMarker 1\n// CapMarker 2\n// CapMarker 3\n// CapMarker 4\n// CapMarker 5\n", "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -822,7 +824,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         var expectedFiles = files.Take(5).Select(f => f.Item1).ToList();
         for (var run = 0; run < 10; run++)
         {
-            var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "CapMarker", maxResults: 5, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
             var payload = (TextSearchResult)result;
             Assert.That(payload.Matches.Select(r => Path.GetFileName(r.FilePath.Absolute)), Is.EqualTo(expectedFiles), $"run {run}: the cap must keep the first five matches by path");
@@ -837,7 +839,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         SetSource(CapMixedSource, "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", maxResults: 3, fileGlob: null, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var payload = (TextSearchResult)result;
@@ -852,7 +854,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         // Line 2 holds two literal matches; line 3 holds a regex match before its literal match.
         SetSource("namespace TestProj;\n// a.b a.b\n// axb a.b\n", "Test.cs");
 
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.text, query: "a.b", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         var payload = (TextSearchResult)result;
         Assert.That(payload.Matches.Select(r => r.Line), Is.EqualTo(new[] { 2, 3 }));

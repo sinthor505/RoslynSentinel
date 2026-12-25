@@ -4,6 +4,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Server;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Tools.Experimental;
 
 namespace RoslynSentinel.Tests.Tools.Experimental;
 

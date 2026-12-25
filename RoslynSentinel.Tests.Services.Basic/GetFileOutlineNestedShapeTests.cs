@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
@@ -113,7 +114,7 @@ public class GetFileOutlineNestedShapeTests
         Assert.That(ServiceError.IsError(listAll), Is.False);
         AssertDeclarationRows(((SymbolListResult)listAll).Symbols);
 
-        var search = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var search = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(search), Is.False);
         AssertDeclarationRows(((SymbolListResult)search).Symbols);

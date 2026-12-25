@@ -7,6 +7,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Docs;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;

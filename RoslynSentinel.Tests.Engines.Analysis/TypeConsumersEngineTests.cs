@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using NUnit.Framework;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests;
 
 namespace RoslynSentinel.Tests.Engines.Analysis;

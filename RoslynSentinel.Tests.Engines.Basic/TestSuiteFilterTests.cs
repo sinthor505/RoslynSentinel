@@ -1,5 +1,6 @@
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

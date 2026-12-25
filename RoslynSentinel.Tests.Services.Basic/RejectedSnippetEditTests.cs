@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 

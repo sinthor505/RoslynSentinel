@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Engines.Core.Navigation;
 

@@ -8,13 +8,13 @@
 // All run on an InMemoryWorkspace. WriteFile, DeleteFile and ApplyDiff look at the disk before applying, so the tests of an
 // existing file also write a disk copy; the fake applies in memory only, so the outcome is read from the workspace.
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;

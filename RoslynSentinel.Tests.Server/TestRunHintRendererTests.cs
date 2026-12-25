@@ -1,6 +1,7 @@
 using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;

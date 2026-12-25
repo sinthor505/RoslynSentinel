@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 
@@ -9,6 +8,7 @@ using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

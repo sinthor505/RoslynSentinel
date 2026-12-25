@@ -1,5 +1,6 @@
 using System.Linq;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tools.Basic;
 

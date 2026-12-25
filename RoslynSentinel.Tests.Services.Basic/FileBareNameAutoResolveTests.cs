@@ -56,7 +56,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
-        var result = await _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Unique.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all);
+        var result = await _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Unique.cs", containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.Types, Is.Not.Empty);
@@ -86,7 +86,7 @@ public class FileBareNameAutoResolveTests
     [Test]
     public async Task GetFileOutline_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
     {
-        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Common.ListAllKind.all));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all));
 
         Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
         Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));

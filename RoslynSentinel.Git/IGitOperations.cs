@@ -1,3 +1,5 @@
+using RoslynSentinel.Git.Vocabulary;
+
 namespace RoslynSentinel.Git;
 
 public interface IGitOperations

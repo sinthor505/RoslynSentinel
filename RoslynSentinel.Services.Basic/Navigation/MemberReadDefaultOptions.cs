@@ -1,4 +1,7 @@
-namespace RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Engines.Core.Vocabulary;
+
+namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>What a member read returns for a name when <c>preferredTarget</c> is omitted.</summary>
 public enum MemberReadDefault

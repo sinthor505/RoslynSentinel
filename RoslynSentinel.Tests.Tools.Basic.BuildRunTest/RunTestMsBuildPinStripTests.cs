@@ -1,4 +1,5 @@
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 

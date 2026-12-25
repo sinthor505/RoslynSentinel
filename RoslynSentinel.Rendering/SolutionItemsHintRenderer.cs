@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 

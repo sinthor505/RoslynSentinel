@@ -5,6 +5,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Services.Core.Data;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallGuards;

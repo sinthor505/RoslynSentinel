@@ -1,11 +1,11 @@
 // Fixture tests (no model) for proposal_semantic_edit_impact_diagnostics.md "Second slice", step 2: errors in an edited file but outside the
 // edited span are attributed like errors in an unedited file, locals and local functions are diffed, and a name that only a rejected sibling
 // edit declares (pattern B: parallel calls) is attributed to that unapplied edit. Runs on InMemoryWorkspace (real compile gate, no disk writes).
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 

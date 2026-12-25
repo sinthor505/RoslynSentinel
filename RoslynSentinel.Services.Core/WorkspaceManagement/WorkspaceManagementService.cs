@@ -7,7 +7,6 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
@@ -28,6 +27,7 @@ using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Docs;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 

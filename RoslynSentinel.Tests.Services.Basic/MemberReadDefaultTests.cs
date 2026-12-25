@@ -1,13 +1,15 @@
 // Service-layer coverage for the member-read default setting: with `class` a null preferredTarget reaches the engine as
 // class, an explicit preferredTarget wins, and the automatic pick is carried for the note on ReadFile and Member(view).
 
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;

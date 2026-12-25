@@ -1,4 +1,5 @@
 using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 using static RoslynSentinel.Tests.Engines.Analysis.PlacementGraphTests;
 

@@ -3,6 +3,7 @@
 using System.IO;
 
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests;

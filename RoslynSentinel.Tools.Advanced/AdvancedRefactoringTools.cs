@@ -20,6 +20,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;

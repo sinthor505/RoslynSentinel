@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
@@ -72,7 +73,7 @@ public class SearchRetryProbeTests
             reason: "search echo of the caller's call regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result, FailureCode.InvalidArgument);
         var retries = result.Facts.OfType<RetryInputsHint>().ToList();
@@ -91,7 +92,7 @@ public class SearchRetryProbeTests
             reason: "search verified retries property regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result, FailureCode.InvalidArgument);
         var retries = result.Facts.OfType<RetryInputsHint>().ToList();
@@ -110,7 +111,7 @@ public class SearchRetryProbeTests
                 reason: "search re-run of a listed verified retry",
                 mode: mode,
                 query: query,
-                fileGlob: fileGlob, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+                fileGlob: fileGlob, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
             Assert.That(ServiceError.IsError(rerun), Is.False);
             Assert.That(ResultCount(rerun), Is.GreaterThanOrEqualTo(1),
@@ -126,7 +127,7 @@ public class SearchRetryProbeTests
         var result = await h.Tools.Search.Search(
             reason: "search zero-match probe note regression",
             mode: SearchMode.@class,
-            query: "ISearchModeProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+            query: "ISearchModeProbe", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var list = (SymbolListResult)result;
@@ -145,7 +146,7 @@ public class SearchRetryProbeTests
             reason: "search usage modes are not probed regression",
             mode: SearchMode.references,
             query: "NoSuchSymbolAnywhere",
-            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result, FailureCode.InvalidArgument);
         var hints = result.Facts.OfType<RetryInputsHint>().ToList();
@@ -246,7 +247,7 @@ public class SearchRetryProbeTests
             reason: "search primary retry minus misplaced parameter regression",
             mode: SearchMode.@class,
             query: "SearchModeProbeImpl",
-            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
+            contextLines: 3, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, ct: default));
 
         ErrorAssert.Is(result, FailureCode.InvalidArgument);
         var sameCall = result.Facts.OfType<RetryInputsHint>()

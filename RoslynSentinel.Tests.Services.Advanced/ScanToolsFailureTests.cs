@@ -1,6 +1,7 @@
 // Tests that ScanTools failure returns carry their failure in ErrorData with ToolErrorCode.InvalidArgument, not in SuccessData.
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;

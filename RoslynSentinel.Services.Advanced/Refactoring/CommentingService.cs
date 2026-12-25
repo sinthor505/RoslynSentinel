@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
 

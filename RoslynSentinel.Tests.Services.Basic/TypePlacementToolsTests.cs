@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;

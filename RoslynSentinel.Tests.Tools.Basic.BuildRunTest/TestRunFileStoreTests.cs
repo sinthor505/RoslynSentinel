@@ -1,7 +1,7 @@
 using System.Text.Json;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Vocabulary;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 

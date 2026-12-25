@@ -8,11 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -64,7 +64,7 @@ public class SearchNamespaceDocCommentIdTests
 
     private async Task<IReadOnlyList<SolutionSymbolEntry>> ListKindAsync(SearchMode mode)
     {
-        var result = await _workspaceTools.Search.Search(reason: "test message", mode: mode, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
+        var result = await _workspaceTools.Search.Search(reason: "test message", mode: mode, query: "", fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
         Assert.That(ServiceError.IsError(result), Is.False);
         return ((SymbolListResult)result).Symbols;
     }

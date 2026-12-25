@@ -30,6 +30,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 

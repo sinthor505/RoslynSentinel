@@ -2,7 +2,6 @@ using System.Text;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EngineHints;
@@ -15,6 +14,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Services.Core.Docs;
+using RoslynSentinel.Services.Core.Vocabulary;
 
 namespace RoslynSentinel.Services.Basic.Docs;
 
