@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.RepoQuery;
@@ -95,10 +94,6 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton(sp => new ValidateAndApplyService(
             sp.GetService<IEditAttributionLedgerProvider>(),
             sp.GetRequiredService<IValidationRejectionDescriber>()));
-        // TryAdd only so a caller that already registered StoppedByScriptMarker (e.g., ServerStdio.cs
-        // or ServerHttp.cs from a real host) is not overwritten. Test fixtures without that context
-        // get this default stub.
-        services.TryAddSingleton(new StoppedByScriptMarker(WasFound: false, Details: null));
 
         return services;
     }

@@ -12,7 +12,6 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced.Delivery;
@@ -69,6 +68,11 @@ public static class RoslynSentinelServiceExtensionsBasic
         // Per-tool call counters, read by McpServerStatus and updated by the telemetry filter below. Created here (not on
         // first use) so ServerStartedUtc is the server's start. Shared by both flavors: Advanced calls this method.
         services.TryAddSingleton(new ToolTelemetry());
+
+        // TryAdd only so a caller that already registered StoppedByScriptMarker (e.g., ServerStdio.cs
+        // or ServerHttp.cs from a real host) is not overwritten. Test fixtures without that context
+        // get this default stub.
+        services.TryAddSingleton(new StoppedByScriptMarker(WasFound: false, Details: null));
 
         // Always-on per-session call transcript (one JSONL line per tools/call under the scratch root), written by the transcript filter below.
         // A factory, so each host's container builds its own file; TryAdd, so a test can pre-register one pointed at a temp folder.

@@ -1,12 +1,10 @@
-using RoslynSentinel.Common.Telemetry;
-
 namespace RoslynSentinel.Tools.Core.Hints;
 
 /// <summary>
 /// Per-call collector of the tool names that hints suggest next ("Next: ReadFile(...)"). The call-tool telemetry filter
 /// (<c>ToolTelemetryRecorder.RecordAsync</c>) opens one before running the tool; <see cref="ToolCallHint"/> then records
 /// every call it builds through <see cref="Record"/>, and the filter reads <see cref="Suggestions"/> after the tool
-/// returns to feed the guidance-adherence counters on <see cref="ToolTelemetry"/>.
+/// returns to feed the guidance-adherence counters on <c>ToolTelemetry</c>.
 /// <para>
 /// <b>No collector open = strict no-op.</b> Engines, tests and other hosts that build hints outside a filter change
 /// nothing and never throw. The collector is a mutable, thread-safe object stored in an <see cref="AsyncLocal{T}"/>

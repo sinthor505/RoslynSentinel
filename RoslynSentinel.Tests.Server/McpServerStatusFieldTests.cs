@@ -5,10 +5,10 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.Envelope;
-using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;

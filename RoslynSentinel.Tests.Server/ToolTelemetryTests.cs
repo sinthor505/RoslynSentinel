@@ -2,12 +2,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Lifecycle;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Server.Advanced.Telemetry;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;

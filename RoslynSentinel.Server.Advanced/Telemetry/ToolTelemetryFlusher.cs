@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Server.Advanced.Telemetry;

@@ -4,7 +4,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common.Telemetry;
+namespace RoslynSentinel.Server.Advanced.Telemetry;
 
 /// <summary>
 /// Process-wide, thread-safe per-tool call counters: calls, successes, errors (plus a count per error code), total and
@@ -16,16 +16,8 @@ namespace RoslynSentinel.Common.Telemetry;
 /// (successes + errors = calls) while different tools never contend.
 /// </para>
 /// </summary>
-[StartupSettingGroup("Instance identity")]
-// TODO: Move ToolTelemetry out of Common once its users move: BuildTest and PlanStepRunner read its instance-id constants, and ToolGuidanceCollector (in Common until Phase 6e) feeds it.
 public sealed class ToolTelemetry
 {
-    /// <summary>Environment variable that names this instance explicitly.</summary>
-    public const string InstanceIdEnvVar = "ROSLYNSENTINEL_INSTANCE_ID";
-
-    /// <summary>Explicit name of this server instance, set by the launcher.</summary>
-    public static readonly StartupSetting<string?> InstanceIdSetting = StartupSetting.String(null, InstanceIdEnvVar, null, "Explicit name of this server instance, set by the launcher.", SettingScope.Server, SettingKind.Live);
-
     /// <summary>Instance id when neither the env var nor an explicit working directory names one.</summary>
     public const string DefaultInstanceId = "default";
 
@@ -93,12 +85,12 @@ public sealed class ToolTelemetry
     public long Version => Interlocked.Read(ref _version);
 
     /// <summary>
-    /// Instance name: <see cref="InstanceIdEnvVar"/> if set; else the leaf folder of <see cref="ServerInstancePaths.WorkingDir"/>
+    /// Instance name: <see cref="InstanceIdOptions.InstanceIdEnvVar"/> if set; else the leaf folder of <see cref="ServerInstancePaths.WorkingDir"/>
     /// when that directory was passed explicitly (--working-dir); else <see cref="DefaultInstanceId"/>.
     /// </summary>
     public static string ResolveInstanceId()
     {
-        var fromEnv = InstanceIdSetting.Value;
+        var fromEnv = InstanceIdOptions.InstanceIdSetting.Value;
         if (!string.IsNullOrWhiteSpace(fromEnv))
         {
             return fromEnv.Trim();

@@ -6,10 +6,10 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.ErrorPolicy;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Server.Advanced.Telemetry;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;

@@ -50,7 +50,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ToolTelemetry.InstanceId |  | `ROSLYNSENTINEL_INSTANCE_ID` | string | `(none)` | Server | Live | Explicit name of this server instance, set by the launcher. |
+| InstanceIdOptions.InstanceId |  | `ROSLYNSENTINEL_INSTANCE_ID` | string | `(none)` | Server | Live | Explicit name of this server instance, set by the launcher. |
 
 ## Instance paths
 

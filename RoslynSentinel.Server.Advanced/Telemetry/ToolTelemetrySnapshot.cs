@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common.Telemetry;
+namespace RoslynSentinel.Server.Advanced.Telemetry;
 
 /// <summary>
 /// Immutable point-in-time view of <see cref="ToolTelemetry"/>, reported as <c>toolTelemetry</c> on McpServerStatus.
@@ -11,7 +11,6 @@ namespace RoslynSentinel.Common.Telemetry;
 /// <param name="ServerStartedUtc">When the telemetry (and so the counting) started.</param>
 /// <param name="BuildSha">Commit the running binary was built from; null for an unstamped build.</param>
 /// <param name="Tools">One entry per tool called at least once.</param>
-// TODO: Move with ToolTelemetry (Snapshot() returns it) once ToolGuidanceCollector (Phase 6e) and the BuildTest/PlanStepRunner instance-id readers move.
 public sealed record ToolTelemetrySnapshot(
     string InstanceId,
     DateTime ServerStartedUtc,

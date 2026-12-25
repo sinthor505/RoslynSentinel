@@ -7,9 +7,9 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced.Delivery;
+using RoslynSentinel.Server.Advanced.Telemetry;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 

@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Management;
 using System.Runtime.Versioning;
 
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.BuildTest;
@@ -24,7 +24,7 @@ public static class BuildIsolation
 
     /// <summary>Environment variable naming this server instance; set by the launcher. When absent the
     /// process id is used.</summary>
-    public const string InstanceIdEnvironmentVariable = ToolTelemetry.InstanceIdEnvVar;
+    public const string InstanceIdEnvironmentVariable = InstanceIdOptions.InstanceIdEnvVar;
 
     private const string BuildRootFolderName = ".roslynsentinel";
     private const string BuildSubfolderName = "build";
@@ -85,7 +85,7 @@ public static class BuildIsolation
     public static string ResolveInstanceId()
     {
         var paths = ServerInstancePaths.Current;
-        return ResolveInstanceId(ToolTelemetry.InstanceIdSetting.Value, paths.IsExplicit ? paths.WorkingDir : null);
+        return ResolveInstanceId(InstanceIdOptions.InstanceIdSetting.Value, paths.IsExplicit ? paths.WorkingDir : null);
     }
 
     /// <summary>The rule behind <see cref="ResolveInstanceId()"/>; both names are sanitised to a safe folder name.</summary>
