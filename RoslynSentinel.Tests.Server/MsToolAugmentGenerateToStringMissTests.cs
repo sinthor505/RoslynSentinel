@@ -57,7 +57,7 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
         Assert.That(
             result.ErrorData!.Facts!.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList(),
             Is.EqualTo(new[] { ("OrderPricingCalculator", "OrderPricingCalculatr", "OrderPricingCalculator") }));
-        using var wire = await RefusalRetryCallRenderingTests.MarshalAsync(result, "Generate", new Dictionary<string, object?>
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(result, "Generate", new Dictionary<string, object?>
         {
             ["reason"] = "miss test",
             ["filePath"] = path,
@@ -65,7 +65,7 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
             ["kind"] = "generate_to_string_safe",
         });
         Assert.That(
-            RefusalRetryCallRenderingTests.CallArguments(wire, "Generate").GetProperty("className").GetString(),
+            RefusalRetryCallAssertions.CallArguments(wire, "Generate").GetProperty("className").GetString(),
             Is.EqualTo("OrderPricingCalculator"));
         AssertFactsAndOptionsOnly(message);
     }

@@ -84,8 +84,6 @@ public class RefusalRetryCallRenderingTests
         }
         """;
 
-    private static readonly MethodInfo AnyMethod = typeof(RefusalRetryCallRenderingTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
-
     private FakeWorkspaceManager _workspaceManager = null!;
     private string _tempDir = null!;
 
@@ -110,10 +108,6 @@ public class RefusalRetryCallRenderingTests
         }
     }
 
-    private static void AnyMethodTarget()
-    {
-    }
-
     private string SetSource(string source, string fileName = "OrderService.cs")
     {
         var path = Path.Combine(_tempDir, fileName);
@@ -126,74 +120,8 @@ public class RefusalRetryCallRenderingTests
     // The caller last saw other text than the workspace now holds, so the next guarded write is refused as stale.
     private void MakeStale(string path) => _workspaceManager.RecordObserved(new FilePathWrapper(path), "// an older read");
 
-    // callArguments is the caller's own call as the server records it on ToolCallContext; a RetryTargetHint renders as that call
-    // with the corrected target. Null keeps the call without arguments, as before.
-    internal static async Task<JsonDocument> MarshalAsync(object envelope, string toolName = "Member", IReadOnlyDictionary<string, object?>? callArguments = null)
-    {
-        var marshaller = new RenderingResultMarshaller(
-            new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance),
-            new FactRenderDispatcher(new IFactRenderer[] { new ReadTargetHintRenderer(), new FieldSplitHintRenderer(), new RetryTargetHintRenderer() }),
-            null);
-        if (callArguments is not null)
-        {
-            OperationContext.Set(new ToolCallContext(null, null, toolName, "miss text test", 0)
-            {
-                Arguments = callArguments.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value), StringComparer.Ordinal),
-            });
-        }
-
-        try
-        {
-            var wire = await marshaller.MarshalAsync(
-                toolName, AnyMethod, envelope, envelope.GetType(), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
-            return JsonDocument.Parse((string)wire!);
-        }
-        finally
-        {
-            if (callArguments is not null)
-            {
-                OperationContext.Set(null);
-            }
-        }
-    }
-
-    internal static JsonElement ReadFileArguments(JsonDocument wire) => CallArguments(wire, "ReadFile");
-
-    internal static JsonElement CallArguments(JsonDocument wire, string tool)
-    {
-        Assert.That(wire.RootElement.TryGetProperty("hints", out var hints), Is.True, "the response carries no hints");
-        var calls = hints.EnumerateArray()
-            .Where(hint => hint.TryGetProperty("tool", out var name) && name.GetString() == tool)
-            .ToList();
-        Assert.That(calls, Has.Count.EqualTo(1));
-        return calls[0].GetProperty("arguments");
-    }
-
     private static void AssertReadsFile(JsonDocument wire, string fileName) =>
-        Assert.That(ReadFileArguments(wire).GetProperty("filePath").GetString(), Does.EndWith(fileName));
-
-    // A misspelt-target refusal carries one RetryTargetHint per near name (exactly `candidate` here) and renders it as the
-    // caller's own call with the target argument corrected; every other argument is kept as the caller passed it.
-    internal static async Task AssertRetryCallAsync(SentinelCallToolResult<object> result, string toolName, string paramName, string path, string wanted, string candidate, string transform)
-    {
-        Assert.That(
-            result.ErrorData!.Facts!.OfType<RetryTargetHint>().Select(hint => (hint.Selection.Name, hint.FailedValue, hint.CorrectedValue)).ToList(),
-            Is.EqualTo(new[] { (candidate, wanted, candidate) }));
-        using var wire = await MarshalAsync(result, toolName, new Dictionary<string, object?>
-        {
-            ["reason"] = "miss text test",
-            ["filePath"] = path,
-            [paramName] = wanted,
-            ["transform"] = transform,
-        });
-        var arguments = CallArguments(wire, toolName);
-        Assert.Multiple(() =>
-        {
-            Assert.That(arguments.GetProperty("filePath").GetString(), Is.EqualTo(path));
-            Assert.That(arguments.GetProperty(paramName).GetString(), Is.EqualTo(candidate));
-            Assert.That(arguments.GetProperty("transform").GetString(), Is.EqualTo(transform));
-        });
-    }
+        Assert.That(RefusalRetryCallAssertions.ReadFileArguments(wire).GetProperty("filePath").GetString(), Does.EndWith(fileName));
 
     [Test]
     public async Task ApplyUnifiedDiff_ReturnDiff_FindingFact_RendersReadFile()
@@ -207,7 +135,7 @@ public class RefusalRetryCallRenderingTests
             reason: "test message", action: ProposedChangeAction.apply, filePath: path,
             unifiedDiff: "@@ -1,4 +1,4 @@\n public class A\n {\n-    public int X;\n+    public int Y;\n }\n", returnDiff: true);
 
-        using var wire = await MarshalAsync(SentinelCallToolResult<object>.Ok(payload));
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(SentinelCallToolResult<object>.Ok(payload));
 
         AssertReadsFile(wire, "A.cs");
     }
@@ -222,7 +150,7 @@ public class RefusalRetryCallRenderingTests
         var tools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
 
         var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
-        using var wire = await MarshalAsync(result);
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(result);
 
         AssertReadsFile(wire, "OrderService.cs");
     }
@@ -239,7 +167,7 @@ public class RefusalRetryCallRenderingTests
             flagTargets: [new FlagCandidateTarget { FilePath = path, MethodName = "LoadOne", Pattern = "AsyncBridgeCandidate", Score = 55, Reason = "blocking call" }]);
         Assert.That(result.SuccessData!.Succeeded, Is.Zero);
         Assert.That(result.SuccessData.Failed, Is.EqualTo(1));
-        using var wire = await MarshalAsync(result);
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(result);
 
         AssertReadsFile(wire, "OrderService.cs");
     }
@@ -253,7 +181,7 @@ public class RefusalRetryCallRenderingTests
 
         var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.ClearAsyncMigrationCandidateFlagsTool(reason: "test message", scope: ScopeLevel.file, filePath: path));
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
-        using var wire = await MarshalAsync(result);
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(result);
 
         AssertReadsFile(wire, "OrderService.cs");
     }
@@ -282,7 +210,7 @@ public class RefusalRetryCallRenderingTests
             () => ValueTask.FromException<CallToolResult>(refusal!), "ApplyMethodCodeTransform", CancellationToken.None, host.Services);
         using var wire = JsonDocument.Parse(response.Content.OfType<TextContentBlock>().Single().Text);
 
-        var arguments = ReadFileArguments(wire);
+        var arguments = RefusalRetryCallAssertions.ReadFileArguments(wire);
         Assert.Multiple(() =>
         {
             Assert.That(refusal!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -306,9 +234,9 @@ public class RefusalRetryCallRenderingTests
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(File.ReadAllText(path), Is.EqualTo(source));
 
-        using var wire = await MarshalAsync(refusal);
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(refusal);
 
-        var arguments = CallArguments(wire, "ReplaceSnippet");
+        var arguments = RefusalRetryCallAssertions.CallArguments(wire, "ReplaceSnippet");
         Assert.Multiple(() =>
         {
             Assert.That(arguments.GetProperty("action").GetString(), Is.EqualTo("apply"));

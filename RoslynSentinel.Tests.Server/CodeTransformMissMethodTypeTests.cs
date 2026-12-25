@@ -94,7 +94,7 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "ComputeTotl", "ComputeTotal", "make_method_static");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "ComputeTotl", "ComputeTotal", "make_method_static");
     }
 
     [Test]
@@ -119,7 +119,7 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "sort_members");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "sort_members");
     }
 
     [Test]

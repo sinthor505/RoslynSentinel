@@ -22,8 +22,8 @@ namespace RoslynSentinel.Tests;
 [Category("CompilerErrorLookupHelper")]
 public class NearMissDisplayTests
 {
-    private const string WrongName = "Oovernight";
-    private const string CorrectName = "ShippingKinds.Overnight";
+    public const string WrongName = "Oovernight";
+    public const string CorrectName = "ShippingKinds.Overnight";
 
     private IWorkspaceManager _workspaceManager;
     private SymbolNavigationEngine _symbolNavigationEngine;

@@ -226,9 +226,6 @@ public class SubAgentLaunchTests
         Assert.That(args, Does.Contain("--wire-shape=default"));
     }
 
-    private static IReadOnlyList<string> ChildServerArguments() =>
-        SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1");
-
     private static ToolsetResolveResult ResolveChildToolset(IReadOnlyList<string> args)
     {
         // Resolve the shipped file named by the emitted --toolset flag, the way ToolsetSurfaceParityTests does.
@@ -247,7 +244,7 @@ public class SubAgentLaunchTests
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
     public void ChildServerArguments_UseTheSubAgentChildToolset_AndNoLegacyFlags()
     {
-        var args = ChildServerArguments();
+        var args = SubAgentChildArguments.ChildServerArguments();
 
         using (Assert.EnterMultipleScope())
         {
@@ -262,7 +259,7 @@ public class SubAgentLaunchTests
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
     public void ChildToolset_ResolvesToTheClaudeLeanSurface_WithoutSubAgentToolsOrWriteFile()
     {
-        var resolved = ResolveChildToolset(ChildServerArguments());
+        var resolved = ResolveChildToolset(SubAgentChildArguments.ChildServerArguments());
         var subAgentTools = SubAgentToolNames();
 
         using (Assert.EnterMultipleScope())
@@ -282,7 +279,7 @@ public class SubAgentLaunchTests
     public void ChildToolset_LocksTheSubAgentToolsAndWriteFile()
     {
         // Locked names cannot be enabled at runtime, so a client cannot re-add the recursion guard.
-        var resolved = ResolveChildToolset(ChildServerArguments());
+        var resolved = ResolveChildToolset(SubAgentChildArguments.ChildServerArguments());
         var excluded = SubAgentToolNames().Append("WriteFile").ToList();
 
         Assert.That(resolved.LockedToolNames, Is.SupersetOf(excluded));

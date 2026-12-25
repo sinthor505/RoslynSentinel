@@ -158,7 +158,7 @@ public class CodeTransformMissFileClassTests
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFactsAndOptionsOnly(result.ErrorData?.Message ?? string.Empty);
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "convert_to_background_service");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "OrderPricingCalculater", "OrderPricingCalculator", "convert_to_background_service");
     }
 
     [Test]

@@ -70,7 +70,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
 
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(miss, "ApplyMethodCodeTransform", "methodName", path, "Incrment", "Increment", "make_method_thread_safe");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(miss, "ApplyMethodCodeTransform", "methodName", path, "Incrment", "Increment", "make_method_thread_safe");
         Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the only hint is the fallback Search: no declaration or thread-safety fact renders on this miss");
         Assert.That(rendered.Hints![0].Tool, Is.EqualTo("Search"));
         Assert.That(rendered.Hints[0].Arguments!["query"], Is.EqualTo("Incrment"), "the search query is the missing name");
@@ -104,7 +104,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
 
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(miss, "ApplyMethodCodeTransform", "methodName", path, "Incrment", "Increment", "convert_lock_to_semaphore_slim");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(miss, "ApplyMethodCodeTransform", "methodName", path, "Incrment", "Increment", "convert_lock_to_semaphore_slim");
         Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the only hint is the fallback Search: no declaration or thread-safety fact renders on this miss");
         Assert.That(rendered.Hints![0].Tool, Is.EqualTo("Search"));
         Assert.That(rendered.Hints[0].Arguments!["query"], Is.EqualTo("Incrment"), "the search query is the missing name");

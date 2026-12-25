@@ -38,7 +38,7 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
         var message = AssertNotFound(result);
 
         Assert.That(message, Does.Contain("Method 'Pik' was not found in"));
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "Pik", "Pick", "convert_switch_to_expression");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "Pik", "Pick", "convert_switch_to_expression");
     }
 
     [Test]
@@ -61,10 +61,10 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
 
         var result = await Tools.ApplyMethodCodeTransform("miss test", path, "Plain", "convert_switch_to_expression");
         var message = AssertNotFound(result);
-        using var wire = await RefusalRetryCallRenderingTests.MarshalAsync(result);
+        using var wire = await RefusalRetryCallAssertions.MarshalAsync(result);
 
         Assert.That(message, Does.Contain("No switch statement is declared in method 'Plain'"));
-        var arguments = RefusalRetryCallRenderingTests.ReadFileArguments(wire);
+        var arguments = RefusalRetryCallAssertions.ReadFileArguments(wire);
         Assert.Multiple(() =>
         {
             Assert.That(arguments.GetProperty("filePath").GetString(), Does.EndWith("Counter.cs"));
@@ -82,7 +82,7 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
         var message = AssertNotFound(result);
 
         Assert.That(message, Does.Contain("Class 'Cunter' was not found in"));
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "Cunter", "Counter", "upgrade_to_primary_constructor");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyClassCodeTransform", "className", path, "Cunter", "Counter", "upgrade_to_primary_constructor");
     }
 
     [Test]
@@ -105,7 +105,7 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
         var result = await Tools.ApplyMethodCodeTransform("miss test", path, "Pik", "use_exception_expressions");
         AssertNotFound(result);
 
-        await RefusalRetryCallRenderingTests.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "Pik", "Pick", "use_exception_expressions");
+        await RefusalRetryCallAssertions.AssertRetryCallAsync(result, "ApplyMethodCodeTransform", "methodName", path, "Pik", "Pick", "use_exception_expressions");
     }
 
     [Test]
