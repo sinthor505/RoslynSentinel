@@ -163,16 +163,11 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | ServerHostSettings.AdditionalTools | `--additional-tools` |  | string | `(none)` | Server | Startup | Tool, class or toolset names switched on at startup in addition to the tool surface, comma separated. |
 | ServerHostSettings.BaseRepoDir | `--base-repo-dir` |  | string | `(none)` | Server | Startup | Base directory used to resolve relative solution paths. |
 | ServerHostSettings.Bind | `--bind` |  | HttpBindScope | `Loopback` | Server | Startup | Interfaces the HTTP host listens on, loopback by default. |
-| ServerHostSettings.ExcludeTools | `--exclude-tools` |  | string | `(none)` | Server | Startup | Tool class names to deactivate even when a mode selects them, comma separated. |
 | ServerHostSettings.Full | `--full` |  | bool | `false` | Server | Startup | Full detail in the tool surface listing. |
-| ServerHostSettings.HideTools | `--hide-tools` |  | string | `(none)` | Server | Startup | Tool names dropped from the claude-lean allow-list, comma separated. |
-| ServerHostSettings.IncludeTools | `--include-tools` |  | string | `(none)` | Server | Startup | Tool class names to activate in addition to the selected modes, comma separated. |
 | ServerHostSettings.Interactive | `--interactive` |  | bool | `false` | ServerStdio | Startup | Interactive console session attached to the stdio server. |
 | ServerHostSettings.ListOptions | `--list-options` |  | bool | `false` | Server | Startup | Configuration reference listing printed instead of serving requests. |
 | ServerHostSettings.ListTools | `--list-tools` |  | bool | `false` | Server | Startup | Tool surface listing written instead of serving requests. |
 | ServerHostSettings.LogDir | `--log-dir` |  | string | `(none)` | Server | Startup | Directory that receives the server log files. |
-| ServerHostSettings.Mode | `--mode` |  | string | `(none)` | Server | Startup | Tool mode names to activate, comma separated; all selects every mode. |
-| ServerHostSettings.Modes | `--modes` |  | string | `(none)` | Server | Startup | Alias of the mode list, read when the mode flag is absent. |
 | ServerHostSettings.Output | `--output` |  | string | `(none)` | Server | Startup | File path that receives the tool surface listing. |
 | ServerHostSettings.Port | `--port` |  | int? | `(none)` | Server | Startup | HTTP host port; zero lets the operating system pick one. |
 | ServerHostSettings.Respawn | `--respawn` |  | RespawnPolicy? | `(transport default)` | Server | Startup | Restart policy after the server stops; the default follows the transport. |

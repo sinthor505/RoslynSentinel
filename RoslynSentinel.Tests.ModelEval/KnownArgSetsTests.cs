@@ -44,6 +44,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 public class KnownArgSetsTests
 {
     private const string Placeholder = "placeholder";
+    private const string CallerSurfaceFlag = "--toolset=all";
     private const SettingScope ServerScopes = SettingScope.Server | SettingScope.ServerStdio;
     private const SettingScope ModelEvalScopes = SettingScope.Server | SettingScope.AgentLoop | SettingScope.TestHarness;
 
@@ -84,7 +85,9 @@ public class KnownArgSetsTests
 
     private static IEnumerable<TestCaseData> ShippedArgSets()
     {
-        yield return new TestCaseData("launcher script", LauncherScriptArgs().ToArray()).SetName("ShippedArgSet_LauncherScript_HasNoProblems");
+        // The launcher and the error-policy args carry no surface flag of their own: their caller (the host config, the harness) passes one.
+        yield return new TestCaseData("launcher script", LauncherScriptArgs().Append(CallerSurfaceFlag).ToArray())
+            .SetName("ShippedArgSet_LauncherScript_HasNoProblems");
 
         foreach (var launch in ScriptLaunches)
         {
@@ -118,13 +121,13 @@ public class KnownArgSetsTests
         {
             yield return new TestCaseData(
                 $"ErrorPolicyWiring.ChildServerArgs({mode}, file)",
-                ErrorPolicyWiring.ChildServerArgs(mode, ErrorPolicyFile.OutputPath).ToArray())
+                ErrorPolicyWiring.ChildServerArgs(mode, ErrorPolicyFile.OutputPath).Append(CallerSurfaceFlag).ToArray())
                 .SetName($"ShippedArgSet_ErrorPolicyChildArgs_{mode}WithFile_HasNoProblems");
         }
 
         yield return new TestCaseData(
             "ErrorPolicyWiring.ChildServerArgs(Off, no file)",
-            ErrorPolicyWiring.ChildServerArgs(ErrorPolicyMode.Off, null).ToArray())
+            ErrorPolicyWiring.ChildServerArgs(ErrorPolicyMode.Off, null).Append(CallerSurfaceFlag).ToArray())
             .SetName("ShippedArgSet_ErrorPolicyChildArgs_OffNoFile_HasNoProblems");
     }
 
@@ -180,9 +183,13 @@ public class KnownArgSetsTests
             Assert.Fail($"Discover(ModelEval assembly) threw {nameof(StartupSettingDeclarationException)}: {ex.Message}");
         }
 
-        var args = ErrorPolicyFile.ResolveConfigureArgs(
-            StartupSettings.EnvironmentReader(ErrorPolicyOptions.ModeSetting.EnvName!),
-            StartupSettings.EnvironmentReader(ErrorPolicyOptions.FileSetting.EnvName!));
+        string[] args =
+        [
+            .. ErrorPolicyFile.ResolveConfigureArgs(
+                StartupSettings.EnvironmentReader(ErrorPolicyOptions.ModeSetting.EnvName!),
+                StartupSettings.EnvironmentReader(ErrorPolicyOptions.FileSetting.EnvName!)),
+            CallerSurfaceFlag,
+        ];
         var report = StartupSettings.ConfigureAll(args, settings, ModelEvalScopes, haltOnErrors: false);
 
         Assert.That(

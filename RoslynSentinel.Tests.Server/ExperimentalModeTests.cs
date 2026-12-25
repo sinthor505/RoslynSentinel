@@ -17,31 +17,6 @@ namespace RoslynSentinel.Tests.Server;
 [Category("ToolClassRegistry")] // sentinel:auto-category
 public class ExperimentalModeTests
 {
-    [TestCase("all")]
-    [TestCase("ALL")]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseArgs_All_DoesNotExpandToExperimental(string all)
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-        ServerStartupHelpers.ParseArgs([$"--mode={all}"], allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-
-        Assert.That(activeModes, Does.Not.Contain("Experimental"));
-        Assert.That(activeModes, Does.Contain("Claude"));
-    }
-
-    [TestCase("Experimental")]
-    [TestCase("experimental")]
-    [TestCase("all,Experimental")]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseArgs_NamedExplicitly_ActivatesExperimental(string modeArg)
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-        ServerStartupHelpers.ParseArgs([$"--mode={modeArg}"], allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-
-        Assert.That(activeModes, Does.Contain("Experimental").IgnoreCase);
-    }
 
     [Test]
     [Category("ServerStartupHelpers")] // sentinel:auto-category
@@ -67,21 +42,6 @@ public class ExperimentalModeTests
             new HashSet<string>());
 
         Assert.That(classes, Does.Not.Contain("CodeTransformTools"));
-    }
-
-    [Test]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void IncludeTools_CodeTransformTools_IsNormalizedToTheRegisteredName()
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-        ServerStartupHelpers.ParseArgs(
-            ["--mode=Claude", "--include-tools=codetransformtools"], allModes,
-            out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var classes = ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools);
-
-        Assert.That(classes, Does.Contain("CodeTransformTools").IgnoreCase);
     }
 
     [Test]

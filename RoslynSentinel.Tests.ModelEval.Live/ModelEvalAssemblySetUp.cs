@@ -44,10 +44,14 @@ public class ModelEvalAssemblySetUp
         // ServerStdio/ServerHttp) and fails fast on an invalid value, so a bad env var fails the run instead of being ignored.
         // For ROSLYNSENTINEL_ERROR_POLICY_MODE / _FILE, Pointer/Inline with no file default the file to ErrorPolicyFile.OutputPath
         // (deviation from production startup, harness convenience only): the resolved args become flags, which beat env.
+        // The Server scope requires one tool surface flag; the in-process eval hosts build their own surface, so it is unused.
         var report = StartupSettings.ConfigureAll(
-            ErrorPolicyFile.ResolveConfigureArgs(
-                StartupSettings.EnvironmentReader(ErrorPolicyOptions.ModeSetting.EnvName!),
-                StartupSettings.EnvironmentReader(ErrorPolicyOptions.FileSetting.EnvName!)),
+            [
+                .. ErrorPolicyFile.ResolveConfigureArgs(
+                    StartupSettings.EnvironmentReader(ErrorPolicyOptions.ModeSetting.EnvName!),
+                    StartupSettings.EnvironmentReader(ErrorPolicyOptions.FileSetting.EnvName!)),
+                "--toolset=all",
+            ],
             typeof(ModelEvalAssemblySetUp).Assembly,
             SettingScope.Server | SettingScope.AgentLoop | SettingScope.TestHarness);
         StartupSettings.ThrowIfInvalid(report);

@@ -17,13 +17,6 @@ namespace RoslynSentinel.Server.Advanced
 {
     public class ServerStdio
     {
-        // All modes, derived from ToolClassRegistry's own map
-        // so "--mode=all" can never drift from what ModeToToolClasses actually registers
-        // (it previously omitted Admin/WholeFileWrite because this was a separately
-        // hand-maintained literal list).
-        private static readonly HashSet<string> AllModes =
-            new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
         // Advanced tool types eligible for the DEBUG smoke-resolve check.
         // Extend this list as new tool classes are activated in AddRoslynSentinelToolsAdvanced.
         // SentinelAugmentTools is deliberately excluded -> it declares zero [McpServerTool] methods.
@@ -42,7 +35,7 @@ namespace RoslynSentinel.Server.Advanced
         public static async Task Startup(string[] args)
         {
             // ── Arg parsing ──────────────────────────────────────────────────────
-            ServerStartupHelpers.ParseArgs(args, AllModes, out _, out _, out var solutionPath, out var baseRepoDirectory, out _, out _, out var operatingMode);
+            ServerStartupHelpers.ParseArgs(args, out var solutionPath, out var baseRepoDirectory, out var operatingMode);
             StartupSettings.ConfigureAll(args, typeof(ServerStdio).Assembly, SettingScope.Server | SettingScope.ServerStdio);
 
             // A surface that failed to resolve (reported by ConfigureAll) serves McpServerStatus only.
@@ -52,13 +45,6 @@ namespace RoslynSentinel.Server.Advanced
                     args,
                     surface,
                     (mcpBuilder, services, resolved) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, resolved)))
-            {
-                return;
-            }
-
-            // Before any host is built: a server with no tools can't serve anything, and saying so
-            // here names the missing flag instead of failing later inside DI.
-            if (ServerStartupHelpers.HandleNoActiveTools(args, surface))
             {
                 return;
             }

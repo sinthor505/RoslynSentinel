@@ -67,7 +67,7 @@ public class ToolSurfaceParityTests
     }
 
     /// <summary>
-    /// Serves the tools of one launch: <paramref name="argv"/> (space-separated, e.g. <c>--mode=all</c>) goes through
+    /// Serves the tools of one launch: <paramref name="argv"/> (space-separated, e.g. <c>--toolset=all</c>) goes through
     /// <see cref="StartupSettings.ConfigureAll(IReadOnlyList{string}, System.Reflection.Assembly, SettingScope)"/> as in ServerStdio.Startup,
     /// then the resolved surface goes through <c>AddRoslynSentinelToolsAdvanced</c> (or <c>AddRoslynSentinelToolsBasic</c> when
     /// <paramref name="basic"/>). The settings are reconfigured with no arguments afterwards. No case may use the static-setting
@@ -103,15 +103,17 @@ public class ToolSurfaceParityTests
         }
         finally
         {
-            // The settings are process-wide statics: put the flag values back to their defaults.
+            // The settings are process-wide statics: put the flag values back to their defaults, then install an empty report
+            // (a launch with no surface flag is a halted one, which must not leak into later in-process hosts).
             StartupSettings.ConfigureAll([], serverAssembly, scopes);
+            StartupSettings.ConfigureAll([], Array.Empty<StartupSetting>(), SettingScope.None, haltOnErrors: false);
         }
     }
 
     [Test]
     public async Task ModeAll_Advanced_MatchesGolden()
     {
-        var tools = await ListToolsForArgvAsync("--mode=all");
+        var tools = await ListToolsForArgvAsync("--toolset=all");
 
         using (Assert.EnterMultipleScope())
         {
@@ -123,11 +125,11 @@ public class ToolSurfaceParityTests
         ToolSurfaceGolden.AssertMatchesGolden("mode-all-advanced", tools);
     }
 
-    // --mode=WholeFileWrite alone starts: ValidateOnBuild constructs every selected class, and the registration serves its tools.
+    // --toolset=wholefilewrite alone starts: ValidateOnBuild constructs every selected class, and the registration serves its tools.
     [Test]
     public async Task Mode_WholeFileWrite_Alone_Starts()
     {
-        var tools = await ListToolsForArgvAsync("--mode=WholeFileWrite");
+        var tools = await ListToolsForArgvAsync("--toolset=wholefilewrite");
 
         Assert.That(tools, Is.Not.Empty);
     }
@@ -135,37 +137,35 @@ public class ToolSurfaceParityTests
     /// <summary>
     /// The case matrix. Each case name is also the golden file name.
     /// One case per <see cref="ToolClassRegistry.ModeToToolClasses"/> key (ordinal order), then the Basic, child,
-    /// PlanStepRunner, edge and transcript-replay surfaces. <c>--include-tools=RefactoringTools</c> is deliberately absent.
+    /// PlanStepRunner, inline-list and transcript-replay surfaces.
     /// </summary>
     private static IEnumerable<TestCaseData> Cases()
     {
         foreach (var mode in ToolClassRegistry.ModeToToolClasses.Keys.OrderBy(k => k, StringComparer.Ordinal))
         {
-            yield return Case("mode-" + mode, "--mode=" + mode);
+            yield return Case("mode-" + mode, "--toolset=" + mode.ToLowerInvariant());
         }
 
-        yield return Case("basic-mode-all", "--mode=all", basic: true);
-        yield return Case("basic-mode-Refactor+Workspace", "--mode=Refactor,Workspace", basic: true);
-        yield return Case("basic-claude-lean", "--mode=claude-lean", basic: true);
+        yield return Case("basic-mode-all", "--toolset=all", basic: true);
+        yield return Case("basic-mode-Refactor+Workspace", "--toolset=refactor,workspace", basic: true);
+        yield return Case("basic-claude-lean", "--toolset=claude-lean", basic: true);
 
-        yield return Case("claude-lean+subagenteval", "--mode=claude-lean,subagenteval");
-        yield return Case("claude-lean-exclude-AdminTools", "--mode=claude-lean --exclude-tools=AdminTools,ServerControlTools");
-        yield return Case("mode-Workspace-hide-Git-ReadFile", "--mode=Workspace --hide-tools=Git,ReadFile");
+        yield return Case("claude-lean+subagenteval", "--toolset=claude-lean,subagenteval");
 
-        // SubAgent child: pins the legacy flags the sub-agent child used before the subagent-child toolset.
-        yield return Case("subagent-child", "--mode=Claude-Lean --exclude-tools=SubAgentTools,SubAgentEvalTools --hide-tools=WriteFile");
+        yield return Case("subagent-child", "--toolset=subagent-child");
 
+        // The class list the runner passed before it got its own toolset. Not --toolset=planstep-runner: that shipped file is
+        // eval-lean plus GetDiagnostics and serves a much narrower list than this golden.
         yield return Case(
             "planstep-default-include",
-            "--include-tools=WorkspaceTools,WorkspaceManagementTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
+            "--tools=WorkspaceTools,WorkspaceManagementTools,WorkspaceReadNavigationTools,SearchTools,LargeResultTools,WholeFileWriteTools,RefactoringStructuralTools,"
             + "RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools");
 
-        // Edge pins: a claude-lean-only class outside claude-lean registers nothing today; a single include class.
-        yield return Case("mode-Workspace-include-DeclarationTools", "--mode=Workspace --include-tools=DeclarationTools");
-        yield return Case("include-WorkspaceTools", "--include-tools=WorkspaceTools");
+        // A single tool-class name in the inline list.
+        yield return Case("include-WorkspaceTools", "--tools=WorkspaceTools");
 
-        // Transcript replay: TranscriptReplayTests.ActiveModes, expressed as --mode.
-        yield return Case("transcript-replay", "--mode=Generation,Refactor,Workspace");
+        // Transcript replay: TranscriptReplayTests.ActiveModes, expressed as toolsets.
+        yield return Case("transcript-replay", "--toolset=generation,refactor,workspace");
     }
 
     [TestCaseSource(nameof(Cases))]

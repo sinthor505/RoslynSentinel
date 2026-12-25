@@ -200,7 +200,7 @@ public class McpToolsetControlTests
     [Test]
     public void Names_EnabledTools_AreIdenticalToTheSameToolsRegisteredAtStartup()
     {
-        // --mode claude registers these tools at startup; a tool enabled by name must produce byte-identical protocol tools
+        // The claude toolset registers these tools at startup; a tool enabled by name must produce byte-identical protocol tools
         // (schema patching, x-tags, limits, lean profile).
         using var host = BuildHost(advanced: true, mode: "Claude");
         var startup = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!;
@@ -211,7 +211,7 @@ public class McpToolsetControlTests
 
         foreach (var name in names)
         {
-            Assert.That(startup.TryGetPrimitive(name, out var expected), Is.True, $"{name} should be a startup tool in --mode claude");
+            Assert.That(startup.TryGetPrimitive(name, out var expected), Is.True, $"{name} should be a startup tool in the claude toolset");
             Assert.That(collection.TryGetPrimitive(name, out var actual), Is.True);
             Assert.That(Json(actual!), Is.EqualTo(Json(expected!)), $"{name} differs from its startup registration");
         }
@@ -713,27 +713,6 @@ public class McpToolsetControlTests
         Assert.That(warnings, Has.Count.EqualTo(1));
         Assert.That(warnings[0], Does.Contain("nope"));
         Assert.That(host.Services.GetRequiredService<ToolSurfaceController>().RuntimeToolNames, Does.Not.Contain("GitRemote"));
-    }
-
-    [Test]
-    public void LegacyFlagBesideToolset_Warns()
-    {
-        // A legacy mode flag beside --toolset is ignored by surface resolution, so one warning names it.
-        using (var host = BuildHost(advanced: true, "claude-lean"))
-        {
-            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolset=claude-lean", "--mode=all" });
-
-            Assert.That(warnings, Has.Count.EqualTo(1));
-            Assert.That(warnings[0], Does.Contain("--mode"));
-        }
-
-        // --additional-tools is the runtime list, not a surface flag, so a legacy flag beside it gives no legacy warning.
-        using (var host = BuildHost(advanced: true, "claude-lean"))
-        {
-            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--additional-tools=Declaration", "--mode=all" });
-
-            Assert.That(warnings.Any(w => w.Contains("--mode", StringComparison.Ordinal)), Is.False);
-        }
     }
 
     [Test]

@@ -21,11 +21,8 @@ namespace RoslynSentinel.Tests.Harness;
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
 public class ToolManifestListToolsTests
 {
-    // Deliberate duplication of ToolSurfaceParityTests (private there): the same AllModes set, environment variables and static
-    // resets, so this fixture's registrations see the same process state as the parity goldens.
-    private static readonly HashSet<string> AllModes =
-        new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
+    // Deliberate duplication of ToolSurfaceParityTests (private there): the same environment variables and static resets,
+    // so this fixture's registrations see the same process state as the parity goldens.
     // Environment variables that feed the process statics reset below; saved in SetUp and restored in TearDown.
     private readonly Dictionary<string, string?> _savedEnvironment = new(StringComparer.Ordinal);
 
@@ -77,21 +74,17 @@ public class ToolManifestListToolsTests
     }
 
     [Test]
-    [TestCase("--mode=all")]
-    [TestCase("--mode=claude-lean")]
-    public async Task ListTools_WritesTheServedStartupNames(string argv)
+    [TestCase("all")]
+    [TestCase("claude-lean")]
+    public async Task ListTools_WritesTheServedStartupNames(string toolset)
     {
-        // The modes of the argv, registered on the Advanced path.
-        var args = argv.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        ServerStartupHelpers.ParseArgs(
-            args, AllModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-
+        // The surface of --toolset=<toolset>, registered on the Advanced path.
         Func<IMcpServerBuilder, IServiceCollection, IMcpServerBuilder> registerTools =
-            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, ShippedToolsets.Resolve(activeModes));
+            (b, s) => b.AddRoslynSentinelToolsAdvanced(s, ShippedToolsets.Resolve([toolset]));
 
         var scratchFolder = Path.Combine(ScratchRoot.Resolve(), "stage-f");
         Directory.CreateDirectory(scratchFolder);
-        var caseName = argv.Replace("--", string.Empty, StringComparison.Ordinal).Replace('=', '-');
+        var caseName = "toolset-" + toolset;
         var outputPath = Path.Combine(scratchFolder, "list-tools-" + caseName + ".json");
 
         ConsoleMode.ListTools(registerTools, outputPath, full: true);

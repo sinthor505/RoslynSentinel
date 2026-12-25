@@ -17,7 +17,7 @@ public class ServerInstancePathsTests
         var binDir = Path.Combine(root, "Advanced");
 
         // Trailing separator mirrors AppContext.BaseDirectory.
-        var paths = ServerInstancePaths.Resolve(["--mode=all"], binDir + Path.DirectorySeparatorChar);
+        var paths = ServerInstancePaths.Resolve(["--toolset=all"], binDir + Path.DirectorySeparatorChar);
 
         Assert.That(paths.IsExplicit, Is.False);
         Assert.That(paths.WorkingDir, Is.EqualTo(binDir));
@@ -43,7 +43,7 @@ public class ServerInstancePathsTests
         var work = Path.Combine(NewTempRoot(), "work");
         var binDir = Path.Combine(NewTempRoot(), "bin");
 
-        var paths = ServerInstancePaths.Resolve(["--mode=all", $"--working-dir={work}"], binDir);
+        var paths = ServerInstancePaths.Resolve(["--toolset=all", $"--working-dir={work}"], binDir);
 
         Assert.That(paths.IsExplicit, Is.True);
         Assert.That(paths.WorkingDir, Is.EqualTo(work));

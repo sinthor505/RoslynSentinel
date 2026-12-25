@@ -5,7 +5,9 @@
 // Only those four classes plus WorkspaceTools are probed here: they are the ones the rule treats differently, and the
 // rest of the table behaves like WorkspaceTools.
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -51,42 +53,27 @@ public class ToolClassSelectionTests
         Assert.That(ProbedNames(selected), Is.EquivalentTo(expected));
     }
 
-    private static IEnumerable<TestCaseData> LaunchArgumentCases()
+    // Toolset-flag launches: the classes of the tools the surface serves (what status, hints and the smoke resolve use).
+    private static IEnumerable<TestCaseData> LaunchSurfaceCases()
     {
-        yield return new TestCaseData(new[] { "--mode=claude-lean" },
-                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
-            .SetName("ClaudeLean_SelectsTheClaudeLeanOnlyClasses");
-        yield return new TestCaseData(new[] { "--mode=claude-lean", "--exclude-tools=DeclarationTools" },
-                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
-            .SetName("ClaudeLean_ExcludeDeclarationTools_DropsOnlyThatClass");
-        yield return new TestCaseData(new[] { "--mode=claude-lean", "--exclude-tools=ServerStatusTools" },
-                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
-            .SetName("ClaudeLean_ExcludeAlwaysOnClass_StillSelectsIt");
-        yield return new TestCaseData(new[] { "--mode=Workspace", "--include-tools=ParameterEditTools" },
+        yield return new TestCaseData(ShippedToolsets.Resolve(["claude-lean"]),
+                new[] { "ServerStatusTools", "McpToolSearchTools", "ToolsetControlTools", "WorkspaceTools" })
+            .SetName("Toolset_ClaudeLean_ServesItsClasses");
+        yield return new TestCaseData(ShippedToolsets.Resolve(["workspace"]),
                 new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
-            .SetName("OutsideClaudeLean_IncludeParameterEditTools_IsDropped");
-        yield return new TestCaseData(new[] { "--mode=Workspace", "--include-tools=DeclarationTools,ToolsetControlTools" },
-                new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
-            .SetName("OutsideClaudeLean_IncludeClaudeLeanOnlyClasses_AreDropped");
-        yield return new TestCaseData(new[] { "--mode=Workspace" },
-                new[] { "ServerStatusTools", "McpToolSearchTools", "WorkspaceTools" })
-            .SetName("WorkspaceMode_SelectsTheOrdinaryClassOnly");
+            .SetName("Toolset_Workspace_ServesTheOrdinaryClassOnly");
+        yield return new TestCaseData(ToolsetResolver.Resolve(ToolsetFileLoader.FromInlineList("DeclarationTools"),
+                    ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance),
+                new[] { "ServerStatusTools", "McpToolSearchTools", "DeclarationTools" })
+            .SetName("Tools_ClassName_ServesThatClass");
     }
 
-    [TestCaseSource(nameof(LaunchArgumentCases))]
-    public void SelectStartupToolTypes_LaunchArguments_SelectsTheExpectedProbedClasses(string[] args, string[] expected)
+    [TestCaseSource(nameof(LaunchSurfaceCases))]
+    public void ActiveToolClasses_ToolsetSurface_AreTheExpectedProbedClasses(ToolsetResolveResult surface, string[] expected)
     {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        ServerStartupHelpers.ParseArgs(
-            args, allModes,
-            out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var active = ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools);
+        var active = RoslynSentinelServiceExtensionsBasic.ActiveToolClassesOf(surface);
 
-        var selected = ToolClassRegistry.SelectStartupToolTypes(
-            DeclaredToolCatalog.Instance.BasicTypes, active, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
-
-        Assert.That(ProbedNames(selected), Is.EquivalentTo(expected));
+        Assert.That(active.Where(n => Probed.Contains(n, StringComparer.Ordinal)), Is.EquivalentTo(expected));
     }
 
     [Test]

@@ -16,19 +16,9 @@ public static class ServerHostSettings
 
     public static readonly StartupSetting<bool> TestingSetting = StartupSetting.Bool("--testing", null, false, "Testing operating mode, separate from tool activation.", SettingScope.Server);
 
-    public static readonly StartupSetting<string?> ModeSetting = StartupSetting.String("--mode", null, null, "Tool mode names to activate, comma separated; all selects every mode.", SettingScope.Server);
-
-    public static readonly StartupSetting<string?> ModesSetting = StartupSetting.String("--modes", null, null, "Alias of the mode list, read when the mode flag is absent.", SettingScope.Server);
-
     public static readonly StartupSetting<string?> SolutionSetting = StartupSetting.String("--solution", null, null, "Solution file loaded at startup.", SettingScope.Server);
 
     public static readonly StartupSetting<string?> BaseRepoDirSetting = StartupSetting.String("--base-repo-dir", null, null, "Base directory used to resolve relative solution paths.", SettingScope.Server);
-
-    public static readonly StartupSetting<string?> IncludeToolsSetting = StartupSetting.String("--include-tools", null, null, "Tool class names to activate in addition to the selected modes, comma separated.", SettingScope.Server);
-
-    public static readonly StartupSetting<string?> ExcludeToolsSetting = StartupSetting.String("--exclude-tools", null, null, "Tool class names to deactivate even when a mode selects them, comma separated.", SettingScope.Server);
-
-    public static readonly StartupSetting<string?> HideToolsSetting = StartupSetting.String("--hide-tools", null, null, "Tool names dropped from the claude-lean allow-list, comma separated.", SettingScope.Server);
 
     public static readonly StartupSetting<string?> AdditionalToolsSetting = StartupSetting.String(ToolSurfaceNames.AdditionalToolsFlag, null, null, "Tool, class or toolset names switched on at startup in addition to the tool surface, comma separated.", SettingScope.Server);
 

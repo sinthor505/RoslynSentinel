@@ -30,6 +30,7 @@ public static class Program
 
         // UnknownFlag entries are server pass-through flags (forwarded to the child server near the
         // child-server launch below), which the child server itself reports.
+        // TODO: a removed flag passed to the runner is ignored silently
         var problems = report.Problems.Where(p => p.Kind != ConfigurationProblemKind.UnknownFlag).ToList();
         foreach (var problem in problems)
         {

@@ -5,5 +5,5 @@ namespace RoslynSentinel.Common.ToolSurface;
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum ToolSurfaceSource
 {
-    Shipped, File, Inline, ModeAlias
+    Shipped, File, Inline, Halted
 }

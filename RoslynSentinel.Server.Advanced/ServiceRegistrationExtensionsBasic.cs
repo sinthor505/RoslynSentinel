@@ -364,7 +364,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<McpServerOptions>, ToolSurfaceStartupPopulation>());
 
         // ServerStatusTools is always served (ToolClassRegistry.AlwaysOnToolClasses), independent of
-        // --mode/--include-tools/--exclude-tools: the one tool meant to be reachable whatever
+        // the tool surface flags: the one tool meant to be reachable whatever
         // the selection, since it exists for the case where the selection itself might be the problem.
         // Deliberately not a registry class, so never counted or excludable.
 

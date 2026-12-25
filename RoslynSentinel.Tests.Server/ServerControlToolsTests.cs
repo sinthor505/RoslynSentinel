@@ -258,7 +258,7 @@ public class ServerControlToolsTests
 
     [TestCase(ToolSurfaceSource.File, "my-file-set")]
     [TestCase(ToolSurfaceSource.Inline, ToolSurfaceNames.Inline)]
-    [TestCase(ToolSurfaceSource.ModeAlias, "all")]
+    [TestCase(ToolSurfaceSource.Halted, "all")]
     public async Task LaunchTestInstance_DefaultSurface_ParentWithoutShippedToolset_UsesClaudeLean(ToolSurfaceSource source, string parentToolset)
     {
         var none = new HashSet<string>();

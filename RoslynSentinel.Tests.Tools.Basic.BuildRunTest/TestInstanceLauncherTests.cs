@@ -362,10 +362,10 @@ public class TestInstanceLauncherTests
             Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Tools, "ReadFile")));
     }
 
-    // ModeAlias is what a --mode (or halted) parent reports.
+    // Halted is what a parent with a failed surface reports.
     [TestCase(ToolSurfaceSource.File, "my-file-set")]
     [TestCase(ToolSurfaceSource.Inline, ToolSurfaceNames.Inline)]
-    [TestCase(ToolSurfaceSource.ModeAlias, "all")]
+    [TestCase(ToolSurfaceSource.Halted, "all")]
     [TestCase(null, null)]
     public void Launch_DefaultSurface_ParentWithoutShippedToolset_ChildGetsClaudeLean(ToolSurfaceSource? source, string? parentToolset)
     {

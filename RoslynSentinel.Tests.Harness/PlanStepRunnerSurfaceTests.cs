@@ -40,7 +40,6 @@ public class PlanStepRunnerSurfaceTests
         {
             Assert.That(arguments, Does.Contain("--toolset=" + ToolSurfaceNames.PlanStepRunner));
             Assert.That(arguments, Does.Contain("--solution=s.slnx"));
-            Assert.That(arguments, Has.None.StartsWith("--include-tools"));
             Assert.That(arguments, Has.None.StartsWith("--tools="));
         }
     }

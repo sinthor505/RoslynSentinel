@@ -226,17 +226,11 @@ public class SubAgentLaunchTests
 
     [Test]
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
-    public void ChildServerArguments_UseTheSubAgentChildToolset_AndNoLegacyFlags()
+    public void ChildServerArguments_UseTheSubAgentChildToolset()
     {
         var args = SubAgentChildArguments.ChildServerArguments();
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(args, Does.Contain("--toolset=" + ToolSurfaceNames.SubAgentChild));
-            Assert.That(args, Has.None.StartsWith("--mode="), "the toolset replaces the legacy mode flag");
-            Assert.That(args, Has.None.StartsWith("--exclude-tools="), "the toolset replaces the legacy exclude flag");
-            Assert.That(args, Has.None.StartsWith("--hide-tools="), "the toolset replaces the legacy hide flag");
-        }
+        Assert.That(args, Does.Contain("--toolset=" + ToolSurfaceNames.SubAgentChild));
     }
 
     // ── Reading a child tool result ─────────────────────────────────────────────

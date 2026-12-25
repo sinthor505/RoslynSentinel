@@ -11,6 +11,6 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-25 04:11 MoveMember of static members that use a constant staying in the source class is refused with CS0103 instead of qualifying the constant or naming it as a companion - dry run, ValidationEngine [FindUncheckedPaths, BuildUncheckedFindings, FindUncheckedTargets] to a new static class: 'UncheckedFindingSource' does not exist; adding the constant to memberNames works - no code spot
-- 2026-12-25 04:18 ToolSurfaceArgsTests.ToolsetList_MatchesLegacyModeList is a temporary parity check, delete it in Step 10 of plan_toolset_legacy_flag_removal - added with 4e8d2eaf2 - RoslynSentinel.Tests.Server/ToolSurfaceArgsTests.cs:152
 - 2026-12-25 04:18 MoveMember createStaticTarget writes the new file with no class doc, an unused using and a blank line before the closing brace - creating RoslynSentinel.Server.Advanced/ShippedToolsets.cs (57cfc191d), tidied by hand in the same step - no code spot
 - 2026-12-25 04:36 A test instance built from a commit older than the toolset flags does not start, the child only gets --toolset/--tools - plan_toolset_legacy_flag_removal Step 8, accepted low-likelihood edge - RoslynSentinel.Engines.BuildTest/TestInstanceModels.cs ForLaunch
+- 2026-12-25 05:00 A removed flag passed to the PlanStepRunner is ignored silently, the runner drops UnknownFlag problems as pass-through - plan_toolset_legacy_flag_removal Step 10 - RoslynSentinel.Utilities.PlanStepRunner/Program.cs Main

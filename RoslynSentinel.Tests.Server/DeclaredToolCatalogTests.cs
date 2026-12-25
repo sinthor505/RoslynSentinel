@@ -30,21 +30,6 @@ public class DeclaredToolCatalogTests
     }
 
     [Test]
-    public void WildcardEqualsModeAllExpansion()
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        ServerStartupHelpers.ParseArgs(new[] { "--mode=all" }, allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-        var expected = ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes,
-            ToolClassRegistry.ModeToToolClasses,
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-
-        Assert.That(expected, Is.Not.Empty);
-        Assert.That(DeclaredToolCatalog.Instance.WildcardClasses, Is.EquivalentTo(expected));
-    }
-
-    [Test]
     public void EveryToolClassInToolsDlls_IsInTheCatalog()
     {
         // Scans the output folder for Tools assemblies: a Tools assembly copied there must appear
@@ -79,7 +64,7 @@ public class DeclaredToolCatalogTests
     [Test]
     public void EveryCatalogClass_IsInAModeOrAlwaysOn()
     {
-        // A class in no mode and not always on is never selected by "*" or --mode=all.
+        // A class in no mode and not always on is never selected by "*".
         var modeClassNames = ToolClassRegistry.ModeToToolClasses.Values
             .SelectMany(classes => classes)
             .ToHashSet(StringComparer.Ordinal);

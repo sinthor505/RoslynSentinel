@@ -151,49 +151,6 @@ public class ClaudeLeanModeTests
         Assert.That(declared, Is.SupersetOf(CoreTools));
     }
 
-    [TestCase("all")]
-    [TestCase("ALL")]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseArgs_All_DoesNotExpandToClaudeLean(string all)
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-        ServerStartupHelpers.ParseArgs([$"--mode={all}"], allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-
-        Assert.That(activeModes, Does.Not.Contain("claude-lean"));
-        Assert.That(activeModes, Does.Contain("Claude"));
-    }
-
-    [TestCase("claude-lean")]
-    [TestCase("all,claude-lean")]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseArgs_NamedExplicitly_ActivatesClaudeLean(string modeArg)
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
-        ServerStartupHelpers.ParseArgs([$"--mode={modeArg}"], allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-
-        Assert.That(activeModes, Does.Contain("claude-lean"));
-    }
-
-    [Test]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseHideTools_SplitsTrimsDropsEmptyEntries_AndIsCaseInsensitive()
-    {
-        var hidden = ServerStartupHelpers.ParseHideTools(["--hide-tools=A, b ,,C"]);
-
-        Assert.That(hidden, Is.EquivalentTo(new[] { "A", "b", "C" }));
-        var ignoresCase = hidden.Contains("a");
-        Assert.That(ignoresCase, Is.True);
-    }
-
-    [Test]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ParseHideTools_NoArgument_IsEmpty()
-    {
-        Assert.That(ServerStartupHelpers.ParseHideTools([]), Is.Empty);
-    }
-
     [Test]
     [Category("ServerStartupHelpers")] // sentinel:auto-category
     public void ResolveActiveToolClasses_ClaudeLeanAlone_YieldsExactlyTheRegistryClaudeLeanClasses()
@@ -267,14 +224,11 @@ public class ClaudeLeanModeTests
     [Test]
     public void SemanticFindReplace_IsInModeMap_SoAllIncludesIt_AndIsOnTheClaudeLeanStartupSurface()
     {
-        // Regression: the class once lived only in the claude-lean lists, so --mode=all (which excludes claude-lean) never listed the tool.
+        // Regression: the class once lived only in the claude-lean lists, so the all set (which excludes claude-lean) never listed the tool.
         Assert.That(ToolClassRegistry.ModeToToolClasses["SemanticFindReplace"], Is.EqualTo(new[] { "SemanticFindReplaceTools" }));
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("SemanticFindReplaceTools"));
 
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        ServerStartupHelpers.ParseArgs(["--mode=all"], allModes, out _, out var activeModes, out _, out _, out _, out _, out _);
-        var classes = ServerStartupHelpers.ResolveActiveToolClasses(activeModes, ToolClassRegistry.ModeToToolClasses, [], []);
-        Assert.That(classes, Does.Contain("SemanticFindReplaceTools"));
+        Assert.That(ServerStartupHelpers.AllModeClasses(), Does.Contain("SemanticFindReplaceTools"));
 
         // Core in claude-lean: the tool is allow-listed at startup.
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Contain("SemanticFindReplace"));

@@ -1,5 +1,5 @@
 // Coverage for plan_json_toolset_definitions.md Step 10c: the startup surface flags (--toolset, --toolset-file, --tools)
-// resolve through ToolSurfaceSettings, two surface flags halt the server, the legacy --mode list is a union, and
+// resolve through ToolSurfaceSettings, two surface flags, none or a removed legacy flag halt the server, and
 // excluded names stay locked at runtime. Each test drives StartupSettings.ConfigureAll, which overwrites the
 // process-wide statics ToolSurfaceSettings.Resolved and StartupSettings.LastReport, so the fixture is not parallel.
 using System.IO.Pipelines;
@@ -81,16 +81,6 @@ public class ToolSurfaceArgsTests
         }
     }
 
-    [Test]
-    public async Task ModeList_IsUnion()
-    {
-        var report = Configure(["--mode=claude-lean,subagenteval"]);
-
-        Assert.That(report.Halted, Is.False);
-        var served = await ServedNamesAsync(ResolvedOrHalted());
-        Assert.That(served, Is.SupersetOf(ClaudeLeanModeTests.CoreTools));
-        Assert.That(served, Does.Contain("SubAgentEval"));
-    }
 
     [Test]
     public void UnknownToolset_HasCandidates()
@@ -149,54 +139,6 @@ public class ToolSurfaceArgsTests
         Assert.That(problem.Candidates, Does.Contain("claude-lean"));
     }
 
-    // TODO: temporary parity check; delete with the legacy flags (plan_toolset_legacy_flag_removal Step 10).
-    [Test]
-    public void ToolsetList_MatchesLegacyModeList()
-    {
-        Configure(["--mode=claude-lean,subagenteval"]);
-        var legacy = ToolSurfaceSettings.Resolved!;
-
-        Configure(["--toolset=claude-lean,subagenteval"]);
-        var listed = ToolSurfaceSettings.Resolved!;
-
-        Assert.That(listed.EnabledToolNames, Is.EquivalentTo(legacy.EnabledToolNames));
-        Assert.That(listed.LockedToolNames, Is.EquivalentTo(legacy.LockedToolNames));
-    }
-
-    // TODO: temporary parity check; delete with the legacy flags (plan_toolset_legacy_flag_removal Step 10).
-    [TestCase("claude-lean,subagenteval")]
-    [TestCase("workspace")]
-    public void LegacyModeLaunch_RegistersSameServicesAndActiveClassesAsToolsetLaunch(string names)
-    {
-        (string[] Services, string[] Classes) Register(string argument)
-        {
-            Configure([argument]);
-            var surface = ToolSurfaceSettings.Resolved!;
-            var services = new ServiceCollection();
-            services.AddMcpServer().AddRoslynSentinelToolsAdvanced(services, surface);
-            return (
-                services.Select(d => d.ServiceType.ToString()).OrderBy(n => n, StringComparer.Ordinal).ToArray(),
-                RoslynSentinelServiceExtensionsBasic.ActiveToolClassesOf(surface).Order(StringComparer.Ordinal).ToArray());
-        }
-
-        var legacy = Register("--mode=" + names);
-        var listed = Register("--toolset=" + names);
-
-        Assert.That(listed.Classes, Is.Not.Empty);
-        Assert.That(legacy.Classes, Is.EqualTo(listed.Classes));
-        Assert.That(legacy.Services, Is.EqualTo(listed.Services));
-    }
-
-    [Test]
-    public void UnknownMode_StaysAWarning()
-    {
-        var report = Configure(["--mode=Refactoring"]);
-
-        // Q26: an unknown --mode name is a warning on the legacy path, not a configuration problem.
-        Assert.That(report.Halted, Is.False);
-        Assert.That(ToolSurfaceSettings.Resolved, Is.Not.Null);
-    }
-
     [Test]
     public async Task SubAgentChildToolset_LocksSubAgent()
     {
@@ -209,25 +151,35 @@ public class ToolSurfaceArgsTests
         await Task.CompletedTask;
     }
 
-    [Test]
-    public void LegacyExcludeAndHide_AreLocked()
-    {
-        Configure(["--mode=claude-lean", "--exclude-tools=SubAgentTools,SubAgentEvalTools", "--hide-tools=WriteFile"]);
-
-        var change = ControllerFor(ResolvedOrHalted()).ApplyNames(["SubAgent", "WriteFile"], true);
-
-        Assert.That(change.Refused, Is.EquivalentTo(new[] { "SubAgent", "WriteFile" }));
-        Assert.That(change.Changed, Is.False);
-    }
-
     [TestCase("--toolsets=git", "--additional-tools")]
-    public void RemovedFlags_Halt_NamingReplacement(string argument, string replacement)
+    [TestCase("--mode=all", "--toolset,--tools")]
+    [TestCase("--modes=all", "--toolset,--tools")]
+    [TestCase("--include-tools=WorkspaceTools", "--toolset,--tools")]
+    [TestCase("--exclude-tools=WorkspaceTools", "--toolset-file")]
+    [TestCase("--hide-tools=WriteFile", "--toolset-file")]
+    public async Task RemovedFlags_Halt_NamingReplacement(string argument, string replacements)
     {
         var report = Configure([argument]);
 
         Assert.That(report.Halted, Is.True);
         var problem = report.Problems.Single(p => p.Kind == ConfigurationProblemKind.UnknownFlag);
-        Assert.That(problem.Candidates, Is.EqualTo(new[] { replacement }));
+        Assert.That(problem.Candidates, Is.EqualTo(replacements.Split(',')));
+        var served = await ServedNamesAsync(ResolvedOrHalted());
+        Assert.That(served, Is.EquivalentTo(new[] { Status, ToolSearch }));
+    }
+
+    [Test]
+    public async Task NoSurfaceFlag_Halts_NamingSurfaceFlags()
+    {
+        var report = Configure([]);
+
+        Assert.That(report.Halted, Is.True);
+        var problem = report.Problems.Single();
+        Assert.That(problem.Kind, Is.EqualTo(ConfigurationProblemKind.PostConfigure));
+        Assert.That(problem.Candidates, Is.EqualTo(new[] { "--toolset", "--toolset-file", "--tools" }));
+        Assert.That(ToolSurfaceSettings.Resolved, Is.Null);
+        var served = await ServedNamesAsync(ResolvedOrHalted());
+        Assert.That(served, Is.EquivalentTo(new[] { Status, ToolSearch }));
     }
 
     [TestCase(SettingScope.Server | SettingScope.ServerStdio)]

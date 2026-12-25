@@ -27,7 +27,7 @@ public class McpServerStatusWireSizeTests
 
         // Same call as the host (ServerHttp.Startup): ConfigureAll(args, <Server.Advanced assembly>, Server).
         // ToolClassRegistry is public and lives in that assembly, so its assembly is ServerHttp's.
-        StartupSettings.ConfigureAll([], typeof(ToolClassRegistry).Assembly, SettingScope.Server);
+        StartupSettings.ConfigureAll(["--toolset=claude-lean"], typeof(ToolClassRegistry).Assembly, SettingScope.Server);
     }
 
     [TearDown]

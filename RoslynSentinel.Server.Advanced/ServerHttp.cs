@@ -15,17 +15,10 @@ namespace RoslynSentinel.Server.Advanced;
 
 public class ServerHttp
 {
-    // All modes, derived from ToolClassRegistry's own map so
-    // "--mode=all" can never drift from what ModeToToolClasses actually registers (it
-    // previously omitted Admin/WholeFileWrite because this was a separately hand-maintained
-    // literal list).
-    private static readonly HashSet<string> AllModes =
-        new(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-
     public static async Task Startup(string[] args)
     {
         // ── Arg parsing ──────────────────────────────────────────────────────
-        ServerStartupHelpers.ParseArgs(args, AllModes, out _, out _, out var solutionPath, out var baseRepoDirectory, out _, out _, out var operatingMode);
+        ServerStartupHelpers.ParseArgs(args, out var solutionPath, out var baseRepoDirectory, out var operatingMode);
         var port = ServerStartupHelpers.ParsePort(args, defaultPort: 5100);
         var bind = ServerStartupHelpers.ParseBind(args);
         var respawn = ServerStartupHelpers.ParseRespawn(args, "http");
@@ -38,13 +31,6 @@ public class ServerHttp
                 args,
                 surface,
                 (mcpBuilder, services, resolved) => mcpBuilder.AddRoslynSentinelToolsAdvanced(services, resolved)))
-        {
-            return;
-        }
-
-        // Before binding a port: a server with no tools can't serve anything, and saying so here
-        // names the missing flag instead of accepting connections that expose nothing.
-        if (ServerStartupHelpers.HandleNoActiveTools(args, surface))
         {
             return;
         }

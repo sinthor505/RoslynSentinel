@@ -43,7 +43,7 @@ public static class ServerStartupHelpers
 
     /// <summary>The surface served when the tool surface failed to resolve: only <see cref="ToolSurfaceNames.AlwaysAvailable"/>.</summary>
     public static ToolsetResolveResult HaltedSurface() => new(
-        HaltedSurfaceName, ToolSurfaceSource.ModeAlias,
+        HaltedSurfaceName, ToolSurfaceSource.Halted,
         new HashSet<string>(ToolSurfaceNames.AlwaysAvailable, StringComparer.Ordinal),
         new HashSet<string>(StringComparer.Ordinal));
 
@@ -53,82 +53,31 @@ public static class ServerStartupHelpers
     /// Parses the standard RoslynSentinel command-line arguments.
     /// </summary>
     /// <param name="args">Raw command-line args.</param>
-    /// <param name="allModes">Full mode set for this variant (Basic vs Advanced).</param>
-    /// <param name="modeArg">The raw --mode value (or "all").</param>
-    /// <param name="activeModes">Resolved, expanded set of active modes.</param>
     /// <param name="solutionPath">Value of --solution=, or null. May be absolute or relative;
     /// relative paths are resolved via <see cref="PersistentWorkspaceManager"/>
     /// against the current directory, --base-repo-dir (if set), or the server's install directory.</param>
     /// <param name="baseRepoDirectory">Value of --base-repo-dir=, or null. Used to resolve relative --solution/LoadSolutionTool paths.</param>
-    /// <param name="includeTools">Parsed --include-tools value: individual tool-class names to
-    /// activate in addition to whatever --mode resolves, e.g. "GitTools,ScanTools".</param>
-    /// <param name="excludeTools">Parsed --exclude-tools value: individual tool-class names to
-    /// deactivate even if --mode or --include-tools would otherwise activate them. Always wins.</param>
     /// <param name="operatingMode"><see cref="OperatingMode.Testing"/> when --testing is present,
     /// otherwise <see cref="OperatingMode.Production"/>. Note this is deliberately a separate switch
-    /// from --mode, which means tool activation.</param>
+    /// from tool activation, which the tool surface flags select.</param>
     public static void ParseArgs(
         string[] args,
-        HashSet<string> allModes,
-        out string modeArg,
-        out HashSet<string> activeModes,
         out string? solutionPath,
         out string? baseRepoDirectory,
-        out HashSet<string> includeTools,
-        out HashSet<string> excludeTools,
         out OperatingMode operatingMode)
     {
         var parsedArgs = StartupArgs.Parse(args);
         var env = StartupSettings.EnvironmentReader;
         operatingMode = ServerHostSettings.TestingSetting.Read(parsedArgs, env).Value ? OperatingMode.Testing : OperatingMode.Production;
 
-        // No --mode/--modes means no mode set is loaded (activeModes ends up empty) -> a caller
-        // must opt in via --mode=all, an explicit mode list, or --include-tools.
-        modeArg = ServerHostSettings.ModeSetting.Read(parsedArgs, env).Value ?? ServerHostSettings.ModesSetting.Read(parsedArgs, env).Value ?? "";
         solutionPath = ServerHostSettings.SolutionSetting.Read(parsedArgs, env).Value;
         baseRepoDirectory = ServerHostSettings.BaseRepoDirSetting.Read(parsedArgs, env).Value;
-
-        var resolvedModeArg = ToolsetAliases.TryGetValue(modeArg, out var alias) ? alias : modeArg;
-
-        var requestedModes = resolvedModeArg.Split(',')
-            .Select(m => m.Trim())
-            .Where(m => m.Length > 0)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        // "all" expands to the full allModes set; when combined with other entries (e.g.
-        // "all,admin") those extras are unioned in rather than being treated as literal mode
-        // names alongside a no-op "all" -> otherwise "all" could only ever be used alone.
-        // Exclusive modes (claude-lean) restrict the tool surface rather than add to it, and opt-in
-        // modes (OptInModes, e.g. the EditSnippets experiment) are experiment-only; so "all" must
-        // pick up neither; they apply only when named explicitly.
-        activeModes = requestedModes.Contains("all")
-            ? ExpandAllModes(allModes)
-            : requestedModes;
-        if (requestedModes.Contains("all"))
-        {
-            foreach (var extra in requestedModes.Where(m => !m.Equals("all", StringComparison.OrdinalIgnoreCase)))
-            {
-                activeModes.Add(extra);
-            }
-        }
-
-        includeTools = NormalizeToolClassNames(ParseNameList(ServerHostSettings.IncludeToolsSetting.Read(parsedArgs, env).Value));
-        excludeTools = NormalizeToolClassNames(ParseNameList(ServerHostSettings.ExcludeToolsSetting.Read(parsedArgs, env).Value));
     }
 
     private static HashSet<string> ParseNameList(string? value) =>
         string.IsNullOrWhiteSpace(value)
             ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             : value.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Reads the comma-separated <c>--hide-tools</c> list: individual tool names (MCP tool names, not
-    /// class names) to drop from the exclusive claude-lean allow-list. Needed because a tool such as
-    /// WriteFile shares its class with another core tool, so <c>--exclude-tools</c> (per class) cannot
-    /// hide it alone. Applies only in claude-lean (the only mode with an allow-list); unknown names are
-    /// ignored, so a name may be passed before it is a core tool.
-    /// </summary>
-    public static HashSet<string> ParseHideTools(string[] args) => ParseNameList(ReadHostSetting(ServerHostSettings.HideToolsSetting, args));
 
     /// <summary>
     /// Reads the comma-separated <c>--additional-tools</c> list as tool, class or toolset names, in the order given and without
@@ -179,21 +128,6 @@ public static class ServerStartupHelpers
             catch (Exception ex)
             {
                 warnings.Add($"tab toolset state not read: {ex.Message}");
-            }
-        }
-
-        // Surface resolution (ToolSurfaceSettings.ResolveSurface) ignores the legacy mode flags when a toolset flag is given; say so.
-        static bool HasFlag(string[] tokens, string flag) =>
-            tokens.Any(t => t == flag || t.StartsWith(flag + "=", StringComparison.Ordinal));
-
-        if (HasFlag(args, "--toolset") || HasFlag(args, "--toolset-file") || HasFlag(args, "--tools"))
-        {
-            foreach (var legacy in new[] { "--mode", "--modes", "--include-tools", "--exclude-tools", "--hide-tools" })
-            {
-                if (HasFlag(args, legacy))
-                {
-                    warnings.Add($"{legacy} is ignored: a toolset flag (--toolset, --toolset-file or --tools) is present.");
-                }
             }
         }
 
@@ -275,55 +209,6 @@ public static class ServerStartupHelpers
     }
 
     /// <summary>
-    /// Every tool-class name the registry knows about (the single mode map), used to resolve a
-    /// user-typed --include-tools/--exclude-tools name to the exact registered spelling.
-    /// </summary>
-    private static readonly HashSet<string> KnownToolClassNames =
-        new(
-            ToolClassRegistry.ModeToToolClasses.Values
-                .SelectMany(classes => classes),
-            StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Resolves each --include-tools/--exclude-tools name to the class name actually registered,
-    /// accepting it with or without a legacy "Sentinel" prefix. Most classes are registered
-    /// unprefixed (WorkspaceTools, GitTools) but a few keep the prefix (SymbolNavigationTools), and
-    /// older launch scripts type the shortened form ("SymbolNavigationTools"). This previously prepended
-    /// "Sentinel" to every name unconditionally, so "--exclude-tools=GitTools" became
-    /// "SentinelGitTools" and silently matched nothing - which would have made the SubAgent
-    /// recursion guard (--exclude-tools=SubAgentTools,SubAgentEvalTools) a no-op. A name matching
-    /// no registered class is returned unchanged rather than guessed at.
-    /// </summary>
-    private static HashSet<string> NormalizeToolClassNames(HashSet<string> names)
-    {
-        const string prefix = "Sentinel";
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var name in names)
-        {
-            if (KnownToolClassNames.Contains(name))
-            {
-                result.Add(name);
-            }
-            else if (KnownToolClassNames.Contains(prefix + name))
-            {
-                result.Add(prefix + name);
-            }
-            else if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                && KnownToolClassNames.Contains(name[prefix.Length..]))
-            {
-                result.Add(name[prefix.Length..]);
-            }
-            else
-            {
-                result.Add(name);
-            }
-        }
-
-        return result;
-    }
-
-    /// <summary>
     /// Expands <paramref name="activeModes"/> into individual tool-class names via
     /// <paramref name="modeToToolClasses"/>, unions in <paramref name="includeTools"/>, then
     /// removes anything in <paramref name="excludeTools"/> (exclude always wins, applied last).
@@ -338,7 +223,7 @@ public static class ServerStartupHelpers
 
         foreach (var mode in activeModes)
         {
-            // An unknown mode name contributes no classes here; HandleNoActiveTools reports it once at startup (DescribeUnknownModes).
+            // An unknown mode name contributes no classes here.
             if (modeToToolClasses.TryGetValue(mode, out var classes))
             {
                 foreach (var className in classes)
@@ -370,8 +255,7 @@ public static class ServerStartupHelpers
             StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The tool-class names that --mode=all activates, computed the same way ParseArgs does it
-    /// (no include or exclude lists).
+    /// The tool-class names a toolset's <c>*</c> expands to: every mode's classes except the exclusive and opt-in modes.
     /// </summary>
     internal static IReadOnlySet<string> AllModeClasses()
     {
@@ -499,166 +383,6 @@ public static class ServerStartupHelpers
         var outputPath = ReadHostSetting(ServerHostSettings.OutputSetting, args);
         var full = ReadHostSetting(ServerHostSettings.FullSetting, args);
         ConsoleMode.ListTools((mcpBuilder, services) => registerTools(mcpBuilder, services, surface), outputPath, full);
-        return true;
-    }
-
-    // ── No-tools guard ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Returns an operator-facing explanation when the resolved arguments would activate no tool
-    /// classes at all, or null when at least one would be active. Call after
-    /// <see cref="HandleListTools"/> and before building the host.
-    /// </summary>
-    /// <remarks>
-    /// A server with no tools cannot do anything, but the failure used to surface from deep inside
-    /// DI: launching with no <c>--mode</c> registered zero tool classes, then the DEBUG smoke
-    /// check demanded <c>WorkspaceTools</c> unconditionally and threw
-    /// "Tool type not resolvable: WorkspaceTools". That names a type the operator never
-    /// mentioned and says nothing about the missing flag. Checked here instead, where the actual
-    /// cause -> no <c>--mode</c> and no <c>--include-tools</c> -> is still known.
-    ///
-    /// Deliberately not defaulting to <c>--mode=all</c>: which tools are exposed changes agent
-    /// behaviour measurably (see docs/current/project_wholefilewrite_gating_overnight_result_2026_09_08.md,
-    /// where gating whole-file writes off scored 26/26 against a 47% baseline), so silently
-    /// picking a tool surface for the caller would be the wrong kind of helpful. Fail, and say how
-    /// to choose.
-    /// </remarks>
-    public static string? DescribeNoActiveToolsFailure(
-        string modeArg,
-        IReadOnlyDictionary<string, string[]> modeToToolClasses,
-        HashSet<string> activeModes,
-        HashSet<string> includeTools,
-        HashSet<string> excludeTools)
-    {
-        if (ResolveActiveToolClasses(activeModes, modeToToolClasses, includeTools, excludeTools).Count > 0)
-        {
-            return null;
-        }
-
-        var availableModes = string.Join(", ", modeToToolClasses.Keys.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
-
-        // The three ways to reach zero are distinguished, because the fix differs for each and
-        // the operator can't tell them apart from the outside.
-        if (activeModes.Count == 0 && includeTools.Count == 0)
-        {
-            return "No tools would be active, so the server has nothing to serve: neither --mode nor " +
-                   "--include-tools was supplied (both are absent or empty). Pass --mode=all for every " +
-                   $"tool, --mode=<name>[,<name>] for a subset ({availableModes}), or " +
-                   "--include-tools=<ToolClassName>[,<ToolClassName>] to activate individual classes. " +
-                   "Use --list-tools to print the tool surface a given combination would expose.";
-        }
-
-        if (excludeTools.Count > 0)
-        {
-            return "No tools would be active: --exclude-tools removed every class that --mode/" +
-                   $"--include-tools selected. --mode='{modeArg}', " +
-                   $"--exclude-tools={string.Join(",", excludeTools.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))}. " +
-                   "Exclude always wins and is applied last, so narrow it or widen --mode. " +
-                   "Use --list-tools to check a combination before launching.";
-        }
-
-        return "No tools would be active: nothing supplied to --mode/--include-tools matched a known " +
-               $"mode or tool class. --mode='{modeArg}' (known modes: {availableModes}). Tool-class " +
-               "names are matched with an implied \"Sentinel\" prefix, so both 'GitTools' and " +
-               "'GitTools' are accepted. Use --list-tools to see valid combinations.";
-    }
-
-    /// <summary>
-    /// Returns a startup warning naming every mode in <paramref name="activeModes"/> that <paramref name="modeToToolClasses"/>
-    /// does not know (a typo, or a mode that was removed), together with the valid mode names; null when all are known.
-    /// Such a mode is otherwise silently ignored by <see cref="ResolveActiveToolClasses"/>.
-    /// </summary>
-    public static string? DescribeUnknownModes(
-        IReadOnlyDictionary<string, string[]> modeToToolClasses,
-        HashSet<string> activeModes)
-    {
-        var unknown = activeModes
-            .Where(m => !modeToToolClasses.ContainsKey(m))
-            .OrderBy(m => m, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (unknown.Length == 0)
-        {
-            return null;
-        }
-
-        var validModes = string.Join(", ", modeToToolClasses.Keys.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
-        return $"WARNING: unknown --mode name(s) ignored: {string.Join(", ", unknown)}. Valid modes: {validModes}.";
-    }
-
-    /// <summary>
-    /// Returns a startup warning naming every <paramref name="includeTools"/> entry that is not a tool class name in
-    /// <paramref name="modeToToolClasses"/> (for example a tool name such as ReadFile, which --include-tools ignores),
-    /// together with the valid class names; null when all are known. Names are compared case-insensitively.
-    /// </summary>
-    public static string? DescribeUnknownIncludeTools(
-        IReadOnlyDictionary<string, string[]> modeToToolClasses,
-        HashSet<string> includeTools)
-    {
-        var knownClasses = new HashSet<string>(
-            modeToToolClasses.Values.SelectMany(classes => classes),
-            StringComparer.OrdinalIgnoreCase);
-        var unknown = includeTools
-            .Where(name => !knownClasses.Contains(name))
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (unknown.Length == 0)
-        {
-            return null;
-        }
-
-        var validClasses = string.Join(", ", knownClasses.OrderBy(name => name, StringComparer.OrdinalIgnoreCase));
-        return $"WARNING: --include-tools name(s) not recognised and ignored: {string.Join(", ", unknown)}. --include-tools takes tool class names (for example GitTools), not tool names (for example Git). Valid class names: {validClasses}.";
-    }
-
-    /// <summary>
-    /// Checks the no-active-tools condition and, when it applies, reports it and returns true so
-    /// the caller can return without building a host. Shared by all four entry points so the
-    /// message and exit behaviour can't drift between transports.
-    /// </summary>
-    /// <remarks>
-    /// Written to stderr, never stdout: under the stdio transport stdout carries the MCP protocol
-    /// stream, and a plain-text diagnostic there would corrupt the first frame the client reads ->
-    /// turning a clear configuration error into a protocol parse failure. Stderr is safe on both
-    /// transports, and this runs before Serilog is configured on some paths, so Console is used
-    /// rather than a logger.
-    /// </remarks>
-    public static bool HandleNoActiveTools(string[] args, ToolsetResolveResult surface)
-    {
-        // A surface that failed to resolve is already halted to McpServerStatus only; its configuration problem is reported elsewhere.
-        // A surface from --tools/--toolset/--toolset-file names its tools itself; the legacy mode checks apply to mode launches only.
-        if (surface.ToolsetName == HaltedSurfaceName || surface.Source != ToolSurfaceSource.ModeAlias)
-        {
-            return false;
-        }
-
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        ParseArgs(args, allModes, out var modeArg, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-        var modeToToolClasses = ToolClassRegistry.ModeToToolClasses;
-
-        // Unknown modes are warned about on stderr (never stdout, see above) whether or not the launch still has tools.
-        var unknownModes = DescribeUnknownModes(modeToToolClasses, activeModes);
-        if (unknownModes is not null)
-        {
-            Console.Error.WriteLine(unknownModes);
-            Debug.WriteLine(unknownModes);
-        }
-
-        var unknownIncludeTools = DescribeUnknownIncludeTools(modeToToolClasses, includeTools);
-        if (unknownIncludeTools is not null)
-        {
-            Console.Error.WriteLine(unknownIncludeTools);
-            Debug.WriteLine(unknownIncludeTools);
-        }
-
-        var failure = DescribeNoActiveToolsFailure(modeArg, modeToToolClasses, activeModes, includeTools, excludeTools);
-        if (failure is null)
-        {
-            return false;
-        }
-
-        Console.Error.WriteLine(failure);
-        Debug.WriteLine(failure);
-        Environment.ExitCode = 2;
         return true;
     }
 
@@ -900,11 +624,10 @@ public static class ServerStartupHelpers
     /// <remarks>
     /// Skipping types that were never registered is the point of taking
     /// <paramref name="activeToolClasses"/>. This check previously resolved its whole list
-    /// unconditionally, which meant any narrower <c>--include-tools</c>/<c>--mode</c> selection
+    /// unconditionally, which meant any narrower tool surface
     /// crashed at startup complaining about a type the operator had deliberately not asked for ->
-    /// the caller's own comment above each ActiveToolTypes list predicted exactly this. Callers
-    /// that reach zero active classes are caught earlier by
-    /// <see cref="DescribeNoActiveToolsFailure"/>, so an empty set here is not treated as an error.
+    /// the caller's own comment above each ActiveToolTypes list predicted exactly this. An empty
+    /// set here (a halted surface) is not treated as an error.
     ///
     /// The failure is reported via <see cref="ServiceProviderServiceExtensions.GetRequiredService"/>
     /// rather than a null check on GetService: the original discarded the real reason (the
