@@ -64,7 +64,7 @@ public class TestInstanceToolTests
         Assert.That(result.IsError, Is.False);
         var json = (JsonElement)result.SuccessData!;
         Assert.That(json.GetProperty("stopped").GetArrayLength(), Is.EqualTo(0));
-        Assert.That(json.TryGetProperty("note", out var note) && note.ValueKind == JsonValueKind.String, Is.True, "a note is present when nothing was stopped");
+        Assert.That(json.TryGetProperty("note", out var note), Is.False, "the empty stopped list is the whole answer");
     }
 
     [Test]

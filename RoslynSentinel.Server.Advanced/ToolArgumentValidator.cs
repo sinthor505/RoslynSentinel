@@ -309,15 +309,16 @@ public static class ToolArgumentValidator
     /// </summary>
     private static System.Collections.Generic.Dictionary<string, System.Func<UnknownParameterContext, string>> BuildUnknownParameterHints()
     {
-        System.Func<UnknownParameterContext, string> lineRange = ctx =>
-            $"For a line range use {ToolCallHint.Call("ReadFile", ("filePath", ctx.ValueOr("filePath", "<filePath>")))} with startLine and endLine.";
+        System.Func<UnknownParameterContext, string> lineRange = _ =>
+            "GetMethodSource returns a whole method and takes no line range; ReadFile takes startLine and endLine.";
         System.Func<UnknownParameterContext, string> textPathUnmappable = _ =>
             "The value could not be turned into a fileGlob (it must be a file or folder inside the solution, without '..'). In text mode restrict files with fileGlob ('Foo.cs', or 'MyProject/**').";
         System.Func<UnknownParameterContext, string> textPathFilter = _ =>
             "In text mode restrict files with fileGlob (bare filename 'Foo.cs', or 'MyProject/**'); filePath only pins symbol resolution.";
         System.Func<UnknownParameterContext, string> previewsOnly = _ =>
-            $"Search returns one-line previews and searches C# only. For surrounding lines use {ToolCallHint.Call("ReadFile")} with startLine and endLine.";
+            "Search returns one-line previews and searches C# only; in text mode contextLines adds surrounding lines.";
 
+        // TODO: this call stays in the error text: no engine fact renders a McpToolSearch call.
         // The tool listing moved from McpServerStatus to McpToolSearch. A filter cut to 40 characters would match nothing, so it is left out.
         System.Func<UnknownParameterContext, string> toolListingMoved = ctx =>
             ctx.Values.TryGetValue("toolNameFilter", out var filter) && !filter.EndsWith("...", StringComparison.Ordinal)
@@ -341,7 +342,7 @@ public static class ToolArgumentValidator
             ["RunTest.timeout"] = _ => "Use timeoutSeconds (seconds, not milliseconds).",
             // fullBuild: true is rewritten to level: fullBuild; only false reaches here.
             ["Build.fullBuild"] = ctx => ctx.Values.TryGetValue("fullBuild", out var value) && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
-                ? $"{ToolCallHint.Call("Build", ("level", "fullBuild"))} writes the shared bin/; the default level fullBuildThrowaway builds without it."
+                ? "fullBuild:false matches the default level fullBuildThrowaway, which leaves the shared bin/ untouched."
                 : string.Empty,
         };
     }
@@ -425,6 +426,59 @@ public static class ToolArgumentValidator
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The facts behind a corrective call for an unknown parameter, empty when no call is known to work as the next step.
+    /// Rendering turns them into <c>hints</c>; the error text carries only the facts (<see cref="GetUnknownParameterHint"/>).
+    /// </summary>
+    /// <param name="toolName">Tool being called.</param>
+    /// <param name="unknown">The unknown parameter name.</param>
+    /// <param name="arguments">The call's arguments (values are read, never changed).</param>
+    /// <param name="repeatable">True when the call without <paramref name="unknown"/> would pass validation: it is the only unknown name and no required parameter is missing.</param>
+    private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> GetUnknownParameterFacts(
+        string? toolName,
+        string unknown,
+        System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement> arguments,
+        bool repeatable)
+    {
+        // fullBuild:true is rewritten to level before validation; false asks for the default, so dropping it is the whole fix.
+        if (repeatable &&
+            string.Equals(toolName, "Build", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(unknown, "fullBuild", StringComparison.OrdinalIgnoreCase) &&
+            arguments.TryGetValue(unknown, out var fullBuild) &&
+            string.Equals(fullBuild.ToString(), "false", StringComparison.OrdinalIgnoreCase))
+        {
+            return [new RoslynSentinel.Common.EngineHints.RetryInputsHint(new System.Collections.Generic.Dictionary<string, string>(), [unknown])];
+        }
+
+        var isLineRange = string.Equals(toolName, "GetMethodSource", StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(unknown, "startLine", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(unknown, "endLine", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(unknown, "maxLines", StringComparison.OrdinalIgnoreCase));
+        if (!isLineRange ||
+            !arguments.TryGetValue("filePath", out var filePath) ||
+            filePath.ValueKind != System.Text.Json.JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(filePath.GetString()))
+        {
+            return [];
+        }
+
+        int? LineArgument(string name) =>
+            arguments.TryGetValue(name, out var element) &&
+            int.TryParse(element.ToString(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var line) &&
+            line > 0
+                ? line
+                : null;
+
+        var startLine = LineArgument("startLine");
+        var endLine = LineArgument("endLine");
+        if (endLine < startLine)
+        {
+            endLine = null;
+        }
+
+        return [new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(filePath.GetString()!, StartLine: startLine, EndLine: endLine)];
     }
 
     /// <summary>Standard iterative two-row Levenshtein edit distance.</summary>
@@ -1315,7 +1369,8 @@ public static class ToolArgumentValidator
         string? toolName,
         System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement>? arguments,
         System.Func<string, bool>? isCallable = null,
-        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null)
+        RoslynSentinel.Server.Advanced.ToolSurface.ToolSurfaceSnapshot? surface = null,
+        System.Collections.Generic.ICollection<RoslynSentinel.Common.EngineHints.IEngineHint>? facts = null)
     {
         surface = ResolveSurface(server, surface);
         var schema = TryGetSchemaParameters(server, toolName, surface);
@@ -1377,6 +1432,17 @@ public static class ToolArgumentValidator
                     var hint = GetUnknownParameterHint(toolName, name, arguments, tool => IsToolRegistered(server, tool));
                     if (hint is not null && appendedHints.Add(hint))
                         builder.Append(hint).Append(' ');
+
+                    if (facts is not null)
+                    {
+                        var repeatable = unknown.Count == 1 && required.All(arguments.ContainsKey);
+                        foreach (var fact in GetUnknownParameterFacts(toolName, name, arguments, repeatable))
+                        {
+                            // Two unknown names (startLine/endLine) report the same target: keep one.
+                            if (!facts.Contains(fact))
+                                facts.Add(fact);
+                        }
+                    }
                 }
 
                 builder.Append("This tool accepts only: ")

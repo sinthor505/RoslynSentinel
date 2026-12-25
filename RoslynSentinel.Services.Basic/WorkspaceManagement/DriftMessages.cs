@@ -45,8 +45,7 @@ public static class DriftMessages
 
         var count = externalChanges.Count;
         var summary = SummarizeFiles(externalChanges);
-        return $"{count} file(s) changed on disk outside this server ({summary}). " +
-               "If these errors do not match your edits, check those files before changing code.";
+        return $"{count} file(s) changed on disk outside this server ({summary}).";
     }
 
     /// <summary>

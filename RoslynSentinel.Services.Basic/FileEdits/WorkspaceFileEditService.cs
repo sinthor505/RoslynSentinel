@@ -94,7 +94,7 @@ public class WorkspaceFileEditService
 
     private const string RepeatedRejectionChangeApproach = " The errors below are the same as last time. Options: a changed edit that fixes them, or another route.";
 
-    private const string RejectedOriginNote = "This oldContent comes from your rejected edit's newContent. That edit was not applied, so the file still has the old text: read it again before editing.";
+    private const string RejectedOriginNote = "This oldContent comes from your rejected edit's newContent. That edit was not applied, so the file still has the old text.";
 
     public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
@@ -1676,7 +1676,7 @@ public class WorkspaceFileEditService
             catch (NotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
             {
                 // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
-                throw new NotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
+                throw new NotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = [.. notFound.Facts, new ReadTargetHint(DisplayPath(filePathResolved))] };
             }
             catch (NotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
             {
@@ -2227,7 +2227,10 @@ public class WorkspaceFileEditService
                     if (rejectedOriginNote.Length == 0 && toolEx is NotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
                         rejectedOriginNote = " " + rewriteNote;
                     perEditErrors.Add($"batchEdits[{index}] ({filePathResolved}): {toolEx.Message}{rejectedOriginNote}"); failureCodes.Add(toolEx.ErrorCode);
-                    foreach (var fact in toolEx.Facts)
+                    IEnumerable<RoslynSentinel.Common.EngineHints.IEngineHint> itemFacts = rejectedOriginNote == " " + RejectedOriginNote
+                        ? [.. toolEx.Facts, new ReadTargetHint(DisplayPath(filePathResolved))]
+                        : toolEx.Facts;
+                    foreach (var fact in itemFacts)
                         if (!batchFacts.Contains(fact))
                             batchFacts.Add(fact);
                     if (toolEx is NotFoundException notFound && BatchSnippetMiss.From(index, notFound.Snippet) is { } miss)

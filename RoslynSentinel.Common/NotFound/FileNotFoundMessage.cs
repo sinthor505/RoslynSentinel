@@ -60,7 +60,7 @@ public static class FileNotFoundMessage
                 text += $"\n  - {candidate.Path}";
             }
 
-            var message = text + "\nRetry with the exact path of the file you meant. " + SpeculativeAdvice.ResolveForFile("If none of these is the file you meant, it does not exist in this solution.");
+            var message = text + "\n" + SpeculativeAdvice.ResolveForFile("If none of these is the file you meant, it does not exist in this solution.");
             return new FileNotFoundText(message, candidates.Select(c => new FileNotFoundHint(FileNotFoundHintKey.Candidate, c.Path)).ToList());
         }
 
@@ -116,7 +116,7 @@ public static class FileNotFoundMessage
 
         if (sameNamePaths.Count > 0)
         {
-            text += " A file with the same name exists in the loaded solution; if you meant that one, retry with its exact path:\n" +
+            text += " A file with the same name exists in the loaded solution:\n" +
                     string.Join("\n", sameNamePaths.Select(c => $"  - {c}"));
         }
 

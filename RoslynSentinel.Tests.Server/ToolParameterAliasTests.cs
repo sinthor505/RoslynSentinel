@@ -649,6 +649,46 @@ public class ToolParameterAliasTests
     }
 
     [Test]
+    public async Task UnknownLineRange_Rejection_CarriesAReadFileHint()
+    {
+        var result = await _client.CallToolAsync(
+            "GetMethodSource",
+            new Dictionary<string, object?>
+            {
+                ["reason"] = "test message",
+                ["filePath"] = "Sample.cs",
+                ["methodName"] = TargetMethodName,
+                ["startLine"] = 2,
+                ["endLine"] = 9,
+            }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var hint = System.Text.Json.Nodes.JsonNode.Parse(TextOf(result))!["hints"]!.AsArray().Single()!;
+        Assert.That(result.IsError, Is.True);
+        Assert.That(hint["tool"]!.GetValue<string>(), Is.EqualTo("ReadFile"));
+        Assert.That(hint["arguments"]!["startLine"]!.GetValue<string>(), Is.EqualTo("2"));
+        Assert.That(hint["arguments"]!["endLine"]!.GetValue<string>(), Is.EqualTo("9"));
+    }
+
+    [Test]
+    public async Task BuildFullBuildFalse_Rejection_HintsTheSameCallWithoutIt()
+    {
+        var result = await _client.CallToolAsync(
+            "Build",
+            new Dictionary<string, object?>
+            {
+                ["reason"] = "test message",
+                ["fullBuild"] = false,
+            }!,
+            cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        var hint = System.Text.Json.Nodes.JsonNode.Parse(TextOf(result))!["hints"]!.AsArray().Single()!;
+        Assert.That(result.IsError, Is.True);
+        Assert.That(hint["tool"]!.GetValue<string>(), Is.EqualTo("Build"));
+        Assert.That(hint["arguments"]?["fullBuild"], Is.Null, "the repeated call drops fullBuild");
+    }
+
+    [Test]
     public async Task RejectionWithoutAHint_IsUnchanged()
     {
         Assert.That(

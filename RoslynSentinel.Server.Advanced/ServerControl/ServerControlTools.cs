@@ -115,7 +115,6 @@ public class ServerControlTools
                     return FromTestInstanceText(System.Text.Json.JsonSerializer.Serialize(new
                     {
                         stopped,
-                        note = stopped.Count == 0 ? "No test instances were running." : $"Stopped {stopped.Count} test instance(s).",
                     }, TestInstanceJson));
 
                 case McpServerControlOperation.ListTestInstances:
@@ -123,7 +122,8 @@ public class ServerControlTools
                     return FromTestInstanceText(System.Text.Json.JsonSerializer.Serialize(new
                     {
                         instances,
-                        note = instances.Count == 0 ? $"No test instances are running. Start one with {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"))}." : null,
+                        // TODO: a fact, not a hint: this anonymous payload carries no facts and a launch is not checked here.
+                        note = instances.Count == 0 ? "McpServerControl operation LaunchTestInstance starts a test instance." : null,
                     }, TestInstanceJson));
 
                 default:

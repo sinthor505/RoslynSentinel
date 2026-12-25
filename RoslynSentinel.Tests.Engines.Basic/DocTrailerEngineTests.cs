@@ -315,7 +315,8 @@ public class DocTrailerEngineTests
         var result = DocTrailerEngine.ValidateId(_repo, "plan_a.md", GitTimeout);
 
         Assert.That(result.Exists, Is.False);
-        Assert.That(result.Message, Does.Contain("WITHOUT '.md'"));
+        var retry = result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["name"], Is.EqualTo("plan_a"));
     }
 
     [Test]

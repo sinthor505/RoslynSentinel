@@ -178,7 +178,7 @@ public static class CallToolFailureHandler
     // Renders the envelope's facts (those RenderingResultMarshaller renders) as envelope hints; the error message stays
     // the error text. Off mode shows none (read per call). A render failure yields no hints: it must never replace the
     // error with a second exception.
-    private static IReadOnlyList<ResponseHint> RenderFacts(IErrorItemsEnvelope envelope, string toolName, IServiceProvider? services)
+    internal static IReadOnlyList<ResponseHint> RenderFacts(IErrorItemsEnvelope envelope, string toolName, IServiceProvider? services)
     {
         try
         {

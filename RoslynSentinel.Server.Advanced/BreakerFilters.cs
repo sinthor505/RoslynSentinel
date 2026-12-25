@@ -13,6 +13,7 @@ using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -23,9 +24,9 @@ namespace RoslynSentinel.Server.Advanced;
 public static class BreakerFilters
 {
     /// <summary>The failure envelope as a protocol-level error result (the shape LoopLatchFilter.Refusal returns).</summary>
-    public static CallToolResult BuildErrorResult(ResultError error)
+    public static CallToolResult BuildErrorResult(ResultError error, IReadOnlyList<ResponseHint>? hints = null)
     {
-        var envelope = SentinelCallToolResult<object>.Fail(error);
+        var envelope = SentinelCallToolResult<object>.Fail(error) with { Hints = hints is { Count: > 0 } ? hints : null };
         return new CallToolResult
         {
             Content = [new TextContentBlock { Text = EnvelopeWire.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],

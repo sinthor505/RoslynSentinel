@@ -146,7 +146,7 @@ public class RejectedSnippetEditTests
         {
             Assert.That(second.ErrorCode, Is.EqualTo(FailureCode.NotFound), second.Message);
             Assert.That(second.Message, Does.Contain(RejectedOriginNote));
-            Assert.That(second.Message, Does.Contain("read it again before editing"));
+            Assert.That(second.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Count(), Is.EqualTo(1));
         }
     }
 
@@ -167,6 +167,7 @@ public class RejectedSnippetEditTests
             ]));
 
         Assert.That(second.Message, Does.Contain(RejectedOriginNote), second.Message);
+        Assert.That(second.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Count(), Is.EqualTo(1));
     }
 
     // The MCP pipeline builds a fresh tool-class instance per call, and the WorkspaceTools facade constructs its own

@@ -13,6 +13,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
@@ -259,12 +260,15 @@ public static class GuardStages
 
                     var validationSurface = context.Server.Services?.GetService<ActiveToolSurface>();
                     Func<string, bool>? validationIsCallable = validationSurface is null ? null : validationSurface.IsCallable;
+                    var validationFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>();
                     var validationError = ToolArgumentValidator.Validate(
-                        context.Server, context.Params?.Name, context.Params?.Arguments, validationIsCallable, surface: surface);
+                        context.Server, context.Params?.Name, context.Params?.Arguments, validationIsCallable, surface: surface, facts: validationFacts);
 
                     if (validationError is not null)
                     {
-                        var rejection = BreakerFilters.BuildErrorResult(new ResultError(FailureCode.InvalidArgument, validationError));
+                        var rejected = new ResultError(FailureCode.InvalidArgument, validationError) { Facts = validationFacts };
+                        var rejection = BreakerFilters.BuildErrorResult(
+                            rejected, CallToolFailureHandler.RenderFacts(SentinelCallToolResult<object>.Fail(rejected), context.Params?.Name ?? "Tool call", context.Server.Services));
                         // The notes describe corrections made to the arguments, but nothing ran: say so before them.
                         AppendAliasNotes(rejection, aliasNotes is { Count: > 0 }
                             ? ["The notes below describe corrections already made to your call. The call did not run because of the unknown parameter(s) above; resend it with the corrected names.", .. aliasNotes]

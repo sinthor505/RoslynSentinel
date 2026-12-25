@@ -303,17 +303,20 @@ public static class DocTrailerEngine
         var matched = docs.Where(d => string.Equals(d.Id, id, StringComparison.Ordinal)).OrderBy(d => d.RelPath, StringComparer.Ordinal).ToList();
         if (matched.Count == 0)
         {
-            var extensionHint = id.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
-                ? " The ID is the file name WITHOUT '.md'; retry without the extension."
-                : "";
+            var hasExtension = id.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+            var extensionFact = hasExtension ? " The ID is the file name without '.md'." : "";
+            var stem = hasExtension ? id[..^3] : id;
+            IReadOnlyList<IEngineHint> facts = hasExtension && docs.Any(d => string.Equals(d.Id, stem, StringComparison.Ordinal))
+                ? [new DocHint(DocHintKey.IdNotFound), new RetryInputsHint(new Dictionary<string, string> { ["name"] = stem }, [])]
+                : [new DocHint(DocHintKey.IdNotFound)];
             return new DocTrailerIdResult
             {
                 Id = id,
                 Outcome = DocumentationOutcome.IdNotFound,
                 Message = $"No doc with ID '{id}' exists. Searched: every *.md file under docs/ (recursive, Worktree folders skipped; {docs.Count} docs scanned), "
                     + "comparing the file name without its extension to the ID exactly (case-sensitive; no prefix or fuzzy match)."
-                    + extensionHint,
-                Facts = [new DocHint(DocHintKey.IdNotFound)],
+                    + extensionFact,
+                Facts = facts,
             };
         }
 
@@ -332,7 +335,7 @@ public static class DocTrailerEngine
             Exists = true,
             Matches = matched.Select(m => ToDoc(repoRoot, m, planCommits, closesCommits)).ToList(),
             Message = matched.Count > 1
-                ? $"Ambiguous: {matched.Count} docs share the ID '{id}' ({string.Join(", ", matched.Select(m => m.RelPath))}). A trailer naming it counts for all of them; rename one so IDs stay unique."
+                ? $"Ambiguous: {matched.Count} docs share the ID '{id}'. A trailer naming it counts for all of them."
                 : null,
         };
     }
