@@ -713,7 +713,7 @@ Overlap (re-ground the named steps if the other lands first):
 - [plan_pwm_test_double_real_hub](../plan_pwm_test_double_real_hub.md) (DRAFT): its Q1 is how the fake handles writes.
 - [plan_per_operation_engine_result_types](../plan_per_operation_engine_result_types.md) (DRAFT): shares
   `RefactoringToolHelpers.cs` and three `Refactoring*Service.cs` files; its Q5 touches the status contract.
-- [plan_otherdata_payload_pruning](../plan_otherdata_payload_pruning.md) (DRAFT): `ApplyChangesResult.OtherData`.
+- [plan_otherdata_payload_pruning](plan_otherdata_payload_pruning.md): `ApplyChangesResult.OtherData`.
 - [plan_result_return_shape_ratchets](plan_result_return_shape_ratchets.md) (landed, 92de8328d): a step that
   adds, renames or retypes a public `*Engine`/`*Service` method updates `docs/known-engine-return-shapes.txt` or
   `docs/known-service-return-shapes.txt`.

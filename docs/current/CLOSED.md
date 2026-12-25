@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## `otherData` and payload pruning - resolved (2026-12-25)
+
+`otherData` and payload pruning (2026-12-24) - 13 steps: delete repeated text and dead members, move next-call advice to `hints`, `FileResolved` on view results, `SIGNAL-GAP` markers become plain comments; run after Phase 6c, the service-test move, result taxonomy stage 3 and the apply-changes outcome plan; effort L - [plan](plans/closed/plan_otherdata_payload_pruning.md)
+
+Evidence: 44baccf90 - 13 steps done, plan plans/closed/plan_otherdata_payload_pruning.md; full suite of 25 projects 0 failed
+
 ## Service tests still outside Tests.Services.* - resolved (2026-12-24)
 
 Follow-up to tool boundary plan 4: service tests still outside `Tests.Services.*` (2026-12-20) - the 11 `GitService`-only files in `Tests.Git` (273 tests) come later (owner), and after the codemod retarget (2026-12-21) 27 test files (recounted 2026-12-23; 13 of them test the tool layer and stay) in `Tests.Tools.Basic`, `Tests.Tools.Advanced` and `Tests.Asyncify` still name a tool class, so plan 4's wider goal and Phase 5.2b stay open; service tests also stay in `Tests.Git.ProcessState`, `Tests.Tools.Basic.BuildRunTest` and `RoslynSentinel.Tests`; the move plan was approved 2026-12-23 (21e10b898) and runs after the Phase 6c hub-families move; effort L - [plan](plans/closed/plan_service_tests_into_service_projects.md), [earlier plan](plans/closed/plan_tool_tests_to_services.md)

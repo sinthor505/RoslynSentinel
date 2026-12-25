@@ -1,20 +1,20 @@
 # Plan: give every otherData source and payload side-channel member a verdict, then apply it
 
-**Status:** APPROVED 2026-12-24. 13 steps; repeated side-channel text and dead members go and next-call advice moves to `hints`.
+**Status:** IMPLEMENTED 2026-12-25. Commits: 10cea71b9 (1), 769c3d30e (2), 6150d4f32 (3), 3e5d6a411 (4), 66cb488e5 (5), 69c40db1d (corrections), 3bd4bf9cc (6), 3e33b65b1 (7), 687f3c970 (8, red alone, fixed by the next), 271576613 (9), c4731f707 (row S22), 95b94df94 (10), fb5995d8f (11), cb933fff6 (12), 44baccf90 (13). Deviation, row S22: a symbol search that found matches gets no include-tests hint, because nearly every symbol search would carry it; the zero-hit hint stays.
 
-**Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 7.
+**Part of:** [design_result_taxonomy](../../design/design_result_taxonomy.md), stage 7.
 
 ## Problem
 
-The envelope cleanup ([plan_result_envelope_status_message_warnings_findings](closed/plan_result_envelope_status_message_warnings_findings.md))
+The envelope cleanup ([plan_result_envelope_status_message_warnings_findings](plan_result_envelope_status_message_warnings_findings.md))
 moved `statusMessage`, `warningDetails` and `findings` text into payload `otherData` items for a later review, and left
 payload note and warning members alone (its S4, S5, S6, S14). This is that review. TODO.md entry:
 "`otherData` and payload pruning review (2026-12-08)".
 
 Inputs: that plan's "Slot census"; the SIGNAL-GAP lines in
-[finding_inbox_triage_2026-12-12](../findings/finding_inbox_triage_2026-12-12.md) and
-[finding_inbox_triage_2026-12-23](../findings/finding_inbox_triage_2026-12-23.md); the typed-facts group (item 1) of
-[finding_todo_markers_overnight_review_2026-12-23](../findings/finding_todo_markers_overnight_review_2026-12-23.md).
+[finding_inbox_triage_2026-12-12](../../findings/finding_inbox_triage_2026-12-12.md) and
+[finding_inbox_triage_2026-12-23](../../findings/finding_inbox_triage_2026-12-23.md); the typed-facts group (item 1) of
+[finding_todo_markers_overnight_review_2026-12-23](../../findings/finding_todo_markers_overnight_review_2026-12-23.md).
 
 ## Original intent
 
@@ -24,7 +24,7 @@ Inputs: that plan's "Slot census"; the SIGNAL-GAP lines in
   test-only message pins stay text and their `TODO SIGNAL-GAP` markers become plain comments.
 - Non-goals: no new envelope key; no merge of payload note members into `otherData`; no typed homes for unique facts
   nothing reads; no convergence of the error and fact carriers beyond the advice moved here
-  ([finding_per_area_data_carrier_variants](../findings/finding_per_area_data_carrier_variants.md)); no paging
+  ([finding_per_area_data_carrier_variants](../../findings/finding_per_area_data_carrier_variants.md)); no paging
   redesign; no model eval.
 - It worked when: every source and side-channel member has a recorded verdict, from a list a script produces; repeated
   text is gone from the wire; next-call advice is in `hints`; no `TODO SIGNAL-GAP` marker is left; `Build` is clean and
