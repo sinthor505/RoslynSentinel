@@ -59,7 +59,8 @@ In order, the method:
    `exactRestore` is exempt): for each target with an observed-content entry under the writer's agent key, refuses
    the whole batch with `ToolErrorCode.StaleRead` if that hash differs from the disk pre-image or the in-memory document
    text. Non-latching. Targets with no entry are allowed. Opted in, by policy value:
-   - `RefuseIfObservedStale` (an unobserved existing target also gets a `WriteChokepoint` Info finding "read them first"):
+   - `RefuseIfObservedStale` (an unobserved existing target also gets a `WriteChokepoint` Info finding "read them first"; its
+     `ReadTargetHint` never names a path the same call deleted, so a delete-only call carries no read hint):
      `WriteFile` (ReplaceFile), `DeleteFile`, `ApplyDiff` (files and diff formats), `ApplyUnifiedDiff`, `ReplaceSnippet`, `ReplaceSnippetBatch`.
    - `RefuseIfObservedStaleQuiet` (same refusal, no unobserved finding): `ValidateAndApplyService` by default, so every engine tool
      that writes through it (`Member`, `RenameSymbol`, `MoveMember`, ...) is opted in with no edit at the tool; and the direct callers

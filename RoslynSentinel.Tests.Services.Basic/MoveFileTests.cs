@@ -93,6 +93,9 @@ public sealed class MoveFileTests
         // The destination folder (Sub) makes the folder-derived namespace ContosoOrders.Core.Sub, which differs from the declared one.
         Assert.That(summary.Description, Does.Contain("The namespace 'ContosoOrders.Core' was kept"));
         Assert.That(summary.Facts, Does.Contain(new UndoChangeHint(summary.ChangeId!)), "The undo hint is carried.");
+        Assert.That(summary.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Select(h => h.FilePath), Does.Not.Contain(source), "No read hint names the moved-away path.");
+        var findingReads = (summary.OtherData ?? []).Select(f => f.Fact).OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>();
+        Assert.That(findingReads.Select(h => h.FilePath), Does.Not.Contain(source), "No finding reads the moved-away path.");
     }
 
     [Test]

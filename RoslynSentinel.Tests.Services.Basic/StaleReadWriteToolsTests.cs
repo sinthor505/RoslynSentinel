@@ -324,9 +324,36 @@ public class StaleReadWriteToolsTests
 
             Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(File.Exists(file), Is.False);
-            var finding = PayloadOtherData(result).Single(f => f.Fact is RoslynSentinel.Engines.Core.NotFound.ReadTargetHint);
-            Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
-            Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(file)));
+            var finding = PayloadOtherData(result).Single(f => f.Source == "WriteChokepoint");
+            Assert.That(finding.Fact, Is.Null, "no read hint may name the deleted path");
+            var applied = (RoslynSentinel.Common.EditApplication.ApplyChangesResult)result;
+            Assert.That(applied.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>(), Is.Empty);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task DeleteAndRewrite_UnobservedTargets_ReadHintNamesTheRewrittenFileAsync()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var doomed = Path.Combine(dir, "A.cs");
+            var kept = Path.Combine(dir, "notes.txt");
+            File.WriteAllText(doomed, Original);
+            File.WriteAllText(kept, "one\r\n");
+            using var manager = NewManager(doomed, Original);
+            AsAgent("agentA");
+
+            var result = await manager.ApplyProposedChangesAsync(
+                new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(kept)] = "two\r\n" },
+                validateChanges: false, deletePaths: [new FilePathWrapper(doomed)], staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+
+            var finding = PayloadOtherData(result).Single(f => f.Source == "WriteChokepoint" && f.Fact is not null);
+            Assert.That(finding.Fact, Is.EqualTo(new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(kept)));
         }
         finally
         {

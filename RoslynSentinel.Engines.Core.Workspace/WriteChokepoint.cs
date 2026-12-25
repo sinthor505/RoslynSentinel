@@ -202,11 +202,13 @@ internal sealed class WriteChokepoint(
 
     /// <summary>
     /// Builds the info finding reported when a batch wrote existing files this agent never read, so the stale-read guard could not check them.
+    /// Its re-read fact names a target the call did not delete; a delete-only list carries none.
     /// </summary>
-    private static OtherDataItem BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets)
+    private static OtherDataItem BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets, IReadOnlyCollection<FilePathWrapper> deletePaths)
     {
         var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}.";
-        return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info) { Fact = new ReadTargetHint((string)targets[0]) };
+        var readable = targets.Where(t => !deletePaths.Contains(t)).ToList();
+        return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info) { Fact = readable.Count > 0 ? new ReadTargetHint((string)readable[0]) : null };
     }
 
     private static int CountLines(string text)
@@ -1174,7 +1176,7 @@ internal sealed class WriteChokepoint(
         resultFindings.AddRange(attempt.FoldFindings);
         if (attempt.UnobservedTargets.Count > 0)
         {
-            resultFindings.Add(BuildUnobservedTargetFinding(attempt.UnobservedTargets));
+            resultFindings.Add(BuildUnobservedTargetFinding(attempt.UnobservedTargets, attempt.Request.DeletePaths));
         }
 
         // Written (not deleted) .cs files that no project contains had no compile check, whatever validateChanges was.

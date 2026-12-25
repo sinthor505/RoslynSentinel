@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## DeleteFile and MoveFile successes hint a ReadFile of a path just removed - resolved (2026-12-25)
+
+DeleteFile and MoveFile successes hint a ReadFile of a path just removed (2026-12-21) - `WriteChokepoint.BuildUnobservedTargetFinding`: no `ReadTargetHint` for a deleted path; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: BuildUnobservedTargetFinding skips deleted paths; the AppliedChangeSummary.Facts route gave no hint for either; StaleReadWriteToolsTests (delete, delete plus rewrite), MoveFileTests (no source path in facts); commit subject: fix: no ReadFile hint for a path the write removed
+
 ## `DeleteFile` skips the compile gate - resolved (2026-12-25)
 
 `DeleteFile` skips the compile gate (2026-12-23) - deleting a referenced `.cs` succeeds silently (`WholeFileWriteService.cs:143` passes no `validateChanges`); add `validateOnApply = true` as on `WriteFile`, the refusal naming the `validateOnApply:false` retry (also the way to delete mutually referencing files); check: deleting a referenced file is refused and the retry deletes it; effort S
