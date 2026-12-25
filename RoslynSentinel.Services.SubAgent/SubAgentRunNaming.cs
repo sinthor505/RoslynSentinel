@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.SubAgent;
 
@@ -41,8 +42,10 @@ public static class SubAgentRunNaming
         }
         catch (InvalidOperationException ex)
         {
-            // TODO: this puts the unsanitised ScratchRoot exception text (it may name a local path) on the wire.
-            throw new SubAgentLaunchException(FailureCode.InvalidArgument, ex.Message, inner: ex);
+            throw new SubAgentLaunchException(
+                FailureCode.InvalidArgument,
+                $"Could not resolve the run directory: {WorkspaceReloadCause.Sanitize(ex.Message)}",
+                inner: ex);
         }
     }
 

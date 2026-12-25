@@ -419,6 +419,83 @@ public class SubAgentLaunchTests
         }
     }
 
+    // No local path in caller-facing text
+
+    private const string PrivateFolder = @"C:\private-parent-7f3a";
+    private const string PrivateToken = "private-parent-7f3a";
+
+    private static void AssertNoLocalPath(SubAgentLaunchException ex)
+    {
+        Assert.That($"{ex.Message} {ex.Detail}", Does.Not.Contain(PrivateToken));
+    }
+
+    [Test]
+    [Category("SubAgentRunNaming")]
+    [NonParallelizable]
+    public void RunDirectory_UnusableScratchRoot_ReturnsNoLocalPath()
+    {
+        // Touches the ROSLYNSENTINEL_SCRATCH_ROOT environment variable, so it must not run in parallel.
+        var saved = Environment.GetEnvironmentVariable(ScratchRoot.EnvironmentVariable);
+        Environment.SetEnvironmentVariable(ScratchRoot.EnvironmentVariable, PrivateFolder + @"\%ROSLYNSENTINEL_UNSET_7F3A%");
+        try
+        {
+            var ex = Assert.Throws<SubAgentLaunchException>(() => SubAgentRunNaming.RunDirectory(@"C:\repo", "run-1"));
+
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            AssertNoLocalPath(ex);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ScratchRoot.EnvironmentVariable, saved);
+        }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public async Task BuildServerAsync_WhenTheStartFailureNamesAPath_ReturnsNoLocalPath()
+    {
+        var ex = await Assert.ThrowsAsync<SubAgentLaunchException>(() =>
+            SubAgentChildServerLauncher.BuildServerAsync(
+                @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
+                (_, _, _, _) => throw new System.ComponentModel.Win32Exception(
+                    $"An error occurred trying to start process 'dotnet' with working directory '{PrivateFolder}\\wt'.")));
+
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
+        AssertNoLocalPath(ex);
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public async Task LaunchAsync_WhenGitCannotStart_ReturnsNoLocalPath()
+    {
+        // The solution directory does not exist, so starting git there fails before any process runs.
+        var solutionPath = Path.Combine(Path.GetTempPath(), "private-parent-7f3a", Guid.NewGuid().ToString("N"), "x.sln");
+
+        var ex = await Assert.ThrowsAsync<SubAgentLaunchException>(() =>
+            new SubAgentChildServerLauncher(new CapturingLogger())
+                .LaunchAsync(solutionPath, "run-1", "HEAD", "some-model", true, CancellationToken.None));
+
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        AssertNoLocalPath(ex);
+    }
+
+    // Git's reason in the wire text is the behaviour under test, hence MessageTextSubject.
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    [Category("MessageTextSubject")]
+    public void WorktreeCreationFailure_KeepsGitsReason_AndReturnsNoLocalPath()
+    {
+        var gitFailure = new InvalidOperationException(
+            $"git worktree add {PrivateFolder}\\runs\\Worktree subagent/run-1 failed in {PrivateFolder}\\repo (exit 128):\n\n" +
+            $"fatal: invalid reference: missing-ref-9c at '{PrivateFolder}\\repo'");
+
+        var ex = SubAgentChildServerLauncher.WorktreeCreationFailure("HEAD", gitFailure);
+
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(ex.Detail, Does.Contain("missing-ref-9c"));
+        AssertNoLocalPath(ex);
+    }
+
     /// <summary>Records every log entry so a test can assert on level, text and exception.</summary>
     private sealed class CapturingLogger : ILogger
     {

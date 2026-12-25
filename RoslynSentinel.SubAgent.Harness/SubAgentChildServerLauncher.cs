@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Git.Worktrees;
 using RoslynSentinel.Services.SubAgent;
@@ -91,11 +92,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         }
         catch (InvalidOperationException ex)
         {
-            // GitWorktreeManager's messages are already written for a human/agent reader.
-            throw new SubAgentLaunchException(
-                FailureCode.Exception,
-                $"Could not create the isolated worktree for this call (base ref '{baseRef}'): {FirstLine(ex.Message)}",
-                ex.Message, ex);
+            throw WorktreeCreationFailure(baseRef, ex);
         }
 
         McpClient? client = null;
@@ -187,7 +184,8 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             throw new SubAgentLaunchException(
-                FailureCode.Exception, "Could not run git to locate the repository for the loaded solution.", ex.Message, ex);
+                FailureCode.Exception, "Could not run git to locate the repository for the loaded solution.",
+                SanitizeLines(ex.Message), ex);
         }
 
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.StdOut))
@@ -225,7 +223,8 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             throw new SubAgentLaunchException(
-                FailureCode.BuildNotRun, "Could not run 'dotnet build' for the worktree's server.", ex.Message, ex);
+                FailureCode.BuildNotRun, "Could not run 'dotnet build' for the worktree's server.",
+                SanitizeLines(ex.Message), ex);
         }
 
         if (result.ExitCode != 0)
@@ -298,11 +297,23 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         return (result.ExitCode ?? -1, result.StdOut, result.StdErr);
     }
 
-    private static string FirstLine(string text)
-    {
-        var newline = text.IndexOf('\n');
-        return (newline < 0 ? text : text[..newline]).Trim();
-    }
+    /// <summary>
+    /// The failure for a worktree that could not be created. The exception text names local paths, so only its
+    /// sanitised form goes out: the first line in the message, every line (git's own reason comes last) in the detail.
+    /// </summary>
+    // Public (not private) only so a test can check the text without running git.
+    public static SubAgentLaunchException WorktreeCreationFailure(string baseRef, InvalidOperationException ex) =>
+        new(
+            FailureCode.Exception,
+            $"Could not create the isolated worktree for this call (base ref '{baseRef}'): {WorkspaceReloadCause.Sanitize(ex.Message)}",
+            SanitizeLines(ex.Message), ex);
+
+    private static string SanitizeLines(string text) =>
+        Tail(
+            string.Join('\n', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .Select(line => WorkspaceReloadCause.Sanitize(line))),
+            MaxBuildDetailChars);
 
     private static string Tail(string text, int maxChars) =>
         text.Length <= maxChars ? text : "..." + text[^maxChars..];
