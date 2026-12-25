@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### TestCall, TestCallTests and scripts/rewrite-testcall.ps1
+- Removed: 2026-12-24
+- Was: `RoslynSentinel.Tests.Support.Basic/TestCall.cs`, `RoslynSentinel.Tests.Tools.Basic/TestCallTests.cs`, `scripts/rewrite-testcall.ps1`
+- Did: `TestCall.Run` rebuilt the tool envelope around a service call so tests could read `SuccessData`/`ErrorData`; the script rewrote those call sites to read the returned DTO or a `ResultError`.
+- Why removed: tests read the DTO and `ServiceError` now (plan_tests_assert_dtos_testcall_retires, Step 7).
+- Bring back if: never for tests; an envelope test calls `ToolCall.RunAsync` directly.
+- Last commit containing it: cbcb82f34
+
 ### RoslynFormattingHelper.CheckPostWriteInvariants
 - Removed: 2026-12-24
 - Was: `RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs`
