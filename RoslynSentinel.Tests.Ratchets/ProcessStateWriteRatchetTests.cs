@@ -69,6 +69,11 @@ public class ProcessStateWriteRatchetTests
             "ToolCallTranscript.UseTestHostDefaults",
             "Assembly setup, before any test."),
         new(
+            "RoslynSentinel.Tests.Tools.Experimental/ServerAssemblySetUp.cs",
+            "LoadServerAssembly",
+            "ToolCallTranscript.UseTestHostDefaults",
+            "Assembly setup, before any test."),
+        new(
             "RoslynSentinel.Tests/TestHostAmbientDefaults.cs",
             "Apply",
             "SolutionRestore.AmbientRestore",
