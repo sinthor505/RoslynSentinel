@@ -1,8 +1,8 @@
 # Plan: the test double runs the real workspace manager over an in-memory file system
 
-**Status:** APPROVED 2026-12-25. The test double runs the real workspace manager over an in-memory file system, in 3 sequential steps.
+**Status:** IMPLEMENTED 2026-12-25. Commits: 6691c96f2 (1), 2af624746 (2), 04206cc80 (3). The test double runs the real workspace manager over an in-memory file system. Deviation, Step 2: the `A.ReplaceSnippet.success` golden also gains `validationResult`, which the production write path already returned.
 
-**Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), the second
+**Part of:** [proposal_pwm_composition_facade.md](../../proposals/proposal_pwm_composition_facade.md), the second
 "PWM after P7" plan (test-double end state).
 
 ## Problem
@@ -87,6 +87,13 @@ doubles".
   format, fixed after round 2); anchors match at cb8824535.
 - 2026-12-25, owner: plan approved, to run in tonight's queue after `plan_toolset_legacy_flag_removal` is closed. No drift from
   the original intent.
+- 2026-12-25, as built (run of 17099ddd):
+  - One failure outside the known groups: a stale-read test in `ValidateAndApplyServiceTests` was refused `ConcurrentEditRefused`,
+    because the real write path counted its foreign write as made during the call. The setup now writes before the call.
+  - `MoveMember_Apply_...` and `AddTwoMembers_RecordsTwoAddedEffects...` check the count and each effect, no longer their order.
+  - `EditorConfigEolReader` waits for the unlocked async read; its callers are synchronous.
+  - Not run: `Tests.Integration` (detached from the solution). No trial run times were recorded, so times were not compared.
+  - Direction: matches the goal and the parent's "double is the real hub over an in-memory kernel".
 
 ## Design review (phase 5, 2026-12-24)
 
@@ -384,7 +391,7 @@ of 2026-12-24). No tool schema or description change.
 
 - Operation JSON written to `%TEMP%` by `OperationBlobWriter` (TODO.md).
 - The existing suite load-timeout flakes from real solution loads
-  ([triage](../findings/finding_inbox_triage_2026-12-25.md)).
+  ([triage](../../findings/finding_inbox_triage_2026-12-25.md)).
 
 ## Risks and open decisions
 

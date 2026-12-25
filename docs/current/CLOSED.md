@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PWM after P7: the test double runs the real workspace manager - resolved (2026-12-25)
+
+PWM after P7: the test double runs the real workspace manager (2026-12-22) - approved plan, 3 sequential steps, Batched; start after `plan_toolset_legacy_flag_removal` is closed (both edit `Tests.Server`); effort L - [plan](plans/plan_pwm_test_double_real_hub.md), [proposal](proposals/proposal_pwm_composition_facade.md)
+
+Evidence: 6691c96f2, 2af624746, 04206cc80; FakeWorkspaceManagerFileSystemTests, WorkspaceDiskAccessRatchetTests; 23 test projects 0 failed; plans/closed/plan_pwm_test_double_real_hub.md
+
 ## Snippet refusal text still orders the caller - resolved (2026-12-25)
 
 Snippet refusal text still orders the caller (2026-12-24) - reword `AmbiguityAdvice`, its two lead-ins and the tool-call-markup diagnosis as facts and options, keep the selector names (the caller needs them for the retry), and delete both `TODO` markers in `SnippetErrorFormatter.cs`; effort S
