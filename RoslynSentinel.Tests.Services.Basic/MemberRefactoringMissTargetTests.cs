@@ -63,7 +63,7 @@ public sealed class MemberRefactoringMissTargetTests
         Assert.That(message, Does.Not.Contain("Cannot edit"), "The old 'Cannot edit: ...' wording is gone.");
     }
 
-    // Text-only routes: the batch forms (BatchDetail), the attribute lookup and the modifier and base-type result messages carry the near name only in this sentence.
+    // Text-only routes: the batch forms (BatchDetail) carry the near name only in this sentence.
     // NOTE: BatchDetail drops its RetryTargetHint facts deliberately, so the batch forms assert the sentence only.
     private static void AssertCandidate(string message, string candidate, string paramName)
     {
@@ -247,7 +247,7 @@ public sealed class MemberRefactoringMissTargetTests
     [Test]
     [Category("RefactoringStructuralTools")]
     public Task ModifyAttributeReplace_MisspeltAttribute_OffersTheNearAttributeAndWritesNothingAsync() =>
-        AssertMissAsync(w => ServiceError.CaptureAsync(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Obsolet", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), "Obsolete", "existingAttribute");
+        AssertTargetMissAsync(w => ServiceError.CaptureAsync(() => StructuralTools(w).ModifyAttribute(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Obsolet", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")", autoStage: true)), "Obsolet", "Obsolete");
 
     [Test]
     [Category("RefactoringStructuralTools")]

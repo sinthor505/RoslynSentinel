@@ -545,8 +545,27 @@ public static class SyntaxTargetResolver
 
         var lines = candidates
             .Where(c => c.Kind == CandidateKind.LocalFunction)
-            .Select(c => $"Also a local function '{c.Name}' inside {c.ContainingTypeName}.{c.EnclosingMemberName} (lines {c.StartLine}-{c.EndLine}); retry with containerName: \"{c.EnclosingMemberName}\".");
+            .Select(c => $"Also a local function '{c.Name}' inside {c.ContainingTypeName}.{c.EnclosingMemberName} (lines {c.StartLine}-{c.EndLine}); containerName \"{c.EnclosingMemberName}\" selects it.");
         return string.Join(" ", lines);
+    }
+
+    /// <summary>
+    /// The one shadowed local function of <paramref name="candidates"/> whose enclosing member, passed as containerName,
+    /// selects it alone. Null when nothing is shadowed, several local functions are, or that container also matches
+    /// another candidate: the caller then has no verified retry.
+    /// </summary>
+    public static SyntaxNodeCandidate? FindSelectableShadowedLocalFunction(IReadOnlyList<SyntaxNodeCandidate> candidates)
+    {
+        if (candidates.Where(c => c.Kind == CandidateKind.LocalFunction).ToList() is not [var local]
+            || candidates.Count == 1
+            || string.IsNullOrEmpty(local.EnclosingMemberName))
+        {
+            return null;
+        }
+
+        return FilterByContainerKeepingNamedType(candidates.ToList(), local.EnclosingMemberName, preferType: false) is [var only] && only.Node == local.Node
+            ? local
+            : null;
     }
 
     /// <summary>The sentence that ends every ambiguity message: the retry calls are on the candidate rows.</summary>

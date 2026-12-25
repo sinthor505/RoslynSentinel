@@ -105,6 +105,18 @@ public sealed class MemberSourcePagingTests
         Assert.That(retry.Remove, Is.EqualTo(new[] { "contextSnippet", "lineBefore", "lineAfter" }));
     }
 
+    [TestCase(EntryPoint.ReadFileMemberName)]
+    [TestCase(EntryPoint.MemberView)]
+    public async Task MemberRead_WithAShadowedLocalFunction_OffersItsContainerNameAsync(EntryPoint entryPoint)
+    {
+        const string source = "public class Holder\n{\n    public int Big() => 1;\n\n    public void Run()\n    {\n        int Big() => 2;\n    }\n}\n";
+
+        var view = await ReadBigAsync(source, entryPoint);
+
+        var retry = (RetryInputsHint)view.OtherData!.Single().Fact!;
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["containerName"] = "Run" }));
+    }
+
     private static string ClassWithMethod(int bodyLines, string bodyLine) =>
         "public class Holder\n{\n    public void Big()\n    {\n"
         + string.Concat(Enumerable.Repeat($"        {bodyLine}\n", bodyLines))

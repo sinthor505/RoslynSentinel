@@ -931,7 +931,7 @@ public class RefactoringStructuralService
                 removeMessage += $" A declaration named '{memberName}' still resolves after removal (possibly an overload or another member of the same name).";
             }
         }
-        return AppliedChangeSummary.From(apply, [filePathResolved], removeMessage, workspaceVersion: _workspaceManager.WorkspaceVersion);
+        return AppliedChangeSummary.From(apply, [filePathResolved], removeMessage, workspaceVersion: _workspaceManager.WorkspaceVersion) with { ExtraFacts = result.Facts };
     }
 
     // Member(remove, memberNames): the engine resolves and checks the whole set, then the file is written once.

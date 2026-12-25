@@ -338,7 +338,7 @@ internal class UsageTargetResolver
                         "Re-check the snippet against the current source for the " +
                         "specific candidate you meant, or supply filePath to pin resolution to one file.", MissingTargetKinds.Symbol, missingTargetName: symbolName)
                     {
-                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches))],
+                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches)), .. WithoutSnippetRetryFacts(query, solution, allMatches)],
                     };
                 }
             }
@@ -524,7 +524,7 @@ internal class UsageTargetResolver
                         "Re-check the snippet against the current source for the " +
                         "specific candidate you meant, or supply filePath to pin resolution to one file.", MissingTargetKinds.Symbol, missingTargetName: symbolName)
                     {
-                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches))],
+                        Facts = [.. RetryFacts(BuildFindReferencesNextCall(symbolName, allMatches)), .. WithoutSnippetRetryFacts(query, solution, allMatches)],
                     };
                 }
             }
@@ -635,9 +635,15 @@ internal class UsageTargetResolver
         }
 
         var site = ResolveDeclarationSite(typeMatch);
-        return $"'{symbolName}' is a type ({SymbolNavigationEngine.DescribeKind(typeMatch.Symbol)} at {site.File}:{site.Line}); a type resolves " +
-            "by name alone, so omit contextSnippet, or pass filePath of its declaration. ";
+        return $"'{symbolName}' is a type ({SymbolNavigationEngine.DescribeKind(typeMatch.Symbol)} at {site.File}:{site.Line}); a type is resolved " +
+            "by name or by the filePath of its declaration, not by contextSnippet. ";
     }
+
+    // The same call without the snippet, offered only when the by-name rules then select exactly one type.
+    private static IEnumerable<IEngineHint> WithoutSnippetRetryFacts(UsageTargetQuery query, Solution solution, IReadOnlyList<SemanticSymbolCandidate> matches)
+        => Narrow(query, solution, matches).Target?.Symbol is INamedTypeSymbol
+            ? [new RetryInputsHint(new Dictionary<string, string>(), ["contextSnippet", "lineBefore", "lineAfter"])]
+            : [];
 
     /// <summary>
     /// Structured form of the candidate hint used in ambiguity errors: up to 10 listed candidates

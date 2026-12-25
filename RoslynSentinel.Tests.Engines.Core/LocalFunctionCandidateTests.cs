@@ -224,6 +224,6 @@ public class LocalFunctionCandidateTests
 
         Assert.That(hint, Is.Not.Null);
         Assert.That(hint, Does.Contain("inside Type.Outer"));
-        Assert.That(hint, Does.Contain("containerName: \"Outer\""));
+        Assert.That(SyntaxTargetResolver.FindSelectableShadowedLocalFunction(candidates)?.EnclosingMemberName, Is.EqualTo("Outer"));
     }
 }

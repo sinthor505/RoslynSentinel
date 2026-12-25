@@ -35,7 +35,10 @@ public static class MemberSourcePaging
         RetryInputsHint? readTheType = member.IsConstructorForTypeName
             ? new RetryInputsHint(new Dictionary<string, string> { ["preferredTarget"] = "class" }, ["contextSnippet", "lineBefore", "lineAfter"])
             : null;
-        List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message) { Fact = readTheType }];
+        RetryInputsHint? readTheLocal = member.ShadowedLocalContainer is { } container
+            ? new RetryInputsHint(new Dictionary<string, string> { ["containerName"] = container }, ["contextSnippet", "lineBefore", "lineAfter"])
+            : null;
+        List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message) { Fact = readTheType ?? readTheLocal }];
         if (longLine)
         {
             notes.Add(LongLineItem(filePath, member.MemberStartLine, nextStartLine, member.MemberEndLine));

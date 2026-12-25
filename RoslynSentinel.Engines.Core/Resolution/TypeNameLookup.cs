@@ -275,6 +275,8 @@ public static class TypeNameLookup
         return $"{message} Check the spelling against the type declarations in the solution.{widen}";
     }
 
+    // TODO: candidate selections never carry projectName, and containerName only for tools that take it, so the last
+    // sentence stays the only statement of those selectors.
     private static string AmbiguousMessage(string typeName, IReadOnlyList<INamedTypeSymbol> types)
         => $"Type name '{typeName}' matches {types.Count} types: {ListTypes(types)}. "
             + "A dotted name (container.Type) or containerName selects by namespace or containing type; projectName selects by project.";

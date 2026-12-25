@@ -2051,6 +2051,7 @@ public class SymbolNavigationEngine
         var ranked = NameCandidates.Rank(variableName, distinct, d => d.Name);
         foreach (var (candidate, _) in ranked)
         {
+            // TODO: the variable miss still says "Retry with" in its message.
             parts.Add($"Did you mean '{candidate.Name}'? Retry with variableName: '{candidate.Name}'. It is declared at line {candidate.Line}; lineNumber: {candidate.Line} selects it.");
         }
 
@@ -2401,6 +2402,11 @@ public class SymbolNavigationEngine
         /// preferredTarget class returns that type.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsConstructorForTypeName { get; init; }
+
+        /// <summary>The containerName that reads the local function this pick passed over; null when there is none or no
+        /// single name selects it.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string? ShadowedLocalContainer { get; init; }
     }
     /// <summary>
     /// Lists the direct members of one container (class/struct/interface/record) in one file,
@@ -2536,7 +2542,7 @@ public class SymbolNavigationEngine
         }
 
         // Local functions rank below members and types (PreferMembersOverLocalFunctions). When one is dropped,
-        // shadowHint names it so the caller can retry with containerName.
+        // shadowHint names it and the containerName that selects it.
         var shadowHint = SyntaxTargetResolver.BuildShadowedLocalFunctionHint(allNameCandidates, sourceText);
         var namedCandidates = SyntaxTargetResolver.PreferMembersOverLocalFunctions(allNameCandidates);
         if (namedCandidates.Count == 0)
@@ -2641,7 +2647,8 @@ public class SymbolNavigationEngine
         // Only a single type of the name: a preferredTarget class read over several would be ambiguous.
         var isConstructorForTypeName = resolved.Kind == CandidateKind.Constructor
             && allNameCandidates.Count(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum) == 1;
-        return info with { Note = hint, IsConstructorForTypeName = isConstructorForTypeName };
+        var shadowedContainer = shadowHint is null ? null : SyntaxTargetResolver.FindSelectableShadowedLocalFunction(allNameCandidates)?.EnclosingMemberName;
+        return info with { Note = hint, IsConstructorForTypeName = isConstructorForTypeName, ShadowedLocalContainer = shadowedContainer };
     }
 
     // A row whose retry must ask for the constructor: an omitted preferredTarget reads the type.

@@ -379,8 +379,7 @@ public class AttributeEditEngine
 
         if (matches is not [var oldAttr])
         {
-            // The retry names the tool parameter (ModifyAttribute's existingAttribute), not this method's oldAttributeName: the caller sets the tool's.
-            throw MemberRefactoringNotFound.Attribute(oldAttributeName, targetName, targetNode, filePath.ToString(), "existingAttribute");
+            throw MemberRefactoringNotFound.Attribute(oldAttributeName, targetName, targetNode, filePath.ToString());
         }
 
         var textEdit = AttributeTextEditBuilder.BuildReplaceEdit(0, oldAttr, newAttributes, await _workspaceManager.ResolveEolAsync(document, cancellationToken));
@@ -430,7 +429,7 @@ public class AttributeEditEngine
         var removed = MatchExistingAttributes(memberTarget, attributeName);
         if (removed.Count == 0)
         {
-            throw MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute");
+            throw MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString());
         }
 
         var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !removed.Contains(a))))).Where(al => al.Attributes.Count > 0).ToList();

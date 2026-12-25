@@ -11,9 +11,8 @@ using RoslynSentinel.Common.NotFound;
 namespace RoslynSentinel.Tests.Engines.Core;
 
 // Direct tests of MemberRefactoringNotFound (the shared not-found factories for MemberRefactoringEngine). The factories have no engine
-// callers yet except through later sweep slices, so each one is driven here: a near-miss name gets the ranked "Did you mean ... Retry
-// with <param>" text (scoped routes); a file-wide near name is a RetryTargetHint fact, an alien name gets the no-similar-name fact,
-// and neither carries policy wording. ToolCallHint renders a bare tool
+// callers yet except through later sweep slices, so each one is driven here: a near-miss name is a RetryTargetHint fact (the batch
+// form keeps a retry sentence), an alien name gets the no-similar-name fact, and neither carries policy wording. ToolCallHint renders a bare tool
 // name when the tool catalog is not loaded in the test process, so the asserts name the tool, not its argument list.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -87,13 +86,6 @@ public sealed class MemberRefactoringNotFoundTests
     private static void AssertNoRetryHint(IEnumerable<IEngineHint> facts)
     {
         Assert.That(facts.OfType<RetryTargetHint>(), Is.Empty);
-    }
-
-    // Scoped routes (ScopedMessage: EnumMember, ConstructorParameter, Attribute, modifier, base type) and the batch sentence keep the retry text.
-    private static void AssertCandidate(string message, string candidate, string paramName)
-    {
-        Assert.That(message, Does.Contain($"Did you mean '{candidate}'? Retry with {paramName}: '{candidate}'."));
-        AssertFactsAndOptionsOnly(message);
     }
 
     private static void AssertNoCandidate(string message)
@@ -237,7 +229,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void EnumMember_NearMissName_RanksTheMemberOfThatEnum()
     {
         var ex = MemberRefactoringNotFound.EnumMember("Shiped", "OrderStatus", Status, FilePath);
-        AssertCandidate(ex.Message, "Shipped", "memberName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "Shiped", "Shipped");
         Assert.That(ex.Message, Does.Contain("Declared in enum 'OrderStatus': Pending, Shipped, Delivered."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Shiped"));
@@ -256,7 +248,7 @@ public sealed class MemberRefactoringNotFoundTests
     public void ConstructorParameter_NearMissName_RanksTheParameterAcrossConstructors()
     {
         var ex = MemberRefactoringNotFound.ConstructorParameter("curency", "OrderPricingCalculator", Calculator, FilePath);
-        AssertCandidate(ex.Message, "currency", "paramName");
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "curency", "currency");
         Assert.That(ex.Message, Does.Contain("Declared in the constructors of 'OrderPricingCalculator': rate, currency."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("parameter"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("curency"));
@@ -292,8 +284,8 @@ public sealed class MemberRefactoringNotFoundTests
     [Test]
     public void Attribute_NearMissName_RanksTheAttributeOfTheTarget()
     {
-        var ex = MemberRefactoringNotFound.Attribute("Serializabel", "OrderPricingCalculator", Calculator, FilePath, "oldAttributeName");
-        AssertCandidate(ex.Message, "Serializable", "oldAttributeName");
+        var ex = MemberRefactoringNotFound.Attribute("Serializabel", "OrderPricingCalculator", Calculator, FilePath);
+        AssertRetryHintCandidate(ex.Message, ex.Facts, "Serializabel", "Serializable");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("attribute"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Serializabel"));
     }

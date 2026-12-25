@@ -324,4 +324,20 @@ public class UsageTargetSearchTests
         Assert.That(hits.Target.Symbol!.ContainingType.Name, Is.EqualTo("IFoo"));
         Assert.That(hits.Items, Is.Empty);
     }
+
+    [Test]
+    public async Task ByName_SnippetMissForAType_OffersTheCallWithoutTheSnippet()
+    {
+        using var h = Create(("A.cs", OwnConstructorSource));
+
+        var callers = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(null, "Svc", contextSnippet: "no such line"));
+        var implementations = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync(null, "Svc", contextSnippet: "no such line"));
+
+        foreach (var ex in new[] { callers!, implementations! })
+        {
+            var retry = ex.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+            Assert.That(retry.Set, Is.Empty);
+            Assert.That(retry.Remove, Is.EqualTo(new[] { "contextSnippet", "lineBefore", "lineAfter" }));
+        }
+    }
 }

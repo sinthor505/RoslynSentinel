@@ -5,6 +5,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -81,6 +82,20 @@ public sealed class MemberLocalFunctionRemoveTests
         Assert.That(orderText, Does.Not.Contain("public int Helper() => 1;"));
         Assert.That(orderText, Does.Contain("int Helper() => 2;"));
         var summary = (AppliedChangeSummary)result;
-        Assert.That(summary.Description, Does.Contain("retry with containerName"), "The success message must name the shadowed local function and the containerName retry.");
+        var retry = summary.ExtraFacts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set, Is.EqualTo(new Dictionary<string, string> { ["containerName"] = "Run" }), "The shadowed local function is offered as a retry.");
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task RemoveMember_ShadowedLocalFunctionStillCalled_OffersNoRetry()
+    {
+        // Removing the local function would break Run, so no retry is offered for it.
+        const string src = "public class Order\n{\n    public int Helper() => 1;\n\n    public int Run()\n    {\n        int Helper() => 2;\n        return Helper();\n    }\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", autoStage: true);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(((AppliedChangeSummary)result).ExtraFacts, Is.Empty);
     }
 }

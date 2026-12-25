@@ -288,6 +288,26 @@ public class MemberEditEngine
     }
 
     /// <summary>
+    /// The retry that removes the shadowed local function after <paramref name="removed"/> is gone, only when it can pass:
+    /// one containerName selects it, it is not inside the removed declaration, and nothing in its enclosing member uses it.
+    /// </summary>
+    private static IReadOnlyList<IEngineHint> ShadowedLocalRemovalFacts(IReadOnlyList<SyntaxNodeCandidate> candidates, SyntaxNode removed)
+    {
+        if (SyntaxTargetResolver.FindSelectableShadowedLocalFunction(candidates) is not { } local
+            || local.Node.Ancestors().Contains(removed))
+        {
+            return [];
+        }
+
+        var owner = local.Node.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
+        var used = owner?.DescendantNodes().OfType<SimpleNameSyntax>()
+            .Any(name => name.Identifier.ValueText == local.Name && !local.Node.Span.Contains(name.Span)) ?? true;
+        return used
+            ? []
+            : [new RetryInputsHint(new Dictionary<string, string> { ["containerName"] = local.EnclosingMemberName! }, ["contextSnippet", "lineBefore", "lineAfter"])];
+    }
+
+    /// <summary>
     /// <see cref="SyntaxTargetResolver.SplitQualifiedMemberName"/> against the committed file. A name without a '.', or a file
     /// that cannot be read, comes back unchanged so the caller's own lookup reports the miss.
     /// </summary>
@@ -1049,6 +1069,7 @@ public class MemberEditEngine
             FilePath = filePath,
             Message = "// Member removed.",
             Warnings = shadowedLocalFunctionHint is null ? null : new[] { shadowedLocalFunctionHint },
+            Facts = shadowedLocalFunctionHint is null ? [] : ShadowedLocalRemovalFacts(allNameCandidates, member),
             UpdatedText = await RoslynFormattingHelper.RemoveNodePreservingTriviaAsync(document, root, member, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken: cancellationToken)
         };
     }
@@ -1253,6 +1274,7 @@ public class MemberEditEngine
         var hint = SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, filePath, "remove", memberName);
         if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => SyntaxTargetResolver.IsTypeKind(c.Kind)))
         {
+            // TODO: candidate selections never carry preferredTarget, so this sentence is the only statement of that selector.
             hint += $" Type '{memberName}' and its constructor both match; preferredTarget: class or preferredTarget: constructor selects one.";
         }
 

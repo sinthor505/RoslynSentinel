@@ -17,8 +17,8 @@ namespace RoslynSentinel.Engines.Core.NotFound;
 /// The not-found errors of <c>MemberRefactoringEngine</c> in one place (plan_not_found_error_orientation, Step 5c). A call site hands
 /// over what it has in hand (the wanted name, the syntax root or scope node, the file path) and gets back the
 /// <see cref="NotFoundException"/> to throw (or, for a site that returns a result message or a <see cref="BatchEditFailure"/>,
-/// the message text). The text states facts and offers prefilled options only: ranked "Did you mean 'X'? Retry with param: 'X'."
-/// hints, or the no-similar-name fact plus a prefilled GetFileOutline(filePath) call. Ranking is <see cref="NameCandidates.Rank{T}"/>
+/// the message text). The text states facts only: ranked "Did you mean 'X'?" names, each also a RetryTargetHint or RetryInputsHint
+/// fact that carries the retry, or the no-similar-name fact. Ranking is <see cref="NameCandidates.Rank{T}"/>
 /// (through <see cref="DeclarationNotFound"/> for a file-wide lookup); nothing here ranks names itself. Each exception keeps the
 /// missing-target kind and name the engine always passed, so the error code and catch blocks are unchanged.
 /// A call site is one line: <c>throw MemberRefactoringNotFound.Method(methodName, root, filePath);</c>
@@ -145,16 +145,16 @@ public static class MemberRefactoringNotFound
     // ---- Exception factories: lookups inside one declaration ----
 
     /// <summary>Enum member miss (kind "enum member"): RemoveEnumMember, ReplaceEnumMember. Lists the members of the named enum.</summary>
-    public static NotFoundException EnumMember(string memberName, string enumName, EnumDeclarationSyntax? enumDecl, string filePath, string paramName = "memberName")
-        => ScopedMiss(ScopedMessage("enum member", memberName, paramName, EnumMemberNames(enumDecl), $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
+    public static NotFoundException EnumMember(string memberName, string enumName, EnumDeclarationSyntax? enumDecl, string filePath)
+        => ScopedMiss(ScopedMessage("enum member", memberName, EnumMemberNames(enumDecl), $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Enum member miss from a caller that holds the enum's member names rather than its syntax (RemoveEnumMember, ReplaceEnumMember read them through GetContainerMembersAsync).</summary>
-    public static NotFoundException EnumMember(string memberName, string enumName, IEnumerable<string> enumMemberNames, string filePath, string paramName = "memberName")
-        => ScopedMiss(ScopedMessage("enum member", memberName, paramName, enumMemberNames, $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
+    public static NotFoundException EnumMember(string memberName, string enumName, IEnumerable<string> enumMemberNames, string filePath)
+        => ScopedMiss(ScopedMessage("enum member", memberName, enumMemberNames, $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Constructor parameter miss (kind "parameter"): ConstructorParameter remove. Lists the parameters of the class's constructors.</summary>
-    public static NotFoundException ConstructorParameter(string paramName, string className, ClassDeclarationSyntax? classDecl, string filePath, string retryParamName = "paramName")
-        => ScopedMiss(ScopedMessage("constructor parameter", paramName, retryParamName, ConstructorParameterNames(classDecl), $"the constructors of '{className}'", filePath), MissingTargetKinds.Parameter, paramName);
+    public static NotFoundException ConstructorParameter(string paramName, string className, ClassDeclarationSyntax? classDecl, string filePath)
+        => ScopedMiss(ScopedMessage("constructor parameter", paramName, ConstructorParameterNames(classDecl), $"the constructors of '{className}'", filePath), MissingTargetKinds.Parameter, paramName);
 
     /// <summary>
     /// The contextSnippet matched outside every constructor that declares <paramref name="paramName"/> (kind "parameter"): states the
@@ -173,11 +173,11 @@ public static class MemberRefactoringNotFound
     }
 
     /// <summary>
-    /// Attribute miss on a located target (kind "attribute"): ReplaceAttribute (pass <c>paramName: "oldAttributeName"</c>) and
-    /// RemoveAttribute. Lists the attributes the target carries.
+    /// Attribute miss on a located target (kind "attribute"): ReplaceAttribute and RemoveAttribute. Lists the attributes the
+    /// target carries.
     /// </summary>
-    public static NotFoundException Attribute(string attributeName, string targetName, SyntaxNode? target, string filePath, string paramName = "attributeName")
-        => ScopedMiss(ScopedMessage("attribute", attributeName, paramName, AttributeNames(target), $"'{targetName}'", filePath), MissingTargetKinds.Attribute, attributeName);
+    public static NotFoundException Attribute(string attributeName, string targetName, SyntaxNode? target, string filePath)
+        => ScopedMiss(ScopedMessage("attribute", attributeName, AttributeNames(target), $"'{targetName}'", filePath), MissingTargetKinds.Attribute, attributeName);
 
     // ---- Exception factories: documents and syntax that are present in the solution but unusable ----
 
@@ -261,7 +261,7 @@ public static class MemberRefactoringNotFound
     // A removal that found nothing to remove: the retry is the same call with the one input changed, so it is a RetryInputsHint.
     private static DeclarationNotFoundText NoEffectMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, Func<string, bool> isAcceptedValue)
     {
-        var miss = ScopedMessage(kindLabel, wanted, paramName, declaredNames, scope, null, retrySentence: false);
+        var miss = ScopedMessage(kindLabel, wanted, declaredNames, scope, null);
         var retries = miss.Facts.OfType<RetryTargetHint>()
             .Select(hint => hint.CorrectedValue!)
             .Where(name => name != wanted && isAcceptedValue(name))
@@ -275,19 +275,16 @@ public static class MemberRefactoringNotFound
     private static NotFoundException ScopedMiss(DeclarationNotFoundText miss, string missingTargetKind, string name)
         => new(miss.Message, missingTargetKind, name) { Facts = miss.Facts };
 
-    // A lookup inside one named declaration: candidates (retry prefilled) or the no-similar-name fact, and what the scope declares.
-    // retrySentence false: the text only names the near names; the caller reports the retry as facts alone.
-    // TODO: the enum member, constructor parameter and attribute misses still repeat their RetryTargetHint as a "Retry with" sentence.
-    private static DeclarationNotFoundText ScopedMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string scope, string? filePath, bool retrySentence = true)
+    // A lookup inside one named declaration: the near names (each also a RetryTargetHint fact, which carries the retry) or the
+    // no-similar-name fact, and what the scope declares.
+    private static DeclarationNotFoundText ScopedMessage(string kindLabel, string wanted, IEnumerable<string> declaredNames, string scope, string? filePath)
     {
         var names = Distinct(declaredNames);
         var candidates = NameCandidates.Rank(wanted, names, name => name);
         var parts = new List<string> { $"{Capitalize(kindLabel)} '{wanted}' was not found in {scope}." };
         if (candidates.Count > 0)
         {
-            parts.AddRange(candidates.Select(candidate => retrySentence
-                ? $"Did you mean '{candidate.Item}'? Retry with {paramName}: '{candidate.Item}'."
-                : $"Did you mean '{candidate.Item}'?"));
+            parts.AddRange(candidates.Select(candidate => $"Did you mean '{candidate.Item}'?"));
         }
         else if (names.Count == 0)
         {
@@ -369,6 +366,7 @@ public static class MemberRefactoringNotFound
         var listed = orderedNames.Count == 0
             ? "none"
             : string.Join(", ", orderedNames.Take(listCap)) + (orderedNames.Count > listCap ? $" (+{orderedNames.Count - listCap} more)" : string.Empty);
+        // TODO: the anchor miss still says "Retry with" in its message and reports no retry fact.
         var similarNote = candidateNames.Count > 0
             ? string.Concat(candidateNames.Select(c => $"Did you mean '{c}'? Retry with {anchorParam}: '{c}'. "))
             : $"No member of {containerKind} '{containerName}' has a similar name to '{anchorName}'. ";

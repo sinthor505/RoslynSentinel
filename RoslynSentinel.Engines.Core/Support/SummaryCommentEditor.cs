@@ -320,6 +320,7 @@ public class SummaryCommentEditor
         var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
         if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => SyntaxTargetResolver.IsTypeKind(c.Kind)))
         {
+            // TODO: candidate selections never carry preferredTarget, so this sentence is the only statement of that selector.
             hint += $" Type '{targetName}' and its constructor both match; preferredTarget: class or preferredTarget: constructor selects one.";
         }
 
