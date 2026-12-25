@@ -68,6 +68,13 @@ public static class StartupDisjointPlanStepFixture
     public static readonly StartupSetting<int> SharedSetting = StartupSetting.Int("--test-fixture-shared", null, 2, "Shared flag for the runner scope.", SettingScope.PlanStepRunner);
 }
 
+[StartupSettingGroup("Removed flag fixture")]
+[RemovedFlag("--test-fixture-old-mode", "--test-fixture-alpha,--test-fixture-beta")]
+public static class StartupRemovedFlagFixture
+{
+    public static readonly StartupSetting<bool> FlagSetting = StartupSetting.Bool("--test-fixture-removed-live", null, false, "Removed flag fixture live flag.", SettingScope.Server);
+}
+
 // Registry tests mutate StartupSettings static state (EnvironmentReader, EnvironmentNames, LastReport) and
 // the shared fixture setting values, so they must not run in parallel.
 [NonParallelizable]
@@ -132,6 +139,17 @@ public class StartupSettingRegistryTests
 
         Assert.That(report.Problems, Has.Count.EqualTo(1));
         Assert.That(report.Problems[0].Kind, Is.EqualTo(ConfigurationProblemKind.UnknownFlag));
+    }
+
+    [Test]
+    public void RemovedFlag_ProblemNamesReplacement()
+    {
+        var report = StartupSettings.ConfigureAll(
+            new[] { "--test-fixture-old-mode" }, Settings(typeof(StartupRemovedFlagFixture)), SettingScope.Server, haltOnErrors: false);
+
+        Assert.That(report.Problems, Has.Count.EqualTo(1));
+        Assert.That(report.Problems[0].Kind, Is.EqualTo(ConfigurationProblemKind.UnknownFlag));
+        Assert.That(report.Problems[0].Candidates, Is.EqualTo(new[] { "--test-fixture-alpha", "--test-fixture-beta" }));
     }
 
     // ---- T4: undeclared environment names are listed, never problems ----

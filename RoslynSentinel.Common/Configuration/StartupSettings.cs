@@ -432,8 +432,9 @@ public static class StartupSettings
             var name = equals < 0 ? token : token[..equals];
             if (!declared.Contains(name))
             {
+                var removed = FindRemovedFlag(name, settings);
                 problems.Add(new ConfigurationProblem(ConfigurationProblemKind.UnknownFlag, null, name, null,
-                    equals < 0 ? null : token[(equals + 1)..], null));
+                    equals < 0 ? null : token[(equals + 1)..], removed?.Expected, removed?.Candidates));
                 continue;
             }
 
@@ -442,6 +443,46 @@ public static class StartupSettings
                 i++;
             }
         }
+    }
+
+    /// <summary>The replacement named by every RemovedFlagAttribute with this flag on a group of the passed settings (all of them, not only those in scope), or null.</summary>
+    private static (string Expected, IReadOnlyList<string> Candidates)? FindRemovedFlag(string name, IReadOnlyList<StartupSetting> settings)
+    {
+        var candidates = new List<string>();
+        var groupTypes = new HashSet<Type>();
+        foreach (var setting in settings)
+        {
+            if (SettingGroupType.TryGetValue(setting, out var groupType))
+            {
+                groupTypes.Add(groupType);
+            }
+        }
+
+        foreach (var groupType in groupTypes)
+        {
+            foreach (var removed in groupType.GetCustomAttributes<RemovedFlagAttribute>())
+            {
+                if (!string.Equals(removed.Flag, name, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                foreach (var replacement in removed.Replacement.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!candidates.Contains(replacement, StringComparer.Ordinal))
+                    {
+                        candidates.Add(replacement);
+                    }
+                }
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        return ($"{name} was removed; use {string.Join(" or ", candidates)}.", candidates);
     }
 
     private static bool ConsumesNext(IEnumerable<StartupSetting> declarations, string next)
