@@ -148,6 +148,7 @@ FlagMigrationCandidateTests.cs | 1
 FoldPendingGuardTests.cs | 7
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
+GenerateMappingToolTests.cs | 1
 GenericContainerNameTests.cs | 9
 GetLargeResultTests.cs | 7
 GetMethodSourceTests.cs | 19
@@ -399,7 +400,7 @@ WorkspaceDebounceReloadTests.cs | 1
 WorkspaceLookupMissTests.cs | 17
 WorkspaceUnrestoredProjectHintTests.cs | 4
 WrapInUsingMissTests.cs | 2
-WrapRangeAndGenerationTests.cs | 13
+WrapRangeAndGenerationTests.cs | 12
 WrapRangeTryCatchMissAdvancedTests.cs | 13
 WriteRefusalTests.cs | 13
 ZeroHitSearchHintToolTests.cs | 9

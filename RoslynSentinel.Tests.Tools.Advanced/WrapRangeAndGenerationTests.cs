@@ -21,22 +21,6 @@ public sealed class WrapRangeAndGenerationTests
     // The original fixture was CRLF (a verbatim literal inside a CRLF file); the EOL guard compares against the document's endings.
     private static readonly string CrlfSimpleSource = SimpleSource.ReplaceLineEndings("\r\n");
 
-    private const string MappingSource = @"
-namespace TestProj;
-
-public class Order
-{
-    public int OrderId { get; set; }
-    public string CustomerName { get; set; }
-}
-
-public class OrderDto
-{
-    public int OrderId { get; set; }
-    public string CustomerName { get; set; }
-}
-";
-
     private const string AnonymousSource = @"
 namespace TestProj;
 
@@ -160,40 +144,6 @@ public class Writer
         var result = await ServiceError.ExpectAsync(() => tools.WrapRangeTool(reason: "test message", filePath: workspace.PathOf("Writer.cs"), startLine: 9, endLine: 11, wrapper: WrapRangeWrapper.@using, name: "stream"));
         Assert.That(result.Message, Does.Contain("'stream'"));
         Assert.That(result.Message, Does.Contain("'s'"));
-    }
-
-    // --- GenerateMapping ---
-    [Test]
-    [Category("GenerationTools")] // sentinel:auto-category
-    public async Task GenerateMapping_OrderToOrderDto_WritesMapperClassToNewFileAndLeavesSourceUnchanged()
-    {
-        var crlfMappingSource = MappingSource.ReplaceLineEndings("\r\n");
-        using var workspace = InMemoryWorkspace.Create(("Order.cs", crlfMappingSource));
-        // TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).
-        var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
-        var result = await tools.GenerateMapping(workspace.PathOf("Order.cs"), "Order", "OrderDto");
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(crlfMappingSource), "the source file must never be rewritten");
-        var mapper = workspace.ReadText("OrderToOrderDtoMapper.cs");
-        Assert.That(mapper, Does.Contain("namespace TestProj;"));
-        Assert.That(mapper, Does.Contain("static class OrderToOrderDtoMapper"));
-        Assert.That(mapper, Does.Contain("MapOrderToOrderDto"));
-        Assert.That(mapper, Does.Contain("dest.OrderId = source.OrderId;"));
-        Assert.That(mapper, Does.Contain("dest.CustomerName = source.CustomerName;"));
-    }
-
-    [Test]
-    [Category("GenerationTools")] // sentinel:auto-category
-    public async Task GenerateMapping_MapperFileAlreadyExists_RefusedWithoutOverwriting()
-    {
-        const string existingMapper = "namespace TestProj;\r\n\r\npublic static class Existing\r\n{\r\n}\r\n";
-        using var workspace = InMemoryWorkspace.Create(("Order.cs", MappingSource.ReplaceLineEndings("\r\n")), ("OrderToOrderDtoMapper.cs", existingMapper));
-        var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
-        var result = await tools.GenerateMapping(workspace.PathOf("Order.cs"), "Order", "OrderDto");
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("already exists"));
-        Assert.That(workspace.ReadText("OrderToOrderDtoMapper.cs"), Is.EqualTo(existingMapper));
     }
 
     // --- ConvertAnonymousToNamedTool ---
