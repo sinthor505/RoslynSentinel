@@ -24,8 +24,12 @@ public sealed record RenameSymbolView(
     [property: JsonPropertyName("fileRenameNote")] string? FileRenameNote,
     [property: JsonPropertyName("callSites")] IReadOnlyList<RewrittenFileSites>? CallSites,
     [property: JsonPropertyName("counterparts")] IReadOnlyList<ParameterCounterpart>? Counterparts,
-    [property: JsonPropertyName(WireKeys.OtherData), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasResponseHints
+    [property: JsonPropertyName(WireKeys.OtherData), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasResponseHints, IHasFacts
 {
+    /// <summary>The stored residual-mention rows, one fact per bucket. Not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => ResidualMentions?.Facts ?? [];
+
     /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
     [JsonIgnore]
     public IReadOnlyList<ResponseHint>? ResponseHints

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Server.Advanced.ServerControl;
@@ -65,11 +66,15 @@ public class ResidualMentionDetailPagingTests
         Assert.That(resultId, Is.Not.Null.And.Not.Empty);
 
         var view = ResidualMentionSummarizer.Summarize(mentions, "OldName", resultId);
-        Assert.That(view.Details, Is.Not.Null);
-        Assert.That(view.Details!.Keys, Is.EquivalentTo(new[] { "code", "comment", "nonSource" }));
-        Assert.That(view.Details["comment"], Does.Contain(resultId).And.Contain("successData.comment"));
+        var facts = view.Facts.Cast<StoredMentionsHint>().ToList();
+        Assert.That(facts.Select(fact => fact.Bucket), Is.EqualTo(new[] { "code", "comment", "nonSource" }));
+        var hint = new FactRenderDispatcher(new IFactRenderer[] { new StoredMentionsHintRenderer() })
+            .Render([facts[1]], new RenderContext(null, _ => true))
+            .Single();
+        Assert.That(hint.Tool, Is.EqualTo("GetLargeResult"));
+        Assert.That(hint.Arguments!["resultId"], Is.EqualTo(resultId));
 
-        var page = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, limit: 50, offset: 0, path: "successData.comment");
+        var page = await _tools.GetLargeResultTool(reason: "test message", resultId: hint.Arguments["resultId"], limit: 50, offset: 0, path: hint.Arguments["path"]);
         Assert.That(page.IsError, Is.False, page.ErrorData?.Message);
         var result = (EnvelopePageResult)page.SuccessData!;
         Assert.That(result.Path, Is.EqualTo("successData.comment"));

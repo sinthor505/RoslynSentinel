@@ -1,14 +1,23 @@
+using System.Text.Json.Nodes;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Server.Advanced.Delivery;
 using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Tools.Core.Envelope;
 
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// The AppliedChangeSummaryTests cases whose Note carries a GetLargeResult call: only a process with the server assembly
-/// renders it.
+/// The AppliedChangeSummaryTests cases whose written files are stored: the marshaller's largeResult pointer names the
+/// GetLargeResult call, which only a process with the server assembly renders.
 /// </summary>
 [TestFixture]
 public class AppliedChangeSummaryLargeResultNoteTests
@@ -38,8 +47,30 @@ public class AppliedChangeSummaryLargeResultNoteTests
         Validated: true,
         LineChanges: lineChanges.ToList());
 
+    // Marshals the summary as the server would, with the call's recorded files, and returns the largeResult pointer.
+    internal static async Task<(string ResultId, string Message)> StorePointerAsync(AppliedChangeSummary summary)
+    {
+        var root = Directory.CreateTempSubdirectory("rs-summary-").FullName;
+        try
+        {
+            var marshaller = new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance, () => root, () => ResultMarshallerMode.On);
+            var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
+            var method = typeof(AppliedChangeSummaryLargeResultNoteTests).GetMethod(nameof(StorePointerAsync), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            var text = (string)(await marshaller.MarshalAsync("Probe", method, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken))!;
+            var pointer = JsonNode.Parse(text)!["largeResult"]!;
+            return (pointer["resultId"]!.GetValue<string>(), pointer["message"]!.GetValue<string>());
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static IEngineHint[] UndoAndRead(AppliedChangeSummary summary) =>
+        [new UndoChangeHint(summary.ChangeId!), new ReadTargetHint(summary.AffectedFiles.Single().ToString())];
+
     [Test]
-    public void RealApply_WithDetachedChangedFiles_NotePointsAtLargeResultAndTheChangedFilesPath()
+    public async Task RealApply_WithDetachedChangedFiles_PointerNamesTheChangedFilesPathAndFactsNameTheFile()
     {
         DetachChangedFilesOnTheCall();
         var filePath = new FilePathWrapper("test.cs");
@@ -51,9 +82,10 @@ public class AppliedChangeSummaryLargeResultNoteTests
             ChangedContent: null,
             Validated: true);
 
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("largeResult.resultId"));
-        Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
+        Assert.That(summary.Facts, Is.EqualTo(UndoAndRead(summary)));
+        var pointer = await StorePointerAsync(summary);
+        Assert.That(pointer.ResultId, Is.Not.Empty);
+        Assert.That(pointer.Message, Does.Contain("successData.changedFiles"));
     }
 
     [Test]
@@ -63,12 +95,12 @@ public class AppliedChangeSummaryLargeResultNoteTests
         DetachChangedFilesOnTheCall();
         var summary = AppliedWith(new FileLineChange("test.cs", 1, 1, false, new[] { "12-14" }));
 
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
+        Assert.That(summary.Note, Does.Contain("largeResult"));
+        Assert.That(summary.Note, Does.Contain("changedRanges"));
     }
 
     [Test]
-    public void NonValidatedSiteWithDetachedChangedFiles_NoteNamesGetLargeResult()
+    public async Task NonValidatedSiteWithDetachedChangedFiles_PointerNamesTheChangedFilesPathAndFactsNameTheFile()
     {
         DetachChangedFilesOnTheCall();
         var filePath = new FilePathWrapper("test.cs");
@@ -80,7 +112,9 @@ public class AppliedChangeSummaryLargeResultNoteTests
             ChangedContent: null,
             Validated: false);
 
-        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
-        Assert.That(summary.Note, Does.Contain("successData.changedFiles"));
+        Assert.That(summary.Facts, Is.EqualTo(UndoAndRead(summary)));
+        var pointer = await StorePointerAsync(summary);
+        Assert.That(pointer.ResultId, Is.Not.Empty);
+        Assert.That(pointer.Message, Does.Contain("successData.changedFiles"));
     }
 }

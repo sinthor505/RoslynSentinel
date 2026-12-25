@@ -9,6 +9,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -27,7 +28,7 @@ namespace RoslynSentinel.Tests.Services.Basic;
 /// Runs on an InMemoryWorkspace (no MSBuild load). A real apply detaches its written files as the "changedFiles" payload
 /// of the call's ToolCallContext (proposal_side_stores_never_inline.md, slice 4); the marshaller stores it, which is asserted
 /// in Tests.Server ToolResultMarshallerDetachedTests. Here a ToolCallContext is set only by the test that checks the detach;
-/// without one nothing is detached and the Note falls back to ReadFileTool.
+/// without one nothing is detached and the summary still carries the ReadTargetHint fact.
 /// NonParallelizable: ChangedContentOptions.InlineOnApply is process-wide static state that one test flips.
 /// </summary>
 [TestFixture]
@@ -92,8 +93,7 @@ public class CompactResultDefaultTests
             Assert.That(summary.Status, Is.EqualTo("applied"));
             Assert.That(summary.ChangedContent, Is.Null, "a real apply must not echo the file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
-            Assert.That(summary.Note, Does.Contain("ReadFile"));
-            Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint(summary.ChangeId!) }));
+            Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint(summary.ChangeId!), new ReadTargetHint(summary.AffectedFiles.Single().ToString()) }));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public virtual int Target()"), "the edit must have landed");
     }
@@ -102,7 +102,7 @@ public class CompactResultDefaultTests
     public async Task ModifyModifier_Applied_WithoutToolCallContext_NothingIsDetachedAndNoteFallsBackToReadFileAsync()
     {
         // No ToolCallContext (an engine or test calling the tool directly): DetachCurrent is a no-op, so the Note must not
-        // advertise GetLargeResultTool for a payload that was never declared.
+        // point at a largeResult for a payload that was never declared.
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var tools = BuildTools(workspace.Manager);
         Assert.That(OperationContext.Current, Is.Null, "precondition: no tool call context");
@@ -113,8 +113,8 @@ public class CompactResultDefaultTests
         var summary = result;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(summary.Note, Does.Contain("ReadFile"));
-            Assert.That(summary.Note, Does.Not.Contain("GetLargeResult"));
+            Assert.That(summary.Facts, Does.Contain(new ReadTargetHint(summary.AffectedFiles.Single().ToString())));
+            Assert.That(summary.Note, Does.Not.Contain("largeResult"));
         }
     }
 

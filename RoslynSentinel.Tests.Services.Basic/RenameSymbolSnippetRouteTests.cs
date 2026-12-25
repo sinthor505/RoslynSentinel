@@ -221,6 +221,8 @@ public sealed class RenameSymbolSnippetRouteTests
             "    public static string Find(string? Scope = null) => Scope ?? \"containingType\";\n" +
             "}\n";
         using var workspace = InMemoryWorkspace.Create(("Api.cs", Crlf(literalSource)));
+        // A solution root lets the full mention rows be stored, which is what the StoredMentionsHint facts name.
+        workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService>(workspace.Manager);
 
         var result = await tools.RenameSymbol(
@@ -236,6 +238,8 @@ public sealed class RenameSymbolSnippetRouteTests
         var residual = ViewOf(result).ResidualMentions;
         Assert.That(residual, Is.Not.Null);
         Assert.That(residual!.ByBucket.GetValueOrDefault("string"), Is.GreaterThanOrEqualTo(1));
+        Assert.That(ViewOf(result).Facts.OfType<StoredMentionsHint>().Select(fact => fact.Bucket), Is.EquivalentTo(residual.ByBucket.Keys));
+        Directory.Delete(Path.GetDirectoryName(workspace.PathOf("Test.sln"))!, recursive: true);
     }
 
     [Test]

@@ -160,6 +160,8 @@ function Invoke-McpTool($Server, [string]$Tool, [System.Collections.IDictionary]
         Message  = if ($data.errorData.message) { $data.errorData.message } elseif ($message.result.isError) { $text } else { $null }
         Warnings = @($success.warnings | Where-Object { $_ })
         Mentions = $applied.residualMentions   # stale names a namespace change left in comments, strings and non-source files
+        # The stored result holding every mention row: a GetLargeResult hint whose path is not the written files' text.
+        MentionsResultId = @($data.hints | Where-Object { $_.tool -eq 'GetLargeResult' -and $_.arguments.path -ne 'successData.changedFiles' })[0].arguments.resultId
         Raw      = $text
     }
 }
@@ -189,13 +191,14 @@ function Invoke-PlaybookTool($Server, [string]$StepId, [string]$Tool, [System.Co
 # Prints the stale-name report of a namespace change and copies its full rows into the run directory. The inline
 # report holds a few examples per bucket; the rest is a stored large result under the solution, which outlives the
 # private server.
-function Write-ResidualMentions($Mentions, [string]$RepoRoot, [string]$RowsFile) {
+function Write-ResidualMentions($Mentions, [string]$ResultId, [string]$RepoRoot, [string]$RowsFile) {
     $counts = @($Mentions.byBucket.PSObject.Properties | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', '
     Write-Host "       stale names left: $($Mentions.total) ($counts)"
     foreach ($bucket in $Mentions.examples.PSObject.Properties) {
         foreach ($example in $bucket.Value) { Write-Host "         $($example.path):$($example.line)  $($example.excerpt.Trim())" }
     }
-    $id = [regex]::Match([string]@($Mentions.details.PSObject.Properties.Value)[0], '[0-9a-f]{32}').Value
+    # An older server build put the calls in residualMentions.details instead of hints.
+    $id = if ($Mentions.details) { [regex]::Match([string]@($Mentions.details.PSObject.Properties.Value)[0], '[0-9a-f]{32}').Value } else { $ResultId }
     $stored = if ($id) { Get-Item -Path (Join-Path $RepoRoot ".roslynsentinel\largeresults\*_$id.json") -ErrorAction SilentlyContinue }
     if ($stored) {
         Copy-Item -LiteralPath $stored.FullName -Destination $RowsFile
@@ -310,7 +313,7 @@ function Invoke-PlaybookRun {
             Set-Content -LiteralPath $responseFile -Value $result.Raw
             Write-Host ('{0,-4} {1} [{2}] {3} {4}' -f $(if ($result.Ok) { 'ok' } else { 'FAIL' }), $Step.id, $Phase, $Step.tool, $result.Status)
             foreach ($warning in $result.Warnings) { Write-Host "       warning $($warning.kind) $($warning.memberName)" }
-            if ($result.Mentions) { Write-ResidualMentions $result.Mentions $repoRoot ($responseFile -replace '\.json$', '.mentions.json') }
+            if ($result.Mentions) { Write-ResidualMentions $result.Mentions $result.MentionsResultId $repoRoot ($responseFile -replace '\.json$', '.mentions.json') }
             if (-not $result.Ok) {
                 Write-Host "       $($result.Code): $($result.Message)"
                 Write-Host "       full response: $responseFile"

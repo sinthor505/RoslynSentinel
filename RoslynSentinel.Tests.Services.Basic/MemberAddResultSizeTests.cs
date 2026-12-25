@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -85,7 +86,7 @@ public class MemberAddResultSizeTests
             Assert.That(summary.DryRun, Is.False);
             Assert.That(summary.ChangedContent, Is.Null, "an applied add must not echo the whole file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
-            Assert.That(summary.Note, Does.Contain("ReadFile"));
+            Assert.That(summary.Facts, Does.Contain(new ReadTargetHint(summary.AffectedFiles.Single().ToString())));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public int Added() => 42;"), "the add must have landed");
     }
@@ -125,7 +126,7 @@ public class MemberAddResultSizeTests
             Assert.That(summary.DryRun, Is.False);
             Assert.That(summary.ChangedContent, Is.Null, "an applied addTopLevelType must not echo the whole file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
-            Assert.That(summary.Note, Does.Contain("ReadFile"));
+            Assert.That(summary.Facts, Does.Contain(new ReadTargetHint(summary.AffectedFiles.Single().ToString())));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("class AddedTopLevelType"), "the type must have landed");
     }

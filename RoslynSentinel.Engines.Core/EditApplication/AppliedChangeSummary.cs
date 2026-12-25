@@ -4,8 +4,8 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Core.EditApplication;
 
@@ -180,6 +180,12 @@ public record AppliedChangeSummary(
                 facts.Add(new UndoChangeHint(ChangeId));
             }
 
+            // Several written files are named by affectedFiles; one read call is only useful for a single file.
+            if (ContentNotEchoed && AffectedFiles.Count == 1)
+            {
+                facts.Add(new ReadTargetHint(AffectedFiles[0].ToString()));
+            }
+
             return facts;
         }
     }
@@ -213,35 +219,32 @@ public record AppliedChangeSummary(
             // callers that surface it.
             if (!string.IsNullOrEmpty(ChangeId))
             {
-                return "Written to disk." + NotEchoedHint();
+                return "Written to disk." + NotEchoedNote();
             }
 
             return AffectedFiles.Count == 0
                 ? "No changes were produced, so nothing was written and there is nothing to undo. If you expected a change, the operation matched no target."
-                : "Written to disk, but NOT reversible: the server could not record an undo entry for this change, so UndoChange cannot revert it. Revert manually (e.g. via version control) if needed." + NotEchoedHint();
+                : "Written to disk, but NOT reversible: the server could not record an undo entry for this change. Revert manually (e.g. via version control) if needed." + NotEchoedNote();
         }
     }
 
-    private string NotEchoedHint()
+    /// <summary>true when the write happened but the response does not carry the new text.</summary>
+    private bool ContentNotEchoed => !DryRun && !NotWritten && ChangedContent == null && (Validated || ContentStored);
+
+    /// <summary>The real apply recorded its written files (ValidateAndApplyHelper.RecordChangedFiles), so they are stored with the response. False without a ToolCallContext.</summary>
+    private static bool ContentStored => OperationContext.Current?.ChangedFiles.Count > 0;
+
+    private string NotEchoedNote()
     {
-        if (ChangedContent != null)
+        if (!ContentNotEchoed)
         {
             return "";
         }
 
-        // Rows that carry changedRanges let the caller read only the added lines instead of the whole file (new files carry none).
-        var rangesSentence = LineChanges?.Any(change => change.ChangedRanges is { Count: > 0 }) == true
-            ? $" To check only what changed, read the ranges in lineChanges[].changedRanges with {ToolCallHint.Call("ReadFile")} (startLine, endLine)."
+        var stored = ContentStored ? "; it is stored with this response (see largeResult)" : "";
+        var ranges = LineChanges?.Any(change => change.ChangedRanges is { Count: > 0 }) == true
+            ? " The changed lines are in lineChanges[].changedRanges."
             : "";
-
-        // The real apply recorded its written files (ValidateAndApplyHelper.RecordChangedFiles); this summary has no id of its
-        // own, because the DTO is serialized before the marshaller stores the payload. The id is the response's largeResult.resultId.
-        // Without a ToolCallContext (an engine or a test calling the code directly) nothing was recorded, so the read-it-yourself note below applies.
-        if (OperationContext.Current?.ChangedFiles.Count > 0)
-        {
-            return $" The updated content is not echoed; it is stored with this response (largeResult.resultId): fetch it with {LargeResultHints.FetchCall("<largeResult.resultId>", path: "successData." + ChangedFile.PayloadName)}, or read the file with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}";
-        }
-
-        return Validated ? $" The updated content is not echoed; read it with {ToolCallHint.Call("ReadFile")}, GetMethodSource or {ToolCallHint.Call("Member", ("operation", "view"))}.{rangesSentence}" : "";
+        return $" The updated content is not echoed{stored}.{ranges}";
     }
 }

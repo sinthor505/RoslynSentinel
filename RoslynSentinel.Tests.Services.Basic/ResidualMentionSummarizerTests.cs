@@ -56,6 +56,8 @@ public class ResidualMentionSummarizerTests
 
     private static string Key(ResidualBucket bucket) => ResidualMentionSummarizer.BucketName(bucket);
 
+    private static StoredMentionsHint Stored(ResidualBucket bucket) => new(Key(bucket), FakeResultId, ResidualMentionSummarizer.DetailPath(bucket));
+
     /// <summary>
     /// 1200 mentions over 30 files in scan order, buckets interleaved (index % 5). f00-f02 hold 100 each, f03-f11 hold
     /// 34 each, f12-f29 hold 33 each (300 + 306 + 594 = 1200). Top files therefore tie at 34 and the ordinal tie-break
@@ -126,12 +128,11 @@ public class ResidualMentionSummarizerTests
             Assert.That(actual, Is.EqualTo(expected), Key(bucket));
         }
 
-        // Details: one entry per non-empty bucket when a detail id is given.
-        Assert.That(view.Details, Is.Not.Null);
-        Assert.That(view.Details!.Keys, Is.EquivalentTo(new[] { "code", "comment", "string", "pathLike", "nonSource" }));
+        // Facts: one per non-empty bucket when a detail id is given, none without it.
+        Assert.That(view.Facts, Is.EqualTo(AllBuckets.Select(Stored).ToArray()));
 
-        var noDetails = ResidualMentionSummarizer.Summarize(mentions, OldName, null);
-        Assert.That(noDetails.Details, Is.Null);
+        var notStored = ResidualMentionSummarizer.Summarize(mentions, OldName, null);
+        Assert.That(notStored.Facts, Is.Empty);
     }
 
     [Test]
@@ -150,7 +151,7 @@ public class ResidualMentionSummarizerTests
         Assert.That(view.ByBucket["code"], Is.EqualTo(2));
         Assert.That(view.ByBucket["comment"], Is.EqualTo(1));
         Assert.That(view.Examples.Keys, Is.EquivalentTo(new[] { "code", "comment" }));
-        Assert.That(view.Details!.Keys, Is.EquivalentTo(new[] { "code", "comment" }));
+        Assert.That(view.Facts, Is.EqualTo(new[] { Stored(ResidualBucket.Code), Stored(ResidualBucket.Comment) }));
     }
 
     [Test]
@@ -283,28 +284,27 @@ public class ResidualMentionSummarizerTests
     [Test]
     public void Summarize_ZeroMentions_ReturnsTotalZeroAndEmptyCollections()
     {
-        // Observed behaviour: no special case for zero. Total 0, empty maps and lists, Details null without an id.
+        // Observed behaviour: no special case for zero. Total 0, empty maps and lists, no facts.
         var view = ResidualMentionSummarizer.Summarize(new List<ResidualMention>(), OldName, null);
 
         Assert.That(view.Total, Is.EqualTo(0));
         Assert.That(view.ByBucket, Is.Empty);
         Assert.That(view.TopFiles, Is.Empty);
         Assert.That(view.Examples, Is.Empty);
-        Assert.That(view.Details, Is.Null);
+        Assert.That(view.Facts, Is.Empty);
     }
 
     [Test]
-    public void Summarize_ZeroMentionsWithDetailId_ReturnsEmptyDetails()
+    public void Summarize_ZeroMentionsWithDetailId_ReturnsNoFacts()
     {
         var view = ResidualMentionSummarizer.Summarize(new List<ResidualMention>(), OldName, FakeResultId);
 
         Assert.That(view.Total, Is.EqualTo(0));
-        Assert.That(view.Details, Is.Not.Null);
-        Assert.That(view.Details!, Is.Empty);
+        Assert.That(view.Facts, Is.Empty);
     }
 
     [Test]
-    public void Serialize_WireOptions_UseCamelCaseKeysAndNullDetails()
+    public void Serialize_WireOptions_UseCamelCaseKeysAndNoDetailsOrFactsKey()
     {
         var mentions = new List<ResidualMention>
         {
@@ -325,8 +325,9 @@ public class ResidualMentionSummarizerTests
         Assert.That(root["examples"]!["code"]![0]!["line"]!.GetValue<int>(), Is.EqualTo(3));
         Assert.That(root["examples"]!["code"]![0]!["excerpt"], Is.Not.Null);
 
-        // details null: the property is either omitted or written as null; both read as null here.
-        Assert.That(root["details"], Is.Null);
+        // The calls for the stored rows travel as facts, never in the payload.
+        Assert.That(root.ContainsKey("details"), Is.False);
+        Assert.That(root.ContainsKey("facts"), Is.False);
     }
 
     [Test]

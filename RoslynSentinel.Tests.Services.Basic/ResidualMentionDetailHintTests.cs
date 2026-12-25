@@ -1,16 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic.TypeFiles;
-using RoslynSentinel.Server.Advanced.ServerControl;
+using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Basic.Refactoring;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
-/// The ResidualMentionSummarizerTests cases that depend on the detail hints, which are GetLargeResult calls: only a
-/// process with the server assembly renders them.
+/// The stored-mention facts of a residual summary rendered into their GetLargeResult calls, and the wire form without them.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")]
@@ -30,10 +30,6 @@ public class ResidualMentionDetailHintTests
 
     // Only combined into mention paths, never written to.
     private readonly string _root = Path.Combine(Path.GetTempPath(), "ResidualHint_" + Guid.NewGuid().ToString("N"));
-
-    // The hint catalog force-loads only Tools.*; GetLargeResult is declared by the server assembly.
-    [OneTimeSetUp]
-    public void LoadServerToolAssembly() => _ = typeof(LargeResultTools).Assembly;
 
     private ResidualMention Mention(string relative, int line, string text, ResidualBucket bucket, int column) =>
         new(new FilePathWrapper(Path.Combine(_root, relative), _root), line, text, bucket, column);
@@ -61,21 +57,27 @@ public class ResidualMentionDetailHintTests
     }
 
     [Test]
-    public void Summarize_DetailHints_AreExactlyFetchCallForEachBucketPath()
+    public void Summarize_DetailFacts_RenderOneGetLargeResultCallPerBucket()
     {
         var view = ResidualMentionSummarizer.Summarize(VolumeMentions(), OldName, FakeResultId);
+        var dispatcher = new FactRenderDispatcher(new IFactRenderer[] { new StoredMentionsHintRenderer() });
 
-        Assert.That(view.Details, Is.Not.Null);
-        foreach (var bucket in AllBuckets)
+        var hints = dispatcher.Render(view.Facts, new RenderContext(null, _ => true));
+
+        Assert.That(hints, Has.Count.EqualTo(AllBuckets.Length));
+        foreach (var (bucket, hint) in AllBuckets.Zip(hints))
         {
-            string hint = view.Details![Key(bucket)];
-            Assert.That(hint, Is.EqualTo(LargeResultHints.FetchCall(FakeResultId, path: ResidualMentionSummarizer.DetailPath(bucket))), Key(bucket));
-            Assert.That(hint, Does.Contain(FakeResultId));
+            Assert.That(hint.Tool, Is.EqualTo("GetLargeResult"), Key(bucket));
+            Assert.That(hint.Arguments, Is.EqualTo(new Dictionary<string, string>
+            {
+                ["resultId"] = FakeResultId,
+                ["path"] = WirePaths.ToWire(ResidualMentionSummarizer.DetailPath(bucket)),
+            }), Key(bucket));
         }
     }
 
     [Test]
-    public void Serialize_WithDetailId_WritesCamelCaseBucketKeysUnderDetails()
+    public void Serialize_WithDetailId_WritesNoDetailsOrFactsKey()
     {
         var mentions = new List<ResidualMention>
     {
@@ -83,15 +85,15 @@ public class ResidualMentionDetailHintTests
         Mention("c.md", 1, "OldName docs", ResidualBucket.NonSource, 0),
     };
 
-        var json = JsonSerializer.Serialize(ResidualMentionSummarizer.Summarize(mentions, OldName, FakeResultId), ModelContextProtocol.McpJsonUtilities.DefaultOptions);
-        var root = JsonNode.Parse(json)!.AsObject();
+        var view = ResidualMentionSummarizer.Summarize(mentions, OldName, FakeResultId);
+        var root = JsonNode.Parse(JsonSerializer.Serialize(view, ModelContextProtocol.McpJsonUtilities.DefaultOptions))!.AsObject();
 
-        var details = root["details"]!.AsObject();
-        Assert.That(details.Select(p => p.Key), Is.EquivalentTo(new[] { "code", "nonSource" }));
-        Assert.That(details["nonSource"]!.GetValue<string>(), Does.Contain(FakeResultId));
+        Assert.That(view.Facts.Cast<StoredMentionsHint>().Select(fact => (fact.Bucket, fact.ResultId)),
+            Is.EqualTo(new[] { ("code", FakeResultId), ("nonSource", FakeResultId) }));
+        Assert.That(root.ContainsKey("details"), Is.False);
+        Assert.That(root.ContainsKey("facts"), Is.False);
     }
 
-    // Here because the detail hints count towards the size and only render in full with the server assembly loaded.
     [Test]
     public void Serialize_VolumeCase_StaysUnderEightThousandChars()
     {

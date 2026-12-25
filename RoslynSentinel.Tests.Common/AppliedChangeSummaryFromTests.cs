@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Common.EngineHints;
 
@@ -170,7 +171,7 @@ public class AppliedChangeSummaryFromTests
         var extra = new UndoChangeHint("other");
         var summary = AppliedChangeSummary.From(new ApplyOutcome("abc", false), [File], "described") with { ExtraFacts = [extra] };
 
-        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { extra, new UndoChangeHint("abc") }));
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { extra, new UndoChangeHint("abc"), new ReadTargetHint(File.ToString()) }));
     }
 
     private static string[] RetryInputs(AppliedChangeSummary summary) =>

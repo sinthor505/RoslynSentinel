@@ -533,6 +533,7 @@ public sealed class MoveFileSetTests
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.ResidualMentions?.ByBucket, Does.ContainKey("string"));
         Assert.That(result.ResidualMentions!.Examples["string"].Select(example => example.Path), Has.Some.EndsWith("MovedNamed/UpdateNamed.cs"));
+        Assert.That(result.Facts.OfType<StoredMentionsHint>().Select(fact => fact.Bucket), Is.EquivalentTo(result.ResidualMentions.ByBucket.Keys));
     }
 
     [Test]

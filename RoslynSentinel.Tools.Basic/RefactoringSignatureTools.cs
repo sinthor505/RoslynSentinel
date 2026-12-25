@@ -28,7 +28,7 @@ public class RefactoringSignatureTools
 
     [McpServerTool(Name = "RenameSymbol")]
     [Produces(DataTag.ChangeId)]
-    [Description("Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type (fileRenamed). Returns changeId, updatedHandle, residualMentions (summary of old-name hits it couldn't reach; rows via details). Types/members: does not touch using directives (use UsingDirective). Namespace: docCommentId N:Ns.Name, newName = new last segment. Or target any symbol, including a parameter or local, by filePath + contextSnippet + symbolName.")]
+    [Description("Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type (fileRenamed). Returns changeId, updatedHandle, residualMentions (summary of old-name hits it couldn't reach; rows via hints). Types/members: does not touch using directives (use UsingDirective). Namespace: docCommentId N:Ns.Name, newName = new last segment. Or target any symbol, including a parameter or local, by filePath + contextSnippet + symbolName.")]
     public Task<object> RenameSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("New name for the symbol. Must be a valid C# identifier.")] string newName,

@@ -11,7 +11,6 @@ RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs
 RoslynSentinel.Engines.Advanced/LogicOptimizationEngine.cs
-RoslynSentinel.Engines.Core/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Engines.Core/Navigation/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs

@@ -50,9 +50,11 @@ public sealed record NamespaceChangeView : AppliedChangeSummary
 
         var detailResultId = await ResidualMentionDetailStore.StoreAsync(mentions, solutionRoot, cancellationToken);
         var example = staleNames.Where(change => mentions.Any(mention => mention.LineText.Contains(change.OldName, StringComparison.Ordinal))).Take(1).ToList();
+        var residual = ResidualMentionSummarizer.Summarize(mentions, string.Empty, detailResultId);
         return view with
         {
-            ResidualMentions = ResidualMentionSummarizer.Summarize(mentions, string.Empty, detailResultId),
+            ExtraFacts = [.. view.ExtraFacts, .. residual.Facts],
+            ResidualMentions = residual,
             ResidualMentionsNote = ResidualMentionSummarizer.NamespaceNote(example.Count == 0 ? staleNames[0] : example[0], mentions.Count),
         };
     }

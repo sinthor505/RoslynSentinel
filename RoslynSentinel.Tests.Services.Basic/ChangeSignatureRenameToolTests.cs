@@ -58,6 +58,8 @@ public sealed class ChangeSignatureRenameToolTests
                 "    public int Add(int a, int b, int c) => a + c;",
                 "    public string Describe() => \"a\";",
                 "}")));
+        // A solution root lets the full mention rows be stored, which is what the StoredMentionsHint facts name.
+        workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), methodName: "Add",
             parameters: new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "x"), new ChangeSignatureParameterInput(OriginalIndex: 2) });
@@ -67,6 +69,8 @@ public sealed class ChangeSignatureRenameToolTests
         Assert.That(residual, Is.Not.Null);
         var entry = residual!.Single(e => e.OldName == "a");
         Assert.That(entry.Mentions.ByBucket.GetValueOrDefault("string"), Is.GreaterThan(0));
+        Assert.That(result.Facts.OfType<StoredMentionsHint>().Select(fact => fact.Bucket), Is.EquivalentTo(residual.SelectMany(e => e.Mentions.ByBucket.Keys)));
+        Directory.Delete(Path.GetDirectoryName(workspace.PathOf("Test.sln"))!, recursive: true);
     }
 
     [Test]

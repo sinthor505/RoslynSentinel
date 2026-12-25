@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -16,9 +18,9 @@ using RoslynSentinel.Tools.Core.Envelope;
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// The compact-result Note of a real apply names the GetLargeResult call for the detached changedFiles. Lives here because
-/// only a process with the server assembly renders that call (the other compact-result cases are CompactResultDefaultTests
-/// in Tests.Tools.Basic).
+/// The detached changedFiles of a real apply are named by the marshaller's largeResult pointer. Lives here because only a
+/// process with the server assembly renders that pointer's GetLargeResult call (the other compact-result cases are
+/// CompactResultDefaultTests in Tests.Services.Basic).
 /// </summary>
 [TestFixture]
 [NonParallelizable]
@@ -85,6 +87,9 @@ public class CompactResultLargeResultNoteTests
         Assert.That(rows[0].Path, Does.EndWith("CompactResultFixture.cs"));
         Assert.That(rows[0].Text, Does.Contain("public virtual int Target()"), "the detached text must be the updated file");
         Assert.That(JsonSerializer.Serialize(summary), Does.Not.Contain("public virtual int Target()"), "the file text is not in the serialized summary");
-        Assert.That(summary.Note, Does.Contain("GetLargeResult").And.Contain("largeResult.resultId").And.Contain("successData.changedFiles"));
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint(summary.ChangeId!), new ReadTargetHint(summary.AffectedFiles.Single().ToString()) }));
+        var pointer = await AppliedChangeSummaryLargeResultNoteTests.StorePointerAsync(summary);
+        Assert.That(pointer.ResultId, Is.Not.Empty);
+        Assert.That(pointer.Message, Does.Contain("successData.changedFiles"));
     }
 }

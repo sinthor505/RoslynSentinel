@@ -4,35 +4,18 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Common;
 
 [TestFixture]
-[NonParallelizable] // writes the process-wide static ToolCallHint.Current
+[NonParallelizable] // one test flips the process-wide ChangedContentOptions.InlineOnApply
 public class AppliedChangeSummaryTests
 {
-    private const string ReadFileSchema = """{"type":"object","properties":{"reason":{"type":"string"},"filePath":{"type":"string"},"startLine":{"type":"integer"},"endLine":{"type":"integer"}},"required":["reason","filePath"]}""";
-
     [SetUp]
     [TearDown]
     public void ResetContext() => OperationContext.Set(null);
-
-    // Tests.Common never installs the server's tool-surface hooks, so the hint fallback catalog is empty and a rendered
-    // call degrades to the bare tool name. Install a small fixture catalog so the Note's ReadFile(...) call renders.
-    [SetUp]
-    public void InstallFixtureHintCatalog()
-    {
-        using var readFile = JsonDocument.Parse(ReadFileSchema);
-        ToolCallHint.Current = ToolSignatureCatalog.FromSchemas(new[]
-        {
-            KeyValuePair.Create("ReadFile", readFile.RootElement.Clone()),
-        });
-    }
-
-    [TearDown]
-    public void RestoreHintCatalog() => ToolCallHint.Current = null!;
 
     // A real apply's ValidateAndApplyHelper detaches its written files on the call's context; the Note reads that to point at largeResult.
     private static void DetachChangedFilesOnTheCall()
@@ -94,7 +77,7 @@ public class AppliedChangeSummaryTests
     }
 
     [Test]
-    public void RealApply_NothingDetached_NoteNamesReadFile()
+    public void RealApply_NothingDetached_FactsNameTheWrittenFile()
     {
         var filePath = new FilePathWrapper("test.cs");
         var summary = new AppliedChangeSummary(
@@ -105,9 +88,21 @@ public class AppliedChangeSummaryTests
             ChangedContent: null,
             Validated: true);
 
-        Assert.That(summary.Note, Does.Contain("ReadFile"));
-        Assert.That(summary.Note, Does.Not.Contain("GetLargeResult"));
-        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345") }), "a written change offers only its undo");
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345"), new ReadTargetHint(filePath.ToString()) }), "a written change offers its undo and the read of the one file");
+    }
+
+    [Test]
+    public void RealApply_SeveralFiles_NoReadFact()
+    {
+        var summary = new AppliedChangeSummary(
+            ChangeId: "abc12345",
+            AffectedFiles: new List<FilePathWrapper> { new("test.cs"), new("other.cs") },
+            Description: "test",
+            DryRun: false,
+            ChangedContent: null,
+            Validated: true);
+
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345") }), "affectedFiles already names several files");
     }
 
     private static AppliedChangeSummary AppliedWith(params FileLineChange[] lineChanges) => new(
@@ -121,12 +116,11 @@ public class AppliedChangeSummaryTests
 
     [Test]
     [Category("MessageTextSubject")]
-    public void RealApply_LineChangesCarryRanges_NoteNamesTheChangedRangesAndAReadFileCall()
+    public void RealApply_LineChangesCarryRanges_NoteNamesTheChangedRanges()
     {
         var summary = AppliedWith(new FileLineChange("test.cs", 1, 1, false, new[] { "12" }));
 
-        Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
-        Assert.That(summary.Note, Does.Contain("ReadFile("));
+        Assert.That(summary.Note, Does.Contain("changedRanges"));
     }
 
     [Test]

@@ -476,7 +476,8 @@ public class CoreRefactoringService
         if (!autoStage)
         {
             var noStageSummaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
-            return new ChangeSignatureView(writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))) { Counterparts = counterparts, ResidualMentions = residualMentions };
+            var noStageSummary = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false));
+            return new ChangeSignatureView(noStageSummary) { ExtraFacts = [.. noStageSummary.ExtraFacts, .. MentionFacts(residualMentions)], Counterparts = counterparts, ResidualMentions = residualMentions };
         }
 
         var recordSignatureChanged = !dryRun && OperationContext.Current is not null
@@ -516,8 +517,10 @@ public class CoreRefactoringService
 
         wrapperFindings.AddRange(reflectiveFindings);
         var changeSignatureSummary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true));
-        return new ChangeSignatureView(changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }) { Counterparts = counterparts, ResidualMentions = residualMentions };
+        return new ChangeSignatureView(changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }) { ExtraFacts = [.. changeSignatureSummary.ExtraFacts, .. MentionFacts(residualMentions)], Counterparts = counterparts, ResidualMentions = residualMentions };
     }
+
+    private static IEnumerable<IEngineHint> MentionFacts(IReadOnlyList<RenamedParameterMentions>? mentions) => mentions?.SelectMany(m => m.Mentions.Facts) ?? [];
 
     private async Task<object> MoveAllTypesToFilesCore(DocumentChangeSet changes, bool autoStage, bool dryRun, bool returnDiff, string description, bool previewFiles, CancellationToken cancellationToken = default)
     {

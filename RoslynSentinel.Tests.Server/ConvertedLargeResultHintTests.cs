@@ -1,7 +1,9 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced.ServerControl;
 
 namespace RoslynSentinel.Tests.Server;
@@ -17,7 +19,7 @@ public class ConvertedLargeResultHintTests
     public void LoadServerToolAssembly() => _ = typeof(LargeResultTools).Assembly;
 
     [Test]
-    public void AppliedChangeSummary_Note_WithDetachedChangedFiles_NamesCompleteGetLargeResultCallForTheChangedFilesPath()
+    public async Task AppliedChangeSummary_Note_WithDetachedChangedFiles_NamesCompleteGetLargeResultCallForTheChangedFilesPath()
     {
         var context = new OperationContext("agent-1", "implementer", "Member", "hint test", 0);
         OperationContext.Set(context);
@@ -33,10 +35,9 @@ public class ConvertedLargeResultHintTests
                 ChangedContent: null,
                 Validated: true);
 
-            Assert.That(summary.Note, Does.Contain("GetLargeResult("));
-            Assert.That(summary.Note, Does.Contain("resultId: \"<largeResult.resultId>\""));
-            Assert.That(summary.Note, Does.Contain("path: \"successData.changedFiles\""));
-            Assert.That(summary.Note, Does.Contain("reason:"));
+            Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345"), new ReadTargetHint(filePath.ToString()) }));
+            var pointer = await AppliedChangeSummaryLargeResultNoteTests.StorePointerAsync(summary);
+            Assert.That(pointer.Message, Does.Contain(LargeResultHints.FetchCall(pointer.ResultId, path: "successData.changedFiles")));
         }
         finally
         {

@@ -274,7 +274,7 @@ public class RefactoringSignatureService
         string? fileRenameNote = fileRenameNotes.Count == 0 ? null : string.Join(" ", fileRenameNotes);
 
         // Residual mentions: return only a small summary (owner ruling D2); the full rows are stored once as an Envelope
-        // large result and reached through the per-bucket GetLargeResult calls in residualMentions.details.
+        // large result; one StoredMentionsHint per bucket is rendered into a GetLargeResult call in hints.
         ResidualMentionsView? residualView = null;
         if (result.ResidualMentions is { Count: > 0 } residualMentions)
         {

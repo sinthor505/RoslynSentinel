@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 
@@ -8,20 +10,23 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// RenameSymbol wire projection of the residual-mention scan (owner ruling D2: targeted and small). The full list can
-/// be hundreds of KB for a namespace rename, so the tool returns this summary and keeps the full rows behind per-bucket
-/// GetLargeResult hints. Names are the JSON contract (camelCase on the wire).
+/// be hundreds of KB for a namespace rename, so the tool returns this summary and keeps the full rows in a stored large
+/// result, one <see cref="StoredMentionsHint"/> per bucket. Names are the JSON contract (camelCase on the wire).
 /// </summary>
 /// <param name="Total">Number of residual mentions (one per line).</param>
 /// <param name="ByBucket">Bucket name (code, comment, string, pathLike, nonSource) to count; non-zero buckets only.</param>
 /// <param name="TopFiles">Up to <see cref="ResidualMentionSummarizer.MaxTopFiles"/> files by mention count.</param>
 /// <param name="Examples">Bucket name to up to <see cref="ResidualMentionSummarizer.MaxExamplesPerBucket"/> examples, in scan order.</param>
-/// <param name="Details">Bucket name to a ready-to-run GetLargeResult call for that bucket's rows; null when the detail store failed.</param>
 public sealed record ResidualMentionsView(
     int Total,
     IReadOnlyDictionary<string, int> ByBucket,
     IReadOnlyList<ResidualFileCount> TopFiles,
-    IReadOnlyDictionary<string, IReadOnlyList<ResidualExample>> Examples,
-    IReadOnlyDictionary<string, string>? Details);
+    IReadOnlyDictionary<string, IReadOnlyList<ResidualExample>> Examples)
+{
+    /// <summary>One <see cref="StoredMentionsHint"/> per non-empty bucket; empty when the detail store failed. Not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 /// <summary>One example mention: repo-relative path, 1-based line and an excerpt of the line centred on the match.</summary>
 public sealed record ResidualExample(string Path, int Line, string Excerpt);
@@ -60,7 +65,7 @@ public static class ResidualMentionSummarizer
 
     /// <summary>
     /// Builds the wire summary. <paramref name="detailResultId"/> is the id of the stored detail envelope
-    /// (<see cref="ResidualMentionDetailStore"/>); when null (store failed or no solution root) <c>Details</c> is null.
+    /// (<see cref="ResidualMentionDetailStore"/>); when null (store failed or no solution root) <c>Facts</c> is empty.
     /// <paramref name="oldName"/> is used only to locate the match for an excerpt when a mention carries no column.
     /// </summary>
     public static ResidualMentionsView Summarize(IReadOnlyList<ResidualMention> mentions, string oldName, string? detailResultId)
@@ -69,7 +74,7 @@ public static class ResidualMentionSummarizer
 
         var byBucket = new Dictionary<string, int>();
         var examples = new Dictionary<string, IReadOnlyList<ResidualExample>>();
-        var details = string.IsNullOrEmpty(detailResultId) ? null : new Dictionary<string, string>();
+        var facts = new List<IEngineHint>();
         foreach (var bucket in Enum.GetValues<ResidualBucket>())
         {
             var inBucket = mentions.Where(m => m.Bucket == bucket).ToList();
@@ -84,9 +89,9 @@ public static class ResidualMentionSummarizer
                 .Take(MaxExamplesPerBucket)
                 .Select(m => new ResidualExample(PathOf(m), m.LineNumber, Excerpt(m, oldName)))
                 .ToList();
-            if (details is not null)
+            if (!string.IsNullOrEmpty(detailResultId))
             {
-                details[name] = LargeResultHints.FetchCall(detailResultId!, path: DetailPath(bucket));
+                facts.Add(new StoredMentionsHint(name, detailResultId, DetailPath(bucket)));
             }
         }
 
@@ -98,7 +103,7 @@ public static class ResidualMentionSummarizer
             .Take(MaxTopFiles)
             .ToList();
 
-        return new ResidualMentionsView(mentions.Count, byBucket, topFiles, examples, details);
+        return new ResidualMentionsView(mentions.Count, byBucket, topFiles, examples) { Facts = facts };
     }
 
     /// <summary>The note of a namespace change: <paramref name="example"/> is one stale name that appears in the mentions.</summary>

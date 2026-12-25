@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.BuildTest;
@@ -268,12 +269,12 @@ public class ToolResultMarshallerDetachedTests
             Validated: true);
         var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
         string text;
-        string note;
+        IReadOnlyList<IEngineHint> facts;
         try
         {
             OperationContext.Set(new ToolCallContext(null, null, "Probe", "test reason", 0));
             ValidateAndApplyHelper.RecordChangedFiles(new Dictionary<FilePathWrapper, string> { { path, FileText } });
-            note = summary.Note;
+            facts = summary.Facts;
 
             text = await MarshalAsync(Marshaller(_root), result);
         }
@@ -291,7 +292,7 @@ public class ToolResultMarshallerDetachedTests
         string resultId = pointer["resultId"]!.GetValue<string>();
         Assert.That(resultId, Is.Not.Empty);
         Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain(LargeResultHints.FetchCall(resultId, path: "successData.changedFiles")));
-        Assert.That(note, Does.Contain("largeResult.resultId").And.Contain("successData.changedFiles"), "the summary's Note points at the pointer");
+        Assert.That(facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345"), new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint(path.ToString()) }), "the summary offers the undo and the read of the written file");
 
         var rows = ResultPager.SelectNode(StoredWrapper(resultId)["Data"]!, "successData.changedFiles") as JsonArray;
         Assert.That(rows!, Has.Count.EqualTo(1));
