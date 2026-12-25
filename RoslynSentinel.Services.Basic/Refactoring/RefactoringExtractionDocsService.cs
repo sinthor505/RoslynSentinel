@@ -92,7 +92,7 @@ public class RefactoringExtractionDocsService
         if (operation == AddRemoveViewAction.view)
         {
             var usings = await _refactoringEngine.GetUsingDirectivesAsync(filePathResolved, cancellationToken);
-            return writeTarget.WithFinding(new UsingDirectiveViewResult(usings));
+            return writeTarget.WithFinding(usings);
         }
 
         if (string.IsNullOrEmpty(namespaceName))

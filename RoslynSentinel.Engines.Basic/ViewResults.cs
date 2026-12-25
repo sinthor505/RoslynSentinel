@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Navigation;
 
@@ -24,7 +25,7 @@ public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMem
 /// element of GetUsingDirectivesAsync - not a bare string as originally planned; confirmed by a
 /// CS1503 the write-chokepoint's compile check caught before this landed on disk.
 /// </summary>
-public record UsingDirectiveViewResult(IReadOnlyList<UsingDirectiveInfo> Usings) : IOtherDataResult
+public record UsingDirectiveViewResult(IReadOnlyList<UsingDirectiveInfo> Usings) : IOtherDataResult, IOperationSuccess
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
@@ -55,7 +56,7 @@ public record SummaryCommentViewResult(string? SummaryText, string? Message = nu
 /// See docs/current/blockers/blocking_error_membershaped_success_types_not_unified.md's
 /// resolution notes for why this diverges from the originally planned single shared record.
 /// </summary>
-public record MethodSignatureViewResult(IReadOnlyList<MethodParameterInfo> Parameters) : IOtherDataResult
+public record MethodSignatureViewResult(IReadOnlyList<MethodParameterInfo> Parameters) : IOtherDataResult, IOperationSuccess
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
@@ -68,7 +69,7 @@ public record MethodSignatureViewResult(IReadOnlyList<MethodParameterInfo> Param
 /// parameters alongside their inferred backing field. See MethodSignatureViewResult's remarks
 /// for why this is a distinct type rather than a shared ParameterViewResult.
 /// </summary>
-public record ConstructorParameterViewResult(IReadOnlyList<ConstructorParameterInfo> Parameters) : IOtherDataResult
+public record ConstructorParameterViewResult(IReadOnlyList<ConstructorParameterInfo> Parameters) : IOtherDataResult, IOperationSuccess
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }

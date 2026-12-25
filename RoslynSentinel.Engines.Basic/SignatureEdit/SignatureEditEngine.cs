@@ -481,7 +481,7 @@ public class SignatureEditEngine
     /// inferred from a `<field> = <paramName>;` (or `this.<field> = <paramName>;`) assignment
     /// statement in the constructor body -> the same convention AddConstructorParameterAsync writes.
     /// </summary>
-    public async Task<List<ConstructorParameterInfo>> GetConstructorParametersAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<ConstructorParameterViewResult> GetConstructorParametersAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -512,7 +512,7 @@ public class SignatureEditEngine
             .ToList();
         if (instanceConstructors is not [var firstInstanceConstructor, ..])
         {
-            return [];
+            return new ConstructorParameterViewResult([]);
         }
 
         var ctor = firstInstanceConstructor;
@@ -553,7 +553,7 @@ public class SignatureEditEngine
             result.Add(new ConstructorParameterInfo(paramName, param.Type?.ToString() ?? "", fieldName));
         }
 
-        return result;
+        return new ConstructorParameterViewResult(result);
     }
 
     /// <summary>
@@ -561,7 +561,7 @@ public class SignatureEditEngine
     /// contextSnippet/lineBefore/lineAfter disambiguate overloads the same way every other
     /// member-targeting tool does.
     /// </summary>
-    public async Task<List<MethodParameterInfo>> GetMethodParametersAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<MethodSignatureViewResult> GetMethodParametersAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -585,7 +585,7 @@ public class SignatureEditEngine
             throw new NotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Method, methodName) { Facts = [.. methodMiss.Facts, new NameSearchHint(SearchMode.text, methodName)] };
         }
 
-        return methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
+        return new MethodSignatureViewResult(methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList());
     }
 
     /// <summary>

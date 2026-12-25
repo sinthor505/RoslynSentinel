@@ -176,7 +176,7 @@ public sealed class SnippetPickTests
 
         var parameters = await engine.GetConstructorParametersAsync(workspace.PathOf(FileName), "Widget", "var kept = label;");
 
-        Assert.That(parameters.Select(p => p.ParamName), Is.EqualTo(new[] { "label" }));
+        Assert.That(parameters.Parameters.Select(p => p.ParamName), Is.EqualTo(new[] { "label" }));
     }
 
     [Test]
@@ -187,6 +187,6 @@ public sealed class SnippetPickTests
 
         var parameters = await engine.GetConstructorParametersAsync(workspace.PathOf(FileName), "Single");
 
-        Assert.That(parameters.Select(p => p.ParamName), Is.EqualTo(new[] { "only" }));
+        Assert.That(parameters.Parameters.Select(p => p.ParamName), Is.EqualTo(new[] { "only" }));
     }
 }
