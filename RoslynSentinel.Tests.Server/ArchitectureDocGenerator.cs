@@ -302,8 +302,9 @@ public static class ArchitectureDocGenerator
         {
             // .claude\ holds agent worktrees (copies of every project). Tested on the path relative to root, because root can itself be such a worktree.
             var csprojFiles = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
-                .Where(f => !f.Contains("\\bin\\") && !f.Contains("\\obj\\") && !f.Contains("\\Worktree\\"))
-                .Where(f => !Path.GetRelativePath(root, f).StartsWith(".claude\\", StringComparison.OrdinalIgnoreCase))
+                .Where(f => "\\" + Path.GetRelativePath(root, f) is var relative
+                    && !relative.Contains("\\bin\\") && !relative.Contains("\\obj\\") && !relative.Contains("\\Worktree\\")
+                    && !relative.StartsWith("\\.claude\\", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(f => Path.GetFileName(f))
                 .ToList();
 
