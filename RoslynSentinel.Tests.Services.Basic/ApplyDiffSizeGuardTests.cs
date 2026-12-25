@@ -22,6 +22,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -123,6 +124,7 @@ public class ApplyDiffSizeGuardTests
     public async Task ApplyDiff_FilesFormatNewFile_ExemptFromSizeGuardAsync()
     {
         using var workspace = InMemoryWorkspace.Create((TargetRelativePath, TargetContent));
+        workspace.Manager.EolModeOverride = EolMode.Lf;
         var wholeFileWriteTools = BuildWholeFileWriteTools(workspace.Manager);
 
         // Neither a document of the workspace nor a file on disk: no old text, so nothing to shrink from.

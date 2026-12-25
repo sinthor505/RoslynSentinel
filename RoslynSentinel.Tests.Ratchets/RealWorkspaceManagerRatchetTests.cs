@@ -274,8 +274,11 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Tools.Basic/RoleInjectionTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/TestFactoryResolveTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/ToolClassRegistrationTests.cs",
-            "RoslynSentinel.Tests/ObservedContentLedgerFakeParityTests.cs",
             "RoslynSentinel.Tests/Probes/TestSetupTimingProbe.cs",
+        ]),
+        ("The test double is the real manager over an in-memory file system, so tests run the real write path (plan_pwm_test_double_real_hub, Q13)",
+        [
+            "RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs",
         ]),
         ("Deliberate end-to-end disk smoke test",
         [

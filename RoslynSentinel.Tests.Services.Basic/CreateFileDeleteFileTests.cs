@@ -219,7 +219,7 @@ public class CreateFileDeleteFileTests
         var createResult = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: content);
 
         Assert.That(ServiceError.IsError(createResult), Is.False);
-        Assert.That((await solution.Manager.ReadCommittedTextAsync(newFile))?.Trim(), Is.EqualTo(content.Trim()));
+        Assert.That(solution.Manager.ReadStoredText(newFile)?.Trim(), Is.EqualTo(content.Trim()));
     }
 
     [Test]
@@ -227,6 +227,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileWithContent_WritesTheFullBodyInOneCallAsync()
     {
         using var solution = new TempSolution();
+        solution.Manager.EolModeOverride = EolMode.Lf;
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf("Greeter.cs");
         var content = "namespace MyApp.Content;\n\npublic class Greeter\n{\n    public string Hello() => \"hello\";\n    public string Bye() => \"bye\";\n}\n";
@@ -312,7 +313,8 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, content: content);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(content));
+        // Auto mode with no .editorconfig writes a new file with CRLF.
+        Assert.That(solution.Manager.ReadStoredText(newFile), Is.EqualTo(content.Replace("\n", "\r\n")));
     }
 
     [Test]
@@ -814,7 +816,7 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo(""));
+        Assert.That(solution.Manager.ReadStoredText(newFile), Is.EqualTo(""));
     }
 
     [TestCase(NewTypeKind.@class, "public class Foo\n{\n}\n")]
@@ -827,6 +829,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_WithTypeKindAndName_SeedsTypeSkeletonAsync(NewTypeKind typeKind, string expectedTypeSource)
     {
         using var solution = new TempSolution();
+        solution.Manager.EolModeOverride = EolMode.Lf;
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf($"Foo_{typeKind}.cs");
 

@@ -29,7 +29,7 @@ namespace RoslynSentinel.Tests.Services.Basic;
 // stem equals the old type name, in the same apply as the symbol rename. Members, nested types and files with another stem stay put;
 // a taken target name leaves the file alone and the response says why. Runs on FakeWorkspaceManager (a "file" is a document there);
 // the Harness.OnDisk tests use a real PersistentWorkspaceManager with real files: the disk move itself, the stale-read guard and the
-// committed edit effects, which only the real write chokepoint does.
+// committed edit effects.
 [TestFixture]
 // Not parallel: the move-record tests below read FileMoveMemory.Shared, which every LoadSolutionAsync in another fixture clears.
 [NonParallelizable]
@@ -437,7 +437,6 @@ public class RenameSymbolRenamesFileTests
     [Test]
     public async Task RenameSymbol_DryRun_RecordsNoFileMovedEffectAsync()
     {
-        // Real manager: the fake never commits edit effects, so "none recorded" could not fail there.
         using var h = Harness.OnDisk(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
         OperationContext.Set(new OperationContext("agentA", null, "RenameSymbol", null, long.MaxValue));
 

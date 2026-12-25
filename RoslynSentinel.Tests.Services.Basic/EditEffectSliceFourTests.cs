@@ -27,10 +27,9 @@ namespace RoslynSentinel.Tests.Services.Basic;
 
 // Slice 4 of proposal_not_found_cause_from_prior_tool_call: MoveMember (Moved), ChangeSignature (SignatureChanged) and DeleteFile
 // (Removed per declared type, then FileDeleted) record an EditEffect just before the write chokepoint, and the index is seeded from
-// recent operation blobs at solution load. The MoveMember and ChangeSignature tests run on an InMemoryWorkspace, whose
-// FakeWorkspaceManager has no real chokepoint, so the effects stay pending on the context (TakePendingEffects shows exactly what the
-// emitter recorded), as in EditEffectEmitterTests. The DeleteFile (except the refused missing-file case) and seeding tests use a
-// real on-disk workspace.
+// recent operation blobs at solution load. The MoveMember and ChangeSignature tests run on an InMemoryWorkspace, whose write path
+// commits the effects to the manager's EditEffects index (which shows exactly what the emitter recorded), as in
+// EditEffectEmitterTests. The DeleteFile (except the refused missing-file case) and seeding tests use a real on-disk workspace.
 [TestFixture]
 public class EditEffectMoveSignatureEmitterTests
 {
@@ -71,7 +70,9 @@ public class EditEffectMoveSignatureEmitterTests
         var result = await tools.MoveMemberTool(reason: "move two members", workspace.PathOf(MoveSourcePath), "Source", ["Get", "Other"], "Target");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(2));
+        var effects = index.Find("Get").Concat(index.Find("Other")).ToList();
         Assert.That(effects, Has.Count.EqualTo(2));
         Assert.That(effects.Select(e => e.SimpleName), Is.EqualTo(new[] { "Get", "Other" }));
         using (Assert.EnterMultipleScope())
@@ -100,6 +101,7 @@ public class EditEffectMoveSignatureEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -113,6 +115,7 @@ public class EditEffectMoveSignatureEmitterTests
         var result = await ServiceError.ExpectAsync(() => tools.MoveMemberTool(reason: "move a member that does not exist", workspace.PathOf(MoveSourcePath), "Source", ["NoSuchMember"], "Target"));
 
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -128,6 +131,7 @@ public class EditEffectMoveSignatureEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a keep mode leaves a forwarder under the old name, so no Moved fact is recorded");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -178,7 +182,9 @@ public class EditEffectMoveSignatureEmitterTests
             [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Size");
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
         using (Assert.EnterMultipleScope())
@@ -211,6 +217,7 @@ public class EditEffectMoveSignatureEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -229,6 +236,7 @@ public class EditEffectMoveSignatureEmitterTests
 
         Assert.That(result?.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ResultContract.FailureCode.NotFound));
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -257,6 +265,7 @@ public class EditEffectMoveSignatureEmitterTests
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
         Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "nothing was applied");
     }
 }

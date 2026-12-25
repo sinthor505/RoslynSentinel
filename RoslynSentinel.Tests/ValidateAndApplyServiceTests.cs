@@ -50,9 +50,9 @@ public class ValidateAndApplyServiceTests
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
         var manager = workspace.Manager;
         var file = workspace.PathOf("A.cs");
-        // FakeWorkspaceManager does not implement IEditAttributionLedgerProvider, so this service has a null ledger.
         using var provider = TestTools.ToolContainer(manager);
-        var service = provider.GetRequiredService<ValidateAndApplyService>();
+        // Built by hand: the container's service gets the manager's edit attribution ledger, and this case has none.
+        var service = new ValidateAndApplyService(null);
         var validation = provider.GetRequiredService<ValidationEngine>();
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
 
@@ -114,15 +114,17 @@ public class ValidateAndApplyServiceTests
         using var provider = TestTools.ToolContainer(workspace.Manager);
         var validation = provider.GetRequiredService<ValidationEngine>();
         using var fake = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
-        // The fake gets the workspace's solution, which holds A.cs with other text than the agent observed below,
-        // so the fake's own stale-read guard refuses the apply (not a missing-solution throw).
+        // The fake gets the workspace's solution, whose A.cs does not match the text the agent observes below,
+        // so the write path's stale-read guard refuses the apply (not a missing-solution throw).
         fake.SetTestSolution(workspace.Manager.CurrentSolution!);
         // A foreign writer on the same file gives the refusal an attribution finding.
         fake.EditAttribution.EditAttributions.Append(file, new OperationContext("agent-b", "coder", "WriteFile", null, 0), EditAttributionOp.Write, "h1");
         var service = new ValidateAndApplyService(fake.EditAttribution);
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> 2") };
 
-        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "stale read throws", 0));
+        // The call starts after the foreign write; an earlier start would be refused as ConcurrentEditRefused instead.
+        var startSeq = fake.EditAttribution.EditAttributions.CurrentSeq;
+        OperationContext.Set(new OperationContext("agent-a", "implementer", "ReplaceSnippet", "stale read throws", startSeq));
         fake.RecordObserved(file, "text the workspace does not hold");
         var exception = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
             await service.ValidateAndApplyAsync(validation, fake, NullLogger.Instance, changes, "ValidateAndApplyServiceTest"));

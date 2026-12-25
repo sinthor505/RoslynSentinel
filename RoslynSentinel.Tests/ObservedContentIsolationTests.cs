@@ -1,30 +1,25 @@
-// Observed-content ledger (read-ledger plan step 2): the FakeWorkspaceManager store must behave like the
-// PersistentWorkspaceManager store, both reach their ledger through the IWorkspaceManager.ObservedContent accessor, and
-// the StaleRead error code is pinned to its wire string.
+// Observed-content ledger (read-ledger plan step 2): each agent, and the no-context caller, has its own entry
+// (FakeWorkspaceManager forwards to the real ledger), and the StaleRead error code is pinned to its wire string.
 
 #pragma warning disable CS8618
 
-using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
-using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests;
 
 [TestFixture]
-public class ObservedContentLedgerFakeParityTests
+public class ObservedContentIsolationTests
 {
     private FilePathWrapper _file;
 
     [SetUp]
     public void Setup()
     {
-        _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-parity.cs"));
+        _file = new FilePathWrapper(Path.Combine(Path.GetTempPath(), "observed-ledger-isolation.cs"));
         OperationContext.Set(null);
     }
 
@@ -32,23 +27,7 @@ public class ObservedContentLedgerFakeParityTests
     public void TearDown() => OperationContext.Set(null);
 
     private static OperationContext AgentContext(string agentId) =>
-        new(agentId, "test-agent", "TestTool", "observed-ledger parity test", 0);
-
-    [Test]
-    public void RecordObserved_FakeAndPersistent_YieldEqualHashForSameText()
-    {
-        const string text = "parity text";
-        using var fake = FakeWorkspaceManager.ReadWrite();
-        using var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-
-        fake.ObservedContent.RecordObserved(_file, text);
-        persistent.ObservedContent.RecordObserved(_file, text);
-
-        Assert.That(fake.TryGetObservedHash(_file, out var fakeHash), Is.True);
-        Assert.That(persistent.TryGetObservedHash(_file, out var persistentHash), Is.True);
-        Assert.That(fakeHash, Is.EqualTo(persistentHash));
-        Assert.That(fakeHash, Is.EqualTo(ContentFingerprint.Compute(text)));
-    }
+        new(agentId, "test-agent", "TestTool", "observed-ledger isolation test", 0);
 
     [Test]
     public void FakeWorkspaceManager_PerAgentIsolation_EachAgentAndNoContextHasOwnEntry()

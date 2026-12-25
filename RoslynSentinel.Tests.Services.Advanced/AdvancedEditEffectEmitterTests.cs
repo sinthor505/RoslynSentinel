@@ -7,8 +7,8 @@ using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Advanced;
 
-// Moves and removals made through the Advanced wrappers record an EditEffect. The FakeWorkspaceManager behind InMemoryWorkspace has no
-// real write chokepoint, so the effects stay pending on the context and TakePendingEffects shows exactly what the emitter recorded.
+// Moves and removals made through the Advanced wrappers record an EditEffect. The write path behind InMemoryWorkspace commits them
+// to the manager's EditEffects index, which shows exactly what the emitter recorded.
 [TestFixture]
 public sealed class AdvancedEditEffectEmitterTests
 {
@@ -45,7 +45,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.MoveTypeTool(reason: "move a type out", filePath: workspace.PathOf("Keep.cs"), typeName: "Mover", destination: "ownFile");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Mover");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -67,7 +69,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.MoveTypeTool(reason: "unnest a type", filePath: workspace.PathOf("Outer.cs"), typeName: "Inner", destination: "outerScope");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Inner");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -90,7 +94,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.ExtractMembersTool(reason: "split the class", filePath: workspace.PathOf("Order.cs"), className: "Order", newType: ExtractAsType.partialClass, memberNames: ["Get"]);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Get");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -113,6 +119,7 @@ public sealed class AdvancedEditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -127,7 +134,9 @@ public sealed class AdvancedEditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((AppliedChangeSummary)result).Validated, Is.True, "a real apply ran the compile gate");
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Size");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -157,7 +166,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.ConvertAnonymousToNamedTool(reason: "name the anonymous type", filePath: workspace.PathOf("Holder.cs"), newClassName: "ItemData");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("ItemData");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -180,6 +191,7 @@ public sealed class AdvancedEditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -193,7 +205,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.IntroduceParameterObjectTool(reason: "group the parameters", filePath: workspace.PathOf("Processor.cs"), methodName: "Process");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("ProcessParameters");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -215,7 +229,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.IntroduceSymbolTool(reason: "extract a field", filePath: workspace.PathOf("Counter.cs"), contextSnippet: "\"Unknown\"", newName: "unknownLabel", newType: IntroduceAsType.field);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("unknownLabel");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -237,7 +253,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.SyncInterfaceTool(reason: "implement the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.implement, className: "Worker");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Work");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -259,7 +277,9 @@ public sealed class AdvancedEditEffectEmitterTests
         var result = await tools.SyncInterfaceTool(reason: "sync the interface", filePath: workspace.PathOf("Worker.cs"), interfaceName: "IWorker", action: SyncInterfaceAction.sync, className: "Worker");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Extra");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {

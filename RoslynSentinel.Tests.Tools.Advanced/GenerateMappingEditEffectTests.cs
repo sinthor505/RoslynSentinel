@@ -4,8 +4,8 @@ using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
-// GenerateMapping writes a new mapper file and records an Added effect for the mapper class. The FakeWorkspaceManager behind
-// InMemoryWorkspace has no real write chokepoint, so the effects stay pending on the context.
+// GenerateMapping writes a new mapper file and records an Added effect for the mapper class. The write path behind
+// InMemoryWorkspace commits it to the manager's EditEffects index.
 [TestFixture]
 public sealed class GenerateMappingEditEffectTests
 {
@@ -37,7 +37,9 @@ public sealed class GenerateMappingEditEffectTests
         var result = await tools.GenerateMapping(workspace.PathOf("Order.cs"), "Order", "OrderDto");
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("OrderToOrderDtoMapper");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -60,5 +62,6 @@ public sealed class GenerateMappingEditEffectTests
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 }

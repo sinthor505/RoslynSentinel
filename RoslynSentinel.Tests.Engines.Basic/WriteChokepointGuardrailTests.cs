@@ -53,22 +53,24 @@ public class WriteChokepointGuardrailTests
     }
 
     [Test]
-    public async Task MixedFile_KeepingItsDominantStyle_IsNotRefusedAsync()
+    public async Task MixedFile_CrlfMode_IsConvertedAndNotRefusedAsync()
     {
-        // 4 CRLF + 1 LF: already mixed, dominant CRLF. A small edit that keeps it that way is fine.
+        // 4 CRLF + 1 LF: already mixed, dominant CRLF. A small edit is converted to uniform CRLF, not refused.
         var mixedSource = "namespace T;\r\npublic class A\r\n{\r\n    public int X() => 1;\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", mixedSource));
+        workspace.Manager.EolModeOverride = EolMode.Crlf;
         var edited = mixedSource.Replace("=> 1;", "=> 2;");
 
         await ApplyAsync(workspace, new() { [workspace.PathOf("A.cs")] = edited });
 
-        Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(edited));
+        Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(CrlfSource.Replace("=> 1;", "=> 2;")));
     }
 
     [Test]
     public async Task NewFile_IsExemptFromTheEolGuardAsync()
     {
         using var workspace = InMemoryWorkspace.Create(("A.cs", CrlfSource));
+        workspace.Manager.EolModeOverride = EolMode.Lf;
         var newPath = workspace.PathOf("B.cs");
         var newContent = "namespace T;\npublic class B\n{\n}\n";
 

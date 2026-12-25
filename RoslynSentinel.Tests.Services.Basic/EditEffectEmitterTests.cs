@@ -20,8 +20,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 
 // Slice 2 of proposal_not_found_cause_from_prior_tool_call: RenameSymbol and Member add/remove record an EditEffect on the ambient
 // ToolCallContext just before the write chokepoint, and UndoChange marks the undone change's effects reverted.
-// The emitter tests run on an InMemoryWorkspace, whose FakeWorkspaceManager has no real chokepoint: the effects stay pending on
-// the context, so TakePendingEffects shows exactly what the emitter recorded. The commit-at-chokepoint behaviour is covered by
+// The emitter tests run on an InMemoryWorkspace, whose write path commits the effects to the manager's EditEffects index, so the
+// index shows exactly what the emitter recorded. The commit-at-chokepoint behaviour is covered by
 // EditEffectChokepointTests; the undo test below uses a real on-disk workspace so the blob stamps the change id.
 [TestFixture]
 public class EditEffectEmitterTests
@@ -56,7 +56,9 @@ public class EditEffectEmitterTests
         var result = await impl.RenameSymbol("rename Size", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Size");
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
         using (Assert.EnterMultipleScope())
@@ -86,6 +88,7 @@ public class EditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -99,6 +102,7 @@ public class EditEffectEmitterTests
         var result = await ServiceError.ExpectAsync(() => impl.RenameSymbol("rename a missing symbol", "InMemoryProject", "M:Emit.Widget.NoSuchMethod", "Dimension"));
 
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -131,7 +135,9 @@ public class EditEffectEmitterTests
             memberName: "Unused");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Unused");
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
         using (Assert.EnterMultipleScope())
@@ -165,6 +171,7 @@ public class EditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -183,6 +190,7 @@ public class EditEffectEmitterTests
             memberName: "Size"));
 
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -203,7 +211,9 @@ public class EditEffectEmitterTests
             contextSnippet: "public Gadget(int size)");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Gadget");
         Assert.That(effects, Has.Count.EqualTo(1));
         using (Assert.EnterMultipleScope())
         {
@@ -230,7 +240,9 @@ public class EditEffectEmitterTests
             newMemberSource: "public int Extra() => 3;");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Extra");
         Assert.That(effects, Has.Count.EqualTo(1));
         var effect = effects[0];
         using (Assert.EnterMultipleScope())
@@ -259,7 +271,9 @@ public class EditEffectEmitterTests
             newMemberSource: "public class Gadget\r\n{\r\n}");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(1));
+        var effects = index.Find("Gadget");
         Assert.That(effects, Has.Count.EqualTo(1));
         Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
         Assert.That(effects[0].SimpleName, Is.EqualTo("Gadget"));
@@ -289,6 +303,7 @@ public class EditEffectEmitterTests
 
         Assert.That(ServiceError.IsError(dryRun), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty);
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]

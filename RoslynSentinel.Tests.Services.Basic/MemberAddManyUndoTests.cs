@@ -130,8 +130,10 @@ editEffectIndexProvider: _workspaceManager.EditAttribution,
             newMemberSource: TwoMembers);
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        var effects = context.TakePendingEffects();
-        Assert.That(effects, Has.Count.EqualTo(2), "one Added effect per declaration in the block");
+        var index = workspace.Manager.EditAttribution.EditEffects;
+        Assert.That(index.Count, Is.EqualTo(2), "one Added effect per declaration in the block");
+        var effects = index.Find("A").Concat(index.Find("B")).ToList();
+        Assert.That(effects, Has.Count.EqualTo(2));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(effects[0].Kind, Is.EqualTo(EditEffectKind.Added));
@@ -158,6 +160,7 @@ editEffectIndexProvider: _workspaceManager.EditAttribution,
             newMemberSource: "public int A() => 1;\n\npublic Missing M2() => null;"));
 
         Assert.That(context.TakePendingEffects(), Is.Empty, "a refused add records no effects");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]
@@ -177,6 +180,7 @@ editEffectIndexProvider: _workspaceManager.EditAttribution,
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
+        Assert.That(workspace.Manager.EditAttribution.EditEffects.Count, Is.EqualTo(0));
     }
 
     [Test]

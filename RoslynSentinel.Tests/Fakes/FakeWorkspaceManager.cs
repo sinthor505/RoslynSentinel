@@ -1,9 +1,6 @@
-using System.Collections.Concurrent;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common.CallContext;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallGuards;
-using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -11,99 +8,51 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
-using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
-using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Fakes;
 
-// In-memory IWorkspaceManager test double. Prefer FakeWorkspaceManager.ReadOnly() / ReadWrite(); or pass the WorkspaceAccess explicitly: ReadOnly refuses
+// IWorkspaceManager test double: a real PersistentWorkspaceManager over InMemoryFileSystem, plus test controls.
+// Prefer FakeWorkspaceManager.ReadOnly() / ReadWrite(); or pass the WorkspaceAccess explicitly: ReadOnly refuses
 // ApplyProposedChangesAsync (it throws and counts RejectedWriteAttempts) and suits a test that never applies edits;
-// ReadWrite applies edits to the in-memory solution and suits a test that does.
-// Apply, the scoped-operation ledger, pre-apply validation, and the manual, automatic and unrecoverable breakers (all forwarded to the real breaker classes) are implemented.
-// GetCurrentSolutionAsync honours cancellation. External file changes are a settable list (ExternalFileChanges; no watcher, no disk scan).
-// LoadSolutionAsync refuses a missing file with ToolNotFoundException and otherwise throws NotImplementedException.
-// Symbol resolution by wire handle goes through the Symbols accessor (a SymbolResolver). The bare ICircuitBreaker view, the obsolete symbol lookups and
-// undo throw NotImplementedException - extend as a test actually needs a member. If a test needs a real on-disk
-// solution (actual file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture (backed by
-// PersistentWorkspaceManager) instead of this class.
+// ReadWrite runs the real write path, so a refused or failed write throws what production throws.
+// External file changes, load status, stale count and candidates are test controls (no watcher, no disk scan).
+// LoadSolutionAsync refuses a missing file and otherwise throws NotImplementedException. If a test needs a real
+// on-disk solution (file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture instead.
 public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter
-
 {
-    private readonly ScopedOperationLedgerEngine _ledger = new();
-
-    // Real load tracker over a real kernel (never used for loading); ReloadFailure below writes through it.
-    private readonly WorkspaceKernel _kernel = new(NullLogger<WorkspaceKernel>.Instance);
-
-    private readonly WorkspaceLoadTracker _loadTracker;
-
-    private readonly EditAttributionState _editAttribution = new();
+    private readonly PersistentWorkspaceManager _inner;
 
     private readonly SymbolResolver _symbols;
 
-    private readonly MutationCircuitBreaker _mutationBreaker = new(NullLogger.Instance);
-
-    // Forwarded to the real class, like the other two breakers.
-    private readonly UnrecoverableCircuitBreaker _unrecoverableBreaker = new(NullLogger.Instance);
-
-    private readonly OrientationCircuitBreaker _orientationBreaker;
-
     private readonly ToolCallRateLimiter _rateLimiter = new();
-
-    // Mirrors PersistentWorkspaceManager's observed-content ledger (per-agent key); not the scoped operation ledger.
-    private readonly ConcurrentDictionary<(string AgentKey, FilePathWrapper Path), string> _observedHashes = new();
 
     public FakeWorkspaceManager(WorkspaceAccess access, int? orientationBreakerThreshold = null)
     {
         Access = access;
-        _loadTracker = new WorkspaceLoadTracker(_kernel);
-        _orientationBreaker = new(NullLogger.Instance, orientationBreakerThreshold ?? OrientationBreakerOptions.TripThreshold);
+        _inner = new PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance, fileSystem: Files);
         _symbols = new SymbolResolver(ct => GetSolutionAsync(ReadSource.Committed, ct));
-        Breakers = new WorkspaceBreakers(_mutationBreaker, _orientationBreaker, _unrecoverableBreaker);
+        Breakers = orientationBreakerThreshold is { } threshold
+            ? _inner.Breakers with
+            {
+                Orientation = new OrientationCircuitBreaker(NullLogger.Instance, threshold)
+            }
+            : _inner.Breakers;
     }
 
-    public void RecordObserved(FilePathWrapper path, string text) => _observedHashes[(OperationContext.Current?.AgentId ?? "", path)] = ContentFingerprint.Compute(text);
+    /// <summary>The file system the inner manager reads and writes.</summary>
+    public InMemoryFileSystem Files { get; } = new();
 
-    // Refreshes the writer's own entry. Update-only by default. Creates the entry only when
-    // createIfMissing is true (the fake has no rollback, so a successful write creates it).
-    private void RefreshObservedForWriter(FilePathWrapper path, string hash, bool createIfMissing = false)
-    {
-        var key = (OperationContext.Current?.AgentId ?? "", path);
-        if (_observedHashes.TryGetValue(key, out var existing))
-        {
-            _observedHashes.TryUpdate(key, hash, existing);
-        }
-        else if (createIfMissing)
-        {
-            _observedHashes[key] = hash;
-        }
-    }
+    /// <summary>The stored text of any file, C# document or not; null when the file does not exist.</summary>
+    public string? ReadStoredText(string path) => Files.FileExists(path) ? Files.ReadAllTextShared(path) : null;
 
-    // A removed path has no content any agent can still be measured against: drop it under every agent key.
-    private void RemoveObservedForAllAgents(FilePathWrapper path)
-    {
-        foreach (var key in _observedHashes.Keys.Where(k => k.Path.Equals(path)).ToList())
-        {
-            _observedHashes.TryRemove(key, out _);
-        }
-    }
+    public void RecordObserved(FilePathWrapper path, string text) => _inner.ObservedContent.RecordObserved(path, text);
 
-    public bool TryGetObservedHash(FilePathWrapper path, out string hash)
-    {
-        if (_observedHashes.TryGetValue((OperationContext.Current?.AgentId ?? "", path), out var found))
-        {
-            hash = found;
-            return true;
-        }
-
-        hash = "";
-        return false;
-    }
+    public bool TryGetObservedHash(FilePathWrapper path, out string hash) => _inner.TryGetObservedHash(path, out hash);
 
     /// <summary>For a test that never applies edits; a refused apply throws and is counted.</summary>
     public static FakeWorkspaceManager ReadOnly() => new(WorkspaceAccess.ReadOnly);
@@ -111,22 +60,27 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     /// <summary>For a test that applies edits to the in-memory solution.</summary>
     public static FakeWorkspaceManager ReadWrite() => new(WorkspaceAccess.ReadWrite);
 
-    public WorkspaceAccess Access { get; }
+    public WorkspaceAccess Access
+    {
+        get;
+    }
 
-    public int RejectedWriteAttempts { get; private set; }
-
-    public Solution? CurrentSolution
+    public int RejectedWriteAttempts
     {
         get; private set;
     }
 
-    public void SetTestSolution(Solution solution) => CurrentSolution = solution;
+    public Solution? CurrentSolution => _inner.CurrentSolution;
 
-    /// <summary>Per-instance EOL mode override, mirroring PersistentWorkspaceManager; the effective mode is this, else EolPolicyOptions.Mode.</summary>
-    public EolMode? EolModeOverride { get; set; }
+    public void SetTestSolution(Solution solution) => _inner.SetTestSolution(solution);
 
-    public string ResolveEol(string filePath, string? preImageText) =>
-        EolResolver.Resolve(EolModeOverride ?? EolPolicyOptions.Mode, preImageText, EditorConfigEolReader.Read(filePath));
+    /// <summary>Per-instance EOL mode override of the inner manager.</summary>
+    public EolMode? EolModeOverride
+    {
+        get => _inner.EolModeOverride; set => _inner.EolModeOverride = value;
+    }
+
+    public string ResolveEol(string filePath, string? preImageText) => _inner.ResolveEol(filePath, preImageText);
 
     // When set, ApplyProposedChangesAsync throws it, so a test can simulate e.g. SessionHaltedException from the chokepoint.
     public Exception? ApplyException
@@ -163,8 +117,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public Task<Solution> GetSolutionAsync(ReadSource source, CancellationToken cancellationToken)
         => GetCurrentSolutionAsync(cancellationToken);
 
-    // The three document members delegate to the same static core PersistentWorkspaceManager uses
-    // (DocumentLookup), so fake-backed tests exercise the production lookup rules, not a stand-in.
+    // The read members stay here (not on the inner manager) so OnSolutionRead sees every read.
     public async Task<string?> GetDocumentTextAsync(FilePathWrapper path, ReadSource source, CancellationToken cancellationToken)
     {
         var lookup = await GetDocumentAsync(path, source, cancellationToken);
@@ -182,20 +135,16 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public async Task<IReadOnlyList<Document>> GetDocumentsAsync(DocumentScope scope, ReadSource source, CancellationToken cancellationToken)
         => DocumentLookup.GetDocuments(await GetSolutionAsync(source, cancellationToken), scope);
 
-    // No-op: the fake has no disk-backed document state to fold.
-    public Task SyncFileFromDiskIfStaleAsync(FilePathWrapper path, CancellationToken ct) => Task.CompletedTask;
+    public Task SyncFileFromDiskIfStaleAsync(FilePathWrapper path, CancellationToken ct) => _inner.SyncFileFromDiskIfStaleAsync(path, ct);
 
-    // No-op: the fake has no pending external changes to fold.
-    public Task FlushPendingFoldsAsync(CancellationToken ct) => Task.CompletedTask;
-
-    // --- Everything below: not needed by DiagnosticEngine, so left unimplemented on purpose ---
+    public Task FlushPendingFoldsAsync(CancellationToken ct) => _inner.FlushPendingFoldsAsync(ct);
 
     public string? BaseRepoDirectory
     {
-        get; set;
+        get => _inner.BaseRepoDirectory; set => _inner.BaseRepoDirectory = value;
     }
 
-    /// <summary>The three breaker roles, forwarded to this fake's own breaker instances.</summary>
+    /// <summary>The inner manager's breaker roles; the orientation breaker is replaced when a threshold is given.</summary>
     public WorkspaceBreakers Breakers
     {
         get;
@@ -204,17 +153,17 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     /// <summary>Rate limiter role; the fake implements IRateLimiter itself.</summary>
     public IRateLimiter RateLimiter => this;
 
-    /// <summary>Observed-content ledger role; the fake implements IObservedContentLedger itself.</summary>
+    /// <summary>Observed-content ledger role; forwards to the inner manager's ledger.</summary>
     public IObservedContentLedger ObservedContent => this;
 
-    /// <summary>Scoped operation ledger role; the fake's bare ScopedOperationLedgerEngine.</summary>
-    public IScopedOperationLedger OperationLedger => _ledger;
+    /// <summary>Scoped operation ledger role of the inner manager.</summary>
+    public IScopedOperationLedger OperationLedger => _inner.OperationLedger;
 
-    /// <summary>Symbol resolver role; the real SymbolResolver over this fake's committed solution.</summary>
+    /// <summary>Symbol resolver role; the real SymbolResolver over this fake's reads.</summary>
     public ISymbolResolver Symbols => _symbols;
 
-    /// <summary>Load-tracking role; the real WorkspaceLoadTracker over a kernel that never loads.</summary>
-    public IWorkspaceLoadTracking LoadTracking => _loadTracker;
+    /// <summary>Load-tracking role of the inner manager.</summary>
+    public IWorkspaceLoadTracking LoadTracking => _inner.LoadTracking;
 
     /// <summary>Drift role; the fake implements IWorkspaceDrift itself.</summary>
     public IWorkspaceDrift Drift => this;
@@ -230,23 +179,23 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         public SolutionCandidates GetSolutionCandidates() => new(null, []);
     }
 
-    /// <summary>Edit attribution role; the real EditAttributionState.</summary>
-    public IEditAttributionState EditAttribution => _editAttribution;
+    /// <summary>Edit attribution role of the inner manager.</summary>
+    public IEditAttributionState EditAttribution => _inner.EditAttribution;
 
-    public int ProjectCount => CurrentSolution?.ProjectIds.Count ?? 0;
+    public int ProjectCount => _inner.ProjectCount;
+
     public string? SolutionPath
     {
-        get; set;
+        get => _inner.SolutionPath; set => _inner.SolutionPath = value;
     }
-    // Bumped once per successful apply, like the real manager, so version assertions are not vacuous on the fake.
-    private int _workspaceVersion;
-    public int WorkspaceVersion => Volatile.Read(ref _workspaceVersion);
+
+    public int WorkspaceVersion => _inner.WorkspaceVersion;
 
     /// <summary>Settable stand-in for the real manager's sticky reload failure; null (no failure) by default.</summary>
     public WorkspaceReloadFailure? ReloadFailure
     {
-        get => _loadTracker.ReloadFailure;
-        set => _loadTracker.SetReloadFailureForTest(value);
+        get => _inner.LoadTrackerForTest.ReloadFailure;
+        set => _inner.LoadTrackerForTest.SetReloadFailureForTest(value);
     }
 
     /// <summary>Makes <see cref="SolutionLoadStatus"/> (and so <see cref="WaitForLoadAsync"/>) report this value, e.g. a load that never finishes.</summary>
@@ -255,8 +204,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
-    public SolutionLoadStatus SolutionLoadStatus => LoadStatusOverride
-        ?? (CurrentSolution is null ? SolutionLoadStatus.NotLoaded : SolutionLoadStatus.Loaded);
+    public SolutionLoadStatus SolutionLoadStatus => LoadStatusOverride ?? _inner.SolutionLoadStatus;
 
     public Task<SolutionLoadStatus> WaitForLoadAsync(TimeSpan timeout, CancellationToken cancellationToken) => Task.FromResult(SolutionLoadStatus);
 
@@ -269,8 +217,11 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
-    // Stands in for the items the real write chokepoint adds to a successful apply; null adds none.
-    public List<OtherDataItem>? ApplyOtherData { get; set; }
+    // Extra items appended to a successful apply's result; null adds none.
+    public List<OtherDataItem>? ApplyOtherData
+    {
+        get; set;
+    }
 
     /// <summary>The rollbackOnPartialFailure argument of the last ApplyProposedChangesAsync call; null before any call.</summary>
     public bool? LastRollbackOnPartialFailure
@@ -278,7 +229,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; private set;
     }
 
-    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false) // ignored: the fake does no EOL work
+    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false)
     {
         LastRollbackOnPartialFailure = rollbackOnPartialFailure;
 
@@ -311,137 +262,19 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             throw new InvalidOperationException("This FakeWorkspaceManager was created with WorkspaceAccess.ReadOnly, so ApplyProposedChangesAsync was refused. Construct it with WorkspaceAccess.ReadWrite if this test applies edits.");
         }
 
-        var solution = CurrentSolution ?? throw new SolutionNotLoadedException("Solution not loaded.");
-
-        // Scoped operation ledger gate: mirrors PersistentWorkspaceManager's per-target check.
-        // While a ledger is open, a target is refused unless it is one of the ledger's own
-        // tracked files (IsBlocked deliberately allows those through).
-        foreach (var target in changes.Keys.Concat(deletePaths ?? []))
-        {
-            if (_ledger.IsBlocked(target, out var ledgerBlockReason))
-            {
-                throw Failed(new WriteFailure(
-                    $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
-                    new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
-                    RefusalCode: FailureCode.ScopedLedgerBlocked,
-                    SucceededFiles: [])
-                {
-                    Facts = [new LedgerHint(LedgerHintKey.List)]
-                }, operationLabel);
-            }
-        }
-
-        // Mirrors PersistentWorkspaceManager's pre-apply validation: a change that introduces a new compile error is
-        // rejected and nothing is applied, so tests of that rejection path can run on an in-memory workspace.
-        if (validateChanges)
-        {
-            var validationReport = await ValidationEngine.ValidateChangesAsync(solution, changes, deletePaths, cancellationToken);
-            if (validationReport.IsError)
-            {
-                throw Failed(new WriteFailure(
-                    $"Validation failed with {validationReport.Diagnostics.Count} new error(s); no files written.",
-                    [],
-                    SucceededFiles: [],
-                    Diagnostics: validationReport), operationLabel);
-            }
-        }
-
-        // Stale-read guard: a separate copy of the logic in PersistentWorkspaceManager; a green fake test says nothing about the production path.
-        if (staleReadPolicy != StaleReadPolicy.None && !exactRestore)
-        {
-            var staleFiles = new Dictionary<FilePathWrapper, string>();
-            foreach (var target in changes.Keys.Concat(deletePaths ?? []))
-            {
-                if (!TryGetObservedHash(target, out var observedHash))
-                {
-                    continue;
-                }
-
-                // no document in the fake (no disk): treated as stale
-                var memoryDocumentId = solution.GetDocumentIdsWithFilePath(target).FirstOrDefault();
-                var memoryMatches = false;
-                if (memoryDocumentId is not null)
-                {
-                    var memoryText = (await solution.GetDocument(memoryDocumentId)!.GetTextAsync(cancellationToken)).ToString();
-                    memoryMatches = ContentFingerprint.Compute(memoryText) == observedHash;
-                }
-
-                if (!memoryMatches)
-                {
-                    staleFiles[target] = "changed in the workspace since you last read it";
-                }
-            }
-
-            if (staleFiles.Count > 0)
-            {
-                throw Failed(new WriteFailure(
-                    $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. {WriteRefusalText.StaleReadNext}",
-                    staleFiles,
-                    RefusalCode: FailureCode.StaleRead,
-                    SucceededFiles: [],
-                    WorkspaceInSync: true)
-                {
-                    Facts = [.. staleFiles.Keys.Take(3).Select(file => new RoslynSentinel.Engines.Core.NotFound.ReadTargetHint((string)file))]
-                }, operationLabel);
-            }
-        }
-
-        var preImages = new Dictionary<string, string?>();
-        var succeeded = new List<string>();
-
-        foreach (var (path, newText) in changes)
-        {
-            string key = path;
-            var documentId = solution.GetDocumentIdsWithFilePath(key).FirstOrDefault();
-            if (documentId is null)
-            {
-                preImages[key] = null;
-                // Owning project = the one whose csproj directory is the longest prefix of the new file's path; falls back to the first project.
-                var project = solution.Projects
-                    .Where(p => !string.IsNullOrEmpty(p.FilePath)
-                        && Path.GetDirectoryName(p.FilePath) is { } dir
-                        && key.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(p => Path.GetDirectoryName(p.FilePath)!.Length)
-                    .FirstOrDefault() ?? solution.Projects.First();
-                solution = solution.AddDocument(DocumentId.CreateNewId(project.Id), Path.GetFileName(key), SourceText.From(newText), filePath: key);
-            }
-            else
-            {
-                preImages[key] = (await solution.GetDocument(documentId)!.GetTextAsync(cancellationToken)).ToString();
-                solution = solution.WithDocumentText(documentId, SourceText.From(newText));
-            }
-
-            succeeded.Add(key);
-            RefreshObservedForWriter(key, ContentFingerprint.Compute(newText), createIfMissing: true);
-        }
-
-        foreach (var path in deletePaths ?? [])
-        {
-            string key = path;
-            var documentId = solution.GetDocumentIdsWithFilePath(key).FirstOrDefault();
-            if (documentId is null)
-            {
-                continue;
-            }
-
-            preImages[key] = (await solution.GetDocument(documentId)!.GetTextAsync(cancellationToken)).ToString();
-            solution = solution.RemoveDocument(documentId);
-            succeeded.Add(key);
-            RemoveObservedForAllAgents(key);
-        }
-
-        CurrentSolution = solution;
-        Interlocked.Increment(ref _workspaceVersion);
-        return new ApplyChangesResult(SucceededFiles: succeeded, Summary: ApplyChangesResult.BuildSummary(succeeded.Count, deletePaths?.Count ?? 0, 0, 0, [], []), WorkspaceInSync: true, PreImages: preImages) with { OtherData = ApplyOtherData };
+        var result = await _inner.ApplyProposedChangesAsync(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken, deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim);
+        return ApplyOtherData is null ? result : result with { OtherData = [.. result.OtherData ?? [], .. ApplyOtherData] };
     }
-    private SentinelException Failed(WriteFailure failure, string? operationLabel)
-        => WriteFailureExceptions.Create(failure, operationLabel, _editAttribution.EditAttributions);
 
     // Under limit unless a test sets EnforceRateLimits; then the real ToolCallRateLimiter decides.
-    public bool EnforceRateLimits { get; set; }
+    public bool EnforceRateLimits
+    {
+        get; set;
+    }
 
     public string? CheckRateLimit(string toolName, int defaultLimit) => EnforceRateLimits ? _rateLimiter.CheckRateLimit(toolName, defaultLimit) : null;
-    /// <summary>Paths a test adds here to simulate external drift; there is no watcher and no disk scan in the fake.</summary>
+
+    /// <summary>Paths a test adds here to simulate external drift; the fake runs no watcher and no disk scan.</summary>
     public List<string> ExternalFileChanges { get; } = [];
 
     public void ClearExternalFileChanges() => ExternalFileChanges.Clear();
@@ -451,33 +284,26 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         var toClear = new HashSet<string>(paths, PathComparison.Comparer);
         ExternalFileChanges.RemoveAll(entry => toClear.Contains(entry));
     }
-    // No-op: the fake has no watcher or drift guard, so there is nothing to register own writes against.
-    public void RegisterOwnWrites(IReadOnlyCollection<string> paths)
-    {
-    }
-    public void Dispose()
-    {
-        _kernel.Dispose();
-    }
+
+    public void RegisterOwnWrites(IReadOnlyCollection<string> paths) => _inner.Drift.RegisterOwnWrites(paths);
+
+    public void Dispose() => _inner.Dispose();
+
     // The fake has no disk scan, so the content-checked list is the same as the settable ExternalFileChanges list.
     public Task<List<string>> GetContentExternalFileChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(GetExternalFileChanges());
-    public List<string> GetExternalFileChanges() => ExternalFileChanges.Distinct(PathComparison.Comparer).ToList();
-    public HealthComponents GetHealthComponents() => WorkspaceStatusBuilder.BuildHealthComponents();
-    public List<SolutionFolderItem> GetSolutionFolderItems() => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
 
-    // Mirrors PersistentWorkspaceManager.GetSolutionRoot(): CurrentSolution built via
-    // TestSolutionBuilder has no FilePathWrapper (it's an AdhocWorkspace solution), so this falls
-    // back to SolutionPath, which tests can set directly when a root is needed.
-    public string? GetSolutionRoot()
-    {
-        var filePath = CurrentSolution?.FilePath ?? SolutionPath;
-        return filePath is not null ? Path.GetDirectoryName(filePath) : null;
-    }
+    public List<string> GetExternalFileChanges() => ExternalFileChanges.Distinct(PathComparison.Comparer).ToList();
+
+    public HealthComponents GetHealthComponents() => _inner.Status.GetHealthComponents();
+
+    public List<SolutionFolderItem> GetSolutionFolderItems() => _inner.GetSolutionFolderItems();
+
+    public string? GetSolutionRoot() => _inner.GetSolutionRoot();
 
     // A fake was never "loaded" from disk, so there are no accumulated load errors to report.
     public List<string> GetWorkspaceLoadErrors() => new();
 
-    // A fake was never "loaded" from disk, so there's no staleness to report - always fresh.
+    // A fake was never "loaded" from disk, so staleness is the settable count.
     public WorkspaceStatus GetWorkspaceStatus() => new(
         State: CurrentSolution != null ? 2 : 0,
         SolutionLoaded: CurrentSolution != null,
@@ -495,6 +321,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
     public Task LoadSolutionAsync(string solutionPath, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, null, Timeout.InfiniteTimeSpan, cancellationToken);
     public Task LoadSolutionAsync(string solutionPath, string? baseRepoDir, CancellationToken cancellationToken = default) => LoadSolutionAsync(solutionPath, baseRepoDir, Timeout.InfiniteTimeSpan, cancellationToken);
+
     // Resolves the path the way the real manager does (ResolveSolutionPath throws on a bad path). A resolved file that does not exist is refused
     // with ToolNotFoundException. One that exists still throws NotImplementedException, because the fake has no disk load; a silent no-op would
     // let a test pass with nothing loaded.
@@ -508,30 +335,16 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
 
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
     }
-    public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => throw new NotImplementedException();
-    public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null) => throw new NotImplementedException();
-    // Mirrors PersistentWorkspaceManager.ResolveFromWire(): checks CurrentSolution directly (not
-    // GetSolutionRoot()) to distinguish "no solution loaded" from "a solution is loaded but has no
-    // on-disk root" (e.g. an in-memory SetTestSolution solution) -> the latter must fall through to
-    // normal path resolution, not be misreported as "no solution loaded."
-    public FilePathWrapper ResolveFromWire(string? filepath)
-    {
-        var solutionRoot = GetSolutionRoot();
 
-        if (CurrentSolution is null)
-        {
-            return new FilePathWrapper(string.Empty, solutionRoot, failureReason: FilePathFailureReason.NoSolutionLoaded);
-        }
+    public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => _inner.RemoveDocumentByPathAsync(filePath, cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(filepath))
-        {
-            return new FilePathWrapper(string.Empty, solutionRoot, failureReason: FilePathFailureReason.PathInvalid);
-        }
+    public Task<ISymbol?> ResolveByDocCommentIdAsync(string symbolId, string projectName, CancellationToken cancellationToken = default) => _symbols.ResolveByDocCommentIdAsync(symbolId, projectName, cancellationToken);
 
-        return FilePathWrapper.ResolveFromWire(filepath, solutionRoot);
-    }
+    public Task<ISymbol?> ResolveSymbolAsync(SymbolHandle handle, CancellationToken cancellationToken) => _symbols.ResolveSymbolAsync(handle, cancellationToken);
 
-    public void TrackSymbol(string agentHandle, SymbolHandle handle) => throw new NotImplementedException();
+    public Task<ApplyChangesResult> RetryFailedChangesAsync(List<string>? specificFiles = null, int retryCount = 3, CancellationToken cancellationToken = default, string? operationLabel = null) => _inner.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken, operationLabel);
+
+    public FilePathWrapper ResolveFromWire(string? filepath) => _inner.ResolveFromWire(filepath);
+
+    public void TrackSymbol(string agentHandle, SymbolHandle handle) => _inner.TrackSymbol(agentHandle, handle);
 }

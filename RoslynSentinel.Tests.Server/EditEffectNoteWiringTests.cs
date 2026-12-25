@@ -25,6 +25,8 @@ namespace RoslynSentinel.Tests.Server;
 /// handler (thrown errors).
 /// </summary>
 [TestFixture]
+// Not parallel: a call with an agent identity latches the process-wide agent operating mode, which TearDown resets.
+[NonParallelizable]
 public class EditEffectNoteWiringTests
 {
     private static readonly MethodInfo AnyMethod = typeof(EditEffectNoteWiringTests).GetMethod(nameof(AnyMethodTarget), BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -37,6 +39,7 @@ public class EditEffectNoteWiringTests
     public void TearDown()
     {
         OperationContext.Set(null);
+        RoslynSentinel.Common.Configuration.AgentOperatingModeOptions.Configure(Array.Empty<string>());
     }
 
     private static JsonElement Json(string value) => JsonDocument.Parse(JsonSerializer.Serialize(value)).RootElement.Clone();

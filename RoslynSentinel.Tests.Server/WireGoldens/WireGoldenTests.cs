@@ -192,7 +192,7 @@ public sealed class WireGoldenTests
             if (update)
             {
                 Directory.CreateDirectory(folder);
-                File.WriteAllText(path, text, new UTF8Encoding(false));
+                File.WriteAllText(path, text.Replace("\n", "\r\n"), new UTF8Encoding(false));
                 continue;
             }
 
