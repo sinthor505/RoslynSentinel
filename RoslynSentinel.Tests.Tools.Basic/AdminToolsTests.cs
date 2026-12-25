@@ -13,24 +13,27 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 [Category("AdminTools")] // sentinel:auto-category
 public class AdminToolsTests
 {
-    // NOTE: tests the tool surface by reflection, so plan_tool_tests_codemod_retarget leaves these tests on AdminTools.
+    // NOTE: only the description test reflects on the tool class; the others call the service.
     private IWorkspaceManager _workspaceManager = null!;
-    private AdminTools _tools = null!;
+    private ExternalFileDriftService _service = null!;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tools = new AdminTools(_workspaceManager);
+        _service = new ExternalFileDriftService(_workspaceManager);
     }
 
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();
 
+    private ExternalFileDriftResult Drift(ExternalFileDriftOperation operation, string? files = null) =>
+        _service.ExternalFileDrift(operation, files, ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles, null);
+
     [Test]
     public void ExternalFileDrift_Status_ReportsZeroTrackedChangesOnFreshManager()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status);
+        var result = Drift(ExternalFileDriftOperation.Status);
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.Operation, Is.EqualTo(ExternalFileDriftOperation.Status));
         Assert.That(result.TrackedFiles, Is.Empty);
@@ -39,7 +42,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_List_OnFreshManager_SaysNoChanges()
     {
-        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List);
+        var result = Drift(ExternalFileDriftOperation.List);
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.Operation, Is.EqualTo(ExternalFileDriftOperation.List));
         Assert.That(result.TrackedFiles, Is.Empty);
@@ -48,7 +51,7 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_FilesWithStatus_IsRefused()
     {
-        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs"));
+        var result = ServiceError.Expect(() => Drift(ExternalFileDriftOperation.Status, files: "a.cs"));
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Message, Does.Contain("only used with operation: Acknowledge"));
         Assert.That(result.Message, Does.Contain("nothing changed"));
@@ -57,7 +60,7 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_UnknownFile_ReturnsNothingClearedNamingFile()
     {
-        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs"));
+        var result = ServiceError.Expect(() => Drift(ExternalFileDriftOperation.Acknowledge, files: "nope.cs"));
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Message, Does.Contain("Nothing cleared"));
         Assert.That(result.Message, Does.Contain("nope.cs"));
@@ -66,7 +69,7 @@ public class AdminToolsTests
     [Test]
     public void Acknowledge_MalformedJsonArray_ReportsParseError()
     {
-        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\""));
+        var result = ServiceError.Expect(() => Drift(ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\""));
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Message, Does.Contain("looks like a JSON array"));
         Assert.That(result.Message, Does.Not.StartWith("Cleared"));

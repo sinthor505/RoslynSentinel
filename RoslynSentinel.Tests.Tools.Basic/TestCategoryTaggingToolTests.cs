@@ -66,20 +66,19 @@ namespace Fixtures
             .ToArray());
 
     private FakeWorkspaceManager _workspaceManager;
-    // NOTE: stays on TestCategoryTaggingTools: tests reflect over TagTestCategoriesTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
-    private TestCategoryTaggingTools _tool;
+    // NOTE: only the two reflection tests (FrameworkParameter_*, Tool_IsDeclaredUnderItsToolName) name the tool class; the others call the service.
+    private TestCategoryTaggingService _service;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SetTestSolution(BuildSolution());
-        _tool =Support.Basic.TestTools.TestCategoryTaggingTools(
-           Support.Basic.TestTools.TestCategoryTaggingService(
-                Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
-                Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager)),
-                _workspaceManager,
-                NullLogger.Instance));
+        _service = Support.Basic.TestTools.TestCategoryTaggingService(
+            Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager),
+            Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager)),
+            _workspaceManager,
+            NullLogger.Instance);
     }
 
     [TearDown]
@@ -113,8 +112,7 @@ namespace Fixtures
         string? reportProject = null,
         double maxTestShare = 1.0)
     {
-        return _tool.TagTestCategoriesTool(
-            new ToolCallReason("testing the TagTestCategories tool"),
+        return _service.TagAsync(
             targets,
             testScope: null,
             excludedTargets: null,
@@ -123,7 +121,9 @@ namespace Fixtures
             classLevelThreshold: 0.5,
             framework: framework,
             dryRun: dryRun,
-            reportProject: reportProject);
+            reportProject: reportProject,
+            applyProjects: null,
+            CancellationToken.None);
     }
 
     private static JsonElement ToJson(object payload)

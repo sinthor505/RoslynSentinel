@@ -15,6 +15,8 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -41,18 +43,12 @@ public sealed class MoveFileSetTests
         return manager;
     }
 
-    // NOTE: stays on WholeFileWriteTools: a test reflects over MoveFileTool (typeof/nameof/GetMethod), so plan_tool_tests_codemod_retarget did not retarget this file.
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager, WorkspaceTools workspaceTools)
-    {
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return Support.Basic.TestTools.WholeFileWriteTools(manager, workspaceTools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
-    }
+    private static WholeFileWriteService BuildService(IWorkspaceManager manager) => Support.Basic.TestTools.WholeFileWriteService(manager);
 
-    private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Support.Basic.TestTools.WorkspaceTools(manager));
+    private static WorkspaceFileEditService BuildFileEditService(IWorkspaceManager manager) => WorkspaceServiceSet.Create(manager).WorkspaceFileEdit;
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
-    private static Task<NamespaceChangeView> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false, bool addProjectReferences = false, bool movableSubsetOnly = false)
+    private static Task<NamespaceChangeView> MoveSetAsync(WholeFileWriteService tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false, bool addProjectReferences = false, bool movableSubsetOnly = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
         return tools.MoveFileTool(reason: "test message", moves, handling, dryRun, addProjectReferences, movableSubsetOnly: movableSubsetOnly);
@@ -129,7 +125,7 @@ public sealed class MoveFileSetTests
         using var fixture = new TestSolutionFixture();
         var pairs = WriteClusterFiles(fixture);
         using var manager = await LoadAsync(fixture);
-        var tools = BuildTools(manager);
+        var tools = BuildService(manager);
         var errorsBefore = await CountErrorsAsync(manager);
 
         var result = await MoveSetAsync(tools, pairs, MoveFileNamespaceHandling.keep);
@@ -153,7 +149,7 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("ContosoOrders.Tests/ClusterLeft.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/Cluster/ClusterLeft.cs");
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep));
 
         AssertRefused(error, FailureCode.ValidationFailed);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
@@ -177,7 +173,7 @@ public sealed class MoveFileSetTests
             (good, seeded.PathOf("docs/archive/Good.txt")),
         };
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), pairs, MoveFileNamespaceHandling.keep));
 
         // Two distinct reasons among the offenders (not found, not text), so the set reports the shared ineligible code.
         AssertRefused(error, FailureCode.TargetIneligible);
@@ -195,20 +191,20 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("ContosoOrders.Core/Loose.cs");
         var destination = seeded.PathOf("loose/Lost.cs");
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep));
 
         AssertRefused(error, FailureCode.InvalidArgument, "LoadSolution");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
-    // Heavy fixture: undoing one change that restored N files is chokepoint behaviour, so the real manager and workspace tools are needed.
+    // Heavy fixture: undoing one change that restored N files is chokepoint behaviour, so the real manager and file edit service are needed.
     [Test]
     public async Task UndoChange_RestoresWholeSetAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
-        var tools = BuildTools(manager, workspaceTools);
+        var fileEdit = BuildFileEditService(manager);
+        var tools = BuildService(manager);
         var pairs = new List<(string Source, string Destination)>();
         var originals = new Dictionary<string, byte[]>();
         for (var i = 0; i < 5; i++)
@@ -222,7 +218,7 @@ public sealed class MoveFileSetTests
         var moved = await MoveSetAsync(tools, pairs, MoveFileNamespaceHandling.keep);
         Assert.That(ServiceError.IsError(moved), Is.False);
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.ChangeId!);
+        var undone = await fileEdit.UndoChange(reason: "test message", moved.ChangeId!);
 
         Assert.That(ServiceError.IsError(undone), Is.False);
         foreach (var (source, destination) in pairs)
@@ -238,8 +234,8 @@ public sealed class MoveFileSetTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture, (Path.Combine("docs", "FolderGone", "One.md"), "# One\r\n"), (Path.Combine("docs", "FolderGone", "Nested", "Two.md"), "# Two\r\n"));
-        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
-        var tools = BuildTools(manager, workspaceTools);
+        var fileEdit = BuildFileEditService(manager);
+        var tools = BuildService(manager);
         var source = PathIn(fixture, "docs", "FolderGone");
         var destination = PathIn(fixture, "docs", "FolderLanded");
         var oneBytes = File.ReadAllBytes(Path.Combine(source, "One.md"));
@@ -255,7 +251,7 @@ public sealed class MoveFileSetTests
         Assert.That((moved.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
         Assert.That((moved.OtherData ?? []).Select(finding => finding.Message), Has.None.Contain("is left in place"));
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.ChangeId!);
+        var undone = await fileEdit.UndoChange(reason: "test message", moved.ChangeId!);
 
         Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllBytes(Path.Combine(source, "One.md")), Is.EqualTo(oneBytes), "The folder and its file are back.");
@@ -273,7 +269,7 @@ public sealed class MoveFileSetTests
         var source = PathIn(fixture, "docs", "FolderKeep");
         Directory.CreateDirectory(Path.Combine(source, "AlreadyEmpty"));
 
-        var result = await MoveSetAsync(BuildTools(manager), [(source, PathIn(fixture, "docs", "FolderKept"))], MoveFileNamespaceHandling.keep);
+        var result = await MoveSetAsync(BuildService(manager), [(source, PathIn(fixture, "docs", "FolderKept"))], MoveFileNamespaceHandling.keep);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(Directory.Exists(Path.Combine(source, "AlreadyEmpty")), Is.True, "A folder the move did not empty stays.");
@@ -288,7 +284,7 @@ public sealed class MoveFileSetTests
         using var seeded = SeededContosoOrders.Create(("docs/FolderDry/One.md", "# One\r\n"));
         var source = seeded.PathOf("docs/FolderDry");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, seeded.PathOf("docs/FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(source, seeded.PathOf("docs/FolderDryMoved"))], MoveFileNamespaceHandling.keep, dryRun: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
@@ -308,7 +304,7 @@ public sealed class MoveFileSetTests
             ("bom.txt", "﻿first\r\nsecond\n"),
         };
         using var manager = await LoadAsync(fixture, files.Select(file => (Path.Combine("docs", "EolSet", file.Name), file.Text)).ToArray());
-        var tools = BuildTools(manager);
+        var tools = BuildService(manager);
         var pairs = new List<(string Source, string Destination)>();
         var originals = new Dictionary<string, byte[]>();
         foreach (var (name, text) in files)
@@ -335,7 +331,7 @@ public sealed class MoveFileSetTests
         using var fixture = new TestSolutionFixture();
         var stems = new[] { "Alpha", "Beta", "Gamma" };
         using var manager = await LoadAsync(fixture, stems.Select(stem => (Path.Combine("docs", "Memory", $"{stem}.txt"), $"{stem}\r\n")).ToArray());
-        var tools = BuildTools(manager);
+        var tools = BuildService(manager);
         var pairs = new List<(string Source, string Destination)>();
         foreach (var stem in stems)
         {
@@ -364,7 +360,7 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("docs/DryFolder");
         var destination = seeded.PathOf("docs/DryDest");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.DryRun, Is.True);
@@ -384,7 +380,7 @@ public sealed class MoveFileSetTests
         var second = seeded.PathOf("ContosoOrders.Core/TwoB.cs");
 
         var error = await ServiceError.ExpectAsync(() => MoveSetAsync(
-            BuildTools(seeded.Manager),
+            BuildService(seeded.Manager),
             [(first, seeded.PathOf("ContosoOrders.Core/Moved/TwoA.cs")), (second, seeded.PathOf("ContosoOrders.Core/Moved/TwoB.cs"))],
             MoveFileNamespaceHandling.copyAndObsolete));
 
@@ -397,8 +393,8 @@ public sealed class MoveFileSetTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadAsync(fixture);
-        var workspaceTools = Support.Basic.TestTools.WorkspaceTools(manager);
-        var tools = BuildTools(manager, workspaceTools);
+        var fileEdit = BuildFileEditService(manager);
+        var tools = BuildService(manager);
         await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateOne.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateOne\r\n{\r\n}\r\n");
         await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateTwo.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateTwo\r\n{\r\n}\r\n");
         await fixture.AddFileToSolution(manager, Path.Combine(CoreFolder, "UpdateCaller.cs"), "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateCaller\r\n{\r\n    public UpdateOne? One { get; set; }\r\n\r\n    public UpdateTwo? Two { get; set; }\r\n}\r\n");
@@ -425,7 +421,7 @@ public sealed class MoveFileSetTests
         Assert.That(result.AffectedFiles.Select(file => file.Absolute), Does.Contain(Path.GetFullPath(caller)).IgnoreCase, "The rewritten caller is among the affected files.");
         Assert.That(await CountErrorsAsync(manager), Is.LessThanOrEqualTo(errorsBefore), "The update adds no compiler error.");
 
-        var undone = await workspaceTools.UndoChangeTool(reason: "test message", result.ChangeId!);
+        var undone = await fileEdit.UndoChange(reason: "test message", result.ChangeId!);
 
         Assert.That(ServiceError.IsError(undone), Is.False);
         foreach (var (path, bytes) in originals)
@@ -453,7 +449,7 @@ public sealed class MoveFileSetTests
         var secondDestination = seeded.PathOf("ContosoOrders.Core/MovedB/SplitB.cs");
         var errorsBefore = await CountErrorsAsync(seeded.Manager);
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(first, firstDestination), (second, secondDestination)], MoveFileNamespaceHandling.update);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(first, firstDestination), (second, secondDestination)], MoveFileNamespaceHandling.update);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var firstText = await seeded.Manager.ReadCommittedTextAsync(firstDestination);
@@ -476,7 +472,7 @@ public sealed class MoveFileSetTests
         using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/NestedNs.cs", "namespace ContosoOrders\r\n{\r\n    namespace Core\r\n    {\r\n        public class NestedNs\r\n        {\r\n        }\r\n    }\r\n}\r\n"));
         var source = seeded.PathOf("ContosoOrders.Core/NestedNs.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/MovedNested/NestedNs.cs");
-        var tools = BuildTools(seeded.Manager);
+        var tools = BuildService(seeded.Manager);
 
         var error = await ServiceError.ExpectAsync(() => MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.update));
 
@@ -500,7 +496,7 @@ public sealed class MoveFileSetTests
             ("ContosoOrders.Core/NestedUser.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class NestedUser\r\n{\r\n    public NestedNs? Item { get; set; }\r\n}\r\n"));
         var source = seeded.PathOf("ContosoOrders.Core/NestedNs.cs");
         var destination = seeded.PathOf("ContosoOrders.Tests/MovedNested/NestedNs.cs");
-        var tools = BuildTools(seeded.Manager);
+        var tools = BuildService(seeded.Manager);
 
         var error = await ServiceError.ExpectAsync(() => MoveSetAsync(tools, [(source, destination)], MoveFileNamespaceHandling.update));
 
@@ -520,7 +516,7 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("ContosoOrders.Core/UpdateDry.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/MovedDry/UpdateDry.cs");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: true);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.DryRun, Is.True);
@@ -536,7 +532,7 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("ContosoOrders.Core/UpdateNamed.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/MovedNamed/UpdateNamed.cs");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: dryRun);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: dryRun);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.ResidualMentions?.ByBucket, Does.ContainKey("string"));
@@ -550,7 +546,7 @@ public sealed class MoveFileSetTests
         var source = seeded.PathOf("ContosoOrders.Core/KeptNamed.cs");
         var destination = seeded.PathOf("ContosoOrders.Core/MovedKept/KeptNamed.cs");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.ResidualMentions, Is.Null);
@@ -577,7 +573,7 @@ public sealed class MoveFileSetTests
         using var manager = await LoadAsync(fixture, SubsetSeeds());
         var pairs = SubsetPairs(relative => PathIn(fixture, relative.Split('/')), "SubsetFreeA.cs", "SubsetFreeB.cs", "SubsetPinned.cs");
 
-        var result = await MoveSetAsync(BuildTools(manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true);
+        var result = await MoveSetAsync(BuildService(manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(File.Exists(pairs[0].Destination) && File.Exists(pairs[1].Destination), Is.True, "The two free files moved.");
@@ -599,7 +595,7 @@ public sealed class MoveFileSetTests
         using var seeded = SeededContosoOrders.Create(SubsetSeeds());
         var pairs = SubsetPairs(seeded.PathOf, "SubsetFreeA.cs", "SubsetFreeB.cs", "SubsetPinned.cs");
 
-        var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, dryRun: true, addProjectReferences: true, movableSubsetOnly: true);
+        var result = await MoveSetAsync(BuildService(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, dryRun: true, addProjectReferences: true, movableSubsetOnly: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.DryRun, Is.True);
@@ -615,7 +611,7 @@ public sealed class MoveFileSetTests
         using var seeded = SeededContosoOrders.Create(SubsetSeeds());
         var pairs = SubsetPairs(seeded.PathOf, "SubsetPinned.cs");
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true, movableSubsetOnly: true));
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var blocker = error.StructuredDetail!.OfType<MoveBlocker>().Single();
@@ -632,7 +628,7 @@ public sealed class MoveFileSetTests
         using var seeded = SeededContosoOrders.Create(SubsetSeeds());
         var pairs = SubsetPairs(seeded.PathOf, "SubsetFreeA.cs");
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, movableSubsetOnly: true));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, movableSubsetOnly: true));
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var retry = error.Facts.OfType<RetryInputsHint>().Single();
@@ -650,7 +646,7 @@ public sealed class MoveFileSetTests
             ("ContosoOrders.Core/CycleUserB.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class CycleUserB\r\n{\r\n    public CyclePinned? Pinned { get; set; }\r\n}\r\n"));
         var pairs = new List<(string Source, string Destination)> { (seeded.PathOf("ContosoOrders.Core/CyclePinned.cs"), seeded.PathOf("ContosoOrders.Tests/Moved/CyclePinned.cs")) };
 
-        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true));
+        var error = await ServiceError.ExpectAsync(() => MoveSetAsync(BuildService(seeded.Manager), pairs, MoveFileNamespaceHandling.keep, addProjectReferences: true));
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var blockers = error.StructuredDetail!.OfType<MoveBlocker>().ToList();
