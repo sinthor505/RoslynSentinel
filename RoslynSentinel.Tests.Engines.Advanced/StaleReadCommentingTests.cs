@@ -93,19 +93,18 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result, Is.Not.Null);
+        var reasons = result.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("seed_write_refused"),
             "The refused seed write must abort the call with seed_write_refused. Reasons: " + string.Join(" | ", reasons));
         Assert.That(reasons, Has.Some.Contain("StaleRead"),
             "The abort reason must carry the StaleRead summary. Reasons: " + string.Join(" | ", reasons));
-        Assert.That(result.SuccessData.Seeded, Is.Zero, "A refused seed phase must not count any seeded member.");
-        Assert.That(result.SuccessData.Code, Is.EqualTo(FailureCode.StaleRead));
+        Assert.That(result.Seeded, Is.Zero, "A refused seed phase must not count any seeded member.");
+        Assert.That(result.Code, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A refused seed write must leave the externally written disk text untouched.");
     }
@@ -138,15 +137,14 @@ public class StaleReadCommentingTests
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
-        var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Seeded, Is.Zero, "The seed phase must have nothing to write for this fixture.");
-        Assert.That(result.SuccessData.Code, Is.EqualTo(FailureCode.AllItemsFailed));
-        var reasons = result.SuccessData.SkippedByReason.Keys.ToList();
+        Assert.That(ServiceError.IsError(result), Is.True);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Seeded, Is.Zero, "The seed phase must have nothing to write for this fixture.");
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
+        var reasons = result.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("write refused"),
             "The per-file write must be refused with a write-refused reason. Reasons: " + string.Join(" | ", reasons));
         Assert.That(reasons, Has.Some.Contain("StaleRead"),
@@ -264,14 +262,13 @@ public class StaleReadCommentingTests
         // disk and refuses the first call once with FoldPending, folding the file in memory as it does. The internal
         // fold is not reachable from this project (Common has no InternalsVisibleTo for Tests.Engines.Advanced), so the test
         // asserts the refusal, then retries and checks the unobserved target seeds normally.
-        var first = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+        var first = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
-        Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
-        Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
-        Assert.That(first.SuccessData, Is.Not.Null);
-        Assert.That(first.SuccessData!.Code, Is.EqualTo(FailureCode.FoldPending));
-        var firstReasons = first.SuccessData!.SkippedByReason.Keys.ToList();
+        Assert.That(ServiceError.IsError(first), Is.True);
+        Assert.That(first, Is.Not.Null);
+        Assert.That(first.Code, Is.EqualTo(FailureCode.FoldPending));
+        var firstReasons = first.SkippedByReason.Keys.ToList();
         Assert.That(firstReasons, Has.Some.Contain("seed_write_refused"),
             "The first call must be refused once while memory differs from disk. Reasons: " + string.Join(" | ", firstReasons));
         Assert.That(firstReasons, Has.Some.Contain("FoldPending"),
@@ -333,18 +330,18 @@ public class StaleReadCommentingTests
 
         try
         {
-            var result = await TestCall.Run(() => _commentingTools.BulkCommentTool(
-                reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
+            var result = await _commentingTools.BulkCommentTool(
+                reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
 
-            Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
-            Assert.That(result.SuccessData, Is.Not.Null);
-            var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
+            Assert.That(ServiceError.IsError(result), Is.True);
+            Assert.That(result.Code, Is.EqualTo(FailureCode.WriteFailed));
+            Assert.That(result, Is.Not.Null);
+            var reasons = result.SkippedByReason.Keys.ToList();
             Assert.That(reasons, Has.Some.Contain("seed_write_failed"),
                 "A disk-failed seed write must abort the call with seed_write_failed. Reasons: " + string.Join(" | ", reasons));
             Assert.That(reasons, Has.None.Contain("seed_write_refused"),
                 "A disk failure must not be reported as a guard refusal. Reasons: " + string.Join(" | ", reasons));
-            Assert.That(result.SuccessData.Seeded, Is.Zero, "A failed seed phase must not count any seeded member.");
+            Assert.That(result.Seeded, Is.Zero, "A failed seed phase must not count any seeded member.");
             Assert.That(File.ReadAllText(path), Is.EqualTo(original), "A failed seed write must leave the file untouched.");
         }
         finally

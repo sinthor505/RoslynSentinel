@@ -161,10 +161,10 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
 
-        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
+        var result = await _refactoringSignatureTools.RenameSymbolTool(
             reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!,
-            newName: $"NewM{id}"));
-        Assert.That(!result.IsError, Is.True);
+            newName: $"NewM{id}");
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
         var json = System.Text.Json.JsonSerializer.Serialize(result);
         Assert.That(json, Contains.Substring($"NewM{id}"));
     }
@@ -182,12 +182,12 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
 
-        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
-            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ"));
+        var result = await _refactoringSignatureTools.RenameSymbolTool(
+            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewQ");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData?.GetType().GetProperty("callSitesNote"), Is.Null, "the text callSitesNote is replaced by the typed callSites");
-        var callSites = result.SuccessData?.GetType().GetProperty("CallSites")?.GetValue(result.SuccessData) as IReadOnlyList<RewrittenFileSites>;
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
+        Assert.That(result.GetType().GetProperty("callSitesNote"), Is.Null, "the text callSitesNote is replaced by the typed callSites");
+        var callSites = result.GetType().GetProperty("CallSites")?.GetValue(result) as IReadOnlyList<RewrittenFileSites>;
         Assert.That(callSites, Is.Not.Null, "RenameSymbol's success data must carry callSites");
         var file = callSites!.Single();
         using (Assert.EnterMultipleScope())
@@ -197,9 +197,10 @@ namespace MyApp.Services
             Assert.That(file.Lines.Any(l => l.Line == 5 && l.Text.Contains("public void V() { NewQ(); }")), Is.True, "line 5 carries its new text");
             Assert.That(file.MoreCount, Is.EqualTo(0));
         }
-        Assert.That(result.Hints, Is.Not.Null, "a real rename that rewrote call sites carries the DoNotRepeat hint");
-        Assert.That(result.Hints!, Has.Count.EqualTo(1));
-        Assert.That(result.Hints![0], Is.EqualTo(new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)));
+        var hints = (result as RoslynSentinel.Common.EngineHints.IHasResponseHints)?.ResponseHints;
+        Assert.That(hints, Is.Not.Null, "a real rename that rewrote call sites carries the DoNotRepeat hint");
+        Assert.That(hints!, Has.Count.EqualTo(1));
+        Assert.That(hints![0], Is.EqualTo(new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)));
     }
 
     // H3: RenameSymbol remembers the lines it rewrote, so a later ReplaceSnippet with the old text of one of them can be told what happened.
@@ -214,10 +215,10 @@ namespace MyApp.Services
         var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
 
-        var result = await Support.Basic.TestCall.Run(() => _refactoringSignatureTools.RenameSymbolTool(
-            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR"));
+        var result = await _refactoringSignatureTools.RenameSymbolTool(
+            reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "NewR");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(Support.Basic.ServiceError.IsError(result), Is.False);
         var note = RewrittenLineMemory.Shared.Explain(path, "public void U() { OldR(); }", (await _workspaceManager.ReadCommittedTextAsync(path))!);
         Assert.That(note, Is.EqualTo("Cr.cs:4 was rewritten by RenameSymbol earlier: it now reads 'public void U() { NewR(); }'. Re-read the file or use the new text."));
     }
