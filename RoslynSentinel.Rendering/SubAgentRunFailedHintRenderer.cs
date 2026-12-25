@@ -7,11 +7,10 @@ namespace RoslynSentinel.Rendering;
 /// <summary>Renders <see cref="SubAgentRunFailedHint"/> into a sentence naming the failed run and its logs.</summary>
 public sealed class SubAgentRunFailedHintRenderer : FactRenderer<SubAgentRunFailedHint>
 {
-    /// <summary>One sample with a log folder and one without.</summary>
+    /// <summary>One sample; a fact without a Key property has one sample key.</summary>
     protected override IReadOnlyList<SubAgentRunFailedHint> SampleFacts =>
     [
         new("20260101-000000-000-0123abcd", "TestRuns/SubAgent/20260101-000000-000-0123abcd/subagent/Logs"),
-        new("20260101-000000-000-0123abcd", null),
     ];
 
     /// <summary>Renders one caveat with the run id and, when there is one, the log folder.</summary>
