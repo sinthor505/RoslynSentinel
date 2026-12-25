@@ -3,7 +3,10 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Core.OperationLedger;
 
-public class ScopedOperationLedgerEngine : IScopedOperationLedger
+/// <summary>
+/// Holds the state of the scoped operation ledger: the open operation, its entries and the undo records. It is not an engine.
+/// </summary>
+public class ScopedOperationLedger : IScopedOperationLedger
 {
     private readonly Lock _lock = new Lock();
     private string? _openOperationName;

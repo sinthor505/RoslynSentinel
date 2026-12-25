@@ -209,7 +209,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _folder = new DocumentFolder(_kernel, _pendingFolds, _loadTracker, _fileBaseline, () => _fileWatcher!.HasPendingOverflow, logger);
         _reader = new SolutionReader(_kernel, _loadTracker);
         _eolPrePass = new EolPrePass(logger, fileSystem);
-        _ledger = new OpenerTrackingLedger(new ScopedOperationLedgerEngine(), logger);
+        _ledger = new OpenerTrackingLedger(new ScopedOperationLedger(), logger);
         _repoProbe = repoProbe;
         _warmup = warmup;
         _analyzerRuleConfig = analyzerRuleConfig;

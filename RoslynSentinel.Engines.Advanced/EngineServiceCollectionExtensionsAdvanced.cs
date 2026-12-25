@@ -54,7 +54,7 @@ public static class EngineServiceCollectionExtensionsAdvanced
         services.AddSingleton<PathDrivenTestEngine>();
         services.AddSingleton<PerformanceEngine>();
         services.AddSingleton<ResourceSafetyEngine>();
-        services.AddSingleton<ScopedOperationLedgerEngine>();
+        services.AddSingleton<ScopedOperationLedger>();
         services.AddSingleton<SecurityAndSafetyEngine>();
         services.AddSingleton<SecurityEngine>();
         services.AddSingleton<SemanticRefactoringEngine>();

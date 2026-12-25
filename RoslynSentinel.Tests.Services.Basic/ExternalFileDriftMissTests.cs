@@ -95,9 +95,9 @@ public sealed class ExternalFileDriftMissTests
         Status = CallSiteStatus.Ambiguous,
     };
 
-    private static ScopedOperationLedgerEngine OpenLedger()
+    private static ScopedOperationLedger OpenLedger()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         var opened = engine.TryOpen("MoveMember", [Entry("entry-alpha", "C:\\fake\\Caller1.cs", 1), Entry("entry-beta", "C:\\fake\\Caller2.cs", 5)], out var rejection, openingChangeId: "move-change-id");
         Assert.That(opened, Is.True, rejection);
         return engine;

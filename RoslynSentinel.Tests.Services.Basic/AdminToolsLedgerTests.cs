@@ -90,7 +90,7 @@ public class AdminToolsLedgerTests
     [Test]
     public void ForceRelease_WithUnresolvedEntries_ReturnsUnresolvedCountAndClearsOpeningFields()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
         Assert.That(engine.OpeningChangeId, Is.EqualTo("move-change-id"));
 
@@ -108,7 +108,7 @@ public class AdminToolsLedgerTests
     [Test]
     public void ForceRelease_NothingOpen_ReturnsZero()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
 
         Assert.That(engine.ForceRelease(), Is.EqualTo(0));
     }

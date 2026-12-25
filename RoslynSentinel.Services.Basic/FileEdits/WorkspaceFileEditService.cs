@@ -493,7 +493,7 @@ public class WorkspaceFileEditService
 
         // Unconditional: the ledger itself sorts out whether changeId matches an individual
         // fix's entry or the changeId that opened the ledger (cascades to every entry in that
-        // case) - see ScopedOperationLedgerEngine.RecordUndo. A no-op when no ledger is open
+        // case) - see ScopedOperationLedger.RecordUndo. A no-op when no ledger is open
         // or changeId matches nothing tracked.
         _workspaceManager.OperationLedger.RecordUndo(changeId);
 

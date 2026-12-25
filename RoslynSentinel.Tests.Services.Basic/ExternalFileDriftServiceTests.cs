@@ -164,7 +164,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerList_OpenLedger_ReportsOperationEntriesAndNextSteps()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
 
         var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerList, null);
@@ -186,7 +186,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerList_EveryEntryFixed_OffersOnlyRelease()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
         engine.RecordFix(["entry-2"], "fix-change-id");
 
@@ -208,7 +208,7 @@ public class ExternalFileDriftServiceTests
     public void Ledger_NonLedgerOperation_IsInvalidArgument()
     {
         var ex = Assert.Throws<InvalidArgumentException>(() =>
-            ExternalFileDriftService.Ledger(new ScopedOperationLedgerEngine(), ExternalFileDriftOperation.Status, null))!;
+            ExternalFileDriftService.Ledger(new ScopedOperationLedger(), ExternalFileDriftOperation.Status, null))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
@@ -218,7 +218,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerFix_UnknownId_IsNotFoundAndChangesNothing()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
 
         var ex = Assert.Throws<NotFoundException>(() =>
@@ -238,7 +238,7 @@ public class ExternalFileDriftServiceTests
     [TestCase("   ")]
     public void LedgerFix_EmptyEntryIds_IsInvalidArgument(string? entryIds)
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
 
         var ex = Assert.Throws<InvalidArgumentException>(() =>
@@ -253,7 +253,7 @@ public class ExternalFileDriftServiceTests
     public void LedgerFix_OneOfTwoRemaining_LeavesLedgerOpen()
     {
         // Both entries start unresolved, so fixing one must leave the other still blocking.
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         var opened = engine.TryOpen(
             "MoveMember",
             [Entry("entry-1", FileA, 1), Entry("entry-2", FileB, 5)],
@@ -279,7 +279,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerFix_LastUnresolvedEntry_ReleasesLedgerSoANewOneCanOpen()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
 
         var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerFix, "entry-2");
@@ -304,7 +304,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerRelease_WithUnresolvedEntries_AbandonsAndSaysHowMany()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
         OpenTwoEntryLedger(engine);
 
         var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
@@ -323,7 +323,7 @@ public class ExternalFileDriftServiceTests
     [Test]
     public void LedgerRelease_NoLedgerOpen_ChangesNothing()
     {
-        var engine = new ScopedOperationLedgerEngine();
+        var engine = new ScopedOperationLedger();
 
         var result = ExternalFileDriftService.Ledger(engine, ExternalFileDriftOperation.LedgerRelease, null);
 

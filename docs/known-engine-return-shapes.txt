@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 179; collection 123, named-no-root 38, primitive 12, tuple 6
+# Counts: total 174; collection 122, named-no-root 38, primitive 8, tuple 6
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -169,13 +169,8 @@ MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive
 SignatureEditEngine.GetConstructorParametersAsync | collection
 SignatureEditEngine.GetMethodParametersAsync | collection
-# -- Engines.Core (15: collection 9, primitive 6)
+# -- Engines.Core (10: collection 8, primitive 2)
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
-ScopedOperationLedgerEngine.ForceRelease | primitive
-ScopedOperationLedgerEngine.GetOpenEntries | collection
-ScopedOperationLedgerEngine.IsBlocked | primitive
-ScopedOperationLedgerEngine.TryOpen | primitive
-ScopedOperationLedgerEngine.TryRelease | primitive
 SymbolNavigationEngine.FindCallersOfDeclarationAsync | collection
 SymbolNavigationEngine.FindImplementationsOfDeclarationAsync | collection
 SymbolNavigationEngine.FindReadonlyFieldCandidatesAsync | collection
