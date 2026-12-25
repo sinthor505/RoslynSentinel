@@ -2,159 +2,159 @@
 
 ## RoslynSentinel.Server.Advanced
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| LargeResultTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
-| McpToolSearchTools | McpToolSearch | always on | Allowed | Lists this server's tools and returns their input schemas, including tools not active in this mode. |
-| ServerControlTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
-| ServerStatusTools | McpServerStatus | always on | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
-| ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpToolSearch(mode: showList)... |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| LargeResultTools | GetLargeResult | Allowed | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
+| McpToolSearchTools | McpToolSearch | Allowed | Lists this server's tools and returns their input schemas, including tools not active in this mode. |
+| ServerControlTools | McpServerControl | - | Operator control. |
+| ServerStatusTools | McpServerStatus | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
+| ToolsetControlTools | McpToolsetControl | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpToolSearch(mode: showList)... |
 
 ## RoslynSentinel.Tools.Advanced
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| AdvancedRefactoringTools | ConvertAnonymousToNamed | Claude, Refactor | - | Converts the anonymous object creation in a file into a named class declaration. |
-| AdvancedRefactoringTools | ExtractMembers | Claude, Refactor | - | Extracts class members into a new interface or partial class (newType=superclass is not implemented). |
-| AdvancedRefactoringTools | Inline | Claude, Refactor | - | Inlines a symbol by replacing all usages with its definition. |
-| AdvancedRefactoringTools | InlineClass | Claude, Refactor | - | Merges a source class's members into a target class and removes the source declaration. |
-| AdvancedRefactoringTools | Introduce | Claude, Refactor | - | Introduces a named local variable, field, parameter, or constant from an expression. |
-| AdvancedRefactoringTools | IntroduceParameterObject | Claude, Refactor | - | Encapsulates method parameters into a new C# 12 record type; call sites need manual follow-up (flagged with TODO). |
-| AdvancedRefactoringTools | InvertAssignments | Claude, Refactor | - | Swaps left and right sides of all assignment statements within a range. |
-| AdvancedRefactoringTools | MoveType | Claude, Refactor | - | Moves a type to its own file, or a nested type out to its containing namespace. |
-| AdvancedRefactoringTools | SyncInterface | Claude, Refactor | - | Generates stub implementations, syncs missing members into an interface, or verifies implementation coverage. |
-| AdvancedRefactoringTools | WrapRange | Claude, Refactor | - | Wraps a line range or snippet in a try/catch, using, or #region block. |
-| AsyncifyTools | AddCancellationToken | Asyncify | - | Adds a CancellationToken parameter to async methods that lack one, in the specified files. |
-| AsyncifyTools | Asyncify | Asyncify | - | Full-workflow macro: runs the complete async-migration bridge path (extract event handler bodies, flag candidates,... |
-| AsyncifyTools | AsyncifyLoop | Asyncify | - | Debug and test harness: runs Asyncify in a loop until the workflow converges (Succeeded=0 and Failed=0), the circuit... |
-| AsyncifyTools | BridgeAsyncMethods | Asyncify | - | Step 2 of the bridge workflow: converts each named method to the Asyncify-bridge pattern (a sync wrapper delegating... |
-| AsyncifyTools | ClearAsyncMigrationCandidateFlags | Asyncify | - | Removes [MigrationCandidate] attributes from methods, optionally filtered by pattern. |
-| AsyncifyTools | EventHandlersToAsync | Asyncify | - | Converts all [MigrationCandidate("HandlerToAsyncCandidate")]-flagged methods to the Asyncify-bridge pattern (sync... |
-| AsyncifyTools | ExtractEventHandlers | Asyncify | - | Extracts a nominated code block from inside a method into a new private method, using semantic analysis to produce... |
-| AsyncifyTools | GetAsyncMigrationProgress | Asyncify | - | Returns async migration progress statistics: CancellationToken coverage, pending Asyncify-bridge call sites, and... |
-| AsyncifyTools | GetAsyncMigrationState | Asyncify | - | Returns the persisted async migration state: a cross-run record of every method touched by a migration phase and... |
-| AsyncifyTools | GetMutationBreakerStatus | Asyncify | - | Returns the current batch-mutation circuit breaker state: severity (ok/caution/halt), trip-condition counters, and... |
-| AsyncifyTools | PropagateCancellationToken | Asyncify | - | Step 4 of the bridge workflow: threads CancellationToken through async call chains in the specified files. |
-| AsyncifyTools | ResetAsyncMigrationState | Asyncify | - | Clears all entries from the async migration state and writes the empty state to disk. |
-| AsyncifyTools | ResetMutationBreaker | Asyncify | - | Resets the batch-mutation circuit breaker and all failure counters, re-enabling Asyncify/BulkComment-style batch... |
-| AsyncifyTools | ScanAsyncMigrationCandidates | Asyncify | - | Step 1 of the bridge workflow: flags qualifying methods with [MigrationCandidate] attributes, then reports the results. |
-| AsyncifyTools | UpliftCallers | Asyncify | - | Step 3 of the bridge workflow: updates sync callers of each bridge wrapper to call the async overload directly. |
-| CommentingTools | BulkComment | Generation | - | Adds or refreshes /// summary doc comments across a solution, project, or file; re-invoke with the same scope while... |
-| GenerationTools | GenerateClassesFromJson | Generation | - | Generates C# class declarations from a JSON string using rootClassName as the top-level type name under the specified... |
-| GenerationTools | GenerateDefaultConfigJson | Generation | - | Scans a project for all config["Key"] and IConfiguration.GetValue<T>("Key") usages and returns a JSON skeleton with... |
-| GenerationTools | GenerateHttpClient | Generation | - | Generates a typed HttpClient wrapper for a Web API controller. |
-| GenerationTools | InterpolateString | Generation | - | Converts a string.Format(...) call to an interpolated string. |
-| IntelligenceTools | GetCallGraph | Intelligence | - | Builds a multi-level call graph for a method. |
-| IntelligenceTools | GetCodeInventory | Intelligence | - | Returns a structured inventory of namespaces, classes, methods, and properties in a file. |
-| IntelligenceTools | GetComprehensiveHealthReport | Intelligence | - | Generates a paged health report across one or more engines (Structure, Modernization, Performance, Safety,... |
-| IntelligenceTools | GetDiRegistrations | Intelligence | - | Scans for DI registrations (AddSingleton/AddScoped/AddTransient) across the solution or a scoped project/file. |
-| IntelligenceTools | GetSolutionMetrics | Intelligence | - | Returns deep metrics for the solution or a single project. |
-| IntelligenceTools | PreviewMoveFileToNamespaceFolder | Intelligence | - | Returns the folder path a file should reside in based on its declared namespace. |
-| IntelligenceTools | TraceVariableLifetime | Intelligence | - | Traces a local variable/parameter's full lifetime: every read, write, ref/out pass, return, and capture across all... |
-| QualityTools | AnalyzeForeachForLinqConversion | Quality | - | Pre-flight safety check before converting a foreach loop to LINQ: detects mutation of the collection being iterated... |
-| QualityTools | AnalyzeSwitchForPatternConversion | Quality | - | Pre-flight safety check before converting a switch statement to a switch expression: detects variables assigned in... |
-| QualityTools | DescribeAdvancedToolOptions | Quality | - | Returns reference documentation for a named tool's valid input values - transform/kind/detector catalogues and... |
-| QualityTools | GetMethodComplexity | Quality | - | Calculates cyclomatic complexity of a method: 1 + one per if/else/case/while/for/foreach/catch/&&/\|\|/?? branch. |
-| QualityTools | GetTestCoverageMap | Quality | - | Returns execution paths to cover and test methods that exercise a production method. |
-| ScanTools | AnalyzeMethod | Intelligence | - | Analyses a method from a chosen angle: control flow, data flow, path coverage, or unreachable code. |
-| ScanTools | DescribeScanDetectors | Intelligence | - | Lists available scan detectors with their id, domain, and scope requirements. |
-| ScanTools | GetPublicApiSurface | Intelligence | - | Returns a project's public API surface (signatures, virtuality, XML docs), or a compact baseline for... |
-| ScanTools | RunScanDetector | Intelligence | - | Dispatches a named scan detector across a file, project, or solution. |
-| ScanTools | ScanBreakingChanges | Intelligence | - | Compares a captured API baseline against current code and reports breaking changes. |
-| ScanTools | ScanDuplicateBlocksInClass | Intelligence | - | Finds duplicate statement sequences within a single class's methods via structural hashing. |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| AdvancedRefactoringTools | ConvertAnonymousToNamed | - | Converts the anonymous object creation in a file into a named class declaration. |
+| AdvancedRefactoringTools | ExtractMembers | - | Extracts class members into a new interface or partial class (newType=superclass is not implemented). |
+| AdvancedRefactoringTools | Inline | - | Inlines a symbol by replacing all usages with its definition. |
+| AdvancedRefactoringTools | InlineClass | - | Merges a source class's members into a target class and removes the source declaration. |
+| AdvancedRefactoringTools | Introduce | - | Introduces a named local variable, field, parameter, or constant from an expression. |
+| AdvancedRefactoringTools | IntroduceParameterObject | - | Encapsulates method parameters into a new C# 12 record type; call sites need manual follow-up (flagged with TODO). |
+| AdvancedRefactoringTools | InvertAssignments | - | Swaps left and right sides of all assignment statements within a range. |
+| AdvancedRefactoringTools | MoveType | - | Moves a type to its own file, or a nested type out to its containing namespace. |
+| AdvancedRefactoringTools | SyncInterface | - | Generates stub implementations, syncs missing members into an interface, or verifies implementation coverage. |
+| AdvancedRefactoringTools | WrapRange | - | Wraps a line range or snippet in a try/catch, using, or #region block. |
+| AsyncifyTools | AddCancellationToken | - | Adds a CancellationToken parameter to async methods that lack one, in the specified files. |
+| AsyncifyTools | Asyncify | - | Full-workflow macro: runs the complete async-migration bridge path (extract event handler bodies, flag candidates,... |
+| AsyncifyTools | AsyncifyLoop | - | Debug and test harness: runs Asyncify in a loop until the workflow converges (Succeeded=0 and Failed=0), the circuit... |
+| AsyncifyTools | BridgeAsyncMethods | - | Step 2 of the bridge workflow: converts each named method to the Asyncify-bridge pattern (a sync wrapper delegating... |
+| AsyncifyTools | ClearAsyncMigrationCandidateFlags | - | Removes [MigrationCandidate] attributes from methods, optionally filtered by pattern. |
+| AsyncifyTools | EventHandlersToAsync | - | Converts all [MigrationCandidate("HandlerToAsyncCandidate")]-flagged methods to the Asyncify-bridge pattern (sync... |
+| AsyncifyTools | ExtractEventHandlers | - | Extracts a nominated code block from inside a method into a new private method, using semantic analysis to produce... |
+| AsyncifyTools | GetAsyncMigrationProgress | - | Returns async migration progress statistics: CancellationToken coverage, pending Asyncify-bridge call sites, and... |
+| AsyncifyTools | GetAsyncMigrationState | - | Returns the persisted async migration state: a cross-run record of every method touched by a migration phase and... |
+| AsyncifyTools | GetMutationBreakerStatus | - | Returns the current batch-mutation circuit breaker state: severity (ok/caution/halt), trip-condition counters, and... |
+| AsyncifyTools | PropagateCancellationToken | - | Step 4 of the bridge workflow: threads CancellationToken through async call chains in the specified files. |
+| AsyncifyTools | ResetAsyncMigrationState | - | Clears all entries from the async migration state and writes the empty state to disk. |
+| AsyncifyTools | ResetMutationBreaker | - | Resets the batch-mutation circuit breaker and all failure counters, re-enabling Asyncify/BulkComment-style batch... |
+| AsyncifyTools | ScanAsyncMigrationCandidates | - | Step 1 of the bridge workflow: flags qualifying methods with [MigrationCandidate] attributes, then reports the results. |
+| AsyncifyTools | UpliftCallers | - | Step 3 of the bridge workflow: updates sync callers of each bridge wrapper to call the async overload directly. |
+| CommentingTools | BulkComment | - | Adds or refreshes /// summary doc comments across a solution, project, or file; re-invoke with the same scope while... |
+| GenerationTools | GenerateClassesFromJson | - | Generates C# class declarations from a JSON string using rootClassName as the top-level type name under the specified... |
+| GenerationTools | GenerateDefaultConfigJson | - | Scans a project for all config["Key"] and IConfiguration.GetValue<T>("Key") usages and returns a JSON skeleton with... |
+| GenerationTools | GenerateHttpClient | - | Generates a typed HttpClient wrapper for a Web API controller. |
+| GenerationTools | InterpolateString | - | Converts a string.Format(...) call to an interpolated string. |
+| IntelligenceTools | GetCallGraph | - | Builds a multi-level call graph for a method. |
+| IntelligenceTools | GetCodeInventory | - | Returns a structured inventory of namespaces, classes, methods, and properties in a file. |
+| IntelligenceTools | GetComprehensiveHealthReport | - | Generates a paged health report across one or more engines (Structure, Modernization, Performance, Safety,... |
+| IntelligenceTools | GetDiRegistrations | - | Scans for DI registrations (AddSingleton/AddScoped/AddTransient) across the solution or a scoped project/file. |
+| IntelligenceTools | GetSolutionMetrics | - | Returns deep metrics for the solution or a single project. |
+| IntelligenceTools | PreviewMoveFileToNamespaceFolder | - | Returns the folder path a file should reside in based on its declared namespace. |
+| IntelligenceTools | TraceVariableLifetime | - | Traces a local variable/parameter's full lifetime: every read, write, ref/out pass, return, and capture across all... |
+| QualityTools | AnalyzeForeachForLinqConversion | - | Pre-flight safety check before converting a foreach loop to LINQ: detects mutation of the collection being iterated... |
+| QualityTools | AnalyzeSwitchForPatternConversion | - | Pre-flight safety check before converting a switch statement to a switch expression: detects variables assigned in... |
+| QualityTools | DescribeAdvancedToolOptions | - | Returns reference documentation for a named tool's valid input values - transform/kind/detector catalogues and... |
+| QualityTools | GetMethodComplexity | - | Calculates cyclomatic complexity of a method: 1 + one per if/else/case/while/for/foreach/catch/&&/\|\|/?? branch. |
+| QualityTools | GetTestCoverageMap | - | Returns execution paths to cover and test methods that exercise a production method. |
+| ScanTools | AnalyzeMethod | - | Analyses a method from a chosen angle: control flow, data flow, path coverage, or unreachable code. |
+| ScanTools | DescribeScanDetectors | - | Lists available scan detectors with their id, domain, and scope requirements. |
+| ScanTools | GetPublicApiSurface | - | Returns a project's public API surface (signatures, virtuality, XML docs), or a compact baseline for... |
+| ScanTools | RunScanDetector | - | Dispatches a named scan detector across a file, project, or solution. |
+| ScanTools | ScanBreakingChanges | - | Compares a captured API baseline against current code and reports breaking changes. |
+| ScanTools | ScanDuplicateBlocksInClass | - | Finds duplicate statement sequences within a single class's methods via structural hashing. |
 
 ## RoslynSentinel.Tools.Basic
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| AdminTools | ExternalFileDrift | Admin, Claude, claude-lean | Allowed | Inspect and clear external file drift: a tracked file changed on disk outside this server. |
-| CoreRefactoringTools | ChangeNamespace | Claude, Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
-| CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
-| CoreRefactoringTools | DeleteUnusedSymbol | Claude, Refactor | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
-| CoreRefactoringTools | ExtractClassWithForwarders | Claude, Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
-| CoreRefactoringTools | MoveAllTypesToFiles | Claude, Refactor | - | Moves secondary types out of a file into their own files. |
-| CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another, rewriting call sites. |
-| CoreRefactoringTools | RetargetForwarderCallers | Claude, Refactor | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
-| DeclarationTools | Declaration |  | - | Changes a declaration's modifier, accessibility, attribute or base type. |
-| DocumentationTools | ProjectDoc | Claude, Workspace | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
-| EditSnippetsTools | EditSnippets | EditSnippetsExperiment | - | Replaces text blocks in one or more files as one atomic change. |
-| GitRemoteTools | GitRemote | Claude, Workspace | - | Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the... |
-| GitTools | Git | Claude, claude-lean, Workspace | Allowed | Unified git tool. |
-| NamedArgumentsTools | NamedArguments | NamedArguments | - | Convert positional call arguments to named arguments (M(1, 2) -> M(a: 1, b: 2)) using the compiler's binding, for... |
-| ParameterEditTools | ParameterEdit |  | - | Add, remove, or view parameters of a method (operation method, any method) or of a class's DI constructor (operation... |
-| QualifyCrefsTools | QualifyCrefs | QualifyCrefs | - | Qualify bare member crefs in XML doc comments: rewrites a bare member cref such as <see cref="Foo"/> to its qualified... |
-| RefactoringExtractionDocsTools | ExtractLocalVariable | Claude, Refactor, RefactorExtractionDocs | - | Extracts an inline expression into a named local variable declaration. exactExpressionText must be the WHOLE... |
-| RefactoringExtractionDocsTools | ExtractMethod | Claude, Refactor, RefactorExtractionDocs | - | Extracts selected statements into a new method with the return type inferred from the selection. |
-| RefactoringExtractionDocsTools | SummaryComment | Claude, Refactor, RefactorExtractionDocs | - | Add, remove, or view a /// <summary> XML doc comment on a type or member. |
-| RefactoringExtractionDocsTools | UsingDirective | Claude, claude-lean, Refactor, RefactorExtractionDocs | - | Add, remove, or view using directives in a file. |
-| RefactoringSignatureTools | ChangeAccessibility | Claude, Refactor, RefactorSignature | - | Sets the accessibility of a type or member to the given level, replacing whatever is present. |
-| RefactoringSignatureTools | ConstructorParameter | Claude, Refactor, RefactorSignature | - | Add, remove, or view DI constructor parameters on a class. |
-| RefactoringSignatureTools | MethodSignature | Claude, Refactor, RefactorSignature | - | Add, remove, or view a method's parameters (any method; ConstructorParameter handles DI constructor parameters with a... |
-| RefactoringSignatureTools | RenameSymbol | Claude, claude-lean, Refactor, RefactorSignature | - | Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type... |
-| RefactoringStructuralTools | Member | Claude, claude-lean, Refactor, RefactoringStructural | - | Add, remove, replace, or view a raw source member, or add a brand-new top-level type. |
-| RefactoringStructuralTools | ModifyAttribute | Claude, Refactor, RefactoringStructural | - | Adds, replaces, or removes an [Attribute] on a type or member. |
-| RefactoringStructuralTools | ModifyBaseType | Claude, Refactor, RefactoringStructural | - | Adds or removes a base type or interface from a type declaration. |
-| RefactoringStructuralTools | ModifyEnum | Claude, Refactor, RefactoringStructural | - | Replaces an enum's complete member list in one operation. |
-| RefactoringStructuralTools | ModifyModifier | Claude, Refactor, RefactoringStructural | - | Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc.,... |
-| RefactoringStructuralTools | SyncTypeAndFilename | Claude, Refactor, RefactoringStructural | - | Synchronizes the filename to match a type declared in the file. |
-| SearchTools | Search | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and... |
-| SemanticFindReplaceTools | SemanticFindReplace | claude-lean, SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
-| SymbolRelationshipTools | FindReferences | Claude, SymbolRelationship, Workspace | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
-| SymbolRelationshipTools | GetBestInsertionPoint | Claude, SymbolRelationship, Workspace | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
-| SymbolRelationshipTools | PreviewRenameImpact | Claude, SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
-| SymbolRelationshipTools | QuerySymbolRelationships | Claude, claude-lean, SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
-| TestCategoryTaggingTools | TagTestCategories | TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
-| TypedMemberTools | TypedMember | Claude, Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
-| TypePlacementTools | SuggestTypePlacement | TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
-| TypePlacementTools | TypeConsumers | TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
-| WholeFileWriteTools | ApplyDiff | Claude, WholeFileWrite | - | Applies or validates a change set as either full file contents (changesetFormat=files) or a unified diff... |
-| WholeFileWriteTools | ApplyUnifiedDiff | Claude, WholeFileWrite | - | Applies or validates a unified diff against a single file; mismatched hunk lines are re-anchored nearby. |
-| WholeFileWriteTools | DeleteFile | Claude, claude-lean, WholeFileWrite | - | Deletes a file from disk; fails if it doesn't exist. |
-| WholeFileWriteTools | MoveFile | Claude, claude-lean, WholeFileWrite | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
-| WholeFileWriteTools | WriteFile | Claude, claude-lean, WholeFileWrite | - | Writes a whole file to disk, creating or overwriting it. |
-| WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
-| WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
-| WorkspaceTools | CreateProject | Claude, Workspace | - | Creates a new project and adds it to the loaded solution. |
-| WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
-| WorkspaceTools | ReadFile | Claude, claude-lean, Workspace | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |
-| WorkspaceTools | ReplaceRange | Claude, claude-lean, Workspace | - | Replaces or deletes the block of whole lines from firstLineText through lastLineText. |
-| WorkspaceTools | ReplaceSnippet | Claude, claude-lean, Workspace | - | Replaces one text block with another in a file, for small localized edits. |
-| WorkspaceTools | RetryFailedChanges | Claude, Workspace | - | Retries failed file writes using server-cached content. |
-| WorkspaceTools | RunTest | Claude, claude-lean, Workspace | - | Runs `dotnet test` on the solution or one project. |
-| WorkspaceTools | SplitProjectByFolder | Claude, Workspace | - | Moves all files under a folder from one project to a new target project, preserving structure. |
-| WorkspaceTools | UndoChange | Claude, claude-lean, Workspace | - | Reverts files from a previous apply back to their pre-apply state. |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| AdminTools | ExternalFileDrift | Allowed | Inspect and clear external file drift: a tracked file changed on disk outside this server. |
+| CoreRefactoringTools | ChangeNamespace | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
+| CoreRefactoringTools | ChangeSignature | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
+| CoreRefactoringTools | DeleteUnusedSymbol | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
+| CoreRefactoringTools | ExtractClassWithForwarders | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
+| CoreRefactoringTools | MoveAllTypesToFiles | - | Moves secondary types out of a file into their own files. |
+| CoreRefactoringTools | MoveMember | - | Moves methods/properties/fields from one class to another, rewriting call sites. |
+| CoreRefactoringTools | RetargetForwarderCallers | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
+| DeclarationTools | Declaration | - | Changes a declaration's modifier, accessibility, attribute or base type. |
+| DocumentationTools | ProjectDoc | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
+| EditSnippetsTools | EditSnippets | - | Replaces text blocks in one or more files as one atomic change. |
+| GitRemoteTools | GitRemote | - | Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the... |
+| GitTools | Git | Allowed | Unified git tool. |
+| NamedArgumentsTools | NamedArguments | - | Convert positional call arguments to named arguments (M(1, 2) -> M(a: 1, b: 2)) using the compiler's binding, for... |
+| ParameterEditTools | ParameterEdit | - | Add, remove, or view parameters of a method (operation method, any method) or of a class's DI constructor (operation... |
+| QualifyCrefsTools | QualifyCrefs | - | Qualify bare member crefs in XML doc comments: rewrites a bare member cref such as <see cref="Foo"/> to its qualified... |
+| RefactoringExtractionDocsTools | ExtractLocalVariable | - | Extracts an inline expression into a named local variable declaration. exactExpressionText must be the WHOLE... |
+| RefactoringExtractionDocsTools | ExtractMethod | - | Extracts selected statements into a new method with the return type inferred from the selection. |
+| RefactoringExtractionDocsTools | SummaryComment | - | Add, remove, or view a /// <summary> XML doc comment on a type or member. |
+| RefactoringExtractionDocsTools | UsingDirective | - | Add, remove, or view using directives in a file. |
+| RefactoringSignatureTools | ChangeAccessibility | - | Sets the accessibility of a type or member to the given level, replacing whatever is present. |
+| RefactoringSignatureTools | ConstructorParameter | - | Add, remove, or view DI constructor parameters on a class. |
+| RefactoringSignatureTools | MethodSignature | - | Add, remove, or view a method's parameters (any method; ConstructorParameter handles DI constructor parameters with a... |
+| RefactoringSignatureTools | RenameSymbol | - | Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type... |
+| RefactoringStructuralTools | Member | - | Add, remove, replace, or view a raw source member, or add a brand-new top-level type. |
+| RefactoringStructuralTools | ModifyAttribute | - | Adds, replaces, or removes an [Attribute] on a type or member. |
+| RefactoringStructuralTools | ModifyBaseType | - | Adds or removes a base type or interface from a type declaration. |
+| RefactoringStructuralTools | ModifyEnum | - | Replaces an enum's complete member list in one operation. |
+| RefactoringStructuralTools | ModifyModifier | - | Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc.,... |
+| RefactoringStructuralTools | SyncTypeAndFilename | - | Synchronizes the filename to match a type declared in the file. |
+| SearchTools | Search | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and... |
+| SemanticFindReplaceTools | SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
+| SymbolRelationshipTools | FindReferences | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
+| SymbolRelationshipTools | GetBestInsertionPoint | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
+| SymbolRelationshipTools | PreviewRenameImpact | - | Previews the impact of renaming a symbol across the solution without applying changes. |
+| SymbolRelationshipTools | QuerySymbolRelationships | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
+| TestCategoryTaggingTools | TagTestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
+| TypedMemberTools | TypedMember | - | Generates a typed property or field in an existing type. |
+| TypePlacementTools | SuggestTypePlacement | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
+| TypePlacementTools | TypeConsumers | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
+| WholeFileWriteTools | ApplyDiff | - | Applies or validates a change set as either full file contents (changesetFormat=files) or a unified diff... |
+| WholeFileWriteTools | ApplyUnifiedDiff | - | Applies or validates a unified diff against a single file; mismatched hunk lines are re-anchored nearby. |
+| WholeFileWriteTools | DeleteFile | - | Deletes a file from disk; fails if it doesn't exist. |
+| WholeFileWriteTools | MoveFile | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
+| WholeFileWriteTools | WriteFile | - | Writes a whole file to disk, creating or overwriting it. |
+| WorkspaceTools | Build | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
+| WorkspaceTools | CreateFile | - | Creates a new file; fails if it already exists (never overwrites). |
+| WorkspaceTools | CreateProject | - | Creates a new project and adds it to the loaded solution. |
+| WorkspaceTools | GetDiagnostics | - | Gets compiler diagnostics for a file, project, or the whole solution. |
+| WorkspaceTools | ReadFile | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |
+| WorkspaceTools | ReplaceRange | - | Replaces or deletes the block of whole lines from firstLineText through lastLineText. |
+| WorkspaceTools | ReplaceSnippet | - | Replaces one text block with another in a file, for small localized edits. |
+| WorkspaceTools | RetryFailedChanges | - | Retries failed file writes using server-cached content. |
+| WorkspaceTools | RunTest | - | Runs `dotnet test` on the solution or one project. |
+| WorkspaceTools | SplitProjectByFolder | - | Moves all files under a folder from one project to a new target project, preserving structure. |
+| WorkspaceTools | UndoChange | - | Reverts files from a previous apply back to their pre-apply state. |
 
 ## RoslynSentinel.Tools.Core
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
-| SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
-| SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
-| WorkspaceManagementTools | AnalyzerRules | Claude, Workspace | - | Queries or updates analyzer rules that produce findings. |
-| WorkspaceManagementTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
-| WorkspaceManagementTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |
-| WorkspaceManagementTools | ListSolutionItems | Claude, claude-lean, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
-| WorkspaceManagementTools | ListWorkspaceSolutions | Claude, Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
-| WorkspaceManagementTools | LoadSolution | Claude, claude-lean, Workspace | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
-| WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
-| WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
-| WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
-| WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| SymbolNavigationTools | GetTypeInfo | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
+| SymbolNavigationTools | InspectSymbol | - | Inspects a symbol in depth. |
+| SymbolNavigationTools | LocateSymbol | - | Locates declaration sites for a symbol by name. |
+| WorkspaceManagementTools | AnalyzerRules | - | Queries or updates analyzer rules that produce findings. |
+| WorkspaceManagementTools | GetWorkspaceHealth | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
+| WorkspaceManagementTools | ListProjectFrameworkTargets | - | Returns each project's TargetFramework value. |
+| WorkspaceManagementTools | ListSolutionItems | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
+| WorkspaceManagementTools | ListWorkspaceSolutions | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
+| WorkspaceManagementTools | LoadSolution | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
+| WorkspaceReadNavigationTools | GetFileOutline | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
+| WorkspaceReadNavigationTools | GetMethodSource | - | Returns a method's or constructor's full source text and attributes. |
+| WorkspaceReadNavigationTools | GetOperationDetail | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
+| WorkspaceReadNavigationTools | ListAll | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
 
 ## RoslynSentinel.Tools.Experimental
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| CodeTransformTools | ApplyClassCodeTransform | Experimental | - | Applies a class-scoped code transformation. |
-| CodeTransformTools | ApplyFileCodeTransform | Experimental | - | Applies a file-wide code transformation. |
-| CodeTransformTools | ApplyMethodCodeTransform | Experimental | - | Applies a method-scoped code transformation. convert_method_to_property writes the changed files; the other... |
-| CodeTransformTools | Generate | Experimental | - | Generates new code for a type or method. |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| CodeTransformTools | ApplyClassCodeTransform | - | Applies a class-scoped code transformation. |
+| CodeTransformTools | ApplyFileCodeTransform | - | Applies a file-wide code transformation. |
+| CodeTransformTools | ApplyMethodCodeTransform | - | Applies a method-scoped code transformation. convert_method_to_property writes the changed files; the other... |
+| CodeTransformTools | Generate | - | Generates new code for a type or method. |
 
 ## RoslynSentinel.Tools.SubAgent
 
-| Class | Tool name | Modes | Breaker | Summary |
-|-------|-----------|-------|---------|---------|
-| SubAgentEvalTools | SubAgentEval | SubAgentEval | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
-| SubAgentTools | SubAgent | SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
+| Class | Tool name | Breaker | Summary |
+|-------|-----------|---------|---------|
+| SubAgentEvalTools | SubAgentEval | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
+| SubAgentTools | SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
 

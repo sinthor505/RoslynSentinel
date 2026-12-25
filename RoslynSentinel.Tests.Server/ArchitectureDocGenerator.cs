@@ -18,8 +18,6 @@ namespace RoslynSentinel.Tests.Server;
 /// </summary>
 public static class ArchitectureDocGenerator
 {
-    /// <summary>Modes-cell label for a tool on the claude-lean core allow-list.</summary>
-    public const string ClaudeLeanCoreLabel = "claude-lean";
 
     /// <summary>
     /// Generates the tools architecture markdown table by scanning loaded tool assemblies.
@@ -34,7 +32,6 @@ public static class ArchitectureDocGenerator
         
         // Discover all tool classes and tools
         var toolsByProject = DiscoverTools();
-        var unregisteredClasses = FindUnregisteredToolClasses();
         
         // Generate table per project
         foreach (var (projectName, classes) in toolsByProject.OrderBy(x => x.Key))
@@ -50,31 +47,14 @@ public static class ArchitectureDocGenerator
             }
             
             // Generate table
-            sb.AppendLine("| Class | Tool name | Modes | Breaker | Summary |");
-            sb.AppendLine("|-------|-----------|-------|---------|---------|");
+            sb.AppendLine("| Class | Tool name | Breaker | Summary |");
+            sb.AppendLine("|-------|-----------|---------|---------|");
             
             foreach (var tool in classes)
             {
-                var modePart = string.Join(", ", tool.Modes.OrderBy(x => x));
                 var summary = EscapeMarkdownTableCell(tool.Summary);
                 var breakerPart = tool.IsBreakerAllowed ? "Allowed" : "-";
-                sb.AppendLine($"| {tool.ClassName} | {tool.ToolName} | {modePart} | {breakerPart} | {summary} |");
-            }
-            
-            sb.AppendLine();
-        }
-        
-        // Report unregistered tool classes
-        if (unregisteredClasses.Any())
-        {
-            sb.AppendLine("## Unregistered tool classes");
-            sb.AppendLine();
-            sb.AppendLine("The following classes have `[McpServerToolType]` but are not registered in any mode:");
-            sb.AppendLine();
-            
-            foreach (var className in unregisteredClasses.OrderBy(x => x))
-            {
-                sb.AppendLine($"- {className}");
+                sb.AppendLine($"| {tool.ClassName} | {tool.ToolName} | {breakerPart} | {summary} |");
             }
             
             sb.AppendLine();
@@ -119,7 +99,6 @@ public static class ArchitectureDocGenerator
     private static Dictionary<string, List<ToolInfo>> DiscoverTools()
     {
         var result = new Dictionary<string, List<ToolInfo>>();
-        var classToModes = ToolClassRegistry.BuildClassToModes();
         
         // Scan all assemblies
         var assemblies = RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies;
@@ -153,11 +132,6 @@ public static class ArchitectureDocGenerator
                     var fullDesc = descAttr?.Description ?? "";
                     var summary = TruncateSummary(fullDesc, 120);
                     
-                    // Always-on classes are not in ToolClassRegistry.ModeToToolClasses, so they have no class-to-modes entry.
-                    var modes = classToModes.TryGetValue(toolType.Name, out var m) 
-                        ? ResolvePerToolModes(toolName, m) 
-                        : ToolClassRegistry.AlwaysOnToolClasses.Contains(toolType.Name) ? new List<string> { "always on" } : new List<string>();
-                    
                     var breakerAttr = method.GetCustomAttribute<UnrecoverableBreakerAttribute>();
                     var isBreakerAllowed = breakerAttr?.Access == UnrecoverableBreakerAccess.Allowed;
                     
@@ -165,7 +139,6 @@ public static class ArchitectureDocGenerator
                     {
                         ClassName = toolType.Name,
                         ToolName = toolName,
-                        Modes = modes,
                         Summary = summary,
                         IsBreakerAllowed = isBreakerAllowed
                     });
@@ -180,69 +153,6 @@ public static class ArchitectureDocGenerator
         }
         
         return result;
-    }
-
-    /// <summary>
-    /// Turns a class's mode list into the per-tool Modes cell. Every mode except claude-lean applies to the
-    /// whole class. claude-lean is per tool: "claude-lean" when the tool is on
-    /// <see cref="ToolClassRegistry.ClaudeLeanToolNames"/> (core, always exposed), and no claude-lean entry
-    /// otherwise, because the allow-list hides it even though its class is loaded.
-    /// </summary>
-    private static List<string> ResolvePerToolModes(string toolName, IEnumerable<string> classModes)
-    {
-        var modes = classModes.ToList();
-        var classInClaudeLean = modes.Contains(ToolClassRegistry.ClaudeLeanMode, StringComparer.OrdinalIgnoreCase);
-        modes.RemoveAll(mode => string.Equals(mode, ToolClassRegistry.ClaudeLeanMode, StringComparison.OrdinalIgnoreCase));
-
-        if (classInClaudeLean && ToolClassRegistry.ClaudeLeanToolNames.Contains(toolName))
-        {
-            modes.Add(ClaudeLeanCoreLabel);
-        }
-
-        return modes.OrderBy(x => x).ToList();
-    }
-
-    /// <summary>
-    /// Finds tool classes that exist but are not registered in any mode.
-    /// </summary>
-    private static HashSet<string> FindUnregisteredToolClasses()
-    {
-        var registeredClasses = new HashSet<string>(StringComparer.Ordinal);
-        
-        // Collect all registered class names
-        foreach (var classes in ToolClassRegistry.ModeToToolClasses.Values)
-        {
-            foreach (var className in classes)
-            {
-                registeredClasses.Add(className);
-            }
-        }
-        
-        // Find all tool classes with [McpServerToolType] attribute
-        var unregistered = new HashSet<string>(StringComparer.Ordinal);
-        var assemblies = RoslynSentinel.Server.Advanced.DeclaredToolCatalog.ToolAssemblies;
-        
-        foreach (var assembly in assemblies)
-        {
-            var toolTypes = assembly.GetTypes()
-                .Where(t => t.GetCustomAttribute<McpServerToolTypeAttribute>() != null);
-            
-            foreach (var toolType in toolTypes)
-            {
-                // Always-on classes are deliberately not in ToolClassRegistry.ModeToToolClasses.
-                if (ToolClassRegistry.AlwaysOnToolClasses.Contains(toolType.Name))
-                {
-                    continue;
-                }
-
-                if (!registeredClasses.Contains(toolType.Name))
-                {
-                    unregistered.Add(toolType.Name);
-                }
-            }
-        }
-        
-        return unregistered;
     }
     
     /// <summary>
@@ -349,7 +259,6 @@ public static class ArchitectureDocGenerator
     {
         public string ClassName { get; set; } = "";
         public string ToolName { get; set; } = "";
-        public List<string> Modes { get; set; } = new();
         public string Summary { get; set; } = "";
         public bool IsBreakerAllowed { get; set; } = false;
     }

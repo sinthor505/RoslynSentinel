@@ -263,7 +263,7 @@ public class PlanStepRunnerSurfaceTests
 
     /// <summary>
     /// Reads (class, tool) pairs from a markdown table row such as
-    /// "| WorkspaceTools | ReadFile | Claude, claude-lean, Workspace | - | description |". Header and separator rows
+    /// "| WorkspaceTools | ReadFile | - | description |". Header and separator rows
     /// yield non-matching names and are harmless to callers that look up specific tools.
     /// </summary>
     private static List<(string Class, string Tool)> ReadToolRows(string path)

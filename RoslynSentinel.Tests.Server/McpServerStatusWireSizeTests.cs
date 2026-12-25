@@ -134,6 +134,6 @@ public class McpServerStatusWireSizeTests
 
         return new ActiveToolSurface(
             allClasses,
-            allowedToolNames: ToolClassRegistry.ClaudeLeanToolNames.ToHashSet());
+            allowedToolNames: ShippedToolsets.Resolve(["claude-lean"]).EnabledToolNames.ToHashSet());
     }
 }

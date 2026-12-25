@@ -1,6 +1,6 @@
-// Coverage for proposal_expose_dormant_codetransform_engines.md, Phase 1: the opt-in "Experimental" mode
-// hosts CodeTransformTools, "all" never expands to it, and the class resolves from the real production
-// registration path. No solution load is needed.
+// Coverage for proposal_expose_dormant_codetransform_engines.md, Phase 1: the opt-in "experimental" toolset
+// hosts CodeTransformTools, and the class resolves from the real production registration path.
+// No solution load is needed.
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,32 +17,6 @@ namespace RoslynSentinel.Tests.Server;
 [Category("ToolClassRegistry")] // sentinel:auto-category
 public class ExperimentalModeTests
 {
-
-    [Test]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ResolveActiveToolClasses_ExperimentalAlone_YieldsCodeTransformTools()
-    {
-        var classes = ServerStartupHelpers.ResolveActiveToolClasses(
-            new HashSet<string>(["Experimental"], StringComparer.OrdinalIgnoreCase),
-            ToolClassRegistry.ModeToToolClasses,
-            new HashSet<string>(),
-            new HashSet<string>());
-
-        Assert.That(classes, Is.EquivalentTo(new[] { "CodeTransformTools" }));
-    }
-
-    [Test]
-    [Category("ServerStartupHelpers")] // sentinel:auto-category
-    public void ResolveActiveToolClasses_ClaudeMode_DoesNotIncludeCodeTransformTools()
-    {
-        var classes = ServerStartupHelpers.ResolveActiveToolClasses(
-            new HashSet<string>(["Claude"], StringComparer.OrdinalIgnoreCase),
-            ToolClassRegistry.ModeToToolClasses,
-            new HashSet<string>(),
-            new HashSet<string>());
-
-        Assert.That(classes, Does.Not.Contain("CodeTransformTools"));
-    }
 
     [Test]
     public void CodeTransformTools_ResolvesFromProductionRegistration_WhenExperimentalIsActive()

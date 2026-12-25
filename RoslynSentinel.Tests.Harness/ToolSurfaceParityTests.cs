@@ -136,14 +136,14 @@ public class ToolSurfaceParityTests
 
     /// <summary>
     /// The case matrix. Each case name is also the golden file name.
-    /// One case per <see cref="ToolClassRegistry.ModeToToolClasses"/> key (ordinal order), then the Basic, child,
+    /// One case per <see cref="ToolsetSurfaceParityTests.ModeGoldenCases"/> entry, then the Basic, child,
     /// PlanStepRunner, inline-list and transcript-replay surfaces.
     /// </summary>
     private static IEnumerable<TestCaseData> Cases()
     {
-        foreach (var mode in ToolClassRegistry.ModeToToolClasses.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var (shippedName, caseName) in ToolsetSurfaceParityTests.ModeGoldenCases.OrderBy(p => p.Value, StringComparer.Ordinal))
         {
-            yield return Case("mode-" + mode, "--toolset=" + mode.ToLowerInvariant());
+            yield return Case(caseName, "--toolset=" + shippedName);
         }
 
         yield return Case("basic-mode-all", "--toolset=all", basic: true);

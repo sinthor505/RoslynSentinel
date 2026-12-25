@@ -230,6 +230,8 @@ public class McpToolsetControlTests
         {
             services.AddRoslynSentinelEnginesBasic();
             services.AddRoslynSentinelEnginesAdvanced();
+            // Host state: the server registers it with AddRoslynSentinelLlmClient; CommentingTools needs one.
+            services.AddSingleton<RoslynSentinel.Common.Llm.ILlmClient>(new RoslynSentinel.Tests.Engines.Advanced.FakeLlmClient());
         }
         else
         {
@@ -803,11 +805,11 @@ public class McpToolsetControlTests
     public void OnDemandClasses_AreConstructibleFromTheLeanContainer(bool advanced)
     {
         using var host = BuildHost(advanced, "claude-lean");
-        var candidates = McpToolSchemaPatcher.DiscoverToolMethods(ToolAssemblies)
-            .Where(t => ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains(t.ToolType.Name))
-            .Where(t => advanced || (t.ToolType != typeof(AdvancedRefactoringTools) && t.ToolType != typeof(SubAgentTools)))
-            .Select(t => t.ToolType)
-            .Distinct()
+        // Every class with a tool claude-lean does not serve at startup: McpToolsetControl may enable any of them later.
+        var served = ShippedToolsets.Resolve(["claude-lean"]).EnabledToolNames;
+        var catalog = DeclaredToolCatalog.Instance;
+        var candidates = (advanced ? catalog.ToolClassTypes : catalog.BasicTypes)
+            .Where(type => catalog.ClassByTool.Any(pair => pair.Value == type.Name && !served.Contains(pair.Key)))
             .ToArray();
 
         Assert.That(candidates, Is.Not.Empty);
@@ -860,8 +862,8 @@ public class McpToolsetControlTests
         using var host = BuildHost(advanced: true, "claude-lean");
 
         var names = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!.PrimitiveNames;
-        Assert.That(names, Has.Count.EqualTo(ClaudeLeanModeTests.CoreTools.Length), "ToolClassRegistry.ClaudeLeanToolNames and ClaudeLeanModeTests.CoreTools must agree; edit both");
-        Assert.That(names, Is.EquivalentTo(ClaudeLeanModeTests.CoreTools), "ToolClassRegistry.ClaudeLeanToolNames and ClaudeLeanModeTests.CoreTools must agree; edit both");
+        Assert.That(names, Has.Count.EqualTo(ClaudeLeanModeTests.CoreTools.Length), "Shipped/claude-lean.json and ClaudeLeanModeTests.CoreTools must agree; edit both");
+        Assert.That(names, Is.EquivalentTo(ClaudeLeanModeTests.CoreTools), "Shipped/claude-lean.json and ClaudeLeanModeTests.CoreTools must agree; edit both");
         Assert.That(host.Services.GetRequiredService<ToolsetService>().DynamicToolNames, Is.Empty);
     }
 

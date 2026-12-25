@@ -33,7 +33,10 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
             .ToList();
         ClassByTool = McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies)
             .ToDictionary(tool => tool.ToolName, tool => tool.ClassName);
-        WildcardClasses = ServerStartupHelpers.AllModeClasses();
+        WildcardClasses = _toolClassTypes
+            .Select(type => type.Name)
+            .Where(name => !ToolClassRegistry.OptInClasses.Contains(name) && !ToolClassRegistry.AlwaysOnToolClasses.Contains(name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The process-wide catalog, built on first use.</summary>

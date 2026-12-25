@@ -15,7 +15,7 @@ namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The two SubAgentTool tool classes against the real production registration path. Adding a tool needs a
-/// class, a ToolClassRegistry entry and an explicit DI block; none alone makes it callable, and a
+/// class and an explicit DI block; neither alone makes it callable, and a
 /// missing one fails silently, so each is checked here.
 /// </summary>
 [TestFixture]
@@ -76,17 +76,6 @@ public class SubAgentRegistrationTests
         {
             Assert.That(filter.IsEnabled("SubAgentEval"), Is.False);
             Assert.That(filter.IsEnabled("SubAgent"), Is.False);
-        }
-    }
-
-    [Test]
-    [Category("ToolClassRegistry")] // sentinel:auto-category
-    public void ToolClassRegistry_MapsEachModeToItsClass()
-    {
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(ToolClassRegistry.ModeToToolClasses["SubAgentEval"], Is.EqualTo(new[] { "SubAgentEvalTools" }));
-            Assert.That(ToolClassRegistry.ModeToToolClasses["SubAgent"], Is.EqualTo(new[] { "SubAgentTools" }));
         }
     }
 

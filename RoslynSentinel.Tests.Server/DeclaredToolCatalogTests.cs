@@ -62,39 +62,6 @@ public class DeclaredToolCatalogTests
     }
 
     [Test]
-    public void EveryCatalogClass_IsInAModeOrAlwaysOn()
-    {
-        // A class in no mode and not always on is never selected by "*".
-        var modeClassNames = ToolClassRegistry.ModeToToolClasses.Values
-            .SelectMany(classes => classes)
-            .ToHashSet(StringComparer.Ordinal);
-        var orphans = DeclaredToolCatalog.Instance.ToolClassTypes
-            .Select(type => type.Name)
-            .Where(name => !modeClassNames.Contains(name) && !ToolClassRegistry.AlwaysOnToolClasses.Contains(name))
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToList();
-
-        Assert.That(orphans, Is.Empty, "Catalog classes in no mode and not always on: " + string.Join(", ", orphans));
-    }
-
-    [Test]
-    public void EveryModeClassName_IsACatalogClass()
-    {
-        var catalogNames = DeclaredToolCatalog.Instance.ToolClassTypes
-            .Select(type => type.Name)
-            .ToHashSet(StringComparer.Ordinal);
-        var referenced = ToolClassRegistry.ModeToToolClasses.Values
-            .SelectMany(classes => classes)
-            .Concat(ToolClassRegistry.AlwaysOnToolClasses)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToList();
-        var unknown = referenced.Where(name => !catalogNames.Contains(name)).ToList();
-
-        Assert.That(unknown, Is.Empty, "Mode or always-on class names with no catalog class: " + string.Join(", ", unknown));
-    }
-
-    [Test]
     public void EveryCatalogClass_DeclaresATool()
     {
         const BindingFlags AllMethods = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -147,6 +114,24 @@ public class DeclaredToolCatalogTests
         {
             Assert.That(catalog.BasicTypes, Is.SupersetOf(coreTypes));
             Assert.That(catalog.AdvancedTypes.Intersect(coreTypes), Is.Empty);
+        }
+    }
+
+    [Test]
+    public void Wildcard_IsDeclaredMinusOptIn()
+    {
+        var declared = DeclaredToolCatalog.Instance.ToolClassTypes
+            .Select(type => type.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var expected = declared.Except(ToolClassRegistry.OptInClasses).Except(ToolClassRegistry.AlwaysOnToolClasses);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(DeclaredToolCatalog.Instance.WildcardClasses, Is.EquivalentTo(expected));
+
+            // A stale hand-kept name would silently stop skipping its class.
+            Assert.That(ToolClassRegistry.OptInClasses, Is.SubsetOf(declared));
+            Assert.That(ToolClassRegistry.AlwaysOnToolClasses, Is.SubsetOf(declared));
         }
     }
 }

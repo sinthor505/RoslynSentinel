@@ -31,7 +31,7 @@ using RoslynSentinel.Common.ToolSurface;
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 
 // McpServerControlTool (process lifecycle and test instances). Always visible in claude-lean
-// (ToolClassRegistry.ClaudeLeanToolNames).
+// (ToolSurface/Shipped/claude-lean.json).
 [McpServerToolType]
 public class ServerControlTools
 {

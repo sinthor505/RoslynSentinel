@@ -11,7 +11,7 @@ using RoslynSentinel.Tools.Core.CallGuards;
 namespace RoslynSentinel.Tools.Basic;
 
 // Operator-adjacent tool: ExternalFileDriftTool (status/list/acknowledge external-change state). Always visible in
-// claude-lean (ToolClassRegistry.ClaudeLeanToolNames). Process lifecycle is ServerControlTools in Server.Advanced.
+// claude-lean (Shipped/claude-lean.json). Process lifecycle is ServerControlTools in Server.Advanced.
 [McpServerToolType]
 public class AdminTools
 {

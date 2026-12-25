@@ -14,23 +14,46 @@ public class ToolsetSurfaceParityTests
 {
     private const string AllCase = "mode-all-advanced";
 
-    /// <summary>Shipped file name -> golden case name, or null when the file has no golden in this folder.</summary>
-    private static string? CaseFor(string shippedName)
+    /// <summary>
+    /// Shipped file name -> its "mode-*" golden case (the names date from the removed mode table). ToolSurfaceParityTests
+    /// runs one case per entry.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string> ModeGoldenCases = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        if (shippedName == "all")
-        {
-            return AllCase;
-        }
+        ["admin"] = "mode-Admin",
+        ["asyncify"] = "mode-Asyncify",
+        ["claude"] = "mode-Claude",
+        ["claude-lean"] = "mode-claude-lean",
+        ["editsnippetsexperiment"] = "mode-EditSnippetsExperiment",
+        ["experimental"] = "mode-Experimental",
+        ["generation"] = "mode-Generation",
+        ["intelligence"] = "mode-Intelligence",
+        ["namedarguments"] = "mode-NamedArguments",
+        ["qualifycrefs"] = "mode-QualifyCrefs",
+        ["quality"] = "mode-Quality",
+        ["refactor"] = "mode-Refactor",
+        ["refactorextractiondocs"] = "mode-RefactorExtractionDocs",
+        ["refactoringstructural"] = "mode-RefactoringStructural",
+        ["refactorsignature"] = "mode-RefactorSignature",
+        ["semanticfindreplace"] = "mode-SemanticFindReplace",
+        ["subagent"] = "mode-SubAgent",
+        ["subagenteval"] = "mode-SubAgentEval",
+        ["symbolnavigation"] = "mode-SymbolNavigation",
+        ["symbolrelationship"] = "mode-SymbolRelationship",
+        ["testcategories"] = "mode-TestCategories",
+        ["typeplacement"] = "mode-TypePlacement",
+        ["wholefilewrite"] = "mode-WholeFileWrite",
+        ["workspace"] = "mode-Workspace",
+        ["workspacereadnav"] = "mode-WorkspaceReadNav",
+    };
 
-        if (shippedName == "subagent-child")
-        {
-            return "subagent-child";
-        }
-
-        var key = ToolClassRegistry.ModeToToolClasses.Keys
-            .FirstOrDefault(k => string.Equals(k, shippedName, StringComparison.OrdinalIgnoreCase));
-        return key is null ? null : "mode-" + key;
-    }
+    /// <summary>Shipped file name -> golden case name, or null when the file has no golden in this folder.</summary>
+    private static string? CaseFor(string shippedName) => shippedName switch
+    {
+        "all" => AllCase,
+        "subagent-child" => "subagent-child",
+        _ => ModeGoldenCases.GetValueOrDefault(shippedName),
+    };
 
     private static IEnumerable<string> ShippedFileNames() => ToolsetFileLoader.ShippedNames;
 
@@ -77,13 +100,10 @@ public class ToolsetSurfaceParityTests
     }
 
     [Test]
-    public void ShippedNames_CountMatchesModesPlusSix()
+    public void ShippedNames_CountIsThirty()
     {
-        // 24 mode files (every ModeToToolClasses key except claude-lean) plus all, claude-lean, subagent-child, eval-lean,
-        // eval-full and planstep-runner: keys minus one, plus six (plan Shipped files table).
-        var expected = ToolClassRegistry.ModeToToolClasses.Count - 1 + 6;
-
-        Assert.That(ToolsetFileLoader.ShippedNames, Has.Count.EqualTo(expected));
+        // The 25 ModeGoldenCases files plus all, subagent-child, eval-lean, eval-full and planstep-runner.
+        Assert.That(ToolsetFileLoader.ShippedNames, Has.Count.EqualTo(30));
     }
 
     [TestCaseSource(nameof(ShippedFileNames))]

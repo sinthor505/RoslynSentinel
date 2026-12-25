@@ -27,17 +27,6 @@ namespace RoslynSentinel.Server.Advanced;
 /// </summary>
 public static class ServerStartupHelpers
 {
-    // ── Toolset aliases ──────────────────────────────────────────────────────
-
-    private static readonly Dictionary<string, string> ToolsetAliases =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            // Toolset1: Async-migration / ongoing refactoring work.
-            //   Includes: Workspace + Quality + Intelligence + Refactor (+ Augment).
-            //   Excludes: Generation (scaffolding tools).
-            ["Toolset1"] = "Workspace,Quality,Intelligence,Refactor",
-        };
-
     /// <summary>The toolset name of the surface used when resolution failed: only the always-available tools, nothing locked.</summary>
     public const string HaltedSurfaceName = "halted";
 
@@ -206,65 +195,6 @@ public static class ServerStartupHelpers
         {
             warnings.Add($"{ToolSurfaceNames.AdditionalToolsFlag}={string.Join(",", names)} not applied: {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Expands <paramref name="activeModes"/> into individual tool-class names via
-    /// <paramref name="modeToToolClasses"/>, unions in <paramref name="includeTools"/>, then
-    /// removes anything in <paramref name="excludeTools"/> (exclude always wins, applied last).
-    /// </summary>
-    public static HashSet<string> ResolveActiveToolClasses(
-        HashSet<string> activeModes,
-        IReadOnlyDictionary<string, string[]> modeToToolClasses,
-        HashSet<string> includeTools,
-        HashSet<string> excludeTools)
-    {
-        var activeToolClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var mode in activeModes)
-        {
-            // An unknown mode name contributes no classes here.
-            if (modeToToolClasses.TryGetValue(mode, out var classes))
-            {
-                foreach (var className in classes)
-                {
-                    activeToolClasses.Add(className);
-                }
-            }
-        }
-
-        foreach (var className in includeTools)
-        {
-            activeToolClasses.Add(className);
-        }
-
-        foreach (var className in excludeTools)
-        {
-            activeToolClasses.Remove(className);
-        }
-
-        return activeToolClasses;
-    }
-
-    /// <summary>
-    /// Expands "all" to the modes it activates: every entry of <paramref name="allModes"/> except the
-    /// exclusive and opt-in modes, which apply only when named explicitly.
-    /// </summary>
-    internal static HashSet<string> ExpandAllModes(HashSet<string> allModes) =>
-        new(allModes.Where(m => !ToolClassRegistry.ExclusiveModes.Contains(m) && !ToolClassRegistry.OptInModes.Contains(m)),
-            StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// The tool-class names a toolset's <c>*</c> expands to: every mode's classes except the exclusive and opt-in modes.
-    /// </summary>
-    internal static IReadOnlySet<string> AllModeClasses()
-    {
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        return ResolveActiveToolClasses(
-            ExpandAllModes(allModes),
-            ToolClassRegistry.ModeToToolClasses,
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase),
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Reads one host setting's effective value from <paramref name="args"/> without touching registry state.</summary>

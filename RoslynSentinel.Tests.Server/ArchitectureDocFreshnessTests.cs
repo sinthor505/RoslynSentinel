@@ -74,40 +74,6 @@ public class ArchitectureDocFreshnessTests
     }
 
     [Test]
-    public void ToolsMarkdown_ClaudeLeanModeIsPerTool_NotPerClass()
-    {
-        var markdown = ArchitectureDocGenerator.GenerateToolsMarkdown();
-
-        var build = GeneratedDocFile.FindModes(markdown, "WorkspaceTools", "Build");
-        var listAll = GeneratedDocFile.FindModes(markdown, "WorkspaceReadNavigationTools", "ListAll");
-        var bridge = GeneratedDocFile.FindModes(markdown, "AsyncifyTools", "BridgeAsyncMethods");
-        var parameterEdit = GeneratedDocFile.FindModes(markdown, "ParameterEditTools", "ParameterEdit");
-        var modifyEnum = GeneratedDocFile.FindModes(markdown, "RefactoringStructuralTools", "ModifyEnum");
-
-        Assert.That(build, Is.Not.Null, "WorkspaceTools|Build row missing");
-        Assert.That(listAll, Is.Not.Null, "WorkspaceReadNavigationTools|ListAll row missing");
-        Assert.That(bridge, Is.Not.Null, "AsyncifyTools|BridgeAsyncMethods row missing");
-        Assert.That(parameterEdit, Is.Not.Null, "ParameterEditTools|ParameterEdit row missing");
-        Assert.That(modifyEnum, Is.Not.Null, "RefactoringStructuralTools|ModifyEnum row missing");
-
-        // Core allow-list tool: plain claude-lean, other class modes untouched.
-        Assert.That(build, Does.Contain(ArchitectureDocGenerator.ClaudeLeanCoreLabel));
-        Assert.That(build, Does.Contain("Workspace"));
-
-        // Same class as BuildTool, but not on the allow-list: the class is loaded, the tool is hidden.
-        Assert.That(listAll!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
-        Assert.That(listAll, Does.Contain("Workspace"));
-
-        // Advanced tool outside the allow-list.
-        Assert.That(bridge!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
-
-        // Tools enabled only on demand carry no claude-lean entry.
-        Assert.That(parameterEdit!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
-        Assert.That(modifyEnum!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
-        Assert.That(modifyEnum, Does.Contain("Refactor"));
-    }
-
-    [Test]
     public void DescribeDifferences_ShowsLineNumbersExpectedAndActual_AndCapsTheOutput()
     {
         var expected = string.Join("\r\n", Enumerable.Range(1, 30).Select(i => $"row {i}"));

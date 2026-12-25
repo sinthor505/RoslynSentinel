@@ -122,24 +122,6 @@ public class GeneratedDocFile
         }
     }
 
-    /// <summary>The comma-separated Modes cell of one row of the generated tools table, or null if the row is absent.</summary>
-    internal static string[]? FindModes(string toolsMarkdown, string className, string toolName)
-    {
-        var rowPrefix = $"| {className} | {toolName} | ";
-        foreach (var line in NormalizeLineEndings(toolsMarkdown).Split('\n'))
-        {
-            if (!line.StartsWith(rowPrefix, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            var cells = line.Split('|');
-            return cells[3].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        }
-
-        return null;
-    }
-
     internal static IEnumerable<string> ShippedToolsetNames() => ToolsetFileLoader.ShippedNames;
 
     /// <summary>The names one shipped toolset resolves to, sorted ordinal, one per line, LF line ends.</summary>
