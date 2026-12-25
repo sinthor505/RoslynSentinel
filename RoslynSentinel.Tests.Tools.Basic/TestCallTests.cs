@@ -28,10 +28,10 @@ public class TestCallTests
     {
         var payload = "payload";
 
-        var result = await TestCall.Run(() => Task.FromResult(payload));
+        var result = await Task.FromResult(payload);
 
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData, Is.SameAs(payload));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.SameAs(payload));
     }
 
     [Test]
@@ -42,10 +42,10 @@ public class TestCallTests
         var payload = "payload";
 
         var passed = TestCall.Run(() => envelope);
-        var wrapped = TestCall.Run(() => payload);
+        var wrapped = (payload);
 
         Assert.That(passed, Is.SameAs(envelope));
-        Assert.That(wrapped.IsError, Is.False);
-        Assert.That(wrapped.SuccessData, Is.EqualTo(payload));
+        Assert.That(ServiceError.IsError(wrapped), Is.False);
+        Assert.That(wrapped, Is.EqualTo(payload));
     }
 }

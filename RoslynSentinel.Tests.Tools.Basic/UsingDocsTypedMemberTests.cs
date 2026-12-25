@@ -29,8 +29,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.UsingDirectiveTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Linq"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.UsingDirectiveTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, namespaceName: "System.Linq");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("using System.Linq;"));
     }
 
@@ -41,8 +41,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, targetName: "Order", summaryText: "Represents an order.", preferredTarget: PreferredTarget.@class));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.add, targetName: "Order", summaryText: "Represents an order.", preferredTarget: PreferredTarget.@class);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Represents an order."));
     }
 
@@ -52,10 +52,10 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.remove, targetName: "Order", preferredTarget: PreferredTarget.@class));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: AddRemoveViewAction.remove, targetName: "Order", preferredTarget: PreferredTarget.@class);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
-        var summary = result.SuccessData as AppliedChangeSummary;
+        var summary = result as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.Description, Does.Not.Contain("Removed"));
     }
@@ -66,10 +66,10 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var service = Support.Basic.TestTools.RefactoringExtractionDocsService(workspace.Manager);
-        var result = await TestCall.Run(() => service.SummaryComment(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order", preferredTarget: PreferredTarget.@class, autoStage: false));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await service.SummaryComment(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order", preferredTarget: PreferredTarget.@class, autoStage: false);
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
-        var summary = result.SuccessData as AppliedChangeSummary;
+        var summary = result as AppliedChangeSummary;
         Assert.That(summary, Is.Not.Null);
         Assert.That(summary!.AffectedFiles, Is.Empty);
     }
@@ -81,9 +81,9 @@ public sealed class UsingDocsTypedMemberTests
         var original = "public class Widget\n{\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var view = result.SuccessData as SummaryCommentViewResult;
+        var result = await tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var view = result as SummaryCommentViewResult;
         Assert.That(view, Is.Not.Null);
         Assert.That(view!.SummaryText, Is.Null);
         Assert.That(view.Message, Does.Contain("No summary comment present").And.Contain("Widget"), "A missing summary must say so, not serialize as {}.");
@@ -97,9 +97,9 @@ public sealed class UsingDocsTypedMemberTests
         var original = "public class Widget\n{\n    /// <summary>Builds a widget.</summary>\n    public Widget(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Widget.cs", original));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var view = result.SuccessData as SummaryCommentViewResult;
+        var result = await tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Widget.cs"), operation: AddRemoveViewAction.view, targetName: "Widget");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var view = result as SummaryCommentViewResult;
         Assert.That(view, Is.Not.Null);
         Assert.That(view!.SummaryText, Is.EqualTo("Builds a widget."));
         Assert.That(view.Message, Is.Null);
@@ -112,8 +112,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), exactExpressionText: "OrderId == 1", variableName: "isActive"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("Order.cs"), exactExpressionText: "OrderId == 1", variableName: "isActive");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Match(@"isActive\s*=\s*OrderId == 1;"));
     }
 
@@ -138,11 +138,11 @@ public sealed class UsingDocsTypedMemberTests
         const string source = "public class C\r\n{\r\n    public int Compute(int n) => n;\r\n    public void M()\r\n    {\r\n        var x = Compute(7);\r\n    }\r\n}";
         using var workspace = InMemoryWorkspace.Create(("C.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(7)", variableName: "y"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        Assert.That(result.SuccessData, Is.TypeOf<AppliedChangeSummary>());
-        Assert.That(((AppliedChangeSummary)result.SuccessData!).AffectedFiles, Is.Empty);
-        var summary = (AppliedChangeSummary)result.SuccessData!;
+        var result = await tools.ExtractLocalVariableTool(reason: "test message", filePath: workspace.PathOf("C.cs"), exactExpressionText: "Compute(7)", variableName: "y");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.TypeOf<AppliedChangeSummary>());
+        Assert.That(((AppliedChangeSummary)result).AffectedFiles, Is.Empty);
+        var summary = (AppliedChangeSummary)result;
         Assert.That(summary.Description, Is.Not.Null);
         Assert.That(summary.Description, Does.Not.StartWith("Extracted"));
         Assert.That(workspace.ReadText("C.cs"), Is.EqualTo(source));
@@ -155,8 +155,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "Description", typedType: "string"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "Description", typedType: "string");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string Description"));
     }
 
@@ -167,8 +167,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "_tag", typedType: "string"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "_tag", typedType: "string");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("string _tag"));
     }
 
@@ -178,8 +178,8 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, accessibility: "private"));
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var result = await tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, accessibility: "private");
+        Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("private const int LocalZone = 1;"));
     }
 
@@ -189,10 +189,9 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isStatic: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("isStatic"));
+        var result = await ServiceError.ExpectAsync(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isStatic: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("isStatic"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -202,10 +201,9 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isReadonly: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("isReadonly"));
+        var result = await ServiceError.ExpectAsync(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true, isReadonly: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("isReadonly"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -215,10 +213,9 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", isConst: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("initializer"));
+        var result = await ServiceError.ExpectAsync(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.field, typedName: "LocalZone", typedType: "int", isConst: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("initializer"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -228,10 +225,9 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.TypedMemberTools(workspace.Manager);
-        var result = await TestCall.Run(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("typedKind=field"));
+        var result = await ServiceError.ExpectAsync(() => tools.TypedMemberTool(reason: "test message", workspace.PathOf("Order.cs"), containerName: "Order", typedKind: TypedMemberKind.property, typedName: "LocalZone", typedType: "int", initializer: "1", isConst: true));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("typedKind=field"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 
@@ -266,10 +262,9 @@ public sealed class UsingDocsTypedMemberTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text."));
+        var result = await ServiceError.ExpectAsync(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text."));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(workspace.ReadText("Foo.cs"), Is.EqualTo(source));
     }
 
@@ -281,9 +276,9 @@ public sealed class UsingDocsTypedMemberTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: PreferredTarget.@class));
+        var result = await tools.SummaryCommentTool(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: AddRemoveViewAction.add, targetName: "Foo", summaryText: "Foo summary text.", preferredTarget: PreferredTarget.@class);
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Foo.cs");
         Assert.That(text.IndexOf("Foo summary text.", StringComparison.Ordinal), Is.LessThan(text.IndexOf("public class Foo", StringComparison.Ordinal)));
     }

@@ -85,10 +85,10 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task Outline_IsNestedAsync()
     {
-        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: null, kind: ListAllKind.all));
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: null, kind: ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False);
-        var types = result.SuccessData!.Types!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var types = result.Types!;
         Assert.That(types, Is.Not.Empty);
         Assert.That(types.Single(t => t.Name == "Other").Members.Select(m => m.Name), Is.EqualTo(new[] { "Run" }));
     }
@@ -96,10 +96,10 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task Filters_ZeroMatch_ReturnsAvailableListsAndFindingAsync()
     {
-        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: "NoSuchType", kind: ListAllKind.all));
+        var result = await _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: "NoSuchType", kind: ListAllKind.all);
 
-        Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = result;
         Assert.That(data.AvailableKinds, Is.Not.Null.And.Not.Empty);
         Assert.That(data.AvailableContainingTypes, Is.Not.Null.And.Not.Empty);
         Assert.That(data.Types ?? [], Is.Empty);
@@ -109,14 +109,14 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task ListAllAndSearchDeclarationRows_CarryOverloadFieldsOnlyAsync()
     {
-        var listAll = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.method));
+        var listAll = await _impl.ListAll(reason: "test message", kind: ListAllKind.method);
 
-        Assert.That(listAll.IsError, Is.False);
-        AssertDeclarationRows(((SymbolListResult)listAll.SuccessData!).Symbols);
+        Assert.That(ServiceError.IsError(listAll), Is.False);
+        AssertDeclarationRows(((SymbolListResult)listAll).Symbols);
 
-        var search = await TestCall.Run(() => _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
+        var search = await _workspaceTools.Search.Search(reason: "test message", mode: SearchMode.method, query: null, fileGlob: null, maxResults: 200, symbolKind: RoslynSentinel.Common.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default);
 
-        Assert.That(search.IsError, Is.False);
-        AssertDeclarationRows(((SymbolListResult)search.SuccessData!).Symbols);
+        Assert.That(ServiceError.IsError(search), Is.False);
+        AssertDeclarationRows(((SymbolListResult)search).Symbols);
     }
 }

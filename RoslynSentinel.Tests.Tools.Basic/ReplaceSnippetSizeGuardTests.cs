@@ -88,15 +88,14 @@ public class ReplaceSnippetSizeGuardTests
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
         var oversized = new string('x', 2500);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: oversized));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.Message, Does.Contain("newContent is 2500 chars"),
+        Assert.That(result.Message, Does.Contain("newContent is 2500 chars"),
             "the message must name the bound that tripped and the actual value");
-        Assert.That(result.ErrorData!.Message, Does.Contain("limit 2000"));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("oldContent"),
+        Assert.That(result.Message, Does.Contain("limit 2000"));
+        Assert.That(result.Message, Does.Not.Contain("oldContent"),
             "bounds that were not exceeded must not be mentioned");
     }
 
@@ -109,15 +108,14 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var tooManyLines = string.Join('\n', Enumerable.Range(0, 120).Select(i => $"line {i}"));
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: tooManyLines, newContent: new string('y', 2500)));
 
-        Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Message, Does.Contain("oldContent is 120 lines"));
-            Assert.That(result.ErrorData!.Message, Does.Contain("newContent is 2500 chars"));
+            Assert.That(result.Message, Does.Contain("oldContent is 120 lines"));
+            Assert.That(result.Message, Does.Contain("newContent is 2500 chars"));
         }
     }
 
@@ -133,17 +131,16 @@ public class ReplaceSnippetSizeGuardTests
         var targetFile = workspace.PathOf(TargetRelativePath);
         var anchor = FirstLine(workspace.ReadText(TargetRelativePath));
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: new string('z', 2500)));
 
-        Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
             // The message names no other tool; the ways forward are a fact, rendered later against the callable tools.
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("WriteFile"));
-            Assert.That(result.ErrorData!.Message, Does.Not.Contain("ApplyUnifiedDiff"));
-            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Count(), Is.EqualTo(1), "must still carry a way forward");
+            Assert.That(result.Message, Does.Not.Contain("WriteFile"));
+            Assert.That(result.Message, Does.Not.Contain("ApplyUnifiedDiff"));
+            Assert.That(result.Facts.OfType<OversizedEditHint>().Count(), Is.EqualTo(1), "must still carry a way forward");
         }
     }
 
@@ -162,14 +159,13 @@ public class ReplaceSnippetSizeGuardTests
             $"    public int Method{i}() {{ return {i}; /* {filler} */ }}"));
         Assert.That(severalMethods.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: severalMethods));
 
-        Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+            Assert.That(result.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
                 Is.EqualTo(new[] { RejectedContentShape.MultipleMembers }));
         }
     }
@@ -188,14 +184,13 @@ public class ReplaceSnippetSizeGuardTests
         var oneMethod = "    public int Compute()\n    {\n        var total = 0;\n" + body + "\n        return total;\n    }";
         Assert.That(oneMethod.Length, Is.GreaterThan(6000), "must exceed the char cap by a wide margin");
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "test message", action: ProposedChangeAction.validate, filePath: targetFile,
             oldContent: anchor, newContent: oneMethod));
 
-        Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
+            Assert.That(result.Facts.OfType<OversizedEditHint>().Select(hint => hint.Shape),
                 Is.EqualTo(new[] { RejectedContentShape.SingleMember }));
         }
     }

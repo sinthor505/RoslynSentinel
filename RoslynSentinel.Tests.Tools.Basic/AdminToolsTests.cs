@@ -30,49 +30,46 @@ public class AdminToolsTests
     [Test]
     public void ExternalFileDrift_Status_ReportsZeroTrackedChangesOnFreshManager()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status));
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData!.Operation, Is.EqualTo(ExternalFileDriftOperation.Status));
-        Assert.That(result.SuccessData.TrackedFiles, Is.Empty);
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Operation, Is.EqualTo(ExternalFileDriftOperation.Status));
+        Assert.That(result.TrackedFiles, Is.Empty);
     }
 
     [Test]
     public void ExternalFileDrift_List_OnFreshManager_SaysNoChanges()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List));
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData!.Operation, Is.EqualTo(ExternalFileDriftOperation.List));
-        Assert.That(result.SuccessData.TrackedFiles, Is.Empty);
+        var result = _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.List);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result.Operation, Is.EqualTo(ExternalFileDriftOperation.List));
+        Assert.That(result.TrackedFiles, Is.Empty);
     }
 
     [Test]
     public void ExternalFileDrift_FilesWithStatus_IsRefused()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("only used with operation: Acknowledge"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("nothing changed"));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Status, files: "a.cs"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("only used with operation: Acknowledge"));
+        Assert.That(result.Message, Does.Contain("nothing changed"));
     }
 
     [Test]
     public void Acknowledge_UnknownFile_ReturnsNothingClearedNamingFile()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs"));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("nope.cs"));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "nope.cs"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("Nothing cleared"));
+        Assert.That(result.Message, Does.Contain("nope.cs"));
     }
 
     [Test]
     public void Acknowledge_MalformedJsonArray_ReportsParseError()
     {
-        var result = TestCall.Run(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\""));
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("looks like a JSON array"));
-        Assert.That(result.ErrorData!.Message, Does.Not.StartWith("Cleared"));
+        var result = ServiceError.Expect(() => _tools.ExternalFileDriftTool(reason: "test message", operation: ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\""));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("looks like a JSON array"));
+        Assert.That(result.Message, Does.Not.StartWith("Cleared"));
     }
 
     [Test]

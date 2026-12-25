@@ -222,9 +222,9 @@ public sealed class MoveFileSetTests
         var moved = await MoveSetAsync(tools, pairs, MoveFileNamespaceHandling.keep);
         Assert.That(moved.IsError, Is.False, moved.ErrorData?.Message);
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
+        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         foreach (var (source, destination) in pairs)
         {
             Assert.That(File.ReadAllBytes(source), Is.EqualTo(originals[source]), $"The original bytes are back: {source}");
@@ -255,9 +255,9 @@ public sealed class MoveFileSetTests
         Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("removed the source folder"));
         Assert.That((moved.SuccessData!.OtherData ?? []).Select(finding => finding.Message), Has.None.Contain("is left in place"));
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!));
+        var undone = await workspaceTools.UndoChangeTool(reason: "test message", moved.SuccessData!.ChangeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         Assert.That(File.ReadAllBytes(Path.Combine(source, "One.md")), Is.EqualTo(oneBytes), "The folder and its file are back.");
         Assert.That(File.ReadAllBytes(Path.Combine(source, "Nested", "Two.md")), Is.EqualTo(twoBytes), "The subfolder and its file are back.");
         Assert.That(File.Exists(Path.Combine(destination, "One.md")), Is.False, "The moved copies are deleted by the undo.");
@@ -425,9 +425,9 @@ public sealed class MoveFileSetTests
         Assert.That(result.SuccessData.AffectedFiles.Select(file => file.Absolute), Does.Contain(Path.GetFullPath(caller)).IgnoreCase, "The rewritten caller is among the affected files.");
         Assert.That(await CountErrorsAsync(manager), Is.LessThanOrEqualTo(errorsBefore), "The update adds no compiler error.");
 
-        var undone = await TestCall.Run(() => workspaceTools.UndoChangeTool(reason: "test message", result.SuccessData.ChangeId!));
+        var undone = await workspaceTools.UndoChangeTool(reason: "test message", result.SuccessData.ChangeId!);
 
-        Assert.That(undone.IsError, Is.False, undone.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(undone), Is.False);
         foreach (var (path, bytes) in originals)
         {
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes), $"One undo restores the original bytes: {path}");
