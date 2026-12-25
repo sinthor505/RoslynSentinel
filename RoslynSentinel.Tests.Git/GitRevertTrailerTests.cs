@@ -15,6 +15,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -124,19 +125,32 @@ public class GitRevertTrailerTests
         OperationContext.Set(context);
     }
 
-    private async Task<SentinelCallToolResult<object>> RevertAsync(string sha, int? mainline = null, bool noCommit = false) =>
-        await TestCall.Run(() => _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.revert, @ref: sha, mainline: mainline, noCommit: noCommit));
+    private Task<object> RevertAsync(string sha, int? mainline = null, bool noCommit = false) =>
+        _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.revert, @ref: sha, mainline: mainline, noCommit: noCommit);
+
+    // For a revert that may be refused: the mapped error, or null when it succeeded.
+    private async Task<ResultError?> CaptureRevertAsync(string sha, int? mainline = null)
+    {
+        object? payload = null;
+        var error = await ServiceError.CaptureAsync(async () => payload = await RevertAsync(sha, mainline));
+        if (error is null)
+        {
+            Assert.That(ServiceError.IsError(payload), Is.False);
+        }
+
+        return error;
+    }
 
     private string MessageOf(string commit) => Git("log", "-1", "--format=%B", commit);
 
     private string RevertMessage(string subject, string sha) => $"Revert \"{subject}\"\n\nThis reverts commit {sha}.";
 
     // Everything a caller can observe about a revert attempt: the tool's answer and the repository state it left behind.
-    private string Observe(SentinelCallToolResult<object> result)
+    private string Observe(ResultError? error)
     {
         var state = string.Join(",", new[] { "REVERT_HEAD", "MERGE_MSG", "CHERRY_PICK_HEAD", "MERGE_HEAD" }
             .Where(f => File.Exists(Path.Combine(_repoDir, ".git", f))));
-        var answer = result.IsError ? "ERROR: " + result.ErrorData?.Message : "OK";
+        var answer = error is not null ? "ERROR: " + error.Message : "OK";
         return $"{answer}\nstate files: {state}\nporcelain:\n{Git("status", "--porcelain")}\nHEAD subject: {Git("log", "-1", "--format=%s")}";
     }
 
@@ -151,8 +165,8 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(MessageOf(revert.CommitHash), Is.EqualTo(RevertMessage("add b", sha)), "no trailer when off.");
         Assert.That(HooksThatRan(), Is.EqualTo(new[] { "prepare-commit-msg src=message", "post-commit" }),
             "a single git revert: prepare-commit-msg from the message source, then post-commit; no pre-commit, no commit-msg.");
@@ -168,8 +182,8 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(MessageOf(revert.CommitHash), Is.EqualTo(RevertMessage("add b", sha) + "\n\nTool-Call-Id: 0123456789ab\nTool-Agent: agent-1"));
         Assert.That(revert.CommitHash, Is.EqualTo(Git("rev-parse", "HEAD")));
         Assert.That(revert.Message, Does.Contain("Revert \"add b\""));
@@ -188,7 +202,7 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha);
 
-        Assert.That(MessageOf(((GitRevertResult)result.SuccessData!).CommitHash), Is.EqualTo(RevertMessage("add b", sha) + "\n\nTool-Call-Id: 0123456789ab"));
+        Assert.That(MessageOf(((GitRevertResult)result).CommitHash), Is.EqualTo(RevertMessage("add b", sha) + "\n\nTool-Call-Id: 0123456789ab"));
     }
 
     [Test]
@@ -208,14 +222,14 @@ public class GitRevertTrailerTests
         AsCall("0123456789ab");
 
         var on = await RevertAsync(merge, mainline: 1);
-        Assert.That(on.IsError, Is.False, on.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(on), Is.False);
         var messageOn = MessageOf("HEAD");
 
         // The same revert again through the plain path (config off): its message is the reference.
         Git("reset", "--hard", "HEAD~1");
         Git("config", GitCommitTrailers.ConfigKey, "false");
         var off = await RevertAsync(merge, mainline: 1);
-        Assert.That(off.IsError, Is.False, off.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(off), Is.False);
         var messageOff = MessageOf("HEAD");
 
         Assert.That(messageOff, Does.Contain("reversing"), "precondition: a merge revert has extra text.");
@@ -234,8 +248,8 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(Git("log", "-1", "--format=%s", "HEAD"), Is.EqualTo(ForeignSubject), "precondition: the hook moved HEAD onto foreign commits.");
         Assert.That(revert.CommitHash, Is.Not.EqualTo(Git("rev-parse", "HEAD")));
         Assert.That(Git("rev-list", "--count", revert.CommitHash + "..HEAD"), Is.EqualTo("3"));
@@ -255,8 +269,8 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(Git("log", "-1", "--format=%s", "HEAD"), Is.EqualTo(ForeignSubject));
         Assert.That(MessageOf(revert.CommitHash), Is.EqualTo(RevertMessage("add b", sha)), "precondition: the trailer really was removed.");
         Assert.That(revert.CommitHash, Is.Not.EqualTo(Git("rev-parse", "HEAD")));
@@ -285,10 +299,9 @@ public class GitRevertTrailerTests
         var target = NewConflictRepo(trailers: true);
         AsCall("0123456789ab");
 
-        var on = await RevertAsync(target);
+        var on = await ServiceError.ExpectAsync(() => RevertAsync(target));
         var observedOn = Observe(on);
         var status = await _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.status);
-        Assert.That(on.IsError, Is.True);
         Assert.That(((GitStatusResult)status).InProgress, Is.EqualTo("revert"));
         Assert.That(Git("status", "--porcelain"), Does.Contain("UU a.txt"));
 
@@ -298,7 +311,7 @@ public class GitRevertTrailerTests
 
         // The same revert with the config off is the plain single git revert: its answer and state are the reference.
         Git("config", GitCommitTrailers.ConfigKey, "false");
-        var off = await RevertAsync(target);
+        var off = await CaptureRevertAsync(target);
         var observedOff = Observe(off);
 
         Assert.That(observedOn, Is.EqualTo(observedOff), "a conflicting revert answers and leaves the repository exactly as before, trailers or not.");
@@ -310,8 +323,7 @@ public class GitRevertTrailerTests
     {
         var target = NewConflictRepo(trailers: true);
         AsCall("0123456789ab");
-        var conflicted = await RevertAsync(target);
-        Assert.That(conflicted.IsError, Is.True);
+        await ServiceError.ExpectAsync(() => RevertAsync(target));
 
         WriteFile("a.txt", "resolved\n");
         var commit = await _gitTools.GitTool(reason: "revert trailer test", operation: GitOperation.commit, message: "Resolve the revert", scope: GitStageScope.all);
@@ -331,16 +343,16 @@ public class GitRevertTrailerTests
         Git("revert", "--no-edit", sha);
         AsCall("0123456789ab");
 
-        var on = await RevertAsync(sha);
+        var on = await CaptureRevertAsync(sha);
         var observedOn = Observe(on);
         Git("reset", "--merge");
         File.Delete(Path.Combine(_repoDir, ".git", "MERGE_MSG"));
 
         Git("config", GitCommitTrailers.ConfigKey, "false");
-        var off = await RevertAsync(sha);
+        // precondition: reverting an already reverted change is refused by plain git revert.
+        var off = await ServiceError.ExpectAsync(() => RevertAsync(sha));
         var observedOff = Observe(off);
 
-        Assert.That(off.IsError, Is.True, "precondition: reverting an already reverted change is refused by plain git revert.");
         Assert.That(observedOn, Is.EqualTo(observedOff));
     }
 
@@ -353,13 +365,13 @@ public class GitRevertTrailerTests
         var headBefore = Git("rev-parse", "HEAD");
         AsCall("0123456789ab");
 
-        var on = await RevertAsync(sha);
+        var on = await CaptureRevertAsync(sha);
         var observedOn = Observe(on);
         Git("config", GitCommitTrailers.ConfigKey, "false");
-        var off = await RevertAsync(sha);
+        // precondition: plain git revert refuses with staged changes.
+        var off = await ServiceError.ExpectAsync(() => RevertAsync(sha));
         var observedOff = Observe(off);
 
-        Assert.That(off.IsError, Is.True, "precondition: plain git revert refuses with staged changes.");
         Assert.That(observedOn, Is.EqualTo(observedOff));
         Assert.That(Git("rev-parse", "HEAD"), Is.EqualTo(headBefore), "nothing was committed.");
         Assert.That(Git("diff", "--cached", "--name-only"), Is.EqualTo("x.txt"), "the staged file is still staged, not swept into a revert commit.");
@@ -379,10 +391,10 @@ public class GitRevertTrailerTests
         Assert.That(File.Exists(Path.Combine(_repoDir, ".git", "MERGE_HEAD")), Is.True, "precondition: a merge is in progress " + merge.StdOut);
         AsCall("0123456789ab");
 
-        var on = await RevertAsync(target);
+        var on = await CaptureRevertAsync(target);
         var observedOn = Observe(on);
         Git("config", GitCommitTrailers.ConfigKey, "false");
-        var off = await RevertAsync(target);
+        var off = await CaptureRevertAsync(target);
 
         Assert.That(observedOn, Is.EqualTo(Observe(off)));
         Assert.That(File.Exists(Path.Combine(_repoDir, ".git", "MERGE_HEAD")), Is.True, "the user's merge is untouched.");
@@ -396,10 +408,10 @@ public class GitRevertTrailerTests
         var root = Git("rev-list", "--max-parents=0", "HEAD");
         AsCall("0123456789ab");
 
-        var on = await RevertAsync(root);
+        var on = await CaptureRevertAsync(root);
         var observedOn = Observe(on);
-        var messageOn = on.IsError ? null : MessageOf("HEAD");
-        if (!on.IsError)
+        var messageOn = on is not null ? null : MessageOf("HEAD");
+        if (on is null)
         {
             Git("reset", "--hard", "HEAD~1");
         }
@@ -410,10 +422,10 @@ public class GitRevertTrailerTests
         }
 
         Git("config", GitCommitTrailers.ConfigKey, "false");
-        var off = await RevertAsync(root);
+        var off = await CaptureRevertAsync(root);
 
-        Assert.That(on.IsError, Is.EqualTo(off.IsError));
-        if (off.IsError)
+        Assert.That(on is not null, Is.EqualTo(off is not null));
+        if (off is not null)
         {
             Assert.That(observedOn, Is.EqualTo(Observe(off)));
         }
@@ -432,12 +444,12 @@ public class GitRevertTrailerTests
 
         var result = await RevertAsync(sha, noCommit: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var revert = (GitRevertResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var revert = (GitRevertResult)result;
         Assert.That(revert.PendingCommit, Is.True);
         Assert.That(revert.CommitHash, Is.Empty);
         Assert.That(revert.Message, Is.EqualTo("Revert staged."));
-        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.RevertStaged) }));
+        Assert.That(revert.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.RevertStaged) }));
         Assert.That(Git("rev-parse", "HEAD"), Is.EqualTo(sha), "nothing was committed.");
         Assert.That(Git("diff", "--cached", "--name-only"), Is.EqualTo("b.txt"));
         Assert.That(HooksThatRan(), Is.Empty);

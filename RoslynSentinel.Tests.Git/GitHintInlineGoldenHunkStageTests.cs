@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -58,7 +59,7 @@ public class GitHintInlineGoldenHunkStageTests
     [Test]
     public async Task NoChanges_HunksOfCleanTrackedFile_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden hunks no unstaged changes",
             operation: GitOperation.hunks,
             paths: "README.md"));
@@ -76,7 +77,7 @@ public class GitHintInlineGoldenHunkStageTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
             operation: GitOperation.hunks,
             paths: "new.txt"));
@@ -95,7 +96,7 @@ public class GitHintInlineGoldenHunkStageTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "b");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
             operation: GitOperation.hunks,
             paths: "a.txt,b.txt"));
@@ -115,7 +116,7 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage hunkIds no fingerprint",
             operation: GitOperation.stage,
             paths: "a.txt",
@@ -136,7 +137,7 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
             operation: GitOperation.stage,
             paths: "a.txt",
@@ -158,7 +159,7 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage hunkIds out of range",
             operation: GitOperation.stage,
             paths: "a.txt",
@@ -180,7 +181,7 @@ public class GitHintInlineGoldenHunkStageTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage lineRange not numbers",
             operation: GitOperation.stage,
             paths: "a.txt",
@@ -196,14 +197,13 @@ public class GitHintInlineGoldenHunkStageTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail), then the facts. Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

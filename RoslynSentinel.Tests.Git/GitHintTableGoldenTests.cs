@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -59,7 +60,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task PathNotFound_StageMissingPath_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden path not found",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
@@ -80,7 +81,7 @@ public class GitHintTableGoldenTests
         Directory.CreateDirectory(Path.Combine(_repoDir, "ignored"));
         File.WriteAllText(Path.Combine(_repoDir, "ignored", "file.txt"), "ignored content");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden ignored path",
             operation: GitOperation.stage,
             scope: GitStageScope.listed,
@@ -98,7 +99,7 @@ public class GitHintTableGoldenTests
     {
         var branch = GitTestRepo.RunGit(_repoDir, "rev-parse", "--abbrev-ref", "HEAD");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden nothing to commit",
             operation: GitOperation.commit,
             message: "nothing here"));
@@ -123,7 +124,7 @@ public class GitHintTableGoldenTests
         var twoShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", twoHash);
 
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden revert conflict",
             operation: GitOperation.revert,
             @ref: twoHash));
@@ -146,7 +147,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredReset_ResetWithoutRef_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden reset without ref",
             operation: GitOperation.reset,
             mode: GitResetMode.soft));
@@ -162,7 +163,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredRevert_RevertWithoutRef_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden revert without ref",
             operation: GitOperation.revert));
 
@@ -177,7 +178,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredCheckout_CheckoutWithoutBranchName_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden checkout without branch",
             operation: GitRemoteOperation.checkout));
 
@@ -192,7 +193,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredStash_StashApplyWithoutIndex_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply without index",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply));
@@ -208,7 +209,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredTag_TagCreateWithoutTagName_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden tag create without name",
             operation: GitRemoteOperation.tag,
             action: GitAction.create));
@@ -224,7 +225,7 @@ public class GitHintTableGoldenTests
     [Test]
     public async Task RefRequiredWorktree_WorktreeAddWithoutPath_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add without path",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
@@ -243,7 +244,7 @@ public class GitHintTableGoldenTests
         GitTestRepo.RunGit(_repoDir, "tag", "v1.0.0");
         var headShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden tag already exists",
             operation: GitRemoteOperation.tag,
             action: GitAction.create,
@@ -259,14 +260,13 @@ public class GitHintTableGoldenTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

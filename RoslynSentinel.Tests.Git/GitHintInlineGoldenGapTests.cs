@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -53,7 +54,7 @@ public class GitHintInlineGoldenGapTests
     [Test]
     public async Task ConfigSet_WithoutValue_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden config set without value",
             operation: GitRemoteOperation.config,
             action: GitAction.set,
@@ -77,7 +78,7 @@ public class GitHintInlineGoldenGapTests
             new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(path, "Fake.sln") },
             NullLogger<GitRemoteService>.Instance);
 
-        var result = await TestCall.Run(() => inside.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => inside.GitRemoteTool(
             reason: "golden worktree remove current",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
@@ -102,7 +103,7 @@ public class GitHintInlineGoldenGapTests
         var workingLines = string.Concat(Enumerable.Range(1, 8).Select(n => "line " + n + "\n"));
         File.WriteAllText(Path.Combine(_repoDir, "f.txt"), workingLines + "new 9\nnew 10\nnew 11\n");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage line range cut would join",
             operation: GitOperation.stage,
             paths: "f.txt",
@@ -123,18 +124,19 @@ public class GitHintInlineGoldenGapTests
         await AddWorktreeAsync(path, "golden-discard");
         File.WriteAllText(Path.Combine(path, "dirty.txt"), "uncommitted");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await _gitRemote.GitRemoteTool(
             reason: "golden worktree remove discard",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
             worktreePath: path,
-            discardUncommittedChanges: true));
+            discardUncommittedChanges: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var removed = (GitWorktreeResult)result;
+        Assert.That(removed.Note, Is.EqualTo(
             "Removed '" + path + "' and discarded uncommitted changes in 1 path(s). They are not recoverable. "
             + "The branch 'golden-discard' was kept."));
-        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
+        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)
@@ -167,15 +169,13 @@ public class GitHintInlineGoldenGapTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

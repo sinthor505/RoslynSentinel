@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -62,7 +63,7 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task TargetNotFound_TagDeleteMissingTag_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden tag delete missing",
             operation: GitRemoteOperation.tag,
             action: GitAction.delete,
@@ -79,7 +80,7 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task InvalidName_TagCreateWithSpace_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden invalid tag name",
             operation: GitRemoteOperation.tag,
             action: GitAction.create,
@@ -105,7 +106,7 @@ public class GitHintTableGoldenHunksTests
         Assert.That(ServiceError.IsError(pushed), Is.False);
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply,
@@ -122,7 +123,7 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task NoChanges_StashPushOnCleanTree_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash push clean",
             operation: GitRemoteOperation.stash,
             action: GitAction.push));
@@ -150,7 +151,7 @@ public class GitHintTableGoldenHunksTests
         GitTestRepo.CommitAll(_repoDir, "change a to three");
 
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply,
@@ -167,7 +168,7 @@ public class GitHintTableGoldenHunksTests
     [Test]
     public async Task Refused_WorktreeAddInsideRepo_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree inside repo",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
@@ -186,7 +187,7 @@ public class GitHintTableGoldenHunksTests
     {
         File.WriteAllText(Path.Combine(_repoDir, "new.txt"), "untracked");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden hunks untracked",
             operation: GitOperation.hunks,
             paths: "new.txt"));
@@ -205,7 +206,7 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "b");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden hunks two paths",
             operation: GitOperation.hunks,
             paths: "a.txt,b.txt"));
@@ -227,7 +228,7 @@ public class GitHintTableGoldenHunksTests
         var indexLockPath = Path.Combine(_repoDir, ".git", "index.lock");
         File.WriteAllText(indexLockPath, string.Empty);
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden commit index locked",
             operation: GitOperation.commit,
             message: "should not land"));
@@ -259,7 +260,7 @@ public class GitHintTableGoldenHunksTests
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "a");
         GitTestRepo.RunGit(_repoDir, "add", "a.txt");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden commit hook rejected",
             operation: GitOperation.commit,
             message: "should not land"));
@@ -278,7 +279,7 @@ public class GitHintTableGoldenHunksTests
         GitTestRepo.CommitAll(_repoDir, "add a");
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "two");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden stage stale fingerprint",
             operation: GitOperation.stage,
             paths: "a.txt",
@@ -295,14 +296,13 @@ public class GitHintTableGoldenHunksTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

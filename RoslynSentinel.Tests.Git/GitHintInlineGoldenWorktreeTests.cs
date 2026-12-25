@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -51,7 +52,7 @@ public class GitHintInlineGoldenWorktreeTests
     [Test]
     public async Task WorktreeAdd_BranchMissingWithoutCreateBranch_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add missing branch",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
@@ -76,7 +77,7 @@ public class GitHintInlineGoldenWorktreeTests
         // LF only: the hook is run by Git for Windows' bundled sh, which rejects a CR after the shebang.
         File.WriteAllText(Path.Combine(hooksDir, "post-checkout"), "#!/bin/sh\necho the hook says no >&2\nexit 1\n");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree add hook rejects",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
@@ -99,19 +100,20 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var path = Path.Combine(_worktreeRoot, "wt-note");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await _gitRemote.GitRemoteTool(
             reason: "golden worktree add success note",
             operation: GitRemoteOperation.worktree,
             action: GitAction.add,
             branchName: "golden-note",
             createBranch: true,
-            worktreePath: path));
+            worktreePath: path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo(
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var added = (GitWorktreeResult)result;
+        Assert.That(added.Note, Is.EqualTo(
             "Working in the new worktree needs a .slnx inside " + path
             + " to be the loaded solution; mutating git operations always target the loaded solution's repo."));
-        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
+        Assert.That(added.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeAdded) }));
     }
 
     [Test]
@@ -119,7 +121,7 @@ public class GitHintInlineGoldenWorktreeTests
     {
         var path = Path.Combine(_worktreeRoot, "wt-unknown");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove unknown",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
@@ -136,7 +138,7 @@ public class GitHintInlineGoldenWorktreeTests
     [Test]
     public async Task WorktreeRemove_MainWorktree_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove main",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
@@ -157,7 +159,7 @@ public class GitHintInlineGoldenWorktreeTests
         await AddWorktreeAsync(path, "golden-dirty");
         File.WriteAllText(Path.Combine(path, "dirty.txt"), "uncommitted");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden worktree remove dirty",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
@@ -177,15 +179,16 @@ public class GitHintInlineGoldenWorktreeTests
         var path = Path.Combine(_worktreeRoot, "wt-clean");
         await AddWorktreeAsync(path, "golden-clean");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await _gitRemote.GitRemoteTool(
             reason: "golden worktree remove clean",
             operation: GitRemoteOperation.worktree,
             action: GitAction.remove,
-            worktreePath: path));
+            worktreePath: path);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(((GitWorktreeResult)result.SuccessData!).Note, Is.EqualTo("The branch 'golden-clean' was kept."));
-        Assert.That(result.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var removed = (GitWorktreeResult)result;
+        Assert.That(removed.Note, Is.EqualTo("The branch 'golden-clean' was kept."));
+        Assert.That(removed.Facts, Is.EqualTo(new[] { new GitHint(GitHintKey.WorktreeBranchKept) }));
     }
 
     private async Task AddWorktreeAsync(string path, string branch)
@@ -218,14 +221,13 @@ public class GitHintInlineGoldenWorktreeTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

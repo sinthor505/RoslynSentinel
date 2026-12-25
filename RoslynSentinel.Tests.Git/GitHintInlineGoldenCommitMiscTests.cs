@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -70,7 +71,7 @@ public class GitHintInlineGoldenCommitMiscTests
         File.WriteAllText(Path.Combine(hooksDir, "pre-commit"), RejectingHook + "\n");
         File.WriteAllText(Path.Combine(_repoDir, "n.txt"), "new");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden commit listed hook",
             operation: GitOperation.commit,
             message: "should not land",
@@ -103,7 +104,7 @@ public class GitHintInlineGoldenCommitMiscTests
         var (rebaseExit, _, _) = GitTestRepo.RunGitRaw(_repoDir, "rebase", baseBranch);
         Assert.That(rebaseExit, Is.Not.EqualTo(0), "setup: the rebase must conflict");
 
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden commit mid rebase",
             operation: GitOperation.commit,
             message: "should not land"));
@@ -129,7 +130,7 @@ public class GitHintInlineGoldenCommitMiscTests
         var twoShort = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", twoHash);
 
         // Reverting "two" after "three" conflicts on a.txt and leaves the repo mid-revert.
-        var result = await TestCall.Run(() => _gitTools.GitTool(
+        var result = await ServiceError.ExpectAsync(() => _gitTools.GitTool(
             reason: "golden revert conflict",
             operation: GitOperation.revert,
             @ref: twoHash));
@@ -153,7 +154,7 @@ public class GitHintInlineGoldenCommitMiscTests
     [Test]
     public async Task RefRequiredCheckout_NoBranchName_CarriesFactAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden checkout no branch",
             operation: GitRemoteOperation.checkout));
 
@@ -167,14 +168,13 @@ public class GitHintInlineGoldenCommitMiscTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

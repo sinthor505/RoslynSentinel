@@ -7,6 +7,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Git;
@@ -60,7 +61,7 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_TagWithNoAction_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden tag no action",
             operation: GitRemoteOperation.tag));
 
@@ -71,7 +72,7 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_ConfigWithPushAction_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden config bad action",
             operation: GitRemoteOperation.config,
             action: GitAction.push));
@@ -83,7 +84,7 @@ public class GitHintInlineGoldenTagStashTests
     [Test]
     public async Task Refused_ConfigSetOfNonWritableKey_PinsMessageAndDetailAsync()
     {
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden config set refused key",
             operation: GitRemoteOperation.config,
             action: GitAction.set,
@@ -98,15 +99,14 @@ public class GitHintInlineGoldenTagStashTests
     public async Task Refused_ConfigSetOfDeniedKey_CarriesNoFactAsync()
     {
         // Not writable, and get refuses it too, so no read is suggested.
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden config set denied key",
             operation: GitRemoteOperation.config,
             action: GitAction.set,
             configKey: "http.token",
             configValue: "x"));
 
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
+        Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
         Assert.That(result.Facts, Is.Empty);
     }
 
@@ -116,7 +116,7 @@ public class GitHintInlineGoldenTagStashTests
         GitTestRepo.RunGit(_repoDir, "tag", "v1");
         var shortHead = GitTestRepo.RunGit(_repoDir, "rev-parse", "--short", "HEAD").Trim();
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden tag exists",
             operation: GitRemoteOperation.tag,
             action: GitAction.create,
@@ -143,7 +143,7 @@ public class GitHintInlineGoldenTagStashTests
         Assert.That(ServiceError.IsError(pushed), Is.False);
         File.WriteAllText(Path.Combine(_repoDir, "a.txt"), "three");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply dirty",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply,
@@ -173,7 +173,7 @@ public class GitHintInlineGoldenTagStashTests
         // An untracked file at the same path makes git refuse the apply without touching the tracked tree.
         File.WriteAllText(Path.Combine(_repoDir, "b.txt"), "untracked in the way");
 
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply untracked",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply,
@@ -197,7 +197,7 @@ public class GitHintInlineGoldenTagStashTests
         GitTestRepo.CommitAll(_repoDir, "change a to three");
 
         // The stash was made on "one" and changes a.txt again, so applying it onto "three" conflicts and is rolled back.
-        var result = await TestCall.Run(() => _gitRemote.GitRemoteTool(
+        var result = await ServiceError.ExpectAsync(() => _gitRemote.GitRemoteTool(
             reason: "golden stash apply conflict",
             operation: GitRemoteOperation.stash,
             action: GitAction.apply,
@@ -213,14 +213,13 @@ public class GitHintInlineGoldenTagStashTests
 
     // Asserts the refusal shape and then the full literals for the error code, the Message (ErrorData.Message) and the
     // rendered Detail (ErrorData.Detail). Assert.Multiple reports every mismatch in one run.
-    private static void AssertGolden(SentinelCallToolResult<object> result, string errorCode, string message, string? detail, params GitHint[] facts)
+    private static void AssertGolden(ResultError result, string errorCode, string message, string? detail, params GitHint[] facts)
     {
-        Assert.That(result.IsError, Is.True, "fixture must produce a refusal");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(errorCode));
-            Assert.That(result.ErrorData?.Message, Is.EqualTo(message));
-            Assert.That(result.ErrorData?.Detail, Is.EqualTo(detail));
+            Assert.That(result.ErrorCode, Is.EqualTo(errorCode));
+            Assert.That(result.Message, Is.EqualTo(message));
+            Assert.That(result.Detail, Is.EqualTo(detail));
             Assert.That(result.Facts, Is.EqualTo(facts));
         }
     }

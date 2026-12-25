@@ -83,10 +83,10 @@ public class GitRemoteConfigToolTests
         return new GitRemoteService(workspaceManager, NullLogger<GitRemoteService>.Instance);
     }
 
-    private static GitConfigResult ConfigSuccess(SentinelCallToolResult<object> result)
+    private static GitConfigResult ConfigSuccess(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return (GitConfigResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return (GitConfigResult)result;
     }
 
     // ---- get / set / unset round trip ----
@@ -96,7 +96,7 @@ public class GitRemoteConfigToolTests
     {
         RunGit(_repo, "config", Probe, "tool-value");
 
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read a configured key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe));
+        var result = await _tool.GitRemoteTool(reason: "read a configured key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe);
 
         var config = ConfigSuccess(result);
         Assert.That(config.Value, Is.EqualTo("tool-value"));
@@ -105,7 +105,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_Get_UnsetKey_ReturnsSuccessWithNullValueAsync()
     {
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read an unset key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: "roslynsentinel.absent"));
+        var result = await _tool.GitRemoteTool(reason: "read an unset key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: "roslynsentinel.absent");
 
         var config = ConfigSuccess(result);
         Assert.That(config.Value, Is.Null);
@@ -114,7 +114,7 @@ public class GitRemoteConfigToolTests
     [Test]
     public async Task Config_SetThenGetThenUnset_RoundTripsAllowlistedKeyAsync()
     {
-        var set = await TestCall.Run(() => _tool.GitRemoteTool(reason: "set an allowlisted key", operation: GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "round-trip"));
+        var set = await _tool.GitRemoteTool(reason: "set an allowlisted key", operation: GitRemoteOperation.config, action: GitAction.set, configKey: TestKey, configValue: "round-trip");
         var setResult = ConfigSuccess(set);
         using (Assert.EnterMultipleScope())
         {
@@ -122,10 +122,10 @@ public class GitRemoteConfigToolTests
             Assert.That(setResult.Changed, Is.True);
         }
 
-        var get = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read back the set key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: TestKey));
+        var get = await _tool.GitRemoteTool(reason: "read back the set key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: TestKey);
         Assert.That(ConfigSuccess(get).Value, Is.EqualTo("round-trip"));
 
-        var unset = await TestCall.Run(() => _tool.GitRemoteTool(reason: "remove the set key", operation: GitRemoteOperation.config, action: GitAction.unset, configKey: TestKey));
+        var unset = await _tool.GitRemoteTool(reason: "remove the set key", operation: GitRemoteOperation.config, action: GitAction.unset, configKey: TestKey);
         var unsetResult = ConfigSuccess(unset);
         using (Assert.EnterMultipleScope())
         {
@@ -134,7 +134,7 @@ public class GitRemoteConfigToolTests
             Assert.That(File.ReadAllText(LocalConfig(_repo)), Does.Not.Contain("testkey"), "the entry is gone from .git/config");
         }
 
-        var afterUnset = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read the key after unset", operation: GitRemoteOperation.config, action: GitAction.get, configKey: TestKey));
+        var afterUnset = await _tool.GitRemoteTool(reason: "read the key after unset", operation: GitRemoteOperation.config, action: GitAction.get, configKey: TestKey);
         Assert.That(ConfigSuccess(afterUnset).Value, Is.Null);
     }
 
@@ -145,14 +145,12 @@ public class GitRemoteConfigToolTests
     {
         var before = File.ReadAllBytes(LocalConfig(_repo));
 
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "try to set a hook path", operation: GitRemoteOperation.config, action: GitAction.set, configKey: "core.hooksPath", configValue: "hooks"));
+        var result = await ServiceError.ExpectAsync(() => _tool.GitRemoteTool(reason: "try to set a hook path", operation: GitRemoteOperation.config, action: GitAction.set, configKey: "core.hooksPath", configValue: "hooks"));
 
         var after = File.ReadAllBytes(LocalConfig(_repo));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
-            Assert.That(result.SuccessData, Is.Null);
+            Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
             Assert.That(after, Is.EqualTo(before), ".git/config bytes are unchanged");
         }
     }
@@ -163,14 +161,12 @@ public class GitRemoteConfigToolTests
         const string secret = "s3cret-tool-value";
         RunGit(_repo, "config", "credential.helper", secret);
 
-        var result = await TestCall.Run(() => _tool.GitRemoteTool(reason: "read a credential-bearing key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: "credential.helper"));
+        var result = await ServiceError.ExpectAsync(() => _tool.GitRemoteTool(reason: "read a credential-bearing key", operation: GitRemoteOperation.config, action: GitAction.get, configKey: "credential.helper"));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
-            Assert.That(result.SuccessData, Is.Null, "a refused get returns no value");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain(secret));
+            Assert.That(result.ErrorCode, Is.EqualTo(GitErrorCodes.Refused));
+            Assert.That(result.Message, Does.Not.Contain(secret));
         }
     }
 
@@ -185,8 +181,8 @@ public class GitRemoteConfigToolTests
         var other = NewRepo("other");
         var tool = NewTool(elsewhere);
 
-        var fromRepo = await TestCall.Run(() => tool.GitRemoteTool(reason: "read the key in the named repo", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: _repo));
-        var fromOther = await TestCall.Run(() => tool.GitRemoteTool(reason: "read the key in the other repo", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: other));
+        var fromRepo = await tool.GitRemoteTool(reason: "read the key in the named repo", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: _repo);
+        var fromOther = await tool.GitRemoteTool(reason: "read the key in the other repo", operation: GitRemoteOperation.config, action: GitAction.get, configKey: Probe, repoPath: other);
 
         using (Assert.EnterMultipleScope())
         {
