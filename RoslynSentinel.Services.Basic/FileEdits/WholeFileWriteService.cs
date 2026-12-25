@@ -631,7 +631,7 @@ public class WholeFileWriteService
                 continue;
             }
 
-            var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(document, cancellationToken);
+            var declared = await DeclaredNamespaces.InDocumentAsync(document, cancellationToken);
             if (declared is not [var firstDeclared, ..])
             {
                 findings.Add(new OtherDataItem("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));

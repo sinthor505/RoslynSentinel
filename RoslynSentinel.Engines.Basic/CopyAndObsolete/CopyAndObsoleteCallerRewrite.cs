@@ -195,7 +195,7 @@ public static class CopyAndObsoleteCallerRewrite
             if (symbols.Count == 0)
             {
                 var described = memberMove.OldNamespace.Length == 0 ? "the global namespace" : $"'{memberMove.OldNamespace}'";
-                var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(memberDocument, cancellationToken);
+                var declared = await DeclaredNamespaces.InDocumentAsync(memberDocument, cancellationToken);
                 var actual = declared.Count == 0
                     ? "it declares no top-level type at all"
                     : $"its top-level types are in {string.Join(", ", declared.Select(ns => ns.Length == 0 ? "the global namespace" : $"'{ns}'"))}";

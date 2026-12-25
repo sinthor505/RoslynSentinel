@@ -107,7 +107,7 @@ public static class ChangeNamespaceEngine
         {
             cancellationToken.ThrowIfCancellationRequested();
             var filePath = new FilePathWrapper(document.FilePath!);
-            var found = await DeclaredNamespacesAsync(document, cancellationToken);
+            var found = await DeclaredNamespaces.InDocumentAsync(document, cancellationToken);
             if (found.Count == 0)
             {
                 if (isFolder)
@@ -190,7 +190,7 @@ public static class ChangeNamespaceEngine
                 throw WriteRefusal.ToException(lookup.ToResultError());
             }
 
-            var found = await DeclaredNamespacesAsync(document, cancellationToken);
+            var found = await DeclaredNamespaces.InDocumentAsync(document, cancellationToken);
             if (found.Count > 1)
             {
                 throw WriteRefusal.ToException(MultiNamespaceRefusal(move.FilePath, found));
@@ -355,22 +355,6 @@ public static class ChangeNamespaceEngine
 
         isFolder = true;
         return documents;
-    }
-
-    // The distinct namespaces the document's top-level types (and delegates) are declared in, ordinal-sorted; empty when it declares none.
-    public static async Task<List<string>> DeclaredNamespacesAsync(Document document, CancellationToken cancellationToken)
-    {
-        if (await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
-        {
-            return [];
-        }
-
-        return root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
-            .Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
-            .Select(CopyAndObsoleteEdits.DeclaredNamespace)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToList();
     }
 
     private static ResultError MultiNamespaceRefusal(FilePathWrapper file, IReadOnlyList<string> found)
