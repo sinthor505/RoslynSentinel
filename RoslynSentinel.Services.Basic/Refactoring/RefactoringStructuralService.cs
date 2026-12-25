@@ -712,7 +712,7 @@ public class RefactoringStructuralService
                 throw new InvalidArgumentException($"newMemberSource is required for operation 'addMember'. {RequiredParamsHint(operation)}");
         }
 
-        if (await _symbolNavigationEngine.IsEnumContainerAsync(filePathResolved, containerName!, contextSnippet, lineBefore, lineAfter, cancellationToken))
+        if (await _symbolNavigationEngine.FindEnumContainerAsync(filePathResolved, containerName!, contextSnippet, lineBefore, lineAfter, cancellationToken) is not null)
             return WithFileFinding(await MemberAddEnumMemberAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken), writeTarget);
 
         return WithFileFinding(await MemberAddToContainerAsync(filePathResolved, containerName, newMemberSource, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken), writeTarget);
@@ -760,7 +760,8 @@ public class RefactoringStructuralService
         // Split Type.Member first, so the container check and the enum routing see the bare name.
         (memberName, containerName) = await _memberEditEngine.SplitQualifiedMemberNameAsync(filePathResolved, memberName, containerName, cancellationToken);
         await _memberEditEngine.RequireContainerMatchAsync(filePathResolved, memberName, containerName, cancellationToken);
-        var replaceEnumName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var replaceEnumMember = await _symbolNavigationEngine.FindEnumMemberAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var replaceEnumName = (replaceEnumMember?.Parent as EnumDeclarationSyntax)?.Identifier.Text;
         if (replaceEnumName != null)
         {
             DocumentEditResult enumReplaced;
@@ -840,10 +841,10 @@ public class RefactoringStructuralService
 
         // A type declaration (class/interface/struct/record/enum) is removed through SafeDeleteSymbolAsync, which has its own usage check
         // that ignores references inside the type's own span; the caller/implementation precheck below is member-oriented and would count those self-references.
-        var isTypeTarget = !skipPrecheck && await _memberEditEngine.IsTypeRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, preferredTarget);
+        var isTypeTarget = !skipPrecheck && removalNode is BaseTypeDeclarationSyntax;
         // A local function is covered by the engine's semantic usage check (SymbolFinder over the solution). The name-based
         // caller/implementation precheck below could match a same-named member elsewhere, so it is skipped for a local function.
-        var isLocalFunctionTarget = await _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, preferredTarget);
+        var isLocalFunctionTarget = removalNode is LocalFunctionStatementSyntax;
         // A constructor is covered by the engine's semantic usage check too. With no removal target there is nothing to
         // check, and the engine's removal below reports the miss.
         if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not (null or ConstructorDeclarationSyntax))
@@ -886,10 +887,7 @@ public class RefactoringStructuralService
             }
         }
 
-        // Only an enum member resolved above goes through the enum probe; any other target would leave the probe with two candidates and refuse.
-        var removeEnumName = removalNode is EnumMemberDeclarationSyntax
-            ? await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken)
-            : null;
+        var removeEnumName = removalNode is EnumMemberDeclarationSyntax { Parent: EnumDeclarationSyntax enumOwner } ? enumOwner.Identifier.Text : null;
         if (removeEnumName != null)
         {
             DocumentEditResult enumRemoved;
@@ -921,12 +919,12 @@ public class RefactoringStructuralService
             removeMessage += " " + engineWarning;
         if (!apply.DryRun)
         {
-            var stillPresent = await _memberEditEngine.IsDeclarationStillPresentAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget, preferredTarget: resolvedPreference);
-            if (stillPresent == false)
+            var remaining = await _memberEditEngine.FindRemainingDeclarationsAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, includeLocalFunctions: isLocalFunctionTarget, preferredTarget: resolvedPreference);
+            if (remaining is { Count: 0 })
             {
                 removeMessage += $" Verified: a repeat lookup for '{memberName}' finds no declaration.";
             }
-            else if (stillPresent == true)
+            else if (remaining is { Count: > 0 })
             {
                 removeMessage += $" A declaration named '{memberName}' still resolves after removal (possibly an overload or another member of the same name).";
             }
@@ -1238,7 +1236,7 @@ public class RefactoringStructuralService
             throw new InvalidArgumentException("A const field is implicitly static and readonly. Drop isStatic/isReadonly and keep isConst: true, or drop isConst for a 'static readonly' field.");
         if (isConst && string.IsNullOrWhiteSpace(initializer))
             throw new InvalidArgumentException("A const field needs an initializer. Pass initializer (for example \"1\"), or drop isConst.");
-        if (await _symbolNavigationEngine.IsEnumContainerAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken))
+        if (await _symbolNavigationEngine.FindEnumContainerAsync(filePathResolved, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken) is not null)
             throw new InvalidArgumentException($"'{containerName}' is an enum - typedKind (property/field generation) doesn't apply. An enum member is added with operation 'addMember', passing newMemberSource as a bare member token ('Name' or 'Name=IntValue').")
             {
                 Facts = [new EnumEditHint(filePathResolved.ToString(), containerName)],

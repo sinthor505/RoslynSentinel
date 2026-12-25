@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -52,7 +53,7 @@ public class BasicRefactoringTests
 
     // ══════════════════════════════════════════════════════════════
     // Enum member support: AddEnumMemberAsync / RemoveEnumMemberAsync /
-    // ReplaceEnumMemberAsync / IsEnumContainerAsync / TryGetEnumMemberContainerNameAsync /
+    // ReplaceEnumMemberAsync / FindEnumContainerAsync / FindEnumMemberAsync /
     // GetContainerMembersAsync(enum) -> all delegate to the pre-existing ModifyEnumAsync.
     // ══════════════════════════════════════════════════════════════
 
@@ -68,7 +69,7 @@ public enum ToolScope
     public async Task IsEnumContainer_OnEnum_ReturnsTrue()
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("ToolScope.cs", "ToolScope"), Is.True);
+        Assert.That((await _symbolNavigationEngine.FindEnumContainerAsync("ToolScope.cs", "ToolScope"))?.Identifier.Text, Is.EqualTo("ToolScope"));
     }
 
     [Test]
@@ -76,7 +77,7 @@ public enum ToolScope
     public async Task IsEnumContainer_OnClass_ReturnsFalse()
     {
         SetSource("public class Widget { }", "Widget.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("Widget.cs", "Widget"), Is.False);
+        Assert.That(await _symbolNavigationEngine.FindEnumContainerAsync("Widget.cs", "Widget"), Is.Null);
     }
 
     [Test]
@@ -84,7 +85,7 @@ public enum ToolScope
     public async Task IsEnumContainer_NotFound_ReturnsFalse()
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("ToolScope.cs", "NoSuchType"), Is.False);
+        Assert.That(await _symbolNavigationEngine.FindEnumContainerAsync("ToolScope.cs", "NoSuchType"), Is.Null);
     }
 
     [Test]
@@ -106,9 +107,10 @@ public enum ToolScope
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("ToolScope.cs", "project");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("ToolScope.cs", "project");
 
-        Assert.That(containerName, Is.EqualTo("ToolScope"));
+        Assert.That(member?.Identifier.Text, Is.EqualTo("project"));
+        Assert.That((member?.Parent as EnumDeclarationSyntax)?.Identifier.Text, Is.EqualTo("ToolScope"));
     }
 
     [Test]
@@ -122,9 +124,9 @@ public class Animal
 }
 ", "Animal.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("Animal.cs", "Name");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("Animal.cs", "Name");
 
-        Assert.That(containerName, Is.Null);
+        Assert.That(member, Is.Null);
     }
 
     [Test]
@@ -133,9 +135,9 @@ public class Animal
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("ToolScope.cs", "nonexistent");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("ToolScope.cs", "nonexistent");
 
-        Assert.That(containerName, Is.Null);
+        Assert.That(member, Is.Null);
     }
 
 

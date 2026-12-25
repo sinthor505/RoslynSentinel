@@ -520,4 +520,53 @@ public sealed class MemberTargetToolTests
         Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_UsedEnumMemberBesideASameNamedClass_IsRefusedByTheCallerCheck()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public enum Mode
+        {
+            Name,
+            Other
+        }
+
+        public class Name { }
+
+        public class Holder
+        {
+            public Mode Current = Mode.Name;
+        }
+        """);
+        var (result, after) = await RemoveAsync(source, "Name", contextSnippet: "Name,");
+        Assert.That(result, Is.Not.Null, "the call must be refused");
+        Assert.That(result!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(after, Is.EqualTo(source));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_SnippetPicksAShadowedLocalFunction_RemovesTheLocalFunction()
+    {
+        var source = Crlf("""
+        namespace TestProj;
+
+        public class Holder
+        {
+            public void Helper() { }
+
+            public void Run()
+            {
+                void Helper(int x) { }
+            }
+        }
+        """);
+        var (result, after) = await RemoveAsync(source, "Helper", contextSnippet: "void Helper(int x)");
+        Assert.That(result, Is.Null, $"error: {result?.ErrorCode}");
+        Assert.That(after, Does.Not.Contain("void Helper(int x)"), "The local function is gone.");
+        Assert.That(after, Does.Contain("public void Helper() { }"), "The member is left alone.");
+    }
 }

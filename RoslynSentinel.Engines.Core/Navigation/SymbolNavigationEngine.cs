@@ -2293,11 +2293,11 @@ public class SymbolNavigationEngine
     /// memberName) can detect that the named member is actually an enum member and route to
     /// RemoveEnumMemberAsync/ReplaceEnumMemberAsync instead of RemoveMemberAsync/ReplaceMemberAsync
     /// (whose resolver, ResolveMemberByNameOrSnippet, can never match an EnumMemberDeclarationSyntax ->
-    /// it isn't a MemberDeclarationSyntax). Returns null if memberName doesn't resolve to an enum
+    /// it isn't a MemberDeclarationSyntax). Returns the enum member, or null if memberName doesn't resolve to an enum
     /// member at all (including "not found" and "ambiguous") -> callers should let the normal
     /// resolution path in whichever method they call next surface the real error in that case.
     /// </summary>
-    public async Task<string?> TryGetEnumMemberContainerNameAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
+    public async Task<EnumMemberDeclarationSyntax?> FindEnumMemberAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
@@ -2321,7 +2321,7 @@ public class SymbolNavigationEngine
         {
             var target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
                 (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode), filePath: document.FilePath ?? string.Empty);
-            return target?.Kind == CandidateKind.EnumMember && target.Node.Parent is EnumDeclarationSyntax enumDecl ? enumDecl.Identifier.Text : null;
+            return target?.Node as EnumMemberDeclarationSyntax;
         }
         catch (AmbiguousTargetException) when (candidates.Count >= 2 && candidates.Any(c => c.Kind == CandidateKind.EnumMember))
         {
@@ -2338,24 +2338,24 @@ public class SymbolNavigationEngine
     /// Cheap pre-check so callers (e.g. Member's dispatch) can route to the enum-specific
     /// Add/Remove/ReplaceEnumMemberAsync methods instead of the class/struct/interface/record-only
     /// AddMembersAsync/RemoveMemberAsync/ReplaceMemberAsync/InsertMemberAfterAsync/InsertMemberBeforeAsync
-    /// family. Returns false (not an error) if the container isn't found at all -> callers should let
+    /// family. Returns the enum declaration; null (not an error) if the container isn't an enum or isn't found at all -> callers should let
     /// the normal resolution path in whichever method they call next surface the real "not found"
     /// error, rather than this pre-check swallowing it.
     /// </summary>
-    public async Task<bool> IsEnumContainerAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<EnumDeclarationSyntax?> FindEnumContainerAsync(FilePathWrapper filePath, string containerName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         if (document == null)
         {
-            return false;
+            return null;
         }
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            return false;
+            return null;
         }
 
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, containerName, cancellationToken)
@@ -2365,11 +2365,11 @@ public class SymbolNavigationEngine
         {
             var resolved = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
                 (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode));
-            return resolved?.Kind == CandidateKind.Enum;
+            return resolved?.Node as EnumDeclarationSyntax;
         }
         catch (SentinelException)
         {
-            return false;
+            return null;
         }
     }
 

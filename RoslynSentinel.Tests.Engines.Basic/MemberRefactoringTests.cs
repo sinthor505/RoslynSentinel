@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
@@ -232,7 +233,7 @@ public class Plain
 
     // ══════════════════════════════════════════════════════════════
     // Enum member support: AddEnumMemberAsync / RemoveEnumMemberAsync /
-    // ReplaceEnumMemberAsync / IsEnumContainerAsync / TryGetEnumMemberContainerNameAsync /
+    // ReplaceEnumMemberAsync / FindEnumContainerAsync / FindEnumMemberAsync /
     // GetContainerMembersAsync(enum) -> all delegate to the pre-existing ModifyEnumAsync.
     // ══════════════════════════════════════════════════════════════
 
@@ -248,7 +249,7 @@ public enum ToolScope
     public async Task IsEnumContainer_OnEnum_ReturnsTrue()
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("ToolScope.cs", "ToolScope"), Is.True);
+        Assert.That((await _symbolNavigationEngine.FindEnumContainerAsync("ToolScope.cs", "ToolScope"))?.Identifier.Text, Is.EqualTo("ToolScope"));
     }
 
     [Test]
@@ -256,7 +257,7 @@ public enum ToolScope
     public async Task IsEnumContainer_OnClass_ReturnsFalse()
     {
         SetSource("public class Widget { }", "Widget.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("Widget.cs", "Widget"), Is.False);
+        Assert.That(await _symbolNavigationEngine.FindEnumContainerAsync("Widget.cs", "Widget"), Is.Null);
     }
 
     [Test]
@@ -264,7 +265,7 @@ public enum ToolScope
     public async Task IsEnumContainer_NotFound_ReturnsFalse()
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
-        Assert.That(await _symbolNavigationEngine.IsEnumContainerAsync("ToolScope.cs", "NoSuchType"), Is.False);
+        Assert.That(await _symbolNavigationEngine.FindEnumContainerAsync("ToolScope.cs", "NoSuchType"), Is.Null);
     }
 
     [Test]
@@ -1119,9 +1120,9 @@ public class C
     {
         SetSource("namespace A { public class Dup { } }\nnamespace B { public enum Dup { X } }\n", "DupContainers.cs");
 
-        var isEnum = await _symbolNavigationEngine.IsEnumContainerAsync("DupContainers.cs", "Dup", contextSnippet: "no such text anywhere");
+        var enumContainer = await _symbolNavigationEngine.FindEnumContainerAsync("DupContainers.cs", "Dup", contextSnippet: "no such text anywhere");
 
-        Assert.That(isEnum, Is.False, "The pre-check swallows resolution failures so the real method can surface them.");
+        Assert.That(enumContainer, Is.Null, "The pre-check swallows resolution failures so the real method can surface them.");
     }
 
     [Test]
@@ -1373,9 +1374,10 @@ public enum Singleton
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("ToolScope.cs", "project");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("ToolScope.cs", "project");
 
-        Assert.That(containerName, Is.EqualTo("ToolScope"));
+        Assert.That(member?.Identifier.Text, Is.EqualTo("project"));
+        Assert.That((member?.Parent as EnumDeclarationSyntax)?.Identifier.Text, Is.EqualTo("ToolScope"));
     }
 
     [Test]
@@ -1389,9 +1391,9 @@ public class Animal
 }
 ", "Animal.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("Animal.cs", "Name");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("Animal.cs", "Name");
 
-        Assert.That(containerName, Is.Null);
+        Assert.That(member, Is.Null);
     }
 
     [Test]
@@ -1400,9 +1402,9 @@ public class Animal
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var containerName = await _symbolNavigationEngine.TryGetEnumMemberContainerNameAsync("ToolScope.cs", "nonexistent");
+        var member = await _symbolNavigationEngine.FindEnumMemberAsync("ToolScope.cs", "nonexistent");
 
-        Assert.That(containerName, Is.Null);
+        Assert.That(member, Is.Null);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -3379,11 +3381,11 @@ public class Helper
             """)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var present = await _memberEditEngine.IsDeclarationStillPresentAsync("Helper.cs", "UnusedMethod");
-        Assert.That(present, Is.True, "An existing method must still resolve before any removal.");
+        var present = await _memberEditEngine.FindRemainingDeclarationsAsync("Helper.cs", "UnusedMethod");
+        Assert.That(present?.OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), Is.EqualTo(new[] { "UnusedMethod" }), "An existing method must still resolve before any removal.");
 
-        var missing = await _memberEditEngine.IsDeclarationStillPresentAsync("Helper.cs", "NoSuchMember");
-        Assert.That(missing, Is.False, "A name with no declaration must report that nothing resolves.");
+        var missing = await _memberEditEngine.FindRemainingDeclarationsAsync("Helper.cs", "NoSuchMember");
+        Assert.That(missing, Is.Not.Null.And.Empty, "A name with no declaration must report that nothing resolves.");
     }
 
     // All four spellings of the same one-type-parameter type. "EngineResultWrapper<T>" is the

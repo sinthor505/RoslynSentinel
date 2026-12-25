@@ -1323,80 +1323,6 @@ public class MemberEditEngine
     }
 
     /// <summary>
-    /// True when RemoveMemberAsync would route <paramref name="memberName"/> to StructuralRefinementEngine.SafeDeleteSymbolAsync:
-    /// no class-level member candidate survives the same filtering RemoveMemberAsync applies, and at least one
-    /// Class/Interface/Struct/Record/Enum declaration of that name does. The tool layer uses this to skip its member-oriented
-    /// caller/implementation precheck, since the type route has its own usage check. Never throws; false when the file or name does not resolve.
-    /// </summary>
-    public async Task<bool> IsTypeRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
-    {
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-            return false;
-        var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var sourceText = await document.GetTextAsync(cancellationToken);
-        if (root == null || sourceText == null)
-            return false;
-
-        try
-        {
-            var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken);
-            SyntaxTargetResolver.RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
-            var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget);
-            if (removalCandidates.Count > 0)
-            {
-                // A member candidate wins unless the snippet or preferredTarget resolves the type (a type beside its own constructor).
-                var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-                    (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode),
-                    filePath: document.FilePath ?? string.Empty)?.Node;
-                return node is BaseTypeDeclarationSyntax;
-            }
-
-            var deletableTypeCandidates = allNameCandidates.Where(c => SyntaxTargetResolver.IsTypeKind(c.Kind)).ToList();
-            return SyntaxTargetResolver.FilterByContainerKeepingNamedType(deletableTypeCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class).Count > 0;
-        }
-        catch (SentinelException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// True when RemoveMemberAsync would remove a local function for <paramref name="memberName"/>: the same candidate
-    /// filtering and local-function precedence, and the chosen node is a LocalFunctionStatementSyntax. The tool layer
-    /// uses this to skip its name-based caller/implementation precheck and to opt the post-removal lookup into local
-    /// functions. Never throws; false when the file or name does not resolve.
-    /// </summary>
-    public async Task<bool> IsLocalFunctionRemovalTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
-    {
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
-        if (document == null)
-            return false;
-        var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var sourceText = await document.GetTextAsync(cancellationToken);
-        if (root == null || sourceText == null)
-            return false;
-
-        var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget);
-        if (removalCandidates.Count == 0)
-            return false;
-        try
-        {
-            var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-                (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode),
-                filePath: document.FilePath ?? string.Empty)?.Node;
-            return node is LocalFunctionStatementSyntax;
-        }
-        catch (SentinelException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
     /// The candidates RemoveMemberAsync chooses from: the name candidates narrowed to the container (exact match; a container
     /// naming a type also keeps that type), split into members and types. A type is a candidate only beside its own
     /// constructor (<see cref="SyntaxTargetResolver.IncludeOwnTypeBesideConstructors"/>); a type with no member candidate is left to the
@@ -1433,11 +1359,11 @@ public class MemberEditEngine
 
     /// <summary>
     /// Repeats the name lookup used by RemoveMemberAsync against the committed document after a
-    /// removal. Returns false when the lookup finds no declaration (removed), true when a
-    /// declaration still resolves (possibly an overload or another same-named member), or null
-    /// when the check cannot run. Uses all candidate kinds so removed type declarations are seen. An ambiguous lookup (several same-named declarations) counts as still present.
+    /// removal. Returns an empty list when the lookup finds no declaration (removed), the declaration that
+    /// still resolves (possibly an overload or another same-named member), every filtered declaration when the
+    /// lookup is ambiguous, or null when the check cannot run. Uses all candidate kinds so removed type declarations are seen.
     /// </summary>
-    public async Task<bool?> IsDeclarationStillPresentAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, bool includeLocalFunctions = false, PreferredTarget? preferredTarget = null)
+    public async Task<IReadOnlyList<SyntaxNode>?> FindRemainingDeclarationsAsync(FilePathWrapper filePath, string memberName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default, bool includeLocalFunctions = false, PreferredTarget? preferredTarget = null)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
@@ -1453,10 +1379,11 @@ public class MemberEditEngine
             return null;
         }
 
+        List<SyntaxNodeCandidate> filtered = [];
         try
         {
             var allCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: includeLocalFunctions);
-            var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
+            filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
             if (preferredTarget == PreferredTarget.constructor)
             {
                 // Removing a constructor: the type that still carries its name is not the removed declaration.
@@ -1471,15 +1398,15 @@ public class MemberEditEngine
             var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(filtered, sourceText, contextSnippet, lineBefore, lineAfter,
                 (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode),
                 filePath: document.FilePath ?? string.Empty)?.Node;
-            return node != null;
+            return node is null ? [] : [node];
         }
         catch (AmbiguousTargetException)
         {
-            return true;
+            return filtered.Select(c => c.Node).ToList();
         }
         catch (SentinelException)
         {
-            return false;
+            return [];
         }
     }
 }
