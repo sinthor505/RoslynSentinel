@@ -3,6 +3,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Utilities;
 

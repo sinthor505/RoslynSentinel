@@ -1,5 +1,5 @@
 using RoslynSentinel.AgentLoop;
-using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Harness;
 

@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Common.Resolution;
+
+namespace RoslynSentinel.Engines.Core.Resolution;
 
 /// <summary>Names of the rules that exclude or pick a candidate.</summary>
 public static class SelectionRules

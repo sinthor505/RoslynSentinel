@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FailureSummary.ByReason
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Common/CallGuards/FailureSummary.cs`
+- Did: collapsed a list of failed or skipped items to a reason-to-count dictionary.
+- Why removed: one line with one caller (`CommentingService`), which now holds the expression; as a service class its name would make test files that only read a `FailureSummary` property look like service tests (plan_common_phase6e_rest_of_common Step 5).
+- Bring back if: a second caller needs the same reason-to-count collapse.
+- Last commit containing it: 0c598522a
+
 ### WorkspaceFileContent.ReadAllTextShared and HasUtf8BomAsync (moved to DiskFileSystem)
 - Removed: 2026-12-25
 - Was: `RoslynSentinel.Engines.Core.Workspace/WorkspaceFileContent.cs`

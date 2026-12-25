@@ -81,7 +81,7 @@ public class CommentingService
         // files a solution-wide call touched is actionable to a caller; the counts are.
         void ApplySampling(CommentingResult result, List<FailureDetail> allSkipped)
         {
-            result.SkippedByReason = FailureSummary.ByReason(allSkipped);
+            result.SkippedByReason = allSkipped.GroupBy(skip => skip.Reason).ToDictionary(group => group.Key, group => group.Count());
             result.FilesTouched = touchedFiles.Count;
         }
 

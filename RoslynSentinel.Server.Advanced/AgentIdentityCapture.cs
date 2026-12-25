@@ -8,8 +8,8 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Server.Advanced.Delivery;
 
 namespace RoslynSentinel.Server.Advanced;

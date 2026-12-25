@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests;
 

@@ -26,7 +26,7 @@ public class WhitespaceRatchetTests
         ["RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs::FormatAnnotatedSpansAsync"] = 1,
         ["RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs::FormatWholeDocumentAsync"] = 1,
         // Semantic hash only; the normalized text is compared in memory and never written to disk.
-        ["RoslynSentinel.Common/ContentHash/ContentHasher.cs::ComputeHash"] = 1,
+        ["RoslynSentinel.Engines.Advanced/ContentHash/ContentHasher.cs::ComputeHash"] = 1,
         // One sync Formatter.Format in the debug-only divergence diagnostic (its result is only logged, never written).
         ["RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs::WriteFilesAsync"] = 1,
         // Legitimate format-document tools (whole-document format is their job).

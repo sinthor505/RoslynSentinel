@@ -2,11 +2,11 @@
 // the impact verdict with the RenameSymbol redirect, the file:line of the broken use and the compiler-error hint, written nothing, and no
 // rejected-edit memory (a validate is a dry run, so a following apply of the same edit is not a "repeat"). Runs on InMemoryWorkspace (real compile gate).
 // The rename-lift flag is forced off per test through an AsyncLocal override, so these tests are safe under the assembly's parallel-fixtures setting.
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Support.Basic;

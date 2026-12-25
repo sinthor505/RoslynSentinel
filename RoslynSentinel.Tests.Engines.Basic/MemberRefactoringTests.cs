@@ -3985,7 +3985,7 @@ public class Calc
 
         var info = await _symbolNavigationEngine.ReadMemberSourceAsync("MemberSourceCtorDefault.cs", "Order");
         Assert.That(info!.Kind, Is.EqualTo("class"));
-        Assert.That(info.Selection?.Rule, Is.EqualTo(RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor));
+        Assert.That(info.Selection?.Rule, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SelectionRules.TypeOverOwnConstructor));
         Assert.That(info.Note, Is.Null);
     }
 

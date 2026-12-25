@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Configuration;
+
+namespace RoslynSentinel.Services.Basic.Navigation;
 
 /// <summary>
 /// Startup switch for ReadFile's own paging of whole-file and line-range reads: <c>--disable-readfile-paging</c> first,

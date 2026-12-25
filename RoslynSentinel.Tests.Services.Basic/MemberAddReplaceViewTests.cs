@@ -245,7 +245,7 @@ public sealed class MemberAddReplaceViewTests
         var view = result as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
         Assert.That(view!.Member.Kind, Is.EqualTo("class"));
-        Assert.That(view.Selection?.Rule, Is.EqualTo(RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor));
+        Assert.That(view.Selection?.Rule, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SelectionRules.TypeOverOwnConstructor));
         Assert.That(view.OtherData, Is.Null);
     }
 

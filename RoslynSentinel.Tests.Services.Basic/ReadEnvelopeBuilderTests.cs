@@ -1,6 +1,6 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Services.Core.Navigation;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Covers docs/current/spec-read-tool-metadata-envelope-v1.md's "BuildEnvelope helper" test list.
 [TestFixture]

@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -12,6 +11,7 @@ using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;

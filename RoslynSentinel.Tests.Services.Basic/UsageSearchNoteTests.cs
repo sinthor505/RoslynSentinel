@@ -5,6 +5,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;

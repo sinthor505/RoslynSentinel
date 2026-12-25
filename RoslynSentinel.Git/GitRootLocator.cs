@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Git;

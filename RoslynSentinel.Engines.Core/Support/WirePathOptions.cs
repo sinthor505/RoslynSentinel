@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Kill switch for the wire-path relativizing response filter. Environment variable only: the value

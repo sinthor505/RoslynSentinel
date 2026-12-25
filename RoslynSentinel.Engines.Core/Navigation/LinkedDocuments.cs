@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace RoslynSentinel.Engines.Core;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>
 /// The one definition of "set or remove a path's text in every document". A file linked into several projects (or

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Services.Core.Navigation;
 
 namespace RoslynSentinel.Services.Core.Data;
 

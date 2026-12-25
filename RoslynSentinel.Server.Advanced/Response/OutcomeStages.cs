@@ -159,7 +159,7 @@ public static class OutcomeStages
     {
         try
         {
-            if (!RoslynSentinel.Common.WirePathOptions.Enabled || result.Content is null)
+            if (!RoslynSentinel.Engines.Core.Support.WirePathOptions.Enabled || result.Content is null)
             {
                 return;
             }
@@ -178,7 +178,7 @@ public static class OutcomeStages
                     continue;
                 }
 
-                var rewritten = RoslynSentinel.Common.WirePathRewriter.RewriteJsonText(text, root, out var rewrites);
+                var rewritten = RoslynSentinel.Engines.Core.Support.WirePathRewriter.RewriteJsonText(text, root, out var rewrites);
                 if (rewritten is null)
                 {
                     continue;

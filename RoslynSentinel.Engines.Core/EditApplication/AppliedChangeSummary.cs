@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;

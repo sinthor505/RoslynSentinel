@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Tests;
+using RoslynSentinel.Services.Core.Navigation;
+
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// Per-file counts and truncation of the list summary that travels as <c>summary.byFile</c>.

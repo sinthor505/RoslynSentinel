@@ -1,8 +1,8 @@
 using System.IO;
 
-using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Services.Basic.Docs;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 public class DocPathGuardTests

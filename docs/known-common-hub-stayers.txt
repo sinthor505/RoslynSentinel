@@ -33,8 +33,7 @@ RoslynSentinel.Common/OperationLedger/IEditAttributionState.cs | IWorkspaceManag
 RoslynSentinel.Common/OperationLedger/IObservedContentLedger.cs | IWorkspaceManager
 RoslynSentinel.Common/OperationLedger/IScopedOperationLedger.cs | IWorkspaceManager
 RoslynSentinel.Common/OperationLedger/LedgerEntryBase.cs | IScopedOperationLedger
-RoslynSentinel.Common/OperationLedger/OperationItemRecord.cs | ApplyChangesResult
-RoslynSentinel.Common/OperationLedger/OperationOutcome.cs | FailureDetail, ItemFailure
+RoslynSentinel.Common/OperationLedger/OperationOutcome.cs | FailureDetail
 RoslynSentinel.Common/Snippets/NameCandidates.cs | DocumentLookup
 RoslynSentinel.Common/Snippets/SnippetClosestWindow.cs | SnippetFailureDetail
 RoslynSentinel.Common/Snippets/SnippetFailureDetail.cs | SentinelException

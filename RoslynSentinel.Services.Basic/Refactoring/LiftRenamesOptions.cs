@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Configuration;
+
+namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
 /// Startup switch for experimental rename lifting (proposal_semantic_edit_impact_diagnostics.md, "Second slice", step 1).

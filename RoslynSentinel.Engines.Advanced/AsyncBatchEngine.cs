@@ -19,6 +19,7 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Lookup;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;

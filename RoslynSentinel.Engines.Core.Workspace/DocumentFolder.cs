@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Lookup;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 

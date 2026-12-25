@@ -3,10 +3,10 @@
 // RenameSymbol output for the files the model did not edit plus the model's own text for the files it did edit.
 // Runs on InMemoryWorkspace (real compile gate, no disk writes). The flag is forced per test through an AsyncLocal override,
 // so these tests are safe under the assembly's parallel-fixtures setting.
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Services.Basic.BatchItems;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;

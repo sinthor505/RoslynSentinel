@@ -16,9 +16,9 @@ using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
-using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 

@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Common;
 

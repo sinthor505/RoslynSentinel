@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.Core.OperationLedger;
 
 /// <summary>Machine-routable failure reason for a single item (spec §3.3).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

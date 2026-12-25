@@ -10,3 +10,5 @@ RoslynSentinel.Tests.Tools.Basic/ServiceErrorTests.cs | tests the test helper Se
 RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs | tests ModelEval's shipped argument sets
 RoslynSentinel.Tests.Server/AmbiguousChangeSignatureHintTests.cs | asserts a tool's ambiguous-target hint
 RoslynSentinel.Tests.Server/AmbiguousGetCallGraphHintTests.cs | asserts a tool's ambiguous-target hint
+RoslynSentinel.Tests.Server/SearchResultPagingTests.cs | tests the server's paging of a two-list result
+RoslynSentinel.Tests.ModelEval.Live/LargeResultPagingAgentTests.cs | live model-eval scenario; ReadFilePagingOptions only sets it up

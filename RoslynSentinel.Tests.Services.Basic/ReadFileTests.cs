@@ -12,9 +12,9 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
-using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 

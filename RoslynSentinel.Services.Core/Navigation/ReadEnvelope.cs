@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 /// <summary>
 /// Metadata attached to every source-reading tool's result, describing the file's total scope and

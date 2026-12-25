@@ -9,17 +9,12 @@ RoslynSentinel.Common/IResultStatus.cs
 RoslynSentinel.Common/InlineBudgetAttribute.cs
 RoslynSentinel.Common/InlineBudgetClass.cs
 RoslynSentinel.Common/InlineBudgetOptions.cs
-RoslynSentinel.Common/ItemFailure.cs
 RoslynSentinel.Common/LargeResultHelper.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/OmittedPart.cs
-RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
-RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
-RoslynSentinel.Common/WirePathOptions.cs
-RoslynSentinel.Common/WirePathRewriter.cs

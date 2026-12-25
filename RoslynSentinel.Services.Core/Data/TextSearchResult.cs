@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Services.Core.Navigation;
 
 namespace RoslynSentinel.Services.Core.Data;
 

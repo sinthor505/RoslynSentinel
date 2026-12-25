@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Pure helpers that rewrite absolute file paths under the solution root to root-relative

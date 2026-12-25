@@ -8,8 +8,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Engines.Core.Lookup;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Snippets;
 

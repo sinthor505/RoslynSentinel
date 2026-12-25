@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.ContentHash;
+namespace RoslynSentinel.Engines.Advanced.ContentHash;
 
 /// <summary>
 /// Builds the source text of a self-contained <c>ContentHashAttribute</c> class to be injected

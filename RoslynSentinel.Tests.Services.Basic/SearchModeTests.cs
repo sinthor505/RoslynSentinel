@@ -604,7 +604,7 @@ public class SearchModeTests
 
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result?.Message, Does.Contain("ignores"));
-        Assert.That(result?.Message, Does.Contain(RoslynSentinel.Common.Resolution.SelectorParameters.ContainerName));
+        Assert.That(result?.Message, Does.Contain(RoslynSentinel.Engines.Core.Resolution.SelectorParameters.ContainerName));
     }
 
     [Test]

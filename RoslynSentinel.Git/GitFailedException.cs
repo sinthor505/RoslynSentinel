@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ErrorVocabulary;
+
+namespace RoslynSentinel.Git;
 
 /// <summary>
 /// A Git operation failed or found no repository; the operation did not complete. The throw site names the failure code and,

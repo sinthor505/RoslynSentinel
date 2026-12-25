@@ -168,8 +168,8 @@ public static class SyntaxTargetResolver
         var otherMatches = candidates.Except(types).Except(ownConstructors).ToList();
         if (preferredTarget == PreferredTarget.@class)
         {
-            var classRule = otherMatches.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverMembers
-                : ownConstructors.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor
+            var classRule = otherMatches.Count > 0 ? RoslynSentinel.Engines.Core.Resolution.SelectionRules.TypeOverMembers
+                : ownConstructors.Count > 0 ? RoslynSentinel.Engines.Core.Resolution.SelectionRules.TypeOverOwnConstructor
                 : null;
             return (types, [.. otherMatches, .. ownConstructors], classRule);
         }
@@ -180,7 +180,7 @@ public static class SyntaxTargetResolver
         }
 
         return (candidates.Except(ownConstructors).ToList(), ownConstructors,
-            ownConstructors.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor : null);
+            ownConstructors.Count > 0 ? RoslynSentinel.Engines.Core.Resolution.SelectionRules.TypeOverOwnConstructor : null);
     }
 
     /// <summary>

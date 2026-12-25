@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.OperationLedger;
 
-namespace RoslynSentinel.Common.OperationLedger;
+namespace RoslynSentinel.Engines.Core.OperationLedger;
 
 /// <summary>Per-item forensic record written to the operation blob on disk.</summary>
 public class OperationItemRecord

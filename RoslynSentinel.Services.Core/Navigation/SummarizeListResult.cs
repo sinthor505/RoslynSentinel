@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Services.Core.Navigation;
 
 public static class SummarizeListResult
 {

@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Tests.Engines.Advanced;
@@ -316,15 +317,15 @@ public class StaleReadCommentingTests
     public async Task BulkComment_File_SeedDiskWriteFails_ReportsSeedWriteFailedAndWritesNothing()
     {
         // The attribute is declared up front, so the seed phase injects nothing and the only seeded file is OrderService.cs.
-        var attrPath = PathOf(RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.FullName + ".cs");
-        var attrSource = RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.BuildSource();
+        var attrPath = PathOf(RoslynSentinel.Engines.Advanced.ContentHash.ContentHashAttributeSource.FullName + ".cs");
+        var attrSource = RoslynSentinel.Engines.Advanced.ContentHash.ContentHashAttributeSource.BuildSource();
         File.WriteAllText(attrPath, attrSource);
         var orderSource = Source.Replace("\r\n", "\n");
         var path = PathOf("OrderService.cs");
         File.WriteAllText(path, orderSource);
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj", Path.Combine(_tempDir, "TestProj.csproj"),
-            [(RoslynSentinel.Common.ContentHash.ContentHashAttributeSource.FullName + ".cs", attrSource, attrPath), ("OrderService.cs", orderSource, path)]);
+            [(RoslynSentinel.Engines.Advanced.ContentHash.ContentHashAttributeSource.FullName + ".cs", attrSource, attrPath), ("OrderService.cs", orderSource, path)]);
         _workspaceManager.SetTestSolution(solution);
         var original = File.ReadAllText(path);
         File.SetAttributes(path, FileAttributes.ReadOnly);

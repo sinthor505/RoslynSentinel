@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.Rename;
-using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Basic;
 
