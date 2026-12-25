@@ -140,10 +140,10 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.Passed));
         Assert.That(data.StdoutTail, Is.Null);
         Assert.That(data.StderrTail, Is.Null);
@@ -160,11 +160,10 @@ public class RunTestTests
         workspaceManager.SolutionPath = fixture.SolutionPath;
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project, scopeName: "DoesNotExist"));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.project, scopeName: "DoesNotExist"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("DoesNotExist"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("DoesNotExist"));
     }
 
     [Test]
@@ -174,11 +173,10 @@ public class RunTestTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.file));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.file));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData!.Message, Does.Contain("scope=file"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("scope=file"));
     }
 
     // Known intermittent failure under a full/parallel Battery run (passes isolated and on rerun) ->
@@ -215,10 +213,10 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~NoSuchTestNameAnywhere", timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         Assert.That(data.TotalCount, Is.Zero);
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.NoTestsMatched), "a zero-match filter is NoTestsMatched and stays a non-error.");
         Assert.That(data.Detail, Is.Not.Null);
@@ -412,10 +410,10 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120, includeOutput: true);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.Passed));
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty);
     }
@@ -426,10 +424,9 @@ public class RunTestTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.Not.EqualTo("Exception"));
+        Assert.That(result.ErrorCode, Is.Not.EqualTo("Exception"));
     }
 
     [Test]
@@ -447,10 +444,9 @@ public class RunTestTests
 
         Assert.That(rateLimitError, Is.Not.Null, "expected CheckRateLimit to start rejecting within 15 calls at a limit of 10.");
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
+        var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
     }
 
     // Diffs the shared temp dir before/after, so a sibling test's in-flight .trx would read as a
@@ -462,10 +458,10 @@ public class RunTestTests
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         Assert.That(data.RunFiles, Is.Not.Null);
         var runDirectory = Path.Combine(workspaceManager.GetSolutionRoot()!, data.RunFiles!.Directory);
         Assert.That(Path.Combine(runDirectory, "ContosoOrders.Tests.trx"), Does.Exist);
@@ -559,10 +555,10 @@ public class RunTestTests
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "EnvPassthroughTests.cs"), envProbeSource, reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~EnvironmentVariableReachesTestProcess", timeoutSeconds: 120, environment: new Dictionary<string, string> { ["ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH"] = "passthrough-ok" }));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: "FullyQualifiedName~EnvironmentVariableReachesTestProcess", timeoutSeconds: 120, environment: new Dictionary<string, string> { ["ROSLYNSENTINEL_TEST_ENV_PASSTHROUGH"] = "passthrough-ok" });
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         Assert.That(data.PassedCount, Is.EqualTo(1));
         Assert.That(data.FailedCount, Is.EqualTo(0));
     }

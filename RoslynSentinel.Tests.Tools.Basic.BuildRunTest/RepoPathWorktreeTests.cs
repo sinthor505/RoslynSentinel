@@ -201,12 +201,11 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir")));
+        var result = await ServiceError.ExpectAsync(() => impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir")));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("not an absolute path"));
-        Assert.That(result.ErrorData.Facts, Is.EqualTo(new[] { new RoslynSentinel.Git.GitHint(RoslynSentinel.Git.GitHintKey.ListWorktrees) }));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("not an absolute path"));
+        Assert.That(result.Facts, Is.EqualTo(new[] { new RoslynSentinel.Git.GitHint(RoslynSentinel.Git.GitHintKey.ListWorktrees) }));
     }
 
     [Test]
@@ -214,11 +213,10 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain));
+        var result = await ServiceError.ExpectAsync(() => impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("no .git entry"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("no .git entry"));
     }
 
     [Test]
@@ -226,11 +224,10 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new));
+        var result = await ServiceError.ExpectAsync(() => impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("full builds only"));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.Message, Does.Contain("full builds only"));
     }
 
     [Test]
@@ -238,10 +235,9 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.RunTest("repoPath plain directory check", ScopeLevel.project, "App", repoPath: _plain));
+        var result = await ServiceError.ExpectAsync(() => impl.RunTest("repoPath plain directory check", ScopeLevel.project, "App", repoPath: _plain));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // Engine seam: the project is re-rooted onto the worktree before any dotnet process starts, so a worktree that lacks it is
@@ -251,11 +247,10 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ScopeLevel.project, "App", repoPath: _old));
+        var result = await ServiceError.ExpectAsync(() => impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ScopeLevel.project, "App", repoPath: _old));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
-        Assert.That(result.ErrorData.Message, Does.Contain(_old));
+        Assert.That(result.Message, Does.Contain("src/App/App.csproj"));
+        Assert.That(result.Message, Does.Contain(_old));
     }
 
     [Test]
@@ -263,10 +258,9 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.RunTest("worktree without the project", ScopeLevel.project, "App", repoPath: _old));
+        var result = await ServiceError.ExpectAsync(() => impl.RunTest("worktree without the project", ScopeLevel.project, "App", repoPath: _old));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
+        Assert.That(result.Message, Does.Contain("src/App/App.csproj"));
     }
 
     // A real `dotnet build` (empty library): fullBuild with repoPath writes the worktree's own obj/ and names its HEAD; main stays untouched.
@@ -275,10 +269,10 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await TestCall.Run(() => impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ScopeLevel.project, "App", repoPath: _new));
+        var result = await impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ScopeLevel.project, "App", repoPath: _new);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var build = result.SuccessData as BuildResult;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var build = result as BuildResult;
         Assert.That(build, Is.Not.Null);
         Assert.That(build!.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
         Assert.That(build.WorktreeCommit, Is.EqualTo(_newHead));

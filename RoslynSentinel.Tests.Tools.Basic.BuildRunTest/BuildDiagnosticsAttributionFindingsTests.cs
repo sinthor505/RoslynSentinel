@@ -74,9 +74,9 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService("agent-b");
 
-        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution));
+        var result = await impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution);
 
-        var summary = (DiagnosticSummary)result.SuccessData!;
+        var summary = (DiagnosticSummary)result;
         var attribution = (summary.OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
         Assert.That(attribution, Has.Count.EqualTo(1));
         Assert.That(attribution[0].Message, Does.Contain("agent-b"));
@@ -87,9 +87,9 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService(null);
 
-        var result = await TestCall.Run(() => impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution));
+        var result = await impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution);
 
-        var summary = (DiagnosticSummary)result.SuccessData!;
+        var summary = (DiagnosticSummary)result;
         Assert.That((summary.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
     }
 

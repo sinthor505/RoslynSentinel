@@ -24,10 +24,10 @@ public class RunTestIncompleteHintTests
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
         const string filter = "FullyQualifiedName~NoSuchTestNameAnywhere";
 
-        var result = await TestCall.Run(() => workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: filter, timeoutSeconds: 120));
+        var result = await workspaceTools.WorkspaceBuildTest.RunTest(reason: "test message", scope: ScopeLevel.solution, filter: filter, timeoutSeconds: 120);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (TestRunResult)result;
         var runItems = (data.OtherData ?? []).Where(item => item.Source == OtherDataItem.Sources.RunTest).ToList();
         Assert.That(runItems, Is.Empty, "the zero-match fact is carried on Facts, not as a RunTest OtherData item");
         var hints = data.Facts.OfType<TestRunHint>().ToList();

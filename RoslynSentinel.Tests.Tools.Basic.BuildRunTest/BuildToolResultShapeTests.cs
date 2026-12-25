@@ -122,10 +122,10 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild);
 
-        Assert.That(result.IsError, Is.False);
-        var data = (BuildResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (BuildResult)result;
         Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
         Assert.That(data.ProjectsCompiled, Is.Not.Empty);
         Assert.That(data.Errors, Is.Empty);
@@ -155,10 +155,10 @@ public class BuildToolResultShapeTests
     {
         SetSource(WarningOnlySource, "Warn.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, includeWarnings: true));
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, includeWarnings: true);
 
-        Assert.That(result.IsError, Is.False, "a warning does not fail the build.");
-        var data = (BuildResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (BuildResult)result;
         Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
         Assert.That(data.WarningCount, Is.GreaterThan(0));
         Assert.That(data.Warnings, Is.Not.Empty, "includeWarnings=true returns the warning list.");
@@ -192,9 +192,9 @@ public class BuildToolResultShapeTests
         SetSource(ManyErrorsSource(1), "Many.cs");
         ((RoslynSentinel.Tests.Fakes.FakeWorkspaceManager)_workspaceManager).ExternalFileChanges.Add(Path.Combine(_tempDir, "Changed.cs"));
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild);
 
-        var data = (BuildResult)result.SuccessData!;
+        var data = (BuildResult)result;
         Assert.That(data.Facts, Does.Contain(new RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHint(RoslynSentinel.Engines.Core.WorkspaceManagement.DriftHintKey.BuildMayBeStale)));
     }
 
@@ -203,9 +203,9 @@ public class BuildToolResultShapeTests
     {
         SetSource(SimpleSource, "Test.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild);
 
-        var data = (BuildResult)result.SuccessData!;
+        var data = (BuildResult)result;
         var wire = System.Text.Json.JsonSerializer.SerializeToElement(data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         Assert.That(wire.GetProperty("projectCount").GetInt32(), Is.EqualTo(1));
         Assert.That(wire.TryGetProperty("projectsCompiled", out _), Is.False);
