@@ -353,6 +353,36 @@ public class SubAgentLaunchTests
         }
     }
 
+    /// <summary>
+    /// The server process carries the MSBuildLocator pins; a <c>dotnet build</c> child that inherits them fails without a
+    /// compiler error and leaves its worker nodes running.
+    /// </summary>
+    [Test]
+    [Category("SubAgentChildServerLauncher")]
+    [Category("OutOfProcess")] // starts a powershell process; excluded from RunTest suite "fast" (the default), run with suite "full"
+    [NonParallelizable] // sets a process-wide environment variable
+    public async Task RunProcessAsync_ChildDoesNotInheritMsBuildPins_AndDisablesNodeReuse()
+    {
+        const string pinned = "MSBUILD_EXE_PATH";
+        var saved = Environment.GetEnvironmentVariable(pinned);
+        Environment.SetEnvironmentVariable(pinned, "pinned-by-test");
+        try
+        {
+            var result = await SubAgentChildServerLauncher.RunProcessAsync(
+                "powershell",
+                ["-NoProfile", "-NonInteractive", "-Command", "\"[$env:MSBUILD_EXE_PATH][$env:MSBUILDDISABLENODEREUSE]\""],
+                Path.GetTempPath(),
+                TimeSpan.FromSeconds(60),
+                CancellationToken.None);
+
+            Assert.That(result.StdOut.Trim(), Is.EqualTo("[][1]"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(pinned, saved);
+        }
+    }
+
     // Restore step
 
     [Test]

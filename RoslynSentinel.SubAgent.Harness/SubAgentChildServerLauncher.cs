@@ -121,8 +121,11 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
             await RestoreSolutionAsync(Path.Combine(worktreePath, solutionRelativePath), worktreePath, runId, logger, cancellationToken);
 
             var serverExe = Path.Combine(buildDirectory, "RoslynSentinel.Server.Advanced.exe");
+            var serverEnvironment = new Dictionary<string, string?>();
+            MsBuildPins.RemoveInheritedMsBuildPins(serverEnvironment);
             var transport = new StdioClientTransport(new StdioClientTransportOptions
             {
+                EnvironmentVariables = serverEnvironment,
                 Name = "RoslynSentinel.Server.Advanced",
                 Command = serverExe,
                 Arguments = BuildServerArguments(worktreePath, model, logDirectory, runId).ToList(),
@@ -287,7 +290,11 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     public static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(
         string fileName, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var request = new ChildProcessRequest(fileName, arguments, Timeout: timeout, WorkingDirectory: workingDirectory);
+        // The MSBuildLocator pins in this process must not reach a `dotnet build` child: it resolves its own toolset.
+        var environment = new Dictionary<string, string?>();
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
+        var request = new ChildProcessRequest(
+            fileName, arguments, Timeout: timeout, WorkingDirectory: workingDirectory, Environment: environment);
         var result = await ChildProcessCapture.RunAsync(request, cancellationToken);
         if (result.TimedOut)
         {
