@@ -38,7 +38,6 @@ public class HealthOrchestrationEngine
     public async Task<ComprehensiveHealthReport> GenerateComprehensiveHealthReportAsync(List<HealthEngineType>? engines = null, string? projectName = null, string? filePath = null, int offset = 0, int limit = 10, int timeoutSeconds = 25, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var sw = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         if (timeoutSeconds <= 0)
         {
@@ -176,8 +175,10 @@ public class HealthOrchestrationEngine
             }
         }
 
-        var status = cts.IsCancellationRequested ? $"Analysis timed out after {timeoutSeconds}s. Returning partial results." : $"Completed analysis of {pagedProjects.Count} projects in {sw.Elapsed.TotalSeconds:F1}s.";
-        return new ComprehensiveHealthReport(grandTotalIssues, totalCategoryCounts.Select(kvp => new IssueCategoryCount(kvp.Key, kvp.Value)).OrderByDescending(c => c.Count).ToList(), projectSummaries.OrderByDescending(p => p.TotalIssues).ToList(), hasMorePages, hasMorePages ? offset + limit : null, _config.GetRuleStatuses().Where(rule => !rule.Enabled).Select(rule => rule.Name).ToList(), [new OtherDataItem(OtherDataItem.Sources.ComprehensiveHealth, status)]);
+        List<OtherDataItem>? timedOut = cts.IsCancellationRequested
+            ? [new OtherDataItem(OtherDataItem.Sources.ComprehensiveHealth, $"Analysis timed out after {timeoutSeconds}s. Returning partial results.")]
+            : null;
+        return new ComprehensiveHealthReport(grandTotalIssues, totalCategoryCounts.Select(kvp => new IssueCategoryCount(kvp.Key, kvp.Value)).OrderByDescending(c => c.Count).ToList(), projectSummaries.OrderByDescending(p => p.TotalIssues).ToList(), hasMorePages, hasMorePages ? offset + limit : null, _config.GetRuleStatuses().Where(rule => !rule.Enabled).Select(rule => rule.Name).ToList(), timedOut);
     }
 
     private string ExtractCategory(string smell)

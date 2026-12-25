@@ -1,11 +1,12 @@
 // Plan: plan_startup_configuration_registry.md, test T8. McpServerStatus reports StartupSettings.LastReport in its
 // Configuration block: problems, halt state and the undeclared-env count always; the setting rows and the undeclared
-// names only with settings != none; the hint only when the names are omitted and the count is above 0. The tool is
+// names only with settings != none; the view=settings retry fact only when the names are omitted and the count is above 0. The tool is
 // called in-process after ConfigureAll over a fixture setting list (flags --test-fixture-*, env TESTFIXTURE_*).
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Server.Advanced.ServerControl;
 using RoslynSentinel.Server.Advanced.ToolSurface;
@@ -86,7 +87,13 @@ public class ServerStatusSettingsTests
     private static IEnumerable<McpServerStatusSetting> Rows(McpServerStatusConfiguration configuration) =>
         configuration.SettingGroups!.SelectMany(g => g.Settings);
 
-    private static McpServerStatusConfiguration StatusConfiguration(McpServerStatusSettingsListing listing)
+    private static McpServerStatusConfiguration StatusConfiguration(McpServerStatusSettingsListing listing) => Status(listing).Configuration!;
+
+    // The views an unlisted-names retry asks for: empty when the result carries no such fact.
+    private static IEnumerable<string> RetryViews(McpServerStatusResult status) =>
+        status.Facts.OfType<RetryInputsHint>().Select(f => f.Set["view"]);
+
+    private static McpServerStatusResult Status(McpServerStatusSettingsListing listing)
     {
         using var manager = FakeWorkspaceManager.ReadWrite();
         var tools = new ServerStatusTools(
@@ -97,18 +104,19 @@ public class ServerStatusSettingsTests
 
         var result = (SentinelCallToolResult<McpServerStatusResult>)tools.McpServerStatusTool("test reason", settings: listing);
         Assert.That(result.IsError, Is.False);
-        return result.SuccessData!.Configuration!;
+        return result.SuccessData!;
     }
 
     [Test]
     public void SettingsNone_OmitsRowsAndNames_AndCarriesTheHint()
     {
-        var configuration = StatusConfiguration(McpServerStatusSettingsListing.none);
+        var status = Status(McpServerStatusSettingsListing.none);
+        var configuration = status.Configuration!;
 
         Assert.That(configuration.SettingGroups, Is.Null);
         Assert.That(configuration.UndeclaredEnv, Is.Null, "names ride only with settings != none");
         Assert.That(configuration.UndeclaredEnvCount, Is.EqualTo(1), "the count is always present");
-        Assert.That(configuration.UndeclaredEnvHint, Is.EqualTo(StartupSettings.UndeclaredEnvHint));
+        Assert.That(RetryViews(status), Is.EqualTo(new[] { "settings" }));
         Assert.That(configuration.Problems, Is.Empty);
         Assert.That(configuration.Halted, Is.False);
     }
@@ -116,7 +124,8 @@ public class ServerStatusSettingsTests
     [Test]
     public void SettingsNonDefault_ListsOnlyRowsNotAtDefault_AndTheUndeclaredNames()
     {
-        var configuration = StatusConfiguration(McpServerStatusSettingsListing.nonDefault);
+        var status = Status(McpServerStatusSettingsListing.nonDefault);
+        var configuration = status.Configuration!;
 
         var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env!);
         Assert.That(rows.Keys, Is.EquivalentTo(new[]
@@ -136,13 +145,14 @@ public class ServerStatusSettingsTests
 
         Assert.That(configuration.UndeclaredEnv, Is.EqualTo(new[] { UndeclaredName }));
         Assert.That(configuration.UndeclaredEnvCount, Is.EqualTo(1));
-        Assert.That(configuration.UndeclaredEnvHint, Is.Null, "the hint is only for an omitted name list");
+        Assert.That(RetryViews(status), Is.Empty, "the retry is only for an omitted name list");
     }
 
     [Test]
     public void SettingsAll_ListsEveryRow_WithDefaultsAtTheirDefaultText()
     {
-        var configuration = StatusConfiguration(McpServerStatusSettingsListing.all);
+        var status = Status(McpServerStatusSettingsListing.all);
+        var configuration = status.Configuration!;
 
         var rows = Rows(configuration).ToDictionary(r => r.Flag ?? r.Env!);
         Assert.That(rows.Keys, Is.EquivalentTo(new[]
@@ -155,7 +165,7 @@ public class ServerStatusSettingsTests
         Assert.That(rows["--test-fixture-status-switch"].Env, Is.Null, "a flag-only setting has no env name");
         Assert.That(rows["TESTFIXTURE_STATUS_NAME"].Env, Is.EqualTo(NameEnv));
         Assert.That(configuration.UndeclaredEnv, Is.EqualTo(new[] { UndeclaredName }));
-        Assert.That(configuration.UndeclaredEnvHint, Is.Null);
+        Assert.That(RetryViews(status), Is.Empty);
     }
 
     [Test]
@@ -204,14 +214,15 @@ public class ServerStatusSettingsTests
         _envNames.Remove(UndeclaredName);
         StartupSettings.ConfigureAll(["--test-fixture-status-count=9"], _settings, SettingScope.Server, haltOnErrors: false);
 
-        var none = StatusConfiguration(McpServerStatusSettingsListing.none);
+        var noneStatus = Status(McpServerStatusSettingsListing.none);
+        var none = noneStatus.Configuration!;
         Assert.That(none.UndeclaredEnvCount, Is.EqualTo(0), "the count is present even when zero");
         Assert.That(none.UndeclaredEnv, Is.Null);
-        Assert.That(none.UndeclaredEnvHint, Is.Null, "the hint needs a count above 0");
+        Assert.That(RetryViews(noneStatus), Is.Empty, "the retry needs a count above 0");
 
-        var all = StatusConfiguration(McpServerStatusSettingsListing.all);
-        Assert.That(all.UndeclaredEnv, Is.Empty);
-        Assert.That(all.UndeclaredEnvHint, Is.Null);
+        var allStatus = Status(McpServerStatusSettingsListing.all);
+        Assert.That(allStatus.Configuration!.UndeclaredEnv, Is.Empty);
+        Assert.That(RetryViews(allStatus), Is.Empty);
     }
 
     private static McpServerStatusResult StatusView(McpServerStatusView? view)
@@ -237,7 +248,7 @@ public class ServerStatusSettingsTests
 
         Assert.That(status.Configuration!.SettingGroups, Is.Null);
         Assert.That(status.Configuration.UndeclaredEnv, Is.Null);
-        Assert.That(status.Configuration.UndeclaredEnvHint, Is.EqualTo(StartupSettings.UndeclaredEnvHint));
+        Assert.That(RetryViews(status), Is.EqualTo(new[] { "settings" }));
         Assert.That(status.GitBackend, Is.Not.Null, "the status view carries the full block");
         Assert.That(status.IdleRestart, Is.Not.Null);
     }
@@ -250,7 +261,7 @@ public class ServerStatusSettingsTests
         var rows = Rows(status.Configuration!).Select(r => r.Flag ?? r.Env!).ToList();
         Assert.That(rows, Is.EquivalentTo(new[] { "--test-fixture-status-count", "TESTFIXTURE_STATUS_NAME", "TESTFIXTURE_STATUS_EXTERNAL" }));
         Assert.That(status.Configuration!.UndeclaredEnv, Is.EqualTo(new[] { UndeclaredName }));
-        Assert.That(status.Configuration.UndeclaredEnvHint, Is.Null);
+        Assert.That(RetryViews(status), Is.Empty);
         Assert.That(status.GitBackend, Is.Null);
         Assert.That(status.IdleRestart, Is.Null);
         Assert.That(status.ToolTelemetry, Is.Null);

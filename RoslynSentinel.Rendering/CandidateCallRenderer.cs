@@ -58,26 +58,52 @@ public static class CandidateCallRenderer
         };
     }
 
-    /// <summary>The note for an automatic pick, with a call per alternative; null when there is nothing to say.</summary>
-    public static OtherDataItem? RenderSelectionNote(SelectionFact fact, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
+    /// <summary>The note for an automatic pick; null when there was no alternative. The alternatives are <see cref="RenderSelectionHints"/>.</summary>
+    public static OtherDataItem? RenderSelectionNote(SelectionFact fact)
+        => fact.Others.Count == 0
+            ? null
+            : new OtherDataItem(
+                OtherDataItem.Sources.Resolution,
+                $"Several declarations matched; this result is for {fact.Chosen}.",
+                FindingSeverity.Info);
+
+    /// <summary>
+    /// One call hint per alternative of an automatic pick: the call that selects it, else a read of its lines (also when the
+    /// selecting call would equal the call made). An alternative whose call is not callable gets none.
+    /// </summary>
+    public static IReadOnlyList<ResponseHint> RenderSelectionHints(SelectionFact fact, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments, Func<string, bool> isCallable)
     {
-        if (fact.Others.Count == 0)
+        var hints = new List<ResponseHint>(fact.Others.Count);
+        foreach (var other in fact.Others)
         {
-            return null;
+            var symbol = other.Symbol ?? DescribeSymbol(other);
+            var selecting = other.Selections is { Count: > 0 } selections ? SelectingArguments(selections, toolName, originalArguments) : null;
+            var arguments = selecting?.Where(a => a.Key != "reason").ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);
+            var tool = toolName;
+            var purpose = $"to get {symbol} instead.";
+            if (arguments is null || RepeatsCall(arguments, originalArguments))
+            {
+                tool = "ReadFile";
+                purpose = $"to read {symbol}; no {toolName} argument selects it.";
+                arguments = OrientingArguments(other).ToDictionary(a => a.Name, a => a.Value, StringComparer.Ordinal);
+            }
+
+            if (isCallable(tool))
+            {
+                hints.Add(new ResponseHint(ResponseHintKind.NextCall, purpose) { Tool = tool, Arguments = arguments });
+            }
         }
 
-        var alternatives = fact.Others.Select(other =>
-        {
-            var row = RenderRow(other, toolName, originalArguments);
-            return row.Selects == false
-                ? $"{row.Symbol} (no argument selects it; this reads it: {row.Call})"
-                : $"{row.Symbol}: {row.Call}";
-        });
+        return hints;
+    }
 
-        return new OtherDataItem(
-            OtherDataItem.Sources.Resolution,
-            $"Several declarations matched; this result is for {fact.Chosen}. Also matched - {string.Join("; ", alternatives)}",
-            FindingSeverity.Info);
+    private static bool RepeatsCall(IReadOnlyDictionary<string, string> arguments, IReadOnlyDictionary<string, JsonElement>? originalArguments)
+    {
+        var original = (originalArguments ?? new Dictionary<string, JsonElement>())
+            .Where(a => a.Key != "reason" && a.Value.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
+            .ToList();
+        return original.Count == arguments.Count
+            && original.All(a => arguments.TryGetValue(a.Key, out var value) && value == ArgumentText(a.Value));
     }
 
     /// <summary>Whether <paramref name="toolName"/> takes <paramref name="parameterName"/>, or the catalog hides it.</summary>
@@ -167,19 +193,25 @@ public static class CandidateCallRenderer
     // No selector can pick the row: a read of its lines, so the caller can see which declaration it is.
     private static string OrientingCall(AmbiguousCandidate row, IReadOnlyDictionary<string, JsonElement>? originalArguments)
     {
-        var arguments = new List<(string Name, string Value)> { ("filePath", row.FilePath) };
+        var arguments = OrientingArguments(row);
         if (originalArguments is not null && originalArguments.TryGetValue("reason", out var reason) && reason.ValueKind == JsonValueKind.String)
         {
-            arguments.Add(("reason", ArgumentText(reason)));
+            arguments.Insert(1, ("reason", ArgumentText(reason)));
         }
 
+        return ToolCallHint.Call("ReadFile", arguments.ToArray());
+    }
+
+    private static List<(string Name, string Value)> OrientingArguments(AmbiguousCandidate row)
+    {
+        var arguments = new List<(string Name, string Value)> { ("filePath", row.FilePath) };
         if (row.Line > 0)
         {
             arguments.Add(("startLine", row.Line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             arguments.Add(("endLine", (row.Line + OrientingLineCount - 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
-        return ToolCallHint.Call("ReadFile", arguments.ToArray());
+        return arguments;
     }
 
     private static string ArgumentText(JsonElement value) => value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();

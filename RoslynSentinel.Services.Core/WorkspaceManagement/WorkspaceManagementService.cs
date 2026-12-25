@@ -308,7 +308,7 @@ public class WorkspaceManagementService
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)
             {
-                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.")
+                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made.")
                 {
                     Facts = [new WorkspaceReloadHint(currentPath)]
                 };

@@ -433,7 +433,12 @@ public class McpToolsetControlTests
 
         var again = await live.ToggleAsync("GetWorkspaceHealth", enabled: false);
         await Task.Delay(300);
-        Assert.That(LiveServer.Text(again), Does.Contain("already off"));
+        using (var wire = System.Text.Json.JsonDocument.Parse(LiveServer.Text(again)))
+        {
+            var change = wire.RootElement.GetProperty("successData");
+            Assert.That(change.GetProperty("changed").GetBoolean(), Is.False);
+            Assert.That(change.GetProperty("enabled").GetBoolean(), Is.False);
+        }
         Assert.That(live.ListChangedCount, Is.EqualTo(2), "a no-op must not notify");
     }
 

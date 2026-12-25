@@ -419,7 +419,7 @@ public class BuildEngine
         if (artifactsPath is not null)
         {
             var relativePath = Path.GetRelativePath(artifactsSolutionDirectory!, artifactsPath).Replace('\\', '/');
-            var note = $"{ThrowawayDetailPrefix}{relativePath}/, not the projects' own bin/ and obj/ folders; the projects' bin/ was not updated (use level=fullBuild for that).";
+            var note = $"{ThrowawayDetailPrefix}{relativePath}/, not the projects' own bin/ and obj/ folders; the projects' bin/ was not updated.";
             // Any problem text stays first so the tool layer can tell a clean throwaway build from a troubled one.
             detail = detail is null ? note : detail + " " + note;
         }

@@ -57,7 +57,7 @@ public sealed class SolutionRestoreAdvisor
 
         var shown = string.Join(", ", names.Take(3));
         var more = names.Count > 3 ? $" (+{names.Count - 3} more)" : "";
-        return $"Unrestored project(s) (no current obj/project.assets.json): {shown}{more}. A forced reload (forceReload: true) retries the restore.";
+        return $"Unrestored project(s) (no current obj/project.assets.json): {shown}{more}.";
     }
 
     // "1.2" -> "1.2.0", "1.2.3.0" -> "1.2.3", prerelease lower-cased; null for floating/range/property versions,
@@ -500,7 +500,7 @@ public sealed class SolutionRestoreAdvisor
 
         if (result.TimedOut)
         {
-            return $" Restore of {target} did not finish within {timeout.TotalSeconds:0} s and was terminated; the existing restore state was kept. A forced reload (forceReload: true) retries the restore.";
+            return $" Restore of {target} did not finish within {timeout.TotalSeconds:0} s and was terminated; the existing restore state was kept.";
         }
 
         if (!result.Succeeded)
@@ -521,6 +521,6 @@ public sealed class SolutionRestoreAdvisor
         var count = AnalyzeRestoreState(projectFilePaths.Distinct(StringComparer.OrdinalIgnoreCase)).Count;
         return count == 0
             ? null
-            : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored; a forced reload (forceReload: true) retries the restore.") { Fact = new WorkspaceReloadHint(solutionPath) }];
+            : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored.") { Fact = new WorkspaceReloadHint(solutionPath) }];
     }
 }

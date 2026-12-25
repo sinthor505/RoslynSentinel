@@ -86,7 +86,10 @@ public class SelectionNoteTests
         using var document = JsonDocument.Parse(wire);
         var note = document.RootElement.GetProperty("successData").GetProperty("otherData")[0];
         Assert.That(note.GetProperty("source").GetString(), Is.EqualTo(OtherDataItem.Sources.Resolution));
-        Assert.That(note.GetProperty("message").GetString(), Does.Contain("GetTypeInfo(").And.Contain("typeName: \"Box<T>\""));
+        Assert.That(note.GetProperty("message").GetString(), Does.Contain("Ns.Box"));
+        var hint = document.RootElement.GetProperty("hints")[0];
+        Assert.That(hint.GetProperty("tool").GetString(), Is.EqualTo("GetTypeInfo"));
+        Assert.That(hint.GetProperty("arguments").GetProperty("typeName").GetString(), Is.EqualTo("Box<T>"));
     }
 
     // The log line's wording is the behaviour under test: tool name, call id and outcome must be greppable.

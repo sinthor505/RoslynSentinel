@@ -197,10 +197,10 @@ public class HealthOrchestrationEngineTests
     }
 
     [Test]
-    public async Task GenerateHealthReport_ReportCarriesOneStatusItem()
+    public async Task GenerateHealthReport_CompletedInTime_CarriesNoStatusItem()
     {
         var report = await _engine.GenerateComprehensiveHealthReportAsync();
-        Assert.That(report.OtherData?.Select(item => item.Source), Is.EqualTo(new[] { OtherDataItem.Sources.ComprehensiveHealth }));
+        Assert.That(report.OtherData, Is.Null);
     }
 
     [Test]

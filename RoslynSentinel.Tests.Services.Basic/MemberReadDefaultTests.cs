@@ -40,7 +40,7 @@ public class MemberReadDefaultTests
         var view = (MemberSourceViewResult)result;
         Assert.That(view.Member.Kind, Is.EqualTo("class"));
         Assert.That(view.Selection?.Rule, Is.EqualTo(SelectionRules.TypeOverMembers));
-        Assert.That(CandidateCallRenderer.RenderSelectionNote(view.Selection!, toolName, null), Is.Not.Null);
+        Assert.That(CandidateCallRenderer.RenderSelectionHints(view.Selection!, toolName, null, _ => true), Is.Not.Empty);
     }
 
     [TestCase("ReadFile")]

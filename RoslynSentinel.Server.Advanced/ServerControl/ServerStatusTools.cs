@@ -233,9 +233,15 @@ public class ServerStatusTools
             CompilationWarmup: full ? _warmup?.Status : null
         )
         {
-            Facts = [.. _workspaceManager.Breakers.Manual.Facts, .. automatic.Facts, .. unrecoverable.Facts],
+            Facts = [.. _workspaceManager.Breakers.Manual.Facts, .. automatic.Facts, .. unrecoverable.Facts, .. UndeclaredEnvFacts(listing)],
         });
     }
+
+    // When the undeclared names were not listed and there are some, the same call with view=settings lists them.
+    private static IEnumerable<IEngineHint> UndeclaredEnvFacts(McpServerStatusSettingsListing settings)
+        => settings == McpServerStatusSettingsListing.none && StartupSettings.LastReport.UndeclaredEnv.Count > 0
+            ? [new RetryInputsHint(new Dictionary<string, string> { ["view"] = nameof(McpServerStatusView.settings) }, [])]
+            : [];
 
     private static McpServerStatusConfiguration BuildConfiguration(McpServerStatusSettingsListing settings)
     {
@@ -265,7 +271,6 @@ public class ServerStatusTools
             Halted: report.Halted,
             UndeclaredEnvCount: report.UndeclaredEnv.Count,
             UndeclaredEnv: listed ? report.UndeclaredEnv : null,
-            UndeclaredEnvHint: !listed && report.UndeclaredEnv.Count > 0 ? StartupSettings.UndeclaredEnvHint : null,
             SettingGroups: groups);
     }
 }
@@ -291,15 +296,13 @@ public enum McpServerStatusSettingsListing
 
 /// <summary>
 /// Startup configuration state from <c>StartupSettings.LastReport</c>. Problems, Halted and UndeclaredEnvCount are always
-/// present; UndeclaredEnv and SettingGroups only when a settings listing was requested; UndeclaredEnvHint only when the
-/// list is omitted and undeclared names exist.
+/// present; UndeclaredEnv and SettingGroups only when a settings listing was requested.
 /// </summary>
 public sealed record McpServerStatusConfiguration(
     IReadOnlyList<ConfigurationProblem> Problems,
     bool Halted,
     int UndeclaredEnvCount,
     IReadOnlyList<string>? UndeclaredEnv,
-    string? UndeclaredEnvHint,
     IReadOnlyList<McpServerStatusSettingGroup>? SettingGroups);
 
 /// <summary>One startup setting row: Value is the effective text (an External setting reports "set" or "unset").</summary>
@@ -401,7 +404,7 @@ public sealed record McpServerStatusResult(
     // Background compilation warm-up state (IWorkspaceWarmup.Status); null when no warm-up is registered.
     CompilationWarmupSnapshot? CompilationWarmup = null) : IHasFacts
 {
-    /// <summary>The tripped breakers' next steps, rendered into hints; not serialized.</summary>
+    /// <summary>The tripped breakers' next steps and the unlisted-names retry, rendered into hints; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }

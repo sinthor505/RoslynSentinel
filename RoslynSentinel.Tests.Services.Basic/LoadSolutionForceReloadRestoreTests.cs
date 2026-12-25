@@ -158,7 +158,7 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(ServiceError.IsError(result), Is.False);
         var text = ((LoadSolutionResult)result).Message;
         Assert.That(text, Does.Contain("ended with exit code 1").And.Contain("the existing restore state was kept"));
-        Assert.That(text, Does.Contain("Unrestored project(s)").And.Contain("forceReload"));
+        Assert.That(text, Does.Contain("Unrestored project(s)"));
         Assert.That(text, Does.Not.Contain("Build(").And.Not.Contain("dotnet restore"));
         Assert.That(((LoadSolutionResult)result).Facts, Has.Some.EqualTo(new WorkspaceReloadHint(fixture.SolutionPath)));
     }

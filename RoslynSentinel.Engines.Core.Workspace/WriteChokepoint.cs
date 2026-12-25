@@ -202,7 +202,7 @@ internal sealed class WriteChokepoint(
     /// </summary>
     private static OtherDataItem BuildUnobservedTargetFinding(IReadOnlyList<FilePathWrapper> targets)
     {
-        var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}. A concurrent change is detected for a file that was read before it is edited.";
+        var message = $"{targets.Count} target file(s) were changed without this agent having read them first, so staleness could not be checked: {string.Join(", ", targets.Select(t => Path.GetFileName((string)t)))}.";
         return new OtherDataItem("WriteChokepoint", message, FindingSeverity.Info) { Fact = new ReadTargetHint((string)targets[0]) };
     }
 
@@ -376,7 +376,7 @@ internal sealed class WriteChokepoint(
                     else if (_loadTracker.IsFoldRefused(target))
                     {
                         // TODO: kernel SolutionFilePath() would replace this hand-written CurrentSolution?.FilePath ?? SolutionPath
-                        foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text. Reloading the solution rebuilds the in-memory text from disk.", FindingSeverity.Warning)
+                        foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text.", FindingSeverity.Warning)
                         {
                             Fact = new WorkspaceReloadHint(_kernel.Solution?.FilePath ?? _kernel.SolutionPath)
                         });

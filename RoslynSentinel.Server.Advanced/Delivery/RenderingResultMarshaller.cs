@@ -69,7 +69,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
         return _inner.MarshalAsync(toolName, method, WithRenderedCandidates(toolName, result), returnType, serializerOptions, cancellationToken);
     }
 
-    // Candidate rows of a returned refusal get their calls; an automatic pick (ISelectionResult) gets its note. Never throws.
+    // Candidate rows of a returned refusal get their calls; an automatic pick (ISelectionResult) gets its note and call hints. Never throws.
     private object? WithRenderedCandidates(string toolName, object? result)
     {
         try
@@ -91,10 +91,22 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
                 return result;
             }
 
+            if (CandidateCallRenderer.RenderSelectionNote(selection) is not { } note)
+            {
+                return result;
+            }
+
+            var noted = envelope.WithAddedErrorItems([note], _logger);
             var context = ToolCallContext.Current;
-            return CandidateCallRenderer.RenderSelectionNote(selection, context?.OperationName ?? toolName, context?.Arguments) is { } note
-                ? envelope.WithAddedErrorItems([note], _logger)
-                : result;
+            var hints = CandidateCallRenderer.RenderSelectionHints(selection, context?.OperationName ?? toolName, context?.Arguments,
+                _surface is null ? _ => true : _surface.IsCallable);
+            if (hints.Count == 0 || noted is not IErrorItemsEnvelope withNote)
+            {
+                return noted;
+            }
+
+            FactRenderDispatcher.RecordGuidance(hints);
+            return withNote.WithAddedHints(hints);
         }
         catch (Exception ex)
         {

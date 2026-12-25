@@ -594,7 +594,7 @@ public class WholeFileWriteService
             if (removed.Contains(root))
             {
                 removedRoots.Add(fact.Subject);
-                findings.Add(new OtherDataItem("MoveFile", $"{(dryRun ? "would remove" : "removed")} the source folder '{fact.Subject}'{subfolderText}: the move emptied it. UndoChange restores the folder with its files.", FindingSeverity.Info));
+                findings.Add(new OtherDataItem("MoveFile", $"{(dryRun ? "would remove" : "removed")} the source folder '{fact.Subject}'{subfolderText}: the move emptied it.", FindingSeverity.Info));
             }
             else
             {

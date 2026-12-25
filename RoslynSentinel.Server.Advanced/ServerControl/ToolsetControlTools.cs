@@ -77,20 +77,10 @@ public class ToolsetControlTools
                 "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime.");
         }
 
-        var state = change.Enabled ? "on" : "off";
-        var summary = change.Changed
-            ? $"Tools {string.Join(", ", change.Names)} are now {state}: {change.AddedTools.Count} tool(s) added, {change.RemovedTools.Count} removed."
-            : $"Tools {string.Join(", ", change.Names)} were already {state}; nothing changed.";
-        if (change.Refused.Count > 0)
-        {
-            summary += $" Not applied: {string.Join(", ", change.Refused)}.";
-        }
-
-        if (change.Changed)
-        {
-            summary += " A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect.";
-        }
-
-        return change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl, summary)]);
+        // What changed is in the result's own fields; only a change needs the note about the client's tool list.
+        return change.Changed
+            ? change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl,
+                "A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect.")])
+            : change;
     }
 }

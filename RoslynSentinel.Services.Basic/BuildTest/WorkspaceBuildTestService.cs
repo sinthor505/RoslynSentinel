@@ -248,8 +248,7 @@ public class WorkspaceBuildTestService
                     : $"obj/project.assets.json is older than the project's restore inputs and no longer matches them ({state.Split('|', 4).LastInOrder()})";
                 findings.Add(new OtherDataItem(
                     "RestoreState",
-                    $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that. "
-                    + "A forced reload of the solution restores and reloads it.",
+                    $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that.",
                     FindingSeverity.Info)
                 {
                     Fact = findings.Count == 0 ? new WorkspaceReloadHint(solutionPath) : null,
