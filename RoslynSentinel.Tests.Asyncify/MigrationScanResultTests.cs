@@ -440,11 +440,9 @@ public class Svc
     public async Task T8_GetAsyncMigrationProgress_NoSolution_ReturnsSolutionNotLoaded()
     {
         // Intentionally do NOT set a solution.
-        var result = await TestCall.Run(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
+        var result = await ServiceError.ExpectAsync(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -589,15 +587,14 @@ public class Svc
     public async Task<int> GetVal(System.Threading.CancellationToken ct) { return await Task.FromResult(1); }
 }");
 
-        var result = await TestCall.Run(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message"));
+        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message");
 
-        Assert.That(!result.IsError, Is.True, "Should succeed with a loaded solution.");
-        Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.TotalAsyncMethods, Is.EqualTo(2));
-        Assert.That(result.SuccessData.WithCancellationToken, Is.EqualTo(1));
-        Assert.That(result.SuccessData.WithoutCancellationToken, Is.EqualTo(1));
-        Assert.That(result.SuccessData.CancellationTokenPct, Is.EqualTo(50));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.TotalAsyncMethods, Is.EqualTo(2));
+        Assert.That(result.WithCancellationToken, Is.EqualTo(1));
+        Assert.That(result.WithoutCancellationToken, Is.EqualTo(1));
+        Assert.That(result.CancellationTokenPct, Is.EqualTo(50));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -614,13 +611,12 @@ public class Svc
     public async Task DoWork() { await Task.Delay(1); }
 }");
 
-        var result = await TestCall.Run(() => _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message", projectName: "TestProj"));
+        var result = await _asyncifyTools.GetAsyncMigrationProgressTool(reason: "test message", projectName: "TestProj");
 
-        Assert.That(!result.IsError, Is.True, "Scoped project query should succeed.");
-        Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.TotalAsyncMethods, Is.EqualTo(1));
-        Assert.That(result.SuccessData.WithoutCancellationToken, Is.EqualTo(1));
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.TotalAsyncMethods, Is.EqualTo(1));
+        Assert.That(result.WithoutCancellationToken, Is.EqualTo(1));
     }
 
     [Test, CancelAfter(15000)]
@@ -724,11 +720,9 @@ public class Svc
     public async Task T18_Asyncify_NoSolution_ReturnsSolutionNotLoaded()
     {
         // Intentionally do NOT set a solution.
-        var result = await TestCall.Run(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
+        var result = await ServiceError.ExpectAsync(() => _asyncifyTools.AsyncifyTool(reason: "test message"));
 
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

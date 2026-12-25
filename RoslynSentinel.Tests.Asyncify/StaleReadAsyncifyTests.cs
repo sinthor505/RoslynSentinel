@@ -225,16 +225,16 @@ public class StaleReadAsyncifyTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A FoldPending refusal must leave the externally written disk text untouched.");
 
-        var result = await TestCall.Run(() => _asyncifyTools.AddCancellationTokenTool(
+        var result = await _asyncifyTools.AddCancellationTokenTool(
             reason: "test message",
             targets: [new BatchTarget { FilePath = PathOf("Svc.cs") }],
-            dryRun: false));
+            dryRun: false);
 
-        Assert.That(!result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.SuccessData, Is.Not.Null);
-        Assert.That(result.SuccessData!.Succeeded, Is.GreaterThanOrEqualTo(1),
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(result.Succeeded, Is.GreaterThanOrEqualTo(1),
             "An unobserved target must be written normally on the retry under the quiet policy.");
-        Assert.That(result.SuccessData.Failed, Is.Zero);
+        Assert.That(result.Failed, Is.Zero);
         var onDisk = File.ReadAllText(path);
         Assert.That(onDisk, Does.Contain("CancellationToken"));
         Assert.That(onDisk, Is.Not.EqualTo(external), "The unobserved file must be modified on the retry.");
