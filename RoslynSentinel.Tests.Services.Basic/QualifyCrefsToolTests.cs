@@ -13,7 +13,6 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core.Envelope;
 
 #pragma warning disable CS8618

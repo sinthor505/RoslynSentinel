@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
@@ -61,6 +62,9 @@ public class CompactResultDefaultTests
         return RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspaceManager);
     }
 
+    private static string[] RetryInputs(AppliedChangeSummary summary) =>
+        summary.Facts.OfType<RetryInputsHint>().SelectMany(hint => hint.Set).Select(input => $"{input.Key}={input.Value}").ToArray();
+
     private static Task<AppliedChangeSummary> AddVirtualAsync(
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false, bool returnDiff = false) =>
         tools.ModifyModifier(
@@ -89,6 +93,7 @@ public class CompactResultDefaultTests
             Assert.That(summary.ChangedContent, Is.Null, "a real apply must not echo the file");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
             Assert.That(summary.Note, Does.Contain("ReadFile"));
+            Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint(summary.ChangeId!) }));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Does.Contain("public virtual int Target()"), "the edit must have landed");
     }
@@ -131,8 +136,7 @@ public class CompactResultDefaultTests
             Assert.That(summary.ChangedContent, Is.Null, "a dry run must not echo the whole file by default");
             Assert.That(summary.Diff, Is.Null, "no diff unless returnDiff is asked for");
             Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty);
-            Assert.That(summary.Note, Does.Contain("returnDiff: true"));
-            Assert.That(summary.Note, Does.Contain("Re-call with dryRun=false to apply."));
+            Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false", "returnDiff=true" }));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a dry run must not write");
     }
@@ -154,6 +158,7 @@ public class CompactResultDefaultTests
             Assert.That(summary.Diff, Does.Contain("public virtual int Target()"));
             Assert.That(summary.ChangedContent, Is.Null, "the diff is the preview, never the diff and the whole file");
             Assert.That(summary.Note, Does.Contain("The diff is the preview."));
+            Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false" }));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a dry run must not write");
     }

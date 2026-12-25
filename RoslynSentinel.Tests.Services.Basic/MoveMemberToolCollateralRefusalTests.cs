@@ -14,6 +14,7 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Common.EngineHints;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -175,7 +176,7 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(summary.EditSpans, Is.Not.Null.And.Not.Empty, "A dry run must report the edit spans it validated");
         Assert.That(summary.ChangedContent, Is.Null, "A dry run is compact by default: it must not echo the whole proposed files");
         Assert.That(summary.LineChanges, Is.Not.Null.And.Not.Empty, "A dry run must report per-file line counts instead");
-        Assert.That(summary.Note, Does.Contain("returnDiff: true"), "The note must say how to get the diff");
+        Assert.That(summary.Facts.OfType<RetryInputsHint>().SelectMany(hint => hint.Set), Does.Contain(KeyValuePair.Create("returnDiff", "true")), "The result must offer the call that returns the diff");
 
         var touchedFiles = summary.AffectedFiles.Select(f => f.ToString()).ToList();
         foreach (var span in summary.EditSpans!)

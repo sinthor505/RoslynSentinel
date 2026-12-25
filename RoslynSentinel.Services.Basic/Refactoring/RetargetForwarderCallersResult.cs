@@ -13,9 +13,15 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// </summary>
 public sealed record RetargetForwarderCallersResult : IOperationSuccess
 {
-    /// <summary>The deriveInitializers retry, when it would resolve a site this call left unresolved.</summary>
+    private readonly IReadOnlyList<IEngineHint> _ownFacts = [];
+
+    /// <summary>The deriveInitializers retry, when it would resolve a site this call left unresolved, then the facts of <see cref="Applied"/>.</summary>
     [JsonIgnore]
-    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+    public IReadOnlyList<IEngineHint> Facts
+    {
+        get => [.. _ownFacts, .. Applied.Facts];
+        init => _ownFacts = value;
+    }
 
     /// <summary>The applied (or dry-run) change: files touched, diff, validation state.</summary>
     public required AppliedChangeSummary Applied { get; init; }

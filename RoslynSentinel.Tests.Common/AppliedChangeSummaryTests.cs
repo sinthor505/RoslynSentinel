@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Common;
 
@@ -107,6 +108,7 @@ public class AppliedChangeSummaryTests
 
         Assert.That(summary.Note, Does.Contain("ReadFile"));
         Assert.That(summary.Note, Does.Not.Contain("GetLargeResult"));
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { new UndoChangeHint("abc12345") }), "a written change offers only its undo");
     }
 
     private static AppliedChangeSummary AppliedWith(params FileLineChange[] lineChanges) => new(
@@ -263,7 +265,7 @@ public class AppliedChangeSummaryTests
     }
 
     [Test]
-    public void DryRun_WithoutDiff_NoteNamesReturnDiffAndApply()
+    public void DryRun_WithoutDiff_FactsOfferReturnDiffAndApply()
     {
         var filePath = new FilePathWrapper("test.cs");
         var summary = new AppliedChangeSummary(
@@ -274,9 +276,8 @@ public class AppliedChangeSummaryTests
             ChangedContent: new DocumentChangeSet { { filePath, "content" } },
             Validated: true);
 
-        Assert.That(summary.Note, Does.Contain("returnDiff: true"));
         Assert.That(summary.Note, Does.Contain("lineChanges"));
-        Assert.That(summary.Note, Does.Contain("Re-call with dryRun=false to apply."));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false", "returnDiff=true" }));
     }
 
     [Test]
@@ -292,9 +293,11 @@ public class AppliedChangeSummaryTests
             Validated: true);
 
         Assert.That(summary.Note, Does.Contain("The diff is the preview."));
-        Assert.That(summary.Note, Does.Not.Contain("returnDiff"));
-        Assert.That(summary.Note, Does.Contain("Re-call with dryRun=false to apply."));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false" }));
     }
+
+    private static string[] RetryInputs(AppliedChangeSummary summary) =>
+        summary.Facts.OfType<RetryInputsHint>().SelectMany(hint => hint.Set).Select(input => $"{input.Key}={input.Value}").ToArray();
 
     [Test]
     public void NoStage_SerializedJsonKeepsChangedContent()
@@ -327,8 +330,9 @@ public class AppliedChangeSummaryTests
             Validated: false);
 
         Assert.That(summary.Status, Is.EqualTo("not_written"));
-        Assert.That(summary.Note, Does.Contain("autoStage"));
         Assert.That(summary.Note, Does.Contain("changedContent"));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "autoStage=true" }));
+        Assert.That(summary.Facts.OfType<UndoChangeHint>(), Is.Empty, "nothing was written, so there is nothing to revert");
     }
 
     [Test]

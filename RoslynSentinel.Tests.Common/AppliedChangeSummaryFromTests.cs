@@ -2,6 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Tests.Common;
 
@@ -140,28 +141,40 @@ public class AppliedChangeSummaryFromTests
 
         var summary = AppliedChangeSummary.From(apply, [File], "described", returnDiffDeclared: false);
 
-        Assert.That(summary.Note, Does.Not.Contain("returnDiff"));
         Assert.That(summary.Note, Does.Contain("lineChanges lists the per-file changes"));
-        Assert.That(summary.Note, Does.EndWith("Re-call with dryRun=false to apply."));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false" }));
     }
 
     [Test]
-    public void FromApplyOutcome_DryRunDefault_NoteNamesReturnDiff()
+    public void FromApplyOutcome_DryRunDefault_FactsOfferReturnDiffAndApply()
     {
         var apply = new ApplyOutcome(null, true, LineChanges: SampleLineChanges());
 
         var summary = AppliedChangeSummary.From(apply, [File], "described");
 
-        Assert.That(summary.Note, Does.Contain("returnDiff: true"));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false", "returnDiff=true" }));
+        Assert.That(summary.Facts.OfType<UndoChangeHint>(), Is.Empty, "a dry run has nothing to revert");
     }
 
     [Test]
-    public void FromPreview_DryRunReturnDiffDeclaredFalse_NoteOmitsReturnDiff()
+    public void FromPreview_DryRunReturnDiffDeclaredFalse_FactsOmitReturnDiff()
     {
         var summary = AppliedChangeSummary.From(null, null, [File], "described", dryRun: true, validated: true, returnDiffDeclared: false);
 
-        Assert.That(summary.Note, Does.Not.Contain("returnDiff"));
+        Assert.That(RetryInputs(summary), Is.EqualTo(new[] { "dryRun=false" }));
     }
+
+    [Test]
+    public void Facts_ExtraFactsAreListedBeforeTheDerivedOnes()
+    {
+        var extra = new UndoChangeHint("other");
+        var summary = AppliedChangeSummary.From(new ApplyOutcome("abc", false), [File], "described") with { ExtraFacts = [extra] };
+
+        Assert.That(summary.Facts, Is.EqualTo(new IEngineHint[] { extra, new UndoChangeHint("abc") }));
+    }
+
+    private static string[] RetryInputs(AppliedChangeSummary summary) =>
+        summary.Facts.OfType<RetryInputsHint>().SelectMany(hint => hint.Set).Select(input => $"{input.Key}={input.Value}").ToArray();
 
     [Test]
     public void ReturnDiffDeclared_IsNotSerialized()

@@ -3,6 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.ResultContract;
@@ -132,7 +133,7 @@ public record AppliedChangeSummary(
     public DocumentChangeSet? ChangedContent { get; init; } = (DryRun || Validated) && !ChangedContentOptions.InlineOnApply ? null : ChangedContent;
 
     /// <summary>
-    /// false when the producing tool does not declare a returnDiff parameter: <see cref="Note"/> then omits the returnDiff clause. Defaults to true. Not serialized.
+    /// false when the producing tool does not declare a returnDiff parameter: <see cref="Facts"/> then omits the returnDiff retry. Defaults to true. Not serialized.
     /// </summary>
     [JsonIgnore]
     public bool ReturnDiffDeclared { get; init; } = true;
@@ -147,38 +148,72 @@ public record AppliedChangeSummary(
         get; init;
     }
 
+    /// <summary>Facts a producer adds beside the ones derived from this summary; listed first in <see cref="Facts"/>. Not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> ExtraFacts { get; init; } = [];
+
+    /// <summary>The next steps this result supports: <see cref="ExtraFacts"/>, then the ones its state implies. Not serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts
+    {
+        get
+        {
+            var facts = new List<IEngineHint>(ExtraFacts);
+            if (DryRun)
+            {
+                facts.Add(RetryWith("dryRun", "false"));
+
+                // A producer whose caller has no returnDiff input passes returnDiffDeclared: false, so no retry names an input it rejects.
+                if (ReturnDiffDeclared && ChangedContent == null && string.IsNullOrEmpty(Diff))
+                {
+                    facts.Add(RetryWith("returnDiff", "true"));
+                }
+            }
+
+            if (NotWritten)
+            {
+                facts.Add(RetryWith("autoStage", "true"));
+            }
+
+            if (!DryRun && !string.IsNullOrEmpty(ChangeId))
+            {
+                facts.Add(new UndoChangeHint(ChangeId));
+            }
+
+            return facts;
+        }
+    }
+
+    private static RetryInputsHint RetryWith(string input, string value) => new(new Dictionary<string, string> { [input] = value }, []);
+
     public string Note
     {
         get
         {
             if (DryRun)
             {
-                // returnDiff may be hidden from the lean schema profile, but the server still accepts it at call time.
-                // A tool that does not declare returnDiff (ChangeNamespace, MoveFile) passes returnDiffDeclared: false so the note does not name a parameter it rejects.
                 var preview = ChangedContent != null
                     ? "The proposed file contents are in changedContent."
                     : !string.IsNullOrEmpty(Diff)
                         ? "The diff is the preview."
-                        : ReturnDiffDeclared
-                            ? "Compact preview: lineChanges lists the per-file changes. To see the diff, re-call the same tool with the same arguments plus returnDiff: true (keep dryRun=true)."
-                            : "Compact preview: lineChanges lists the per-file changes.";
-                return $"Validated - introduces no new compiler errors. Not written to disk (dryRun=true). {preview} Re-call with dryRun=false to apply.";
+                        : "Compact preview: lineChanges lists the per-file changes.";
+                return $"Validated - introduces no new compiler errors. Not written to disk (dryRun=true). {preview}";
             }
 
             if (NotWritten)
             {
-                return "Nothing was written (autoStage=false). The proposed file contents are in changedContent; apply them yourself, or re-call with autoStage: true to have the server apply and validate the change.";
+                return "Nothing was written (autoStage=false). The proposed file contents are in changedContent; apply them yourself.";
             }
 
             // No ChangeId on a non-dry-run means no undo record exists -> either because nothing was
-            // written (a no-op) or because the blob write failed. Either way, advertising
-            // UndoChange here would be a lie, and used to be one: run 20260910-013550-398
-            // returned this note alongside a changeId UndoChange could never resolve. The two
-            // cases are distinguished by AffectedFiles, and the specific reason travels in
-            // ApplyOutcome.NotReversibleReason for callers that surface it.
+            // written (a no-op) or because the blob write failed. Either way, offering an undo here
+            // would be a lie, and used to be one: run 20260910-013550-398 returned an undo offer with
+            // a changeId that could never be resolved. The two cases are distinguished by
+            // AffectedFiles, and the specific reason travels in ApplyOutcome.NotReversibleReason for
+            // callers that surface it.
             if (!string.IsNullOrEmpty(ChangeId))
             {
-                return $"Written to disk. Call {ToolCallHint.Call("UndoChange", ("changeId", ChangeId))} to revert if needed." + NotEchoedHint();
+                return "Written to disk." + NotEchoedHint();
             }
 
             return AffectedFiles.Count == 0

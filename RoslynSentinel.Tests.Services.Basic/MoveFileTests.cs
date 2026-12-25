@@ -92,7 +92,7 @@ public sealed class MoveFileTests
         Assert.That(summary.Description, Does.Contain(CoreFolder), "The project is named.");
         // The destination folder (Sub) makes the folder-derived namespace ContosoOrders.Core.Sub, which differs from the declared one.
         Assert.That(summary.Description, Does.Contain("The namespace 'ContosoOrders.Core' was kept"));
-        Assert.That(summary.Note, Does.Contain("UndoChange"), "The undo hint is carried.");
+        Assert.That(summary.Facts, Does.Contain(new UndoChangeHint(summary.ChangeId!)), "The undo hint is carried.");
     }
 
     [Test]

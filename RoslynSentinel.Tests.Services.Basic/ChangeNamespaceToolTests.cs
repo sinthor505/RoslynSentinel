@@ -49,7 +49,7 @@ public sealed class ChangeNamespaceToolTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result?.Status, Is.EqualTo("dry_run_ok"));
-        Assert.That(result?.Note, Does.Not.Contain("returnDiff"), "ChangeNamespace declares no returnDiff parameter, so the note must not name it.");
+        Assert.That(result?.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().SelectMany(hint => hint.Set.Keys), Is.EqualTo(new[] { "dryRun" }), "ChangeNamespace declares no returnDiff parameter, so no retry may name it.");
         Assert.That(result?.AffectedFiles, Has.Count.EqualTo(2), "The widget and its consumer both change, so the dry run counts two files.");
         Assert.That(workspace.ReadText(WidgetRelative), Is.EqualTo(WidgetText), "A dry run must not write the widget.");
         Assert.That(workspace.ReadText(ConsumerRelative), Is.EqualTo(ConsumerText), "A dry run must not write the consumer.");

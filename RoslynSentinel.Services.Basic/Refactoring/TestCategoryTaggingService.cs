@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

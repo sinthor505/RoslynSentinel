@@ -250,7 +250,7 @@ public sealed class RetargetForwarderCallersToolTests
         Assert.That(ServiceError.IsError(replay), Is.False);
         Assert.That(replay.Unresolved, Is.Empty);
         Assert.That(replay.IntroducedFields, Has.Count.EqualTo(1));
-        Assert.That(replay.Facts, Is.Empty);
+        Assert.That(replay.Facts, Is.EqualTo(new IEngineHint[] { new RoslynSentinel.Engines.Core.EditApplication.UndoChangeHint(replay.Applied.ChangeId!) }), "no retry is left, only the undo of what was written");
     }
 
     [Test]

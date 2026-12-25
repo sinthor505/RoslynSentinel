@@ -14,7 +14,6 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Services.Basic.FileEdits;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
