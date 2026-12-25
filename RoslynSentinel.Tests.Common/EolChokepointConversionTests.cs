@@ -36,7 +36,7 @@ public class EolChokepointConversionTests
                 [file] = proposed
             }, retryCount: 0, validateChanges: false,
             exactRestore: exactRestore, operationLabel: operationLabel);
-        return result with { OtherData = result.OtherData?.Where(f => f.Source != ValidationEngine.UncheckedFindingSource).ToList() };
+        return result with { OtherData = result.OtherData?.Where(f => f.Source != UncheckedPathFindings.UncheckedFindingSource).ToList() };
     }
 
     // root = true stops a parent .editorconfig above the temp directory from leaking into the resolver.

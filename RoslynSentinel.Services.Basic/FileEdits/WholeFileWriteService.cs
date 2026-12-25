@@ -1362,7 +1362,7 @@ public class WholeFileWriteService
 
                 var validationResult = await _validationEngine.ValidateChangesAsync(normalizedValidateChanges, cancellationToken: cancellationToken);
                 var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
+                var uncheckedFindings = UncheckedPathFindings.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
                 if (validationResult.IsError)
                 {
                     throw new EditRefusedException(FailureCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")

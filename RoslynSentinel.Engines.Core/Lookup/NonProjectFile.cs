@@ -32,7 +32,7 @@ public enum NonProjectFileStatus
 /// The rules: a file exists when File.Exists is true for the validated absolute path (<see cref="ExistsOnDisk"/>); it is
 /// "non-project" when no document of the solution has that path; it is editable as text when it lies under the solution
 /// root, is not binary and is not a .cs file inside a project folder. There is no compile gate for such a file: the write
-/// chokepoint's validation skips a path that no project contains and warns for .cs/.csx (ValidationEngine.BuildUncheckedFindings).
+/// chokepoint's validation skips a path that no project contains and warns for .cs/.csx (UncheckedPathFindings.BuildUncheckedFindings).
 /// A project that failed to load is not detected here: the write chokepoint refuses every source write while the load failure stands.
 /// </summary>
 public static class NonProjectFile

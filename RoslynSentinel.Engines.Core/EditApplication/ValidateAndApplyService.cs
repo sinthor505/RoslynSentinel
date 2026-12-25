@@ -213,7 +213,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             var previewDiff = returnDiff ? await ValidateAndApplyHelper.BuildDiffAsync(workspaceManager, changes, cancellationToken) : null;
             // A real apply gets this warning from the write chokepoint; a dry run never reaches it.
             var committed = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, changes.Keys);
+            var uncheckedFindings = UncheckedPathFindings.BuildUncheckedFindings(committed, changes.Keys);
             return new ApplyOutcome(null, true, previewDiff,
                 LineChanges: ValidateAndApplyHelper.ComputeLineChanges(changes, deletePaths, p => beforeTexts.GetValueOrDefault(p)),
                 OtherData: OtherDataItem.Merge(OtherDataItem.Merge(null, uncheckedFindings), correction?.Findings));

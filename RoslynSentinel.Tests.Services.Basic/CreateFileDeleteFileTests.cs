@@ -1133,7 +1133,7 @@ public class CreateFileDeleteFileTests
     private const string BrokenSource = "public class Outside\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
 
     private static List<OtherDataItem> UncheckedFindings(IEnumerable<OtherDataItem>? findings) =>
-        (findings ?? []).Where(f => f.Source == ValidationEngine.UncheckedFindingSource).ToList();
+        (findings ?? []).Where(f => f.Source == UncheckedPathFindings.UncheckedFindingSource).ToList();
 
     // WriteFile, DeleteFile, ApplyDiff and ApplyUnifiedDiff keep their findings in the payload OtherData, not the envelope.
     // The payload is an ApplyChangesResult, a DiagnosticReport (validate), or the diff branch's anonymous { result, diff, diffHunkFindings }.

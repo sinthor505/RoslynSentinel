@@ -164,7 +164,7 @@ public class ReplaceSnippetNonProjectFileTests
     }
 
     private static bool IsNotCompileCheckedWarning(OtherDataItem item)
-        => item.Source == ValidationEngine.UncheckedFindingSource && item.Severity == FindingSeverity.Warning;
+        => item.Source == UncheckedPathFindings.UncheckedFindingSource && item.Severity == FindingSeverity.Warning;
 
     [Test]
     public async Task ReplaceSnippet_CsOutsideEveryProject_AppliesAndWarnsNotCompileCheckedAsync()

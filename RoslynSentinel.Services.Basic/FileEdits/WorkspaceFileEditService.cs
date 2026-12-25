@@ -1720,7 +1720,7 @@ public class WorkspaceFileEditService
                 if (!validationResult.IsError)
                 {
                     // A real apply gets the not-compile-checked warning from the write chokepoint; a validate never reaches it.
-                    List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), snippetChanges.Keys)];
+                    List<OtherDataItem> findings = [.. namespaceFindings, .. UncheckedPathFindings.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), snippetChanges.Keys)];
                     return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
                 }
 
@@ -2330,7 +2330,7 @@ public class WorkspaceFileEditService
             var validationResult = await _validationEngine.ValidateChangesAsync(finalContents, cancellationToken: cancellationToken);
             if (!validationResult.IsError)
             {
-                List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), finalContents.Keys)];
+                List<OtherDataItem> findings = [.. namespaceFindings, .. UncheckedPathFindings.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), finalContents.Keys)];
                 return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
             }
 
@@ -2422,7 +2422,7 @@ public class WorkspaceFileEditService
             Directory.CreateDirectory(directory);
         }
 
-        // A .cs file outside every project is written without a compile check; the write chokepoint warns (ValidationEngine.BuildUncheckedFindings).
+        // A .cs file outside every project is written without a compile check; the write chokepoint warns (UncheckedPathFindings.BuildUncheckedFindings).
         var changes = new DocumentChangeSet { [filePathResolved] = body };
         ApplyChangesResult result;
         try

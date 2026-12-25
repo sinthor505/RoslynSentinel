@@ -1165,7 +1165,7 @@ internal sealed class WriteChokepoint(
         if (_kernel.Solution is { } writtenSolution)
         {
             var writtenPaths = write.Succeeded.Select(p => (FilePathWrapper)p).Where(attempt.Request.Changes.ContainsKey);
-            resultFindings.AddRange(ValidationEngine.BuildUncheckedFindings(writtenSolution, writtenPaths));
+            resultFindings.AddRange(UncheckedPathFindings.BuildUncheckedFindings(writtenSolution, writtenPaths));
         }
 
         // A failed or partial write throws here, after the rollback, the observed state, the attribution and the in-memory sync.

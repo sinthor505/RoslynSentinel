@@ -3,7 +3,7 @@
 # This file may only shrink. To remove lines that no longer violate, set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run the test.
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
-# Counts: total 174; collection 122, named-no-root 38, primitive 8, tuple 6
+# Counts: total 172; collection 120, named-no-root 38, primitive 8, tuple 6
 # -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
@@ -169,7 +169,7 @@ MemberEditEngine.IsLocalFunctionRemovalTargetAsync | primitive
 MemberEditEngine.IsTypeRemovalTargetAsync | primitive
 SignatureEditEngine.GetConstructorParametersAsync | collection
 SignatureEditEngine.GetMethodParametersAsync | collection
-# -- Engines.Core (10: collection 8, primitive 2)
+# -- Engines.Core (8: collection 6, primitive 2)
 DiscoveryEngine.GetPublicApiSurfaceAsync | collection
 SymbolNavigationEngine.FindCallersOfDeclarationAsync | collection
 SymbolNavigationEngine.FindImplementationsOfDeclarationAsync | collection
@@ -178,8 +178,6 @@ SymbolNavigationEngine.GetContainerMembersAsync | collection
 SymbolNavigationEngine.IsEnumContainerAsync | primitive
 SymbolNavigationEngine.LocateSymbolAsync | collection
 SymbolNavigationEngine.TryGetEnumMemberContainerNameAsync | primitive
-ValidationEngine.BuildUncheckedFindings | collection
-ValidationEngine.FindUncheckedPaths | collection
 # -- Git (2: collection 1, primitive 1)
 GitEngine.FindIdenticalContentRenames | collection
 GitEngine.TryGetGitRoot | primitive
