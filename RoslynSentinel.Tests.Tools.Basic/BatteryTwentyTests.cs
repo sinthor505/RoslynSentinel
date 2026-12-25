@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Data;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Services.Core.Navigation;
@@ -61,7 +62,7 @@ public class BatteryTwentyTests
         _diagnosticEngine = TestEngines.DiagnosticEngine(_workspaceManager);
         _structuralRefinementEngine = TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
         _workspaceTools = WorkspaceServiceSetFactory.Create(
-            _workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger<WorkspaceTools>.Instance, TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
+            _workspaceManager, _validationEngine, _diffEngine, _diagnosticEngine, _structuralRefinementEngine, _config, NullLogger.Instance, TestEngines.BuildEngine(_workspaceManager, _diagnosticEngine), TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance), TestEngines.TestRunEngine(_workspaceManager), TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance));
         _wholeFileWriteTools = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(RoslynSentinel.Tests.Support.Basic.TestTools.ToolContainer(_workspaceManager), _workspaceManager, _validationEngine, _diffEngine, NullLogger<WholeFileWriteService>.Instance, TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
     }
 
@@ -471,7 +472,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         // BuildTool source with KindListingMaxItems + 5 classes (105 total)
         var sb = new StringBuilder("namespace TestProj;\r\n");
-        for (int i = 0; i < SearchTools.KindListingMaxItems + 5; i++)
+        for (int i = 0; i < SearchService.KindListingMaxItems + 5; i++)
         {
             sb.AppendLine($"public class C{i} {{ }}");
         }
@@ -484,20 +485,20 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         // Returned row count: the tool returns the capped list itself (offloading is the result marshaller's job).
         var list = result as SymbolListResult;
         Assert.That(list, Is.Not.Null, "the tool returns its rows inline");
-        Assert.That(list!.Symbols.Count, Is.EqualTo(SearchTools.KindListingMaxItems));
+        Assert.That(list!.Symbols.Count, Is.EqualTo(SearchService.KindListingMaxItems));
 
         // Truncated results carry a summary over ALL matches, not just the returned rows.
         var summary = list.Summary;
         Assert.That(summary, Is.Not.Null);
-        Assert.That(summary!.TotalCount, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
+        Assert.That(summary!.TotalCount, Is.EqualTo(SearchService.KindListingMaxItems + 5));
         Assert.That(summary.FileCount, Is.EqualTo(1));
         Assert.That(summary.ByFile, Has.Count.EqualTo(1));
-        Assert.That(summary.ByFile[0].Count, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
+        Assert.That(summary.ByFile[0].Count, Is.EqualTo(SearchService.KindListingMaxItems + 5));
         Assert.That(summary.TruncatedFileCount, Is.EqualTo(0));
         Assert.That(summary.ByProject, Is.Not.Null);
         Assert.That(summary.ByProject, Has.Count.EqualTo(1));
         Assert.That(summary.ByProject![0].ProjectName, Is.EqualTo("TestProj"));
-        Assert.That(summary.ByProject[0].Count, Is.EqualTo(SearchTools.KindListingMaxItems + 5));
+        Assert.That(summary.ByProject[0].Count, Is.EqualTo(SearchService.KindListingMaxItems + 5));
     }
 
 
@@ -569,7 +570,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
     {
         // BuildTool source with KindListingMaxItems + 5 classes (105 total)
         var sb = new StringBuilder("namespace TestProj;\r\n");
-        for (int i = 0; i < SearchTools.KindListingMaxItems + 5; i++)
+        for (int i = 0; i < SearchService.KindListingMaxItems + 5; i++)
         {
             sb.AppendLine($"public class C{i} {{ }}");
         }
@@ -578,7 +579,7 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOT
         var result = await _workspaceTools.WorkspaceReadNavigation.ListAll(reason: "test message", kind: ListAllKind.@class, includeTests: false);
 
         var list = (SymbolListResult)result;
-        Assert.That(list.Symbols, Has.Count.EqualTo(SearchTools.KindListingMaxItems + 5));
+        Assert.That(list.Symbols, Has.Count.EqualTo(SearchService.KindListingMaxItems + 5));
         Assert.That(list.Summary, Is.Null);
     }
 

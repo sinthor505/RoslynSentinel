@@ -9,7 +9,6 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.EditValidation;
 using RoslynSentinel.Engines.Core.Navigation;
-using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
@@ -54,7 +53,7 @@ public class RejectedSnippetEditTests
     private static InMemoryWorkspace CreateWorkspace() =>
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
-    private static WorkspaceFileEditService CreateService(InMemoryWorkspace workspace, ActiveToolSurface? surface = null) =>
+    private static WorkspaceFileEditService CreateService(InMemoryWorkspace workspace) =>
         new(
             workspace.Manager,
             TestTools.WorkspaceReadNavigationService(workspace.Manager),

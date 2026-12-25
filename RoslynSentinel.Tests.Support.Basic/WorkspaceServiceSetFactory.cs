@@ -30,7 +30,7 @@ public static class WorkspaceServiceSetFactory
     /// <paramref name="diffEngine"/> is unused (as in the tool constructor) and kept so call sites pass the same list.
     /// </summary>
     public static WorkspaceServiceSet Create(
-        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav) =>
+        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav) =>
         // Not disposed, same as the TestTools factories (see TestEngines).
         Build(TestEngines.CreateProvider(workspaceManager), workspaceManager, validationEngine, diagnosticEngine, structuralRefinementEngine, config, logger, buildEngine, symbolNavigationEngine, testRunEngine, readNav);
 
@@ -53,7 +53,7 @@ public static class WorkspaceServiceSetFactory
             provider.GetRequiredService<WorkspaceReadNavigationService>());
 
     private static WorkspaceServiceSet Build(
-        IServiceProvider provider, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav)
+        IServiceProvider provider, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav)
     {
         var editEffects = provider.GetService<RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider>();
         var attribution = provider.GetService<RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider>();
