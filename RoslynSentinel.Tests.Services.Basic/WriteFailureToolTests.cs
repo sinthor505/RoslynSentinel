@@ -17,6 +17,7 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Snippets;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -374,6 +375,112 @@ public class WriteFailureToolTests
             var retry = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
 
             AssertErrorCode(retry, FailureCode.WriteFailed);
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // Fails a write of the given files by making them read-only, then clears the flag so only the retry's own checks can stop it.
+    private static async Task FailWriteAsync(PersistentWorkspaceManager manager, params (string File, string Content)[] writes)
+    {
+        foreach (var (file, _) in writes)
+        {
+            SetReadOnly(file, readOnly: true);
+        }
+
+        var changes = writes.ToDictionary(w => new FilePathWrapper(w.File), w => w.Content);
+        await Assert.CatchAsync<WriteRejectedException>(async () =>
+            await manager.ApplyProposedChangesAsync(changes, retryCount: 0, validateChanges: false));
+        ClearReadOnly([.. writes.Select(w => w.File)]);
+    }
+
+    [Test]
+    public async Task RetryFailedChanges_FileEditedAfterFailure_IsStaleReadAndLeftAsIsAsync()
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            using var manager = NewManager(fileA, fileB);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
+            await FailWriteAsync(manager, (fileA, EditedA));
+            var newer = OriginalA + "// newer\r\n";
+            await File.WriteAllTextAsync(fileA, newer);
+
+            var refused = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
+
+            AssertErrorCode(refused, FailureCode.StaleRead);
+            // A StaleRead refusal carries no per-file StructuredDetail for so few files; the refused file is in its re-read fact.
+            var reread = refused.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Select(h => Path.GetFileName(h.FilePath));
+            Assert.That(reread, Is.EqualTo(new[] { "A.cs" }));
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(newer));
+            // The cached content is kept: the refusal repeats rather than turning into NotFound.
+            var again = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
+            AssertErrorCode(again, FailureCode.StaleRead);
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task RetryFailedChanges_OneOfTwoFilesEdited_WritesNeither_AndTheOtherCanBeRetriedAloneAsync()
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            using var manager = NewManager(fileA, fileB);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
+            await FailWriteAsync(manager, (fileA, EditedA), (fileB, EditedB));
+            var newer = OriginalA + "// newer\r\n";
+            await File.WriteAllTextAsync(fileA, newer);
+
+            var refused = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
+
+            AssertErrorCode(refused, FailureCode.StaleRead);
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(newer));
+            Assert.That(await File.ReadAllTextAsync(fileB), Is.EqualTo(OriginalB));
+
+            var retried = (ApplyChangesResult)await tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message", specificFiles: [fileB]);
+
+            Assert.That(retried.SucceededFiles.Select(Path.GetFileName), Is.EqualTo(new[] { "B.cs" }));
+            Assert.That(await File.ReadAllTextAsync(fileB), Is.EqualTo(EditedB));
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(newer));
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task RetryFailedChanges_Success_CanBeUndoneAsync()
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            using var manager = NewManager(fileA, fileB);
+            // The undo record is written under the solution root, which an in-memory solution has only through SolutionPath.
+            manager.SolutionPath = Path.Combine(dir, "Test.sln");
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
+            await FailWriteAsync(manager, (fileA, EditedA));
+
+            var retried = (ApplyChangesResult)await tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message");
+
+            Assert.That(retried.ChangeId, Is.Not.Null);
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(EditedA));
+
+            await tools.WorkspaceFileEdit.UndoChange(reason: "test message", changeId: retried.ChangeId!);
+
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally

@@ -270,7 +270,8 @@ a guard may throw an `IWriteFailure` exception (the halt throws `SessionHaltedEx
   `BuildResult`;
 - after release: the `finally` disposes the scope (releases the OS write lock, then the in-process lock) and calls
   `ReloadCoordinator.RunPostWriteReloads`.
-`RetryFailedChangesAsync` and its `_failedChangesCache` live on `WriteChokepoint` too. The external-drift check that used
+`RetryFailedChangesAsync` and its `_failedChangesCache` live on `WriteChokepoint` too; a retry adds one guard under
+both locks, after pre-image capture (`RefuseIfChangedSinceFailedWrite`: a cached file changed since the failure refuses the batch). The external-drift check that used
 to follow the overlap check is gone: drift never refuses a write by itself.
 
 **Lock-order and re-entrancy rules (read before changing the chokepoint, the debounce handler or a read-path fold).** There are two

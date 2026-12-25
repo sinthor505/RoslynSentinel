@@ -163,6 +163,34 @@ public class WriteCancellationTests
     }
 
     [Test]
+    public async Task RetryOverAHalfWrittenFile_Writes_AndRemembersTheTextBeforeTheFailedCall()
+    {
+        var intended = SourceA + "// edited\r\n";
+        _fake.Files.BeforeChange = path =>
+        {
+            _fake.Files.BeforeChange = null;
+            _fake.Files.WriteAllTextAsync(_a, intended[..10], null, CancellationToken.None).GetAwaiter().GetResult();
+            throw new IOException("injected write failure");
+        };
+        await Assert.CatchAsync<SentinelException>(async () =>
+            await _fake.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_a] = intended }, retryCount: 0, validateChanges: false));
+
+        ApplyChangesResult retried;
+        try
+        {
+            retried = await _fake.RetryFailedChangesAsync(retryCount: 0);
+        }
+        catch (WriteRejectedException ex) when (ex.Failure.RefusalCode == FailureCode.FoldPending)
+        {
+            // The workspace first folds the half-written text in; the cached content survives that refusal.
+            retried = await _fake.RetryFailedChangesAsync(retryCount: 0);
+        }
+
+        Assert.That(Stored(_a), Is.EqualTo(intended));
+        Assert.That(retried.PreImages![(string)_a], Is.EqualTo(SourceA));
+    }
+
+    [Test]
     public async Task WriteRetries_AreBounded_WhateverTheCallerAsks()
     {
         var attempts = 0;

@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RetryFailedChanges can overwrite newer edits - resolved (2026-12-25)
+
+`RetryFailedChanges` can overwrite newer edits (2026-12-25) - it writes the cached content again with validation off and `StaleReadPolicy.None`, and records no undo; refuse when the file changed since the failure, and record an undo; `WriteChokepoint.RetryFailedChangesAsync`, `WorkspaceFileEditService`; check: a file edited after the failure is refused and left as is; effort S
+
+Evidence: overnight batch G slice G2 commit "fix: refuse a stale retry and record its undo"; WriteFailureToolTests
+
+## RetryFailedChanges writes no operation blob - resolved (2026-12-25)
+
+2026-12-25 17:30 RetryFailedChanges writes no operation blob, so a retried write cannot be undone - noticed during "A cancel never leaves a half-written batch" - RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs RetryFailedChanges (TODO:)
+
+Evidence: overnight batch G slice G2; WriteFailureToolTests.RetryFailedChanges_Success_CanBeUndoneAsync
+
 ## Partial-write rollback bookkeeping - resolved (2026-12-25)
 
 Partial-write rollback bookkeeping (2026-12-25) - keep restore-failed files in Succeeded/PostImages so memory, attribution and observed state see them, never delete on rollback a file whose pre-image read failed, and pass `rollbackOnPartialFailure: true` on multi-file batch writes; decided 2026-12-25 (owner): no undo record for partial writes until one is observed; check: a test with a failing restore sees memory equal to disk; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

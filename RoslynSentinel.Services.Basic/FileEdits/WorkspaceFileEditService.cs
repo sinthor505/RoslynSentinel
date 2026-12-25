@@ -343,8 +343,10 @@ public class WorkspaceFileEditService
     public async Task<object> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
         int retryCount = 3, CancellationToken cancellationToken = default)
     {
-        // TODO: RetryFailedChanges writes no operation blob, so a retried write cannot be undone.
-        return await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
+        var result = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken, operationLabel: "RetryFailedChanges");
+        var changeId = Guid.NewGuid().ToString("n")[..8];
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "retry_failed_changes", result, blobChangeId: changeId);
+        return result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
     }
 
     public async Task<object> UndoChange(ToolCallReason reason, string changeId, CancellationToken cancellationToken = default)

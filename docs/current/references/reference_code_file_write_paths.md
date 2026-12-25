@@ -57,6 +57,12 @@ In order, the method:
    background reload for `needsFullReload` starts after release). Rules for changing this method (lock order, no re-entrancy):
    `reference_architecture_map.md`, "Write chokepoint". Detail and the other two acquisition points (debounce fold, fold-on-read):
    `reference_file_watcher_and_drift_detection.md` section 7.
+7a2. Retry check (`RefuseIfChangedSinceFailedWrite`, only for `RetryFailedChanges`, after pre-image capture): each cached file must
+   still hold the text it had before the failed call, or the half-written text that call left (a partial copy of what it was
+   writing, read right after the failure; `FailedWrite.Leftover`). Otherwise the whole batch is refused: `StaleRead` for a changed
+   or deleted file or an unknown earlier content, `WriteFailed` when the file cannot be read now. The refusal carries a re-read
+   fact per changed file and, when some files of the batch are unchanged, a repeat call with `specificFiles` naming only those.
+   A refused or cancelled retry keeps the cached content.
 7b. Stale-read check, only when the caller passes a `staleReadPolicy` other than `None` (the chokepoint's default is `None`;
    `exactRestore` is exempt): for each target with an observed-content entry under the writer's agent key, refuses
    the whole batch with `ToolErrorCode.StaleRead` if that hash differs from the disk pre-image or the in-memory document
@@ -67,7 +73,7 @@ In order, the method:
    - `RefuseIfObservedStaleQuiet` (same refusal, no unobserved finding): `ValidateAndApplyService` by default, so every engine tool
      that writes through it (`Member`, `RenameSymbol`, `MoveMember`, ...) is opted in with no edit at the tool; and the direct callers
      `AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine` and `DeleteUnusedSymbol`.
-   - Exempt (`None`): `UndoChange` (`exactRestore`), `CreateFile`, and `RetryFailedChangesAsync` (a cache replay in `Common`).
+   - Exempt (`None`): `UndoChange` (`exactRestore`), `CreateFile`, and `RetryFailedChangesAsync` (a cache replay with its own check, step 7a2).
    `StaleReadPolicyRatchetTests` fails any production `ApplyProposedChangesAsync(` call outside `Common` that does not name
    `staleReadPolicy:` unless allowlisted (presence only, not the value). The exception's message is built from the
    operation label (`Common/EditApplication/WriteRefusal.cs`): a refusal keeps its own code, a compile rejection is
@@ -101,7 +107,8 @@ In order, the method:
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,
    registers the write in the `FileBaseline` expected-write registry (`ExpectWrite`; watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
    (per-path lock) with retry on `IOException` (`retryCount`, capped at 10, 500 ms apart). Failed content is cached in `WriteChokepoint`'s `_failedChangesCache`
-   (`WriteFilesAsync`) for `RetryFailedChanges`.
+   (`WriteFilesAsync`) for `RetryFailedChanges`, with the content the file had before the call (step 7a2). A retry that lands
+   gets an operation blob (`retry_failed_changes`) whose pre-images are those earlier contents, so `UndoChange` restores them.
 10. If `rollbackOnPartialFailure` and some files failed after others succeeded, restores the succeeded files to their pre-images
     (and the writer's EXISTING observed-content entries to the pre-image hashes; the restore never creates one). Inside the write
     loop each successful write refreshes only an existing entry; after the rollback decision, a batch that is still successful
@@ -185,7 +192,7 @@ compile validation, the collateral-change check, dry-run and a diff, then calls 
 | --- | --- | --- |
 | `ValidateAndApplyService` | Engines.Core | Shared validate-then-apply wrapper. Reached by `GenerationTools` (via its private `ValidateAndApplyAsync`) and, by name and call-count, by the refactoring `*Service` classes (`RefactoringStructuralService`, `RefactoringSignatureService`, `RefactoringExtractionDocsService`) and `AdvancedRefactoringTools` (not individually traced) |
 | `WholeFileWriteService` | Services.Basic | `WriteFile`, `DeleteFile`, `ApplyDiff`, `ApplyUnifiedDiff` |
-| `WorkspaceFileEditService` | Services.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile` |
+| `WorkspaceFileEditService` | Services.Basic | Direct calls from `UndoChange`, `ReplaceSnippet`, `ReplaceSnippetBatch`, `CreateFile`; `RetryFailedChanges` through `RetryFailedChangesAsync` |
 | `WorkspaceProjectManagementService` | Services.Basic | Direct call from `SafeDeleteUnusedSymbol` |
 | `CommentingTools` | Tools.Advanced | Two direct calls in `RunAsync` |
 | `MsToolAugmentEngine` | Engines.Basic | Format/using-sort helpers; see the sanctioned fallback below |
