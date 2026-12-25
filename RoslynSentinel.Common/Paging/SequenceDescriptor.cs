@@ -12,7 +12,7 @@ namespace RoslynSentinel.Common.Paging;
 /// </param>
 /// <param name="Order">How the lists are walked; irrelevant for Lines and None.</param>
 /// <param name="MaxUnitChars">Lines only: a line longer than this many characters is split into chunks of this size, each one unit.</param>
-// TODO: stays in Common because the Common stayer LargeResultHelper.StoreEnvelopeAsync (called by Services.Basic ResidualMentionSummarizer) takes it; re-check in 6e
+// TODO: interim in Common (large-result store): Common LargeResultHelper.StoreEnvelopeAsync (called by Services.Basic ResidualMentionSummarizer) takes it
 public sealed record SequenceDescriptor(SequenceKind Kind, IReadOnlyList<string> Paths, PagingOrder Order, int MaxUnitChars)
 {
     /// <summary>The descriptor of a result that has no pageable sequence.</summary>

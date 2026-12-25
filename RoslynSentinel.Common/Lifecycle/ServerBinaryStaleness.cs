@@ -58,7 +58,6 @@ public sealed record ServerBinaryStalenessReport(bool IsStale, IReadOnlyList<Sta
     }
 }
 
-// TODO: stays in Common because PersistentWorkspaceManager (Engines.Core.Workspace, references only Common) sets LoadedSolutionDirectory; Server.Advanced also uses it. Moves once the workspace manager's Common-only reference is lifted; re-check in 6e.
 /// <summary>
 /// Detects that the running server executes older code than the repo holds. Two paths:
 /// a binary stamped with its build sha (<see cref="ServerBuildInfo.BuildSha"/>) is stale when the loaded solution's

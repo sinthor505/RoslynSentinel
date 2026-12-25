@@ -11,7 +11,7 @@ namespace RoslynSentinel.Common.ResultContract;
 /// <summary>
 /// The wire shape of ambiguous-candidate structured detail lives here.
 /// </summary>
-// TODO: stays in Common because Services.Core ToolErrorMapper, Engines.Core RefactoringToolHelpers and Common (ValidateAndApplyService, SentinelException) use it; re-check in 6e
+// TODO: interim in Common (text that lower layers throw): Services.Core ToolErrorMapper, Engines.Core (RefactoringToolHelpers, ValidateAndApplyService) and Common SentinelException use it
 public static class ToolErrorDetail
 {
     /// <summary>

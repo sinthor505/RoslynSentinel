@@ -37,7 +37,7 @@ In order, the method:
    `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
    lock (7a, `AcquireOsLockOrRefuseAsync`), then captures a **pre-image** of every target (null = file did not exist), used for
    `OperationItemRecord.BeforeSource` and `UndoChange`.
-7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
+7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Core.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
    `<solution root>/.roslynsentinel/write.lock`, taken after the checks above and before pre-image capture, so the stale-read and
    `FoldPending` checks and the writes see a disk no other RoslynSentinel process can change. Wait 10 s
    (`CrossProcessWriteLockOptions.ChokepointWait`); if still busy the whole batch is refused with the non-latching
@@ -233,7 +233,7 @@ These write files but are outside the chokepoint by design:
   (written through `EolFileWriter`, so they follow the EOL policy).
 - `Engines.Core/OperationLedger/OperationBlobWriter.cs`: forensic operation JSON used by `UndoChange` for pre-image lookup.
 - `Engines.Advanced/Migration/MigrationLedger.cs` (`SaveAsync`): ledger JSON persistence.
-- `Common/LargeResultHelper.cs`: offloaded oversized tool results under `.roslynsentinel/largeresults/`.
+- `Common/Paging/LargeResultHelper.cs`: offloaded oversized tool results under `.roslynsentinel/largeresults/`.
 - `Server.Advanced/ConsoleMode.cs`: `tool_list_*.json` and method-inventory dumps in the server bin folder.
 - `Tools.Advanced/AsyncifyTools.cs` (`AsyncifyLoop`): debug-dump JSON.
 - `AgentLoop/ModelAgentRunner.cs`: agent transcripts and log sidecars.

@@ -56,6 +56,7 @@ public sealed record ChildProcessCaptureResult(
 /// code and possibly incomplete output. A synchronous read cannot be cancelled, so an abandoned reader thread lives until
 /// the pipe closes.
 /// </remarks>
+// TODO: interim in Common (tool-surface names, child process): Engines.Core SolutionRestore, Engines.BuildTest (BuildEngine, TestRunEngine), Engines.Basic ProjectSetupEngine, SubAgent.Harness SubAgentChildServerLauncher and Utilities.PlanStepRunner DotnetProcess run child processes through it
 public static class ChildProcessCapture
 {
     /// <summary>How long the reads get to reach EOF after the process exited (or was killed) before they are abandoned.</summary>

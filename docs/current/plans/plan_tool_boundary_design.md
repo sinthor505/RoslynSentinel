@@ -145,7 +145,8 @@ Updated 2026-12-17 (after Q1, Q3, Q4, Q5, Q6, Q9, Q10, Q11 and the type-home inv
 1. Response route (wire: thrown errors gain path shortening and offload, a thrown `NotFound` gains `solutionRoot`, the `Search`
    label prefix goes). A `DelegatingAIFunction` in `SentinelToolFactory.Create` catches, maps (one Server-side mapper shared with
    `CallToolFailureHandler`) and sends errors through the same marshaller as results; plain DTO returns are wrapped as success and
-   their hints lifted there. Interim `IToolFailureMapper` in `Common` until Phase 6 moves the factory (Q13). Pilot: `GetMethodSource`,
+   their hints lifted there. Interim `IToolFailureMapper` until Phase 6 moves the factory (Q13); the factory has moved to
+   `Server.Advanced/ToolSurface/` with the interface, so the interface can now be deleted (TODO in the code). Pilot: `GetMethodSource`,
    `GetFileOutline`. Detection by declared return type, no marker.
 2. Tool migration (wire-neutral, proved by the 72 wire goldens): stragglers into services (the 12 B tools, `GenerateMapping`,
    `ExternalFileDrift`); the server-control tools and `GetLargeResult` into `Server.Advanced` with their tests into `Tests.Server`;
@@ -165,8 +166,11 @@ services from engines in their constructors; a later guard), the other Phase 6 m
 | --- | --- |
 | `Server.Advanced` (moved by 6d, 2026-12-23) | `ToolCallContext`, `ToolResultMarshaller`, `IToolResultMarshaller`, `RenderingResultMarshaller`, `ResultMarshallerOptions`, `SentinelToolFactory` (with `McpToolSchemaPatcher` and the tool surface), `ResultPager`, `SequencePager`, `SequenceMessages`, `EnvelopeWire`, `InlineBudgetSignal`, `OffloadPointerResult`, `ToolCallTranscript`, `ToolCallEchoOptions`, `LargeResultReader` and the server-control tools |
 | `Tools.Core` (moved by 6d) | `SentinelCallToolResult<T>`, `LargeResultInfo`, `IErrorItemsEnvelope`, `PagingHints`, `OversizeUnitSignal`, `DetachedPayloads`, `IToolCallArgs`, `CallArg` |
-| stays `Common` until 6e (lower-layer users) | `OmittedPart`, `WirePaths`, `WireShapeOptions`, `WireShapeKeys`, `WireShapeConverter`, `ServerBuildInfo`, `ToolGuidanceCollector`, `LargeResultHints`, `InlineBudgetOptions` |
-| stays `Common` (sub-namespace) | `ResultError`, `FailureCode`, `ResultErrorException`, `ToolErrorDetail`, the exception family, `WirePathRewriter` (4 Engines and Services users), `ContentBudget`, `ReadNotice`, `ReadEnvelope`, `InlineBudgetAttribute`, `ToolCallReason` (263 refs), `IHasFacts`, `IEngineHint`, `IFallbackHint`, `IHasResponseHints`, `ResponseHint`, the neutral part of `ToolCallContext`, `WireKeys` (3 Services users), `LargeResultHelper` (3 lower users) |
+| `Tools.Core/Hints` (moved by 6e) | `ToolGuidanceCollector`, `LargeResultHints` |
+| `Common`, interim (moved by 6e to sub-namespaces where noted) | `OmittedPart`, `LargeResultHelper` (`Paging/`); `WireKeys`, `WirePaths`, `WireShapeOptions`, `WireShapeKeys`, `WireShapeConverter` (`Envelope/`); `ToolErrorDetail` (`ResultContract/`) |
+| `Common`, stays | `ServerBuildInfo` (`Envelope/`); `InlineBudgetOptions`, `InlineBudgetAttribute`, `ContentBudget`, `ReadNotice` (`Paging/`); `ResultError`, `FailureCode` (`ResultContract/`); `ResultErrorException`, the exception family (`ErrorVocabulary/`); `ToolCallReason`, the neutral part of `ToolCallContext` as `OperationContext` (`CallContext/`); `IHasFacts`, `IEngineHint`, `IFallbackHint`, `IHasResponseHints`, `ResponseHint` (`EngineHints/`) |
+| `Engines.Core/Support` (moved by 6e) | `WirePathRewriter` |
+| `Services.Core/Navigation` (moved by 6e) | `ReadEnvelope` |
 | `Tools.Core` | `ToolOptionsResult` |
 | deleted | `ToolCall`; `Services.Core.ToolErrorMapper` once the 37 passed-on service sites convert (Phase 5; its 11 `Tools.Experimental` uses stay until `CodeTransformTools` converts) |
 

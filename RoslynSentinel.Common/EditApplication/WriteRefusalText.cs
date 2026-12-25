@@ -3,6 +3,7 @@ namespace RoslynSentinel.Common.EditApplication;
 /// <summary>
 /// Refusal wording shared by the write chokepoint, <see cref="WriteRefusal"/> and test fakes, so each sentence has one definition.
 /// </summary>
+// TODO: interim in Common (text that lower layers throw): the write refusals need typed facts before the wording can move up
 public static class WriteRefusalText
 {
     /// <summary>

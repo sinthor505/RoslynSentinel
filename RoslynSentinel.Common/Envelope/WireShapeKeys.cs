@@ -4,7 +4,7 @@ namespace RoslynSentinel.Common.Envelope;
 /// Key names the wire shapes read or write, beyond those in <see cref="WireKeys"/> (which is tied to the keys the
 /// default envelope serializes).
 /// </summary>
-// TODO: stays in Common because the Common stayers WirePaths and WireShapeConverter use it; re-check in 6e
+// TODO: interim in Common (wire JSON knowledge): Common WirePaths and WireShapeConverter use it
 public static class WireShapeKeys
 {
     public const string Data = "data";

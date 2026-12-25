@@ -2,7 +2,7 @@
 # older binaries than the build that just finished (CLAUDE.md "Changed server source and a
 # tool's live behavior contradicts current source? Stop the server.").
 #
-# WHAT THIS CHECKS: the server itself decides staleness (RoslynSentinel.Common/ServerBinaryStaleness.cs):
+# WHAT THIS CHECKS: the server itself decides staleness (RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs):
 # it compares the MVID of every loaded RoslynSentinel.*.dll against the newest build of the same
 # assembly under the repo's <project>/bin/<Config>/ folders, and stamps isServerBinaryStale:true on
 # every tool response while they differ (the field is omitted when the server is current). A

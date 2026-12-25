@@ -16,7 +16,7 @@ RoslynSentinel.Common/Lookup/SymbolHandle.cs | SymbolResolution
 RoslynSentinel.Common/Lookup/SymbolResolution.cs | ISymbolResolver
 RoslynSentinel.Common/NotFound/FileNotFoundHint.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs | DocumentLookup
-RoslynSentinel.Common/NotFound/MissingTargetKinds.cs | ErrorPolicyClassifier
+RoslynSentinel.Common/NotFound/MissingTargetKinds.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/NotFoundEvidence.cs | SpeculativeAdvice
 RoslynSentinel.Common/NotFound/ProjectNotFoundDetail.cs | DocumentLookup
 RoslynSentinel.Common/NotFound/SolutionNotLoadedHint.cs | SentinelException

@@ -15,8 +15,8 @@ phased plan: `docs/current/proposals/proposal_dto_ownership_role_lineage.md`. En
 - A layer that can see an upstream type reuses it. Layering is
   `Common <- Git <- Engines.* <- Services.* <- Tools.* <- Server.*`, so a layer can use any DTO from the
   layers below it directly. Never mirror an upstream DTO field-for-field.
-- Schema tags are not a reason to mirror: `ProducesAttribute` lives in `Common`, so put `[Produces]` on the
-  original type.
+- Schema tags are not a reason to mirror: `[Produces]` and `[Consumes]` (`Tools.Core/Metadata`) go on the tool
+  method, not on a DTO.
 - Where to look: `Search(mode: record)` / `Search(mode: class)` with a name fragment, and
   `Search(mode: symbol)` for a candidate. Until the generated DTO catalog lands (proposal Phase 1), there is
   no shape search; check the 2-3 most likely names by role and domain (e.g. for a git result, the

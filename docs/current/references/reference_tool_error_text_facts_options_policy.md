@@ -60,7 +60,7 @@ Rewrite examples:
 
 - Older text in the tree predates this rule and contains policy, for example the CreateFile sentence and the
   "tell the user so ..." endings in `RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs` and
-  `RoslynSentinel.Common/NotFound/SymbolNotFoundDetail.cs`.
+  `RoslynSentinel.Engines.Core/NotFound/SymbolNotFoundDetail.cs`.
   Strip policy when you touch such text; do not copy it as a pattern.
 - A warning that is true for every caller is a fact, not policy: "the near match is in a different file than
   the one you named" is fine.

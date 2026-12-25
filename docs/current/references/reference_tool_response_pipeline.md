@@ -80,7 +80,7 @@ request
 response
 ```
 
-### The seam (`Common/SentinelToolFactory.cs`)
+### The seam (`Server.Advanced/ToolSurface/SentinelToolFactory.cs`)
 
 `McpToolSchemaPatcher.CreateSentinelTool` builds each tool through `SentinelToolFactory.Create` unless the mode is
 `off`. The SDK does not expose `MarshalResult` on `McpServerToolCreateOptions`, so the factory creates the `AIFunction`
@@ -172,7 +172,7 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | --- | --- | --- |
 | `[ResultRecords]` | Property on the `SuccessData` type | The default sequence would pick the wrong list. Today: `EnvelopePageResult.Items`, `BuildResult.Errors`, `TextSearchResult.Matches`, the `Types` list in `TypePlacementModels.cs` |
 | `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (apply `changedFiles`). Must be an array or string |
-| `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
+| `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/Paging/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
 | `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns, or rendered from the envelope's `Facts`; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
 Navigation services report typed facts and never write a next step: `RetryTargetHint` (the caller's own call with the target corrected),
@@ -284,7 +284,7 @@ per-call override) picks the shape.
    so it wraps argument validation, the breakers and ToolError (sees the corrected `IsError`) with the call id already assigned.
    Reads the response only to log it and returns the same result object; a write failure is swallowed (reported once via Debug).
 4. `ResponseEmit` (`StampStages`): writes what stages 7-9 recorded (see "Stamps and the emit stage").
-5. `ToolTelemetry` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Common/Telemetry/ToolTelemetry.cs`): counts every call per
+5. `ToolTelemetry` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Server.Advanced/Telemetry/ToolTelemetry.cs`): counts every call per
    tool (success / error / error code / duration) for `McpServerStatus.toolTelemetry`. It wraps the
    argument-validation and breaker refusals and sees the `IsError` that the `ToolError` stage set; the code comes from
    `ResponseRead.ErrorCode`. Records after `next` returns, so a status call is counted only from the following call on.
@@ -301,7 +301,7 @@ per-call override) picks the shape.
 8. `HaltStamp` (`Server.Advanced/HaltStamp.cs`): while any breaker is tripped or the drift latch is set, the response gets
    four top-level properties at the front of its first text block: `isSessionHalted`, `sessionHaltKind`,
    `sessionHaltReason`, `sessionHaltRecovery`, so the model learns the recovery call without a discovery call. The
-   single source of truth is `HaltInfo.From(...)` in `Common/CallGuards/HaltInfo.cs`. Four kinds, first match wins (the others
+   single source of truth is `HaltInfo.From(...)` in `Server.Advanced/Response/HaltInfo.cs`. Four kinds, first match wins (the others
    show once it clears): `unrecoverable`, `externalDrift`, `orientation`, `mutation`. The property is named
    `isSessionHalted` for all four kinds, which overstates it for `orientation` and `mutation` (other tools still
    run); `sessionHaltKind` and the reason text carry the precision. State is read after `next` returns (so a breaker an
@@ -318,7 +318,7 @@ per-call override) picks the shape.
 9. `WorkspaceStaleStamp` (`Server.Advanced/WorkspaceStaleStamp.cs`): while a workspace reload has failed and not yet
    succeeded, the response gets `workspaceStale`, `workspaceStaleReason`, `workspaceStaleRecovery` on its first text block
    (state read after `next`).
-10. `LoopLatch` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/CallGuards/ToolLoopLatch.cs`, flag `--loop-latch`, off by
+10. `LoopLatch` (`Server.Advanced/LoopLatchFilter.cs`, state `Server.Advanced/ToolLoopLatch.cs`, flag `--loop-latch`, off by
    default and then a pure pass-through): when the same tool fails the same way twice (same tool + `errorData.errorCode` + first
    diagnostic id for a compile-gate rejection; arguments not part of the key) with no successful call in between, refuses that
    tool's next call WITHOUT running it, for that caller agent id only (no id = one shared `default` key), as a `TargetIneligible`
@@ -332,7 +332,7 @@ per-call override) picks the shape.
 12. `ToolError` domain-failure sync: a failed envelope (`ResponseRead.IsError`; else response JSON with top-level
     `isError:true`) -> protocol-level `CallToolResult.IsError=true` (same name and polarity).
 13. `ErrorPolicy` (`Server.Advanced/ErrorPolicyFilter.cs`, registered only when `ErrorPolicyOptions.Mode` is not `Off`,
-   directly outside `WorkspaceNotLoaded`): on a not-found error result that `ErrorPolicyClassifier` maps to a key, appends the
+   directly outside `WorkspaceNotLoaded`): on a not-found error result that `ErrorPolicyClassifier` (`Server.Advanced/Response/`) maps to a key, appends the
    operator's policy pointer (`Pointer` mode) or inline entry (`Inline` mode) as ONE trailing text block; the first block is never
    modified, and nothing is appended when the call's `ToolCallContext` has `HasEditEffectFact` set. It sits outside
    `LargeResultOffload` (stage 16), so the appended block is added after the offload step and is exempt from the offload budget by
@@ -367,12 +367,12 @@ per-call override) picks the shape.
     skipped. There is no tool-name exemption. In mode On a hooked tool's over-threshold text logs "Result marshaller miss" at error level;
     otherwise (mode off, unhooked tool) it logs the "Large tool result" warning.
 17. `WirePathRelativize`: when `WirePathOptions.Enabled`, rewrites solution-root absolute paths in JSON
-    text bodies to relative ones (`WirePathRewriter.RewriteJsonText`).
+    text bodies to relative ones (`WirePathRewriter.RewriteJsonText`, `Engines.Core/Support/`).
 18. `OrientationBreaker` (automatic breaker): while tripped, refuses all but a few orienting tools; a failed call or an
     empty `ListAll` does not reset it.
 19. `UnrecoverableBreaker`: refuses every tool that is not
     marked `[UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]` on its method
-    (`Common/CallGuards/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
+    (`Tools.Core/CallGuards/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
     Absent attribute = refused. Currently 8 names are allowed: `ReadFile`, `ListAll`, `ListSolutionItems`,
     `GetFileOutline`, `GetOperationDetail`, `GetWorkspaceHealth`, `ExternalFileDrift`, `Git`. A tool name declared by
     both a facade (`WorkspaceTools`) and its own class needs the attribute on both. Both refusals are JSON failure
@@ -395,7 +395,11 @@ per-call override) picks the shape.
   otherwise the remainder is paged or cut as usual and the "Stored, not inline" text is appended to that pointer's message.
   `ReplaceSnippet`, `CreateFile`, `WriteFile`, `DeleteFile` and `ApplyDiff`
   return their own small result and detach nothing (pinned by `WholeFileApplyResultShapeTests`).
-- `ResidualMentionSummarizer` also writes an `Envelope`, outside the marshaller (its `detailResultId`).
+  The advice to read an applied edit back is a `ReadTargetHint` fact of `AppliedChangeSummary` (only when one file is
+  affected; several are named by `affectedFiles`), rendered into `hints`; the `note` carries facts only.
+- `ResidualMentionSummarizer` also writes an `Envelope`, outside the marshaller (its `detailResultId`). The call that pages each
+  non-empty bucket is a `StoredMentionsHint` fact (`Services.Basic/Refactoring/`), rendered into `hints` by
+  `StoredMentionsHintRenderer` (`Rendering`).
 - `ResultPager.Fit` and `SequencePager` are both live; retiring `Fit`, `omitted` and `path` is a proposal slice
   ([proposal_sequence_pager.md](../proposals/proposal_sequence_pager.md)), not done.
 
@@ -404,7 +408,7 @@ per-call override) picks the shape.
 | I want to... | Do this |
 | --- | --- |
 | Return a result that can be large | Return the whole DTO; add a hint only if the default sequence picks wrongly |
-| Change what a page or pointer says | `SequencePager`, `SequenceMessages`, `ToolResultMarshaller.PageSequenceAsync`, `LargeResultHints` |
+| Change what a page or pointer says | `SequencePager`, `SequenceMessages`, `ToolResultMarshaller.PageSequenceAsync`, `LargeResultHints` (`Tools.Core/Hints/`) |
 | Decide using the typed result | The marshaller; in a stage, `ResponseRead` or `ToolCallContext.Current.Response` (keep a text fallback) |
 | Add a stamp or other text-level change | A stage in `BuildCallToolFilterRegistrations` (mind the order); the halt, stale and server stamps go through `ResponseTransport` and `ResponseEmit`. Outer additions are on top of the body budget, never counted |
 | Change the size budget | Per deployment: `--inline-budget-chars`. Per tool: `[InlineBudget]`. Shape: `LargeResultHelper` (`ToleranceFactor`, `WholeFloorChars`); `GetLargeResult` pages use the same accessors |

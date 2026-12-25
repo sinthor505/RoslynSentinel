@@ -13,6 +13,7 @@ namespace RoslynSentinel.Common.ChildProcess;
 /// <param name="StdInBytes">Bytes written to the child's stdin, after which stdin is closed. Null closes stdin immediately, so a child that reads stdin sees EOF.</param>
 /// <param name="CaptureStdOutBytes">True reads stdout as raw bytes into StdOutBytes (StdOut is their UTF-8 decoding); false reads text and leaves StdOutBytes null.</param>
 /// <param name="DrainGrace">How long the output reads get to reach EOF after the process exited or was killed; null uses <see cref="ChildProcessCapture.DefaultDrainGrace"/>.</param>
+// TODO: interim in Common (tool-surface names, child process): Engines.BuildTest (BuildEngine, TestRunEngine), Engines.Basic ProjectSetupEngine, SubAgent.Harness SubAgentChildServerLauncher and Utilities.PlanStepRunner DotnetProcess build one
 public sealed record ChildProcessRequest(
     string FileName,
     IReadOnlyList<string> Arguments,

@@ -3,7 +3,6 @@ using System.Threading;
 
 namespace RoslynSentinel.Common.Lifecycle;
 
-// TODO: stays in Common because PersistentWorkspaceManager (Engines.Core.Workspace, references only Common) calls Shared.Touch(); Server.Advanced also uses it. Moves once the workspace manager's Common-only reference is lifted; re-check in 6e.
 /// <summary>
 /// Tracks when the server last did work and how many tool calls are in flight. The idle-restart guard
 /// reads both: a restart is only safe when nothing is in flight and nothing has happened for the idle period.

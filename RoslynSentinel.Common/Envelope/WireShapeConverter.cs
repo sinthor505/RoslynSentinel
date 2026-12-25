@@ -7,7 +7,7 @@ namespace RoslynSentinel.Common.Envelope;
 /// Converts a response body written in the single-data wire shape back to the default envelope shape, so a client
 /// can read either. Bodies that are not in the single-data shape are returned unchanged.
 /// </summary>
-// TODO: stays in Common because AgentLoop (LoopAssistTracker), SubAgent.Harness SubAgentSnapshotReader, Utilities.PlanStepRunner RunnerServerLaunch and Common LoopLatchRefusal use it; re-check in 6e
+// TODO: interim in Common (wire JSON knowledge): AgentLoop (LoopAssistTracker), SubAgent.Harness SubAgentSnapshotReader, Utilities.PlanStepRunner RunnerServerLaunch and Common LoopLatchRefusal use it
 public static class WireShapeConverter
 {
     /// <summary>

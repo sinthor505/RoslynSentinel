@@ -1,6 +1,6 @@
 # Reference: server tool telemetry (collection, files, rollup)
 
-**Status:** CURRENT 2026-11-05. Verified against `RoslynSentinel.Common/Telemetry/ToolTelemetrySnapshot.cs` and `ToolTelemetryFlusher.cs` (the flusher moved to `RoslynSentinel.Server.Advanced/Telemetry/` on 2026-12-21).
+**Status:** CURRENT 2026-11-05. Verified against `RoslynSentinel.Server.Advanced/Telemetry/ToolTelemetrySnapshot.cs` and `ToolTelemetryFlusher.cs` (the flusher moved there on 2026-12-21, `ToolTelemetry` and its snapshot on 2026-12-25).
 
 ## Purpose
 Per-tool usage counters for each server instance, so tool changes can be judged on real use: call volume,

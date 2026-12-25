@@ -7,7 +7,6 @@ namespace RoslynSentinel.Common.Envelope;
 /// McpServerStatus tool (not stamped on every response, to save tokens) so a stale-server bug
 /// (running binaries older than the latest source) can be checked for on demand.
 /// </summary>
-// TODO: stays in Common because Common ServerBinaryStaleness and ToolTelemetry use it; re-check in 6e
 public static class ServerBuildInfo
 {
     public static readonly string Version;

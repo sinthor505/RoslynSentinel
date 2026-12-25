@@ -214,6 +214,7 @@ public sealed record FileCandidate(string Path, int Distance, bool SameFileName)
 /// whose case sensitivity depends on whether <c>x</c> is statically a string or a
 /// <see cref="FilePathWrapper"/>. See docs/current/design/design_read_chokepoint.md step 5.
 /// </summary>
+// TODO: interim in Common (text that lower layers throw): the not-found and ambiguous texts need typed facts before it can move up
 public static class DocumentLookup
 {
     private const int MaxClosestPaths = 5;
