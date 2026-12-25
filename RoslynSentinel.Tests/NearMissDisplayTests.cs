@@ -240,15 +240,14 @@ public class NearMissDisplayTests
             (ContosoShippingKindsPath, ContosoShippingKindsSource),
             (ContosoCheckoutPath, ContosoCheckoutSource));
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip on the return expression",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(ContosoCheckoutPath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: $"public ShippingKinds Pick() => ShippingKinds.{WrongName};"));
 
-        Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
-        var first = result.ErrorData?.StructuredDetail?.FirstOrDefault();
+        var first = result?.StructuredDetail?.FirstOrDefault();
         Assert.That(first, Is.Not.Null, "errorData.structuredDetail[0] must be present");
         return System.Text.Json.JsonSerializer.Serialize(first, RoslynSentinel.Common.Envelope.WireJson.Options);
     }

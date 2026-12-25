@@ -109,15 +109,15 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator class and make it implement IPriced",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
-            newContent: "public class DiscountPricingCalculator : IPriced"));
+            newContent: "public class DiscountPricingCalculator : IPriced");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result?.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public class DiscountPricingCalculator : IPriced"));
@@ -136,17 +136,17 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method and change its body in one batch",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "=> a;", NewContent = "=> a * 0.9m;" },
-            ]));
+            ]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result?.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("=> a * 0.9m;"), "the model's own text must be kept for the file it edited");
@@ -173,14 +173,14 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = InMemoryWorkspace.Create((PricingRelativePath, pricingWithSelfCall), (CheckoutRelativePath, CheckoutSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
-            newContent: "CalculateDiscountedTotal(decimal a)"));
+            newContent: "CalculateDiscountedTotal(decimal a)");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(a) + 1m"));
@@ -210,15 +210,15 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = InMemoryWorkspace.Create((PricingRelativePath, pricingWithConstructor), (CheckoutRelativePath, CheckoutSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator class on its declaration line only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
-            newContent: "public class DiscountPricingCalculator"));
+            newContent: "public class DiscountPricingCalculator");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result?.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("public class DiscountPricingCalculator"));
@@ -240,15 +240,14 @@ public class ReplaceSnippetRenameLiftTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "extract a base calculation and rename in one edit",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal a) => a;",
             newContent: "public decimal CalculateBaseDiscount(decimal a) => a;\n    public decimal CalculateDiscountedTotal(decimal a) => CalculateBaseDiscount(a);"));
 
-        Assert.That(result.IsError, Is.True, "an ambiguous rename must not be lifted");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("introduces new compiler errors"));
@@ -275,17 +274,16 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = InMemoryWorkspace.Create((PricingRelativePath, overloadedPricing), (CheckoutRelativePath, CheckoutSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename one overload on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
-        Assert.That(result.IsError, Is.True, "an overloaded old name must not be lifted");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("Applied as RenameSymbol"));
+            Assert.That(result?.Message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalcDisc(1m)"));
         }
     }
@@ -308,17 +306,16 @@ public class ReplaceSnippetRenameLiftTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the class and one overload in one edit",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator\n{\n    public decimal CalcDisc(decimal a) => a;",
             newContent: "public class DiscountPricingCalculator\n{\n    public decimal CalculateDiscountedTotal(decimal a) => a;"));
 
-        Assert.That(result.IsError, Is.True, "an unresolvable entry must refuse the whole lift");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("Applied as RenameSymbol"));
+            Assert.That(result?.Message, Does.Not.Contain("Applied as RenameSymbol"));
             Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing));
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("OrderPricingCalculator c"));
         }
@@ -333,15 +330,15 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator class and its discount method in one edit",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator\n{\n    public decimal CalcDisc(decimal a) => a;\n}",
-            newContent: "public class DiscountPricingCalculator\n{\n    public decimal CalculateDiscountedTotal(decimal a) => a;\n}"));
+            newContent: "public class DiscountPricingCalculator\n{\n    public decimal CalculateDiscountedTotal(decimal a) => a;\n}");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var summary = result.SuccessData?.ReplacementResult?.Summary ?? string.Empty;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var summary = result?.ReplacementResult?.Summary ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("decimal F(DiscountPricingCalculator c) => c.CalculateDiscountedTotal(1m);"));
@@ -364,28 +361,26 @@ public class ReplaceSnippetRenameLiftTests
         const string callerLine = "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m);";
 
         // 1. A caller edit that is rejected (it adds a member with an undeclared name) and so is remembered; it keeps the old call line in its newContent.
-        var rejected = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var rejected = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "add a helper beside the caller",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: callerLine,
             newContent: callerLine + "\n    int G() => undeclaredName;"));
-        Assert.That(rejected.IsError, Is.True, "the caller edit must be rejected so that it is remembered");
 
         // 2. The declaration rename is lifted and rewrites the caller file.
         var lifted = await RenameMethodDeclarationOnly(workspace);
         Assert.That(lifted.IsError, Is.False, lifted.ErrorData?.Message);
 
         // 3. oldContent is the caller's old text, which the lift removed: an ordinary not-found, without the rejected-origin note.
-        var notFound = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var notFound = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "edit the caller again using its old text",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: callerLine,
             newContent: "decimal F(OrderPricingCalculator c) => 0m;"));
 
-        Assert.That(notFound.IsError, Is.True);
-        Assert.That(notFound.ErrorData?.Message, Does.Not.Contain("comes from your rejected edit's newContent"));
+        Assert.That(notFound?.Message, Does.Not.Contain("comes from your rejected edit's newContent"));
     }
 
     // Batch G R3 T2: the model blamed the rename for errors that came from the rest of its edit. When the trial rename was clean and the remaining
@@ -399,15 +394,14 @@ public class ReplaceSnippetRenameLiftTests
         var originalPricing = workspace.ReadText(PricingRelativePath);
         var originalCheckout = workspace.ReadText(CheckoutRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method and change its body",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal a) => a;",
             newContent: "public decimal CalculateDiscountedTotal(decimal a) => undeclaredValue;"));
 
-        Assert.That(result.IsError, Is.True, "the rest of the edit is broken, so the lift cannot apply");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("the rename itself was clean"));
@@ -482,15 +476,14 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = InMemoryWorkspace.Create((PricingRelativePath, overloadedPricing), (CheckoutRelativePath, CheckoutSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename one overload on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Not auto-applied as RenameSymbol: method CalcDisc does not resolve to exactly one symbol"));
     }
 
@@ -502,15 +495,14 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateTwoMethodWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename both methods in one edit",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal a) => a;\n    public decimal CalcTax(decimal a, decimal rate) => a * rate;",
             newContent: "public decimal CalculateDiscountedTotal(decimal a) => a;\n    public decimal ComputeTax(decimal a, decimal rate) => a * rate;"));
 
-        Assert.That(result.IsError, Is.True);
-        var facts = result.ErrorData!.Facts.OfType<EditNextStep>().ToList();
+        var facts = result.Facts.OfType<EditNextStep>().ToList();
         var renames = facts
             .Where(f => f.Key == EditNextStepKey.RenameBreaksUses)
             .SelectMany(f => new[] { (f.OldName, f.NewName!) }
@@ -536,15 +528,15 @@ public class ReplaceSnippetRenameLiftTests
         using var workspace = CreateTwoMethodWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename both methods in one edit",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal a) => a;\n    public decimal CalcTax(decimal a, decimal rate) => a * rate;",
-            newContent: "public decimal CalculateDiscountedTotal(decimal a) => a;\n    public decimal ComputeTax(decimal a, decimal rate) => a * rate;"));
+            newContent: "public decimal CalculateDiscountedTotal(decimal a) => a;\n    public decimal ComputeTax(decimal a, decimal rate) => a * rate;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var items = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [];
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var items = ((ReplaceSnippetResult)result).ReplacementResult!.OtherData ?? [];
         var verdicts = items.Where(f => f.Source == "EditImpact").Select(f => f.Message).ToList();
         using (Assert.EnterMultipleScope())
         {
@@ -566,31 +558,29 @@ public class ReplaceSnippetRenameLiftTests
         Assert.That((await RenameMethodDeclarationOnly(workspace)).IsError, Is.False);
         const string staleOld = "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m);";
 
-        var stale = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var stale = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "edit the caller line with its old text",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: staleOld,
             newContent: "decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(2m);"));
 
-        Assert.That(stale.IsError, Is.True);
-        Assert.That(stale.ErrorData?.Message, Does.Contain("OrderCheckout.cs:5 was rewritten by the rename lift earlier: it now reads 'decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(1m);'. Re-read the file or use the new text."));
+        Assert.That(stale?.Message, Does.Contain("OrderCheckout.cs:5 was rewritten by the rename lift earlier: it now reads 'decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(1m);'. Re-read the file or use the new text."));
 
         // A later successful write of the file forgets the rows: the same stale text then gets the plain not-found error.
-        var write = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var write = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "edit the caller line using its current text",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "c.CalculateDiscountedTotal(1m)",
-            newContent: "c.CalculateDiscountedTotal(2m)"));
-        Assert.That(write.IsError, Is.False, write.ErrorData?.Message);
-        var again = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+            newContent: "c.CalculateDiscountedTotal(2m)");
+        Assert.That(ServiceError.IsError(write), Is.False);
+        var again = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the stale text again",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: staleOld,
             newContent: "decimal F(OrderPricingCalculator c) => c.CalculateDiscountedTotal(3m);"));
-        Assert.That(again.IsError, Is.True);
-        Assert.That(again.ErrorData?.Message, Does.Not.Contain("was rewritten by"));
+        Assert.That(again?.Message, Does.Not.Contain("was rewritten by"));
     }
 }

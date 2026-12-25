@@ -83,20 +83,19 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip on the return expression",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: "public ShippingKinds Pick() => ShippingKinds.Oovernight;"));
 
-        Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         AssertEnumMemberSlipNearMiss(detail);
 
         // The wire form: SentinelToolFactory.NullOmittingSdkOptions is camelCase and WhenWritingNull, so a present
         // nearMisses array is written in full.
-        var json = JsonSerializer.Serialize(result.ErrorData, RoslynSentinel.Common.Envelope.WireJson.Options);
+        var json = JsonSerializer.Serialize(result, RoslynSentinel.Common.Envelope.WireJson.Options);
         Assert.That(json, Does.Contain("\"nearMisses\":[{"));
     }
 
@@ -105,14 +104,13 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => WholeFileTools(workspace).WriteFileTool(
+        var result = await ServiceError.ExpectAsync(() => WholeFileTools(workspace).WriteFileTool(
             reason: "rewrite the checkout file with the enum member slip",
             operation: WriteFileOperation.ReplaceFile,
             filePath: workspace.PathOf(CheckoutRelativePath),
             content: SlippedCheckoutSource));
 
-        Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
-        AssertEnumMemberSlipNearMiss(DetailOf(result.ErrorData));
+        AssertEnumMemberSlipNearMiss(DetailOf(result));
     }
 
     [Test]
@@ -120,15 +118,14 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
             reason: "replace the Pick method with the enum member slip",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(CheckoutRelativePath),
             memberName: "Pick",
             newMemberSource: "public ShippingKinds Pick() => ShippingKinds.Oovernight;", autoStage: true));
 
-        Assert.That(result.IsError, Is.True, "the unresolved enum member must be rejected by the compile gate");
-        AssertEnumMemberSlipNearMiss(DetailOf(result.ErrorData));
+        AssertEnumMemberSlipNearMiss(DetailOf(result));
     }
 
     [Test]
@@ -136,20 +133,19 @@ public class NearMissRejectionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce an undeclared type, which is not a member slip",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "public ShippingKinds Pick() => ShippingKinds.Overnight;",
             newContent: "public ShippingKinds Pick() => new UnknownCarrier();"));
 
-        Assert.That(result.IsError, Is.True, "the undeclared type must be rejected by the compile gate");
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         Assert.That(detail.Diagnostics, Has.Some.Matches<DiagnosticInfo>(d => d!.Id == "CS0246"), "the rejection carries the CS0246 diagnostic");
         Assert.That(detail.NearMisses, Is.Null, "no member diagnostic, so the detector reports no near miss");
 
         // The wire form omits a null nearMisses (NullOmittingSdkOptions is WhenWritingNull); the diagnostics still ride along.
-        var json = JsonSerializer.Serialize(result.ErrorData, RoslynSentinel.Common.Envelope.WireJson.Options);
+        var json = JsonSerializer.Serialize(result, RoslynSentinel.Common.Envelope.WireJson.Options);
         Assert.That(json, Does.Contain("\"diagnostics\":[{"), "precondition: the detail is on the wire");
         Assert.That(json, Does.Not.Contain("nearMisses"));
     }

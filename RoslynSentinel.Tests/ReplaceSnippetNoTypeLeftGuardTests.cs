@@ -55,7 +55,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "clear the whole interface file by replacing its entire content with nothing",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(InterfaceRelativePath),
@@ -64,14 +64,13 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
-            Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
-            Assert.That(result.ErrorData?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "IOrderPricingCalculator" }), "the fact names the types the Member remove calls are built from");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-            Assert.That(result.ErrorData?.Message, Does.Contain("IOrderPricingCalculator.cs"));
-            Assert.That(result.ErrorData?.Message, Does.Contain("declares IOrderPricingCalculator"), "the refusal lists the declared type even when there is one");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain(workspace.PathOf(InterfaceRelativePath)), "the refusal names the workspace-relative path, not an absolute one");
+            Assert.That(result?.Message, Does.Contain("no type declaration"));
+            Assert.That(result?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "IOrderPricingCalculator" }), "the fact names the types the Member remove calls are built from");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+            Assert.That(result?.Message, Does.Contain("IOrderPricingCalculator.cs"));
+            Assert.That(result?.Message, Does.Contain("declares IOrderPricingCalculator"), "the refusal lists the declared type even when there is one");
+            Assert.That(result?.Message, Does.Not.Contain("<TypeName>"));
+            Assert.That(result?.Message, Does.Not.Contain(workspace.PathOf(InterfaceRelativePath)), "the refusal names the workspace-relative path, not an absolute one");
         }
         Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(originalInterface), "a refused edit must not write the file");
     }
@@ -83,7 +82,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalTwoTypes = workspace.ReadText(TwoTypesRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "clear the whole two-type file by replacing its entire content with nothing",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
@@ -92,11 +91,10 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-            Assert.That(result.ErrorData?.Message, Does.Contain("declares First, Second"));
-            Assert.That(result.ErrorData?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "First", "Second" }), "each declared type gets its own Member remove call");
-            Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+            Assert.That(result?.Message, Does.Contain("declares First, Second"));
+            Assert.That(result?.Facts.OfType<NoTypeLeftHint>().Single().TypeNames, Is.EqualTo(new[] { "First", "Second" }), "each declared type gets its own Member remove call");
+            Assert.That(result?.Message, Does.Not.Contain("<TypeName>"));
         }
         Assert.That(workspace.ReadText(TwoTypesRelativePath), Is.EqualTo(originalTwoTypes), "a refused edit must not write the file");
     }
@@ -107,14 +105,14 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the second class and keep the first",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
-            newContent: ""));
+            newContent: "");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(TwoTypesRelativePath), Does.Contain("public class First"));
@@ -130,7 +128,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         var originalPricing = workspace.ReadText(PricingRelativePath);
         var originalInterface = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "annotate the calculator and clear the interface file in one batch",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -141,9 +139,8 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "a batch that empties a file must be refused as a whole");
-            Assert.That(result.ErrorData?.Message, Does.Contain("ReplaceSnippet batch: "));
-            Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
+            Assert.That(result?.Message, Does.Contain("ReplaceSnippet batch: "));
+            Assert.That(result?.Message, Does.Contain("no type declaration"));
         }
         using (Assert.EnterMultipleScope())
         {
@@ -158,7 +155,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = InMemoryWorkspace.Create((EmptyRelativePath, ""), (InterfaceRelativePath, InterfaceSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "insert a class into a file that was emptied earlier",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(EmptyRelativePath),
@@ -167,11 +164,10 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True, "an empty file has no text for oldContent to match");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData?.Message, Does.Contain("is empty"));
-            Assert.That(result.ErrorData?.Facts.OfType<EmptyFileHint>().Count(), Is.EqualTo(1));
-            Assert.That(result.ErrorData?.Message, Does.Contain("Empty.cs"));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result?.Message, Does.Contain("is empty"));
+            Assert.That(result?.Facts.OfType<EmptyFileHint>().Count(), Is.EqualTo(1));
+            Assert.That(result?.Message, Does.Contain("Empty.cs"));
         }
         Assert.That(workspace.ReadText(EmptyRelativePath), Is.EqualTo(""));
     }
@@ -188,12 +184,12 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
             var content = "public class EmptyHolder { }";
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "restore the emptied file with new content", filePath: emptyPath, content: content));
+            var result = await tools.WorkspaceFileEdit.CreateFile(reason: "restore the emptied file with new content", filePath: emptyPath, content: content);
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-                Assert.That(((ApplyChangesResult)result.SuccessData!).OtherData?.Count(item => item.Source == OtherDataItem.Sources.CreateFile), Is.EqualTo(1));
+                Assert.That(ServiceError.IsError(result), Is.False);
+                Assert.That(((ApplyChangesResult)result).OtherData?.Count(item => item.Source == OtherDataItem.Sources.CreateFile), Is.EqualTo(1));
             }
             Assert.That(await workspaceManager.ReadCommittedTextAsync(emptyPath), Is.EqualTo(content));
         }
@@ -235,7 +231,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var original = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
+        var result = await ServiceError.ExpectAsync(() => DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the only type through a unified diff",
             action: action,
             filePath: workspace.PathOf(InterfaceRelativePath),
@@ -243,8 +239,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
         }
     }
@@ -255,7 +250,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var original = workspace.ReadText(InterfaceRelativePath);
 
-        var result = await TestCall.Run(() => DiffTools(workspace).ApplyDiffTool(
+        var result = await ServiceError.ExpectAsync(() => DiffTools(workspace).ApplyDiffTool(
             reason: "remove the only type through ApplyDiff",
             changesetFormat: ChangesetFormat.diff,
             action: action,
@@ -264,8 +259,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
         }
     }
@@ -275,14 +269,14 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => DiffTools(workspace).ApplyUnifiedDiffTool(
+        var result = await DiffTools(workspace).ApplyUnifiedDiffTool(
             reason: "remove the namespace line through a unified diff",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(InterfaceRelativePath),
-            unifiedDiff: RemoveNamespaceDiff));
+            unifiedDiff: RemoveNamespaceDiff);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(((ApplyChangesResult)result.SuccessData!).OtherData ?? [], "IOrderPricingCalculator");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertNamespaceWarning(((ApplyChangesResult)result).OtherData ?? [], "IOrderPricingCalculator");
         Assert.That(workspace.ReadText(InterfaceRelativePath), Does.Not.Contain(NamespaceLine));
     }
 
@@ -292,15 +286,15 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the namespace line from the two-type file",
             action: action,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: NamespaceLine,
-            newContent: ""));
+            newContent: "");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var payload = (ReplaceSnippetResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var payload = (ReplaceSnippetResult)result;
         var items = action == ProposedChangeAction.apply ? payload.ReplacementResult!.OtherData : payload.OtherData;
         AssertNamespaceWarning(items ?? [], "First", "Second");
     }
@@ -311,13 +305,13 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the namespace line in a batch",
             action: ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]));
+            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertNamespaceWarning(((ReplaceSnippetResult)result).ReplacementResult!.OtherData ?? [], "First", "Second");
     }
 
     [Test]
@@ -326,15 +320,15 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceRange(
+        var result = await tools.WorkspaceFileEdit.ReplaceRange(
             reason: "delete the namespace line as a range",
             filePath: workspace.PathOf(TwoTypesRelativePath),
             firstLineText: NamespaceLine,
             lastLineText: NamespaceLine,
-            newContent: ""));
+            newContent: "");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        AssertNamespaceWarning(((ReplaceSnippetResult)result).ReplacementResult!.OtherData ?? [], "First", "Second");
     }
 
     [Test]
@@ -343,15 +337,15 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "remove the second class and keep the namespace",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(TwoTypesRelativePath),
             oldContent: "public class Second { public int B() => 2; }",
-            newContent: ""));
+            newContent: "");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var nested = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var nested = ((ReplaceSnippetResult)result).ReplacementResult!;
         Assert.That(nested.SucceededFiles, Has.Count.EqualTo(1));
         Assert.That((nested.OtherData ?? []).Select(finding => finding.Source), Does.Not.Contain("NamespaceRemoved"));
     }
@@ -377,12 +371,11 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             using var workspaceManager = CreateFakeOver(directory);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
-            var result = await TestCall.Run(() => tools.WorkspaceFileEdit.CreateFile(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
+            var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.CreateFile(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(result.IsError, Is.True);
-                Assert.That(result.ErrorData?.Message, Does.Contain("already exists"));
+                Assert.That(result?.Message, Does.Contain("already exists"));
                 Assert.That(workspaceManager.WorkspaceVersion, Is.Zero, "a refused CreateFile must not apply anything");
                 Assert.That(await workspaceManager.ReadCommittedTextAsync(existingPath), Is.Null, "a refused CreateFile must not add the document");
             }

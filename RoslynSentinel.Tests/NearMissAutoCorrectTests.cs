@@ -88,20 +88,20 @@ public class NearMissAutoCorrectTests
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
         using var scope = NearMissRecorder.Begin();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip on the return expression",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine));
+            newContent: SlippedLine);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written instead of rejected");
+            Assert.That(ServiceError.IsError(result), Is.False);
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
-            Assert.That(NearMissItemsOf(result.SuccessData), Has.Count.EqualTo(1), "one NearMiss item per replaced token");
-            Assert.That(NearMissItemsOf(result.SuccessData).Any(f => f.Severity == FindingSeverity.Caution), Is.True);
-            Assert.That(NearMissItemsOf(result.SuccessData).Any(f => f.Message.Contains("Oovernight") && f.Message.Contains("Overnight")), Is.True,
+            Assert.That(NearMissItemsOf(result), Has.Count.EqualTo(1), "one NearMiss item per replaced token");
+            Assert.That(NearMissItemsOf(result).Any(f => f.Severity == FindingSeverity.Caution), Is.True);
+            Assert.That(NearMissItemsOf(result).Any(f => f.Message.Contains("Oovernight") && f.Message.Contains("Overnight")), Is.True,
                 "Show mode: a finding names both the wrong and the corrected spelling");
             Assert.That(scope.Records, Has.Count.EqualTo(1), "the substitution is recorded once");
             Assert.That(scope.Records[0].Tool, Is.EqualTo("ReplaceSnippet"));
@@ -117,15 +117,14 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace(TwoCandidateShippingKindsSource);
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip when two names are in range",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
             newContent: SlippedLine));
 
-        Assert.That(result.IsError, Is.True, "two candidates in range mean no unique correction, so the edit is rejected");
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         Assert.That(detail.NearMisses, Is.Not.Null, "the near miss hint still rides along with the rejection");
         Assert.That(detail.NearMisses!, Has.Count.EqualTo(1));
         var candidateNames = detail.NearMisses![0].Candidates.Select(c => c.Name).ToList();
@@ -143,15 +142,14 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the enum member slip together with an unrelated type error",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
             newContent: $"{SlippedLine}\n        public int Other() => \"text\";"));
 
-        Assert.That(result.IsError, Is.True, "an error that is not a near miss means no partial fix");
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(detail.Diagnostics, Has.Some.Matches<DiagnosticInfo>(d => d!.Id == "CS0117"), "the slip is among the diagnostics");
@@ -169,15 +167,14 @@ public class NearMissAutoCorrectTests
             (LegacyRelativePath, LegacyKindsSource));
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Show);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce a slip whose wrong spelling is declared on another type",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
             newContent: SlippedLine));
 
-        Assert.That(result.IsError, Is.True, "a wrong name declared elsewhere is never corrected");
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         Assert.That(detail.NearMisses, Is.Not.Null, "precondition: the detector reports the near miss");
         Assert.That(detail.NearMisses![0].WrongNameDeclaredElsewhere, Is.True, "precondition: the wrong name is declared on LegacyKinds");
         Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the rejected edit wrote nothing");
@@ -214,15 +211,15 @@ public class NearMissAutoCorrectTests
         using var workspace = CreateWorkspace();
         using var options = NearMissOptions.OverrideForCurrentContext(autoCorrect: true, nameDisplay: NearMissNameDisplay.Hide);
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce the unique slip with the name display hidden",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: OriginalLine,
-            newContent: SlippedLine));
+            newContent: SlippedLine);
 
-        Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written");
-        var messages = NearMissItemsOf(result.SuccessData).Select(f => f.Message).ToList();
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var messages = NearMissItemsOf(result).Select(f => f.Message).ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(messages, Has.Some.Contains("ShippingKinds.Overnight"), "Hide mode states the corrected line");

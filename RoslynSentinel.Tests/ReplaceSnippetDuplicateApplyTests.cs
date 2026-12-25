@@ -32,28 +32,28 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;"));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+            newContent: "public int Total() => 2;");
+        Assert.That(ServiceError.IsError(first), Is.False);
         var afterFirst = workspace.ReadText(relativePath);
 
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same edit again in the same turn",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;"));
+            newContent: "public int Total() => 2;");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
-            Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
-            Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first.SuccessData?.ChangeId));
-            Assert.That(second.SuccessData?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
+            Assert.That(ServiceError.IsError(second), Is.False);
+            Assert.That(second?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
+            Assert.That(second?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first?.ChangeId));
+            Assert.That(second?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }
@@ -65,23 +65,22 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "public int Total() => 2;"));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+            newContent: "public int Total() => 2;");
+        Assert.That(ServiceError.IsError(first), Is.False);
 
-        var other = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var other = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "edit a line that was never in the file",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 7;",
             newContent: "public int Total() => 3;"));
 
-        Assert.That(other.IsError, Is.True);
-        Assert.That(other.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), other.ErrorData.Message);
+        Assert.That(other.ErrorCode, Is.EqualTo(FailureCode.NotFound), other.Message);
     }
 
     [Test]
@@ -91,13 +90,13 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, Source));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the total from 1 to 2 with tab-indented newContent",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "\t\t\tpublic int Total() => 2;"));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+            newContent: "\t\t\tpublic int Total() => 2;");
+        Assert.That(ServiceError.IsError(first), Is.False);
         var afterFirst = workspace.ReadText(relativePath);
         using (Assert.EnterMultipleScope())
         {
@@ -105,18 +104,18 @@ public class ReplaceSnippetDuplicateApplyTests
             Assert.That(afterFirst, Does.Contain("    public int Total() => 2;"));
         }
 
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same tab-indented edit again in the same turn",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(relativePath),
             oldContent: "public int Total() => 1;",
-            newContent: "\t\t\tpublic int Total() => 2;"));
+            newContent: "\t\t\tpublic int Total() => 2;");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
-            Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
-            Assert.That(second.SuccessData?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first.SuccessData?.ChangeId));
+            Assert.That(ServiceError.IsError(second), Is.False);
+            Assert.That(second?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("already applied"));
+            Assert.That(second?.ReplacementResult?.Summary ?? string.Empty, Does.Contain("changeId " + first?.ChangeId));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }
@@ -149,24 +148,24 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, FourMemberSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change all four values",
             action: ProposedChangeAction.apply,
-            batchEdits: FourEdits(workspace.PathOf(relativePath))));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+            batchEdits: FourEdits(workspace.PathOf(relativePath)));
+        Assert.That(ServiceError.IsError(first), Is.False);
         var afterFirst = workspace.ReadText(relativePath);
 
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "send the same batch again in the same turn",
             action: ProposedChangeAction.apply,
-            batchEdits: FourEdits(workspace.PathOf(relativePath))));
+            batchEdits: FourEdits(workspace.PathOf(relativePath)));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.IsError, Is.False, second.ErrorData?.Message);
-            Assert.That(second.SuccessData?.ChangeId, Is.Null);
-            Assert.That(second.SuccessData?.ReplacementResult?.SucceededFiles, Is.Empty);
-            Assert.That(second.SuccessData?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
+            Assert.That(ServiceError.IsError(second), Is.False);
+            Assert.That(second?.ChangeId, Is.Null);
+            Assert.That(second?.ReplacementResult?.SucceededFiles, Is.Empty);
+            Assert.That(second?.ReplacementResult?.NoOpFiles, Is.EquivalentTo(new[] { workspace.PathOf(relativePath) }));
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }
@@ -178,24 +177,23 @@ public class ReplaceSnippetDuplicateApplyTests
         using var workspace = InMemoryWorkspace.Create((relativePath, FourMemberSource));
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "change all four values",
             action: ProposedChangeAction.apply,
-            batchEdits: FourEdits(workspace.PathOf(relativePath))));
-        Assert.That(first.IsError, Is.False, first.ErrorData?.Message);
+            batchEdits: FourEdits(workspace.PathOf(relativePath)));
+        Assert.That(ServiceError.IsError(first), Is.False);
         var afterFirst = workspace.ReadText(relativePath);
 
         var edits = FourEdits(workspace.PathOf(relativePath));
         edits.Add(new SnippetEdit { FilePath = workspace.PathOf(relativePath), OldContent = "public int Fifth() => 5;", NewContent = "public int Fifth() => 50;" });
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "repeat the batch with one item that was never applied",
             action: ProposedChangeAction.apply,
             batchEdits: edits));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.IsError, Is.True);
-            Assert.That(second.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), second.ErrorData?.Message);
+            Assert.That(second?.ErrorCode, Is.EqualTo(FailureCode.NotFound), second?.Message);
             Assert.That(workspace.ReadText(relativePath), Is.EqualTo(afterFirst));
         }
     }

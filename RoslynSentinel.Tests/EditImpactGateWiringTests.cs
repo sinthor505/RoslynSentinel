@@ -52,13 +52,13 @@ public class EditImpactGateWiringTests
         InMemoryWorkspace.Create((PricingRelativePath, PricingSource), (CheckoutRelativePath, CheckoutSource));
 
     // The declaration-only rename that broke the OrderCheckout caller in the 2026-11-09 chain evals, made through Member.
-    private static Task<SentinelCallToolResult<object>> RenameDeclarationThroughMemberAsync(InMemoryWorkspace workspace) =>
-        TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
+    private static Task<object> RenameDeclarationThroughMemberAsync(InMemoryWorkspace workspace) =>
+        RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
             reason: "rename the discount method on its declaration only",
             operation: MemberAction.replace,
             filePath: workspace.PathOf(PricingRelativePath),
             memberName: "CalcDisc",
-            newMemberSource: "public decimal CalculateDiscountedTotal(decimal a) => a;", autoStage: true));
+            newMemberSource: "public decimal CalculateDiscountedTotal(decimal a) => a;", autoStage: true);
 
     [Test]
     public async Task Member_DeclarationOnlyRename_RejectionCarriesTheEditImpactLineAndRenameSymbolNextStepAsync()
@@ -66,18 +66,16 @@ public class EditImpactGateWiringTests
         using var workspace = CreateWorkspace();
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await RenameDeclarationThroughMemberAsync(workspace);
+        var result = await ServiceError.ExpectAsync(() => RenameDeclarationThroughMemberAsync(workspace));
 
-        Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), result.ErrorData.Message);
-        var message = result.ErrorData.Message;
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), result.Message);
+        var message = result.Message;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
-            Assert.That(result.ErrorData.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
-            var verdict = result.ErrorData.StructuredDetail!.OfType<EditImpactDetail>().Single().Verdicts.Single();
+            var verdict = result.StructuredDetail!.OfType<EditImpactDetail>().Single().Verdicts.Single();
             Assert.That(verdict.NextStep, Is.Not.Null.And.Not.Contains("RenameSymbol"));
         }
         Assert.That(workspace.ReadText(PricingRelativePath), Is.EqualTo(originalPricing), "a rejected edit must not write file A");
@@ -88,10 +86,9 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await RenameDeclarationThroughMemberAsync(workspace);
+        var result = await ServiceError.ExpectAsync(() => RenameDeclarationThroughMemberAsync(workspace));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("This edit renames CalcDisc"), "precondition: the analyzer text must be present for the duplicate check to mean anything");
         Assert.That(message, Does.Not.Contain(UntouchedSentence), "the analyzer text already names the untouched caller; the fallback sentence would repeat it");
     }
@@ -183,9 +180,9 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await RenameDeclarationThroughMemberAsync(workspace);
+        var result = await ServiceError.ExpectAsync(() => RenameDeclarationThroughMemberAsync(workspace));
 
-        AssertBreaksUsesOfCalcDisc(result.ErrorData);
+        AssertBreaksUsesOfCalcDisc(result);
     }
 
     [Test]
@@ -215,15 +212,14 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => WholeFileTools(workspace).WriteFileTool(
+        var result = await ServiceError.ExpectAsync(() => WholeFileTools(workspace).WriteFileTool(
             reason: "rewrite the pricing file with the method renamed",
             operation: WriteFileOperation.ReplaceFile,
             filePath: workspace.PathOf(PricingRelativePath),
             content: RenamedPricingSource));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), "the message text keeps the edit-impact report");
-        AssertBreaksUsesOfCalcDisc(result.ErrorData);
+        Assert.That(result.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"), "the message text keeps the edit-impact report");
+        AssertBreaksUsesOfCalcDisc(result);
     }
 
     [Test]
@@ -231,15 +227,14 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyDiffTool(
+        var result = await ServiceError.ExpectAsync(() => WholeFileTools(workspace).ApplyDiffTool(
             reason: "apply the renamed pricing file as a change set",
             changesetFormat: ChangesetFormat.files,
             action: ProposedChangeAction.apply,
             changes: new Dictionary<string, string> { [workspace.PathOf(PricingRelativePath)] = RenamedPricingSource }));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
-        AssertBreaksUsesOfCalcDisc(result.ErrorData);
+        Assert.That(result.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
+        AssertBreaksUsesOfCalcDisc(result);
     }
 
     [Test]
@@ -248,15 +243,14 @@ public class EditImpactGateWiringTests
         using var workspace = CreateWorkspace();
         const string unifiedDiff = "@@ -3,4 +3,4 @@\n public class OrderPricingCalculator\n {\n-    public decimal CalcDisc(decimal a) => a;\n+    public decimal CalculateDiscountedTotal(decimal a) => a;\n }\n";
 
-        var result = await TestCall.Run(() => WholeFileTools(workspace).ApplyUnifiedDiffTool(
+        var result = await ServiceError.ExpectAsync(() => WholeFileTools(workspace).ApplyUnifiedDiffTool(
             reason: "rename the discount method with a unified diff",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             unifiedDiff: unifiedDiff));
 
-        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData!.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
-        AssertBreaksUsesOfCalcDisc(result.ErrorData);
+        Assert.That(result.Message, Does.Contain("This edit renames CalcDisc to CalculateDiscountedTotal"));
+        AssertBreaksUsesOfCalcDisc(result);
     }
 
     // A created file only adds declarations, so it cannot break a use in another file by the symbol diff (no breaksUses verdict is possible here);
@@ -266,14 +260,13 @@ public class EditImpactGateWiringTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.CreateFile(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.CreateFile(
             reason: "create a file that does not compile",
             filePath: workspace.PathOf("ContosoOrders.Core/OrderAudit.cs"),
             content: "namespace ContosoOrders.Core;\n\nclass OrderAudit\n{\n    int F() => MissingName;\n}\n"));
 
-        Assert.That(result.IsError, Is.True);
-        var detail = DetailOf(result.ErrorData);
+        var detail = DetailOf(result);
         Assert.That(detail.Diagnostics, Has.Some.Matches<DiagnosticInfo>(d => d!.Id == "CS0103"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("CS0103"), "the message text is unchanged");
+        Assert.That(result.Message, Does.Contain("CS0103"), "the message text is unchanged");
     }
 }

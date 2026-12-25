@@ -50,22 +50,21 @@ public class ReplaceSnippetCrossFileRejectionTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalPricing = workspace.ReadText(PricingRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal a)",
             newContent: "CalculateDiscountedTotal(decimal a)"));
 
-        Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             // The edit-impact analyzer recognises the rename and replaces the generic
             // untouched-file sentence with a rename next-step fact.
             Assert.That(message, Does.Contain("renamed CalcDisc -> CalculateDiscountedTotal"));
             Assert.That(message, Does.Contain("OrderCheckout.cs"));
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.RenameBreaksUses));
             Assert.That(message, Does.Not.Contain("Next step:").And.Not.Contain("RenameSymbol"));
             Assert.That(message, Does.Contain("is declared in"));
             Assert.That(message, Does.Not.Contain("isn't accessible the way it was called"));
@@ -163,20 +162,19 @@ public class ReplaceSnippetCrossFileRejectionTests
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
         var originalCheckout = workspace.ReadText(CheckoutRelativePath);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the call site while the declaration keeps the old name",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "c.CalcDisc(1m)",
             newContent: "c.CalculateDiscountedTotal(1m)"));
 
-        Assert.That(result.IsError, Is.True, "a caller-only rename must be rejected by the compile gate");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("introduces new compiler errors"));
             Assert.That(message, Does.Not.Contain("this edit did not change"));
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
+            Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
         }
         Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(originalCheckout), "a rejected edit must not write file B");
     }
@@ -187,16 +185,16 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the declaration and its caller in one batch call",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
                 new SnippetEdit { FilePath = workspace.PathOf(CheckoutRelativePath), OldContent = "c.CalcDisc(1m)", NewContent = "c.CalculateDiscountedTotal(1m)" },
-            ]));
+            ]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(PricingRelativePath), Does.Contain("CalculateDiscountedTotal(decimal a)"));
@@ -211,16 +209,16 @@ public class ReplaceSnippetCrossFileRejectionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var result = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var result = await tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the declaration and its caller in one batch call",
             action: ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal a)", NewContent = "CalculateDiscountedTotal(decimal a)" },
                 new SnippetEdit { FilePath = workspace.PathOf(CheckoutRelativePath), OldContent = "c.CalcDisc(1m)", NewContent = "c.CalculateDiscountedTotal(1m)" },
-            ]));
+            ]);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.SuccessData?.ChangeId, Is.Null);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(result?.ChangeId, Is.Null);
     }
 }

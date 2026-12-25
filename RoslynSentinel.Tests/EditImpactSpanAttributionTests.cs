@@ -50,18 +50,17 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the local on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
             newContent: "var scaled = amount * rate;"));
 
-        Assert.That(result.IsError, Is.True, "the later use of the old local name is outside the snippet and must break");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
             Assert.That(message, Does.Contain("renames local discount to scaled"));
             Assert.That(message, Does.Contain("renamed local discount -> scaled"));
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
@@ -75,18 +74,17 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the parameter in the signature only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalcDisc(decimal amount, decimal discountRate)"));
 
-        Assert.That(result.IsError, Is.True, "the body still uses the old parameter name, outside the snippet");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
+            Assert.That(result.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Local));
             Assert.That(message, Does.Contain("renames parameter rate to discountRate"));
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"));
             Assert.That(message, Does.Contain("1 use(s) outside your edit"));
@@ -94,7 +92,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(message, Does.Not.Contain("likely a typo"), "a name the edit renamed away is not a typo");
             Assert.That(message, Does.Not.Contain("Closest name"), "a name the edit renamed away has no closest-name suggestion");
         }
-        var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
+        var verdicts = result?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         Assert.That(verdicts, Has.Count.EqualTo(1), string.Join(" | ", verdicts.Select(v => $"{v.Kind} {v.DeclarationKind} {v.OldName}->{v.NewName} {v.Verdict}")));
         Assert.That(verdicts[0], Has.Property("DeclarationKind").EqualTo("parameter").And.Property("Verdict").EqualTo("breaksUses"));
     }
@@ -126,16 +124,15 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = InMemoryWorkspace.Create((ValidatorRelativePath, ValidatorSource));
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "retype the parameter of the two-argument overload only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(ValidatorRelativePath),
             oldContent: "public bool Validate(Dictionary<string, int> changes, int limit)",
             newContent: "public bool Validate(SortedDictionary<string, int> changes, int limit)"));
 
-        Assert.That(result.IsError, Is.True, "the forwarding overload still passes a Dictionary");
-        var message = result.ErrorData?.Message ?? string.Empty;
-        var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
+        var message = result?.Message ?? string.Empty;
+        var verdicts = result?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         var verdict = verdicts.Single(v => v.Kind == "signatureChanged");
         using (Assert.EnterMultipleScope())
         {
@@ -143,7 +140,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(verdict.NextStep, Does.Contain("ChangeValidator.cs:9 (in the edited file, outside your replaced text)"));
             Assert.That(verdict.NextStep, Does.Contain("Options: edit the declaration").And.Contain("make one call that edits"));
             Assert.That(verdict.NextStep, Does.Not.Contain("ChangeSignature").And.Not.Contain("MethodSignature").And.Not.Contain("ReplaceSnippet"));
-            var fact = result.ErrorData!.Facts.OfType<EditNextStep>().First();
+            var fact = result.Facts.OfType<EditNextStep>().First();
             Assert.That((fact.Key, fact.SignatureToolsFit), Is.EqualTo((EditNextStepKey.SignatureRetyped, false)));
             Assert.That(workspace.ReadText(ValidatorRelativePath), Does.Contain("Validate(Dictionary<string, int> changes, int limit)"), "nothing is written");
         }
@@ -157,15 +154,14 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the method and its parameter in the signature only, and add a helper",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public decimal CalcDisc(decimal amount, decimal rate)",
             newContent: "private static decimal MultiplyAmountAndRate(decimal amount, decimal rate) => amount * rate;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)"));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"), message);
@@ -181,7 +177,7 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the method and its parameter in the signature only, and add a helper",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
@@ -189,15 +185,14 @@ public class EditImpactSpanAttributionTests
             // The helper has another parameter list than the method: the lift's symbol diff refuses to pair a rename when two added methods share its shape (test (a) covers that shape).
             newContent: "private static decimal Double(decimal amount) => amount * 2m;\n\n    public decimal CalculateDiscountedTotal(decimal amount, decimal discountRate)"));
 
-        Assert.That(result.IsError, Is.True, "the body still uses the old parameter name");
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("trial was rolled back"), "the lift was tried: " + message);
             Assert.That(message, Does.Contain("renamed parameter rate -> discountRate"), message);
             Assert.That(message, Does.Contain("use(s) outside your edit"), message);
         }
-        var verdicts = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
+        var verdicts = result?.StructuredDetail?.OfType<EditImpactDetail>().Single().Verdicts ?? [];
         Assert.That(verdicts.Any(v => v.DeclarationKind == "parameter"), Is.True, string.Join(" | ", verdicts.Select(v => $"{v.Kind} {v.DeclarationKind} {v.OldName}->{v.NewName} {v.Verdict}")));
     }
 
@@ -222,15 +217,14 @@ public class EditImpactSpanAttributionTests
             }
             """));
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the out variable on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(readerPath),
             oldContent: "out var parsed))",
             newContent: "out var value))"));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("renames local parsed to value"));
@@ -244,18 +238,17 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "introduce a typo inside the snippet",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "return amount - discount;",
             newContent: "return amount - missingName;"));
 
-        Assert.That(result.IsError, Is.True);
-        var message = result.ErrorData?.Message ?? string.Empty;
+        var message = result?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.Facts.OfType<EditNextStep>(), Is.Empty, "an error inside the edit with no unapplied sibling stays a plain compiler error");
+            Assert.That(result.Facts.OfType<EditNextStep>(), Is.Empty, "an error inside the edit with no unapplied sibling stays a plain compiler error");
             Assert.That(message, Does.Not.Contain("Edit impact"));
             Assert.That(message, Does.Contain("missingName"));
         }
@@ -269,23 +262,21 @@ public class EditImpactSpanAttributionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the calculator and give it a base interface",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "public class OrderPricingCalculator",
             newContent: "public class StandardPricingCalculator : IPricingPolicyContract"));
-        Assert.That(first.IsError, Is.True, "IPricingPolicyContract is declared nowhere, so call 1 is rejected");
 
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the interface",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
             newContent: "decimal F(IPricingPolicyContract c) => 1m;"));
 
-        Assert.That(second.IsError, Is.True);
-        var message = second.ErrorData?.Message ?? string.Empty;
+        var message = second?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Not.Contain("your other edit of"));
@@ -323,7 +314,7 @@ public class EditImpactSpanAttributionTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.That(siblingTask.IsCompleted, Is.False, "the sibling must still be in flight, with no rejection recorded yet");
 
-        var caller = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var caller = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the interface",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
@@ -334,11 +325,10 @@ public class EditImpactSpanAttributionTests
         var sibling = await siblingTask;
 
         Assert.That(sibling.IsError, Is.False, "the sibling declares the interface, so it applies");
-        Assert.That(caller.IsError, Is.True);
-        var message = caller.ErrorData?.Message ?? string.Empty;
+        var message = caller?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(caller.ErrorData!.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Unapplied));
+            Assert.That(caller.Facts.OfType<EditNextStep>().First().Key, Is.EqualTo(EditNextStepKey.Unapplied));
             Assert.That(message, Does.Contain("IPricingPolicyContract is declared nowhere in the solution"));
             Assert.That(message, Does.Contain("your other edit of OrderPricingCalculator.cs"));
         }
@@ -351,23 +341,21 @@ public class EditImpactSpanAttributionTests
         using var workspace = CreateWorkspace();
         var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager);
 
-        var first = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var first = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "add a policy field with a misspelled type",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
             newContent: "IPricingPolicyContrct policy = null!;\n            var discount = amount * rate;"));
-        Assert.That(first.IsError, Is.True, "IPricingPolicyContrct is declared nowhere, so call 1 is rejected");
 
-        var second = await TestCall.Run(() => tools.WorkspaceFileEdit.ReplaceSnippet(
+        var second = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "point the caller at the same misspelled type",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(CheckoutRelativePath),
             oldContent: "decimal F(OrderPricingCalculator c) => c.CalcDisc(1m, 2m);",
             newContent: "decimal F(IPricingPolicyContrct c) => 1m;"));
 
-        Assert.That(second.IsError, Is.True);
-        var message = second.ErrorData?.Message ?? string.Empty;
+        var message = second?.Message ?? string.Empty;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Not.Contain("your other edit of"));
@@ -383,15 +371,14 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalculateTotal(decimal amount, decimal rate)"));
 
-        Assert.That(result.IsError, Is.True);
-        var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
+        var detail = result?.StructuredDetail?.OfType<EditImpactDetail>().Single();
         Assert.That(detail, Is.Not.Null, "structuredDetail is one {verdicts, diagnostics} item");
         Assert.That(detail!.Verdicts, Has.Count.EqualTo(1));
         Assert.That(detail.Diagnostics.Concat(detail.Verdicts.SelectMany(v => v.BrokenUses)).Any(d => d.Id == "CS1061"), Is.True, "the single path carries its compiler diagnostics too, in a verdict's brokenUses or in diagnostics");
@@ -405,7 +392,7 @@ public class EditImpactSpanAttributionTests
             Assert.That(verdict.Verdict, Is.EqualTo("breaksUses"));
             Assert.That(verdict.BrokenUseCount, Is.EqualTo(1));
             Assert.That(verdict.BrokenUses.Single().FilePath.ToString(), Does.EndWith("OrderCheckout.cs"));
-            var fact = result.ErrorData!.Facts.OfType<EditNextStep>().Single();
+            var fact = result.Facts.OfType<EditNextStep>().Single();
             Assert.That((fact.Key, fact.OldName, fact.NewName), Is.EqualTo((EditNextStepKey.RenameBreaksUses, "CalcDisc", "CalculateTotal")));
             Assert.That(fact.DocCommentId, Does.StartWith("M:ContosoOrders.Core.OrderPricingCalculator.CalcDisc("));
             Assert.That(fact.DeclarationFile, Is.EqualTo(new Common.Paths.FilePathWrapper(workspace.PathOf(PricingRelativePath)).ToString()));
@@ -415,7 +402,7 @@ public class EditImpactSpanAttributionTests
 
         // The wire form: camelCase properties, the verdict named in plain text. The compiler diagnostics ride in verdicts[].brokenUses;
         // the top-level diagnostics key is present but may be empty, since no diagnostic is sent twice.
-        var json = System.Text.Json.JsonSerializer.Serialize(result.ErrorData, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+        var json = System.Text.Json.JsonSerializer.Serialize(result, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
         Assert.That(json, Does.Not.Contain("suggestedTool").And.Contain("\"nextStep\":"));
         Assert.That(json, Does.Contain("\"verdicts\":[{").And.Contain("\"diagnostics\":[").And.Contain("\"brokenUses\":[{").And.Contain("\"verdict\":\"breaksUses\"").And.Contain("\"kind\":\"renamed\"").And.Contain("\"brokenUseCount\":1"));
     }
@@ -426,15 +413,14 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
             newContent: "CalculateTotal(decimal amount, decimal rate)"));
 
-        Assert.That(result.IsError, Is.True);
-        var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
+        var detail = result?.StructuredDetail?.OfType<EditImpactDetail>().Single();
         Assert.That(detail, Is.Not.Null, "structuredDetail is one {verdicts, diagnostics} item");
         var carried = detail!.Verdicts.SelectMany(v => v.BrokenUses).ToList();
         Assert.That(carried.Any(d => d.Id == "CS1061"), Is.True, "the CS1061 diagnostic rides in the verdict's brokenUses");
@@ -448,7 +434,7 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(false);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method inside a batch",
             action: ProposedChangeAction.apply,
             batchEdits:
@@ -456,8 +442,7 @@ public class EditImpactSpanAttributionTests
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = "CalcDisc(decimal amount, decimal rate)", NewContent = "CalculateTotal(decimal amount, decimal rate)" },
             ]));
 
-        Assert.That(result.IsError, Is.True);
-        var detail = result.ErrorData?.StructuredDetail?.OfType<EditImpactDetail>().Single();
+        var detail = result?.StructuredDetail?.OfType<EditImpactDetail>().Single();
         Assert.That(detail, Is.Not.Null);
         using (Assert.EnterMultipleScope())
         {
@@ -474,15 +459,15 @@ public class EditImpactSpanAttributionTests
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "rename the discount method on its declaration only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "CalcDisc(decimal amount, decimal rate)",
-            newContent: "CalculateTotal(decimal amount, decimal rate)"));
+            newContent: "CalculateTotal(decimal amount, decimal rate)");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var finding = (((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).SingleOrDefault(f => f.Source == "EditImpact");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var finding = (((ReplaceSnippetResult)result).ReplacementResult!.OtherData ?? []).SingleOrDefault(f => f.Source == "EditImpact");
         Assert.That(finding, Is.Not.Null, "a lifted write carries its verdict as a finding");
         Assert.That(finding!.Message, Does.Contain("verdict=lifted").And.Contain("kind=renamed").And.Contain("old=CalcDisc").And.Contain("new=CalculateTotal"));
     }
@@ -492,14 +477,14 @@ public class EditImpactSpanAttributionTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
+        var result = await RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceFileEdit.ReplaceSnippet(
             reason: "change the body only",
             action: ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: "var discount = amount * rate;",
-            newContent: "var discount = amount * rate * 2m;"));
+            newContent: "var discount = amount * rate * 2m;");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).Any(f => f.Source == "EditImpact"), Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That((((ReplaceSnippetResult)result).ReplacementResult!.OtherData ?? []).Any(f => f.Source == "EditImpact"), Is.False);
     }
 }
