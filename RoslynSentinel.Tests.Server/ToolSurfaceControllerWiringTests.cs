@@ -81,7 +81,7 @@ public class ToolSurfaceControllerWiringTests
         using var host = BuildHost(ClaudeLeanMode);
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
 
-        ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { $"--toolsets={GitRemoteTool}" });
+        ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { $"--additional-tools={GitRemoteTool}" });
         var snapshot = controller.Refresh("startup");
 
         Assert.That(snapshot.Version, Is.EqualTo(1));

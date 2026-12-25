@@ -681,8 +681,8 @@ public class McpToolsetControlTests
     [Test]
     public async Task StartupToolsets_Declarations_ListsTheSetInTheFirstToolsList()
     {
-        // --toolsets takes names now: the declaration tools are addressed by tool name, not by the retired group name.
-        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", startupArgs: new[] { "--toolsets=Declaration,ModifyEnum,TypedMember" });
+        // --additional-tools takes names: the declaration tools are addressed by tool name, not by the retired group name.
+        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean", startupArgs: new[] { "--additional-tools=Declaration,ModifyEnum,TypedMember" });
 
         var names = await live.ToolNamesAsync();
 
@@ -705,10 +705,10 @@ public class McpToolsetControlTests
     [Test]
     public void ApplyStartupToolsets_UnknownName_WarnsAndAppliesNothingFromThatList()
     {
-        // An unknown --toolsets name rejects the whole list (ToolsetValidationException), so GitRemote is not applied either.
+        // An unknown --additional-tools name rejects the whole list (ToolsetValidationException), so GitRemote is not applied either.
         using var host = BuildHost(advanced: true, "claude-lean");
 
-        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=nope,GitRemote" });
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--additional-tools=nope,GitRemote" });
 
         Assert.That(warnings, Has.Count.EqualTo(1));
         Assert.That(warnings[0], Does.Contain("nope"));
@@ -727,10 +727,10 @@ public class McpToolsetControlTests
             Assert.That(warnings[0], Does.Contain("--mode"));
         }
 
-        // --toolsets is the runtime list, not a surface flag, so a legacy flag beside it gives no legacy warning.
+        // --additional-tools is the runtime list, not a surface flag, so a legacy flag beside it gives no legacy warning.
         using (var host = BuildHost(advanced: true, "claude-lean"))
         {
-            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration", "--mode=all" });
+            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--additional-tools=Declaration", "--mode=all" });
 
             Assert.That(warnings.Any(w => w.Contains("--mode", StringComparison.Ordinal)), Is.False);
         }
@@ -742,10 +742,26 @@ public class McpToolsetControlTests
         // Every registered tool is reachable by name on every server, so a name outside the claude-lean set is applied silently on the Workspace host.
         using var host = BuildHost(advanced: true, "Workspace");
 
-        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration" });
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--additional-tools=Declaration" });
 
         Assert.That(warnings, Is.Empty);
         Assert.That(host.Services.GetRequiredService<ToolSurfaceController>().RuntimeToolNames, Does.Contain("Declaration"));
+    }
+
+    [Test]
+    public void AdditionalTools_ClassAndToolsetNames_AreApplied()
+    {
+        using var host = BuildHost(advanced: true, "claude-lean");
+        var lean = ShippedToolsets.Resolve(["claude-lean"]).EnabledToolNames;
+        var fromToolset = ShippedToolsets.Resolve(["testcategories"]).EnabledToolNames.Except(lean).ToArray();
+        Assert.That(fromToolset, Is.Not.Empty, "precondition: the toolset adds tools to claude-lean");
+
+        var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--additional-tools=DeclarationTools,testcategories" });
+
+        Assert.That(warnings, Is.Empty);
+        var runtime = host.Services.GetRequiredService<ToolSurfaceController>().RuntimeToolNames;
+        Assert.That(runtime, Does.Contain("Declaration"));
+        Assert.That(runtime, Is.SupersetOf(fromToolset));
     }
 
     [Test]

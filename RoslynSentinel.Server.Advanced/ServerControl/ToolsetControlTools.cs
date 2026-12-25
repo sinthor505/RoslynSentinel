@@ -80,7 +80,7 @@ public class ToolsetControlTools
         // What changed is in the result's own fields; only a change needs the note about the client's tool list.
         return change.Changed
             ? change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl,
-                "A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect.")])
+                "A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from " + ToolSurfaceNames.AdditionalToolsFlag + ". A client that does not refresh its tool list after this call needs a /mcp reconnect.")])
             : change;
     }
 }

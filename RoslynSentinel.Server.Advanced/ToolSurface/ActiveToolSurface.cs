@@ -70,7 +70,7 @@ public record ActiveToolSurface
     /// the startup rule (<see cref="IsToolAllowed"/> accepts the name AND either the tool is in
     /// <see cref="ToolSurfaceNames.AlwaysAvailable"/> or a class declaring it is in <see cref="ActiveToolClasses"/>), or,
     /// once the live snapshot is built, a snapshot row for the tool whose origin is a runtime toolset (switched on
-    /// through McpToolsetControl or restored at startup by --toolsets). Before the first snapshot (or on a surface not
+    /// through McpToolsetControl or restored at startup by --additional-tools). Before the first snapshot (or on a surface not
     /// bound with <see cref="WithLiveSnapshot"/>) only the startup rule applies. Error and hint text uses it to avoid
     /// telling a model to call a tool it cannot see.</summary>
     public bool IsCallable(string toolName)

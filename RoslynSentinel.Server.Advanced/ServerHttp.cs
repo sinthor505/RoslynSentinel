@@ -91,7 +91,7 @@ public class ServerHttp
         var logger = app.Services.GetRequiredService<ILoggerFactory>()
                         .CreateLogger("RoslynSentinel.HttpHost.Advanced");
 
-        // --toolsets: switch the requested on-demand toolsets on before the host starts, so the client's first tools/list already has them.
+        // --additional-tools: switch the requested on-demand toolsets on before the host starts, so the client's first tools/list already has them.
         foreach (var warning in ServerStartupHelpers.ApplyStartupToolsets(app.Services, args))
         {
             if (logger.IsEnabled(LogLevel.Warning))

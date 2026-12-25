@@ -5,7 +5,7 @@
 // one that does not open it only sees the change on its next tools/list.
 // No [NonParallelizable]: nothing here mutates process-wide state (see AssemblyInfo.cs). Each test owns its WebApplication
 // and its port. The helpers are copied from McpToolsetControlTests.LiveServer, which is private to that class and is not changed.
-// Names: the plan wrote the toolset "declarations", but McpToolsetControl names and --toolsets now resolve tool and class
+// Names: the plan wrote the toolset "declarations", but McpToolsetControl names and --additional-tools now resolve tool and class
 // names only (the set name is rejected), so the tests enable the declarations toolset's tool TypedMember by name.
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -239,7 +239,7 @@ public class HttpToolsetEnablementTests
     [Test]
     public async Task StartupToolsets_AppearForPerRequestClient()
     {
-        await using var server = await HttpLiveServer.StartAsync(protocolVersion: null, startupArgs: ["--toolsets=TypedMember"]);
+        await using var server = await HttpLiveServer.StartAsync(protocolVersion: null, startupArgs: ["--additional-tools=TypedMember"]);
 
         Assert.That(await server.ToolNamesAsync(), Does.Contain(TypedMember));
     }

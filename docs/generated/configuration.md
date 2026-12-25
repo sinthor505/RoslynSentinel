@@ -160,6 +160,7 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ServerHostSettings.AdditionalTools | `--additional-tools` |  | string | `(none)` | Server | Startup | Tool, class or toolset names switched on at startup in addition to the tool surface, comma separated. |
 | ServerHostSettings.BaseRepoDir | `--base-repo-dir` |  | string | `(none)` | Server | Startup | Base directory used to resolve relative solution paths. |
 | ServerHostSettings.Bind | `--bind` |  | HttpBindScope | `Loopback` | Server | Startup | Interfaces the HTTP host listens on, loopback by default. |
 | ServerHostSettings.ExcludeTools | `--exclude-tools` |  | string | `(none)` | Server | Startup | Tool class names to deactivate even when a mode selects them, comma separated. |
@@ -179,7 +180,6 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | ServerHostSettings.Solution | `--solution` |  | string | `(none)` | Server | Startup | Solution file loaded at startup. |
 | ServerHostSettings.StepId | `--step-id` |  | string | `(none)` | Server | Startup | Step identifier stamped onto every log line. |
 | ServerHostSettings.Testing | `--testing` |  | bool | `false` | Server | Startup | Testing operating mode, separate from tool activation. |
-| ServerHostSettings.Toolsets | `--toolsets` |  | string | `(none)` | Server | Startup | On-demand toolset names switched on at startup, comma separated. |
 | ServerHostSettings.Transport | `--transport` |  | string | `stdio` | Server | Startup | Transport served by the process; stdio when absent. |
 
 ## Test run retention

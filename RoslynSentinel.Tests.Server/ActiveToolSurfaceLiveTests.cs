@@ -104,7 +104,7 @@ public class ActiveToolSurfaceLiveTests
         var surface = host.Services.GetRequiredService<ActiveToolSurface>();
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
 
-        ServerStartupHelpers.ApplyStartupToolsets(host.Services, ["--toolsets=GitRemote"]);
+        ServerStartupHelpers.ApplyStartupToolsets(host.Services, ["--additional-tools=GitRemote"]);
         controller.Refresh("startup");
 
         Assert.That(surface.IsCallable("GitRemote"), Is.True);

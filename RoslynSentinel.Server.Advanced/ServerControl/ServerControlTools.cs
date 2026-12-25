@@ -26,6 +26,7 @@ using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.CallArgs;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced.ServerControl;
 
@@ -251,9 +252,9 @@ public class ServerControlTools
      string? toolset = null,
      [Description("LaunchTestInstance, instead of toolset: comma-separated tool or class names, or *.")]
      string? tools = null,
-     [Description("Comma-separated tool, class or toolset names. LaunchTestInstance: the child's --toolsets. StopServer: added to the restarted server's enabled tools.")]
+     [Description("Comma-separated tool, class or toolset names. LaunchTestInstance: the child's " + ToolSurfaceNames.AdditionalToolsFlag + ". StopServer: added to the restarted server's enabled tools.")]
      string? additionalTools = null,
-     [Description("StopServer: false = restart from the configured --toolsets, not the current ones.")]
+     [Description("StopServer: false = restart from the configured " + ToolSurfaceNames.AdditionalToolsFlag + ", not the current tools.")]
      bool keepToolsets = true,
      int? pid = null,
      RequestContext<CallToolRequestParams>? requestContext = null,
@@ -418,7 +419,7 @@ public class ServerControlTools
         if (!keepToolsets && added.Count == 0)
         {
             store.Clear();
-            return "Tools after restart: configured --toolsets.";
+            return $"Tools after restart: configured {ToolSurfaceNames.AdditionalToolsFlag}.";
         }
 
         IReadOnlyCollection<string> addedTools = added;

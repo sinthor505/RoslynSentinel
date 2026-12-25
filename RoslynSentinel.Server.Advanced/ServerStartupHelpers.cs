@@ -131,19 +131,19 @@ public static class ServerStartupHelpers
     public static HashSet<string> ParseHideTools(string[] args) => ParseNameList(ReadHostSetting(ServerHostSettings.HideToolsSetting, args));
 
     /// <summary>
-    /// Reads the comma-separated <c>--toolsets</c> list as tool, class or toolset names, in the order given and without
+    /// Reads the comma-separated <c>--additional-tools</c> list as tool, class or toolset names, in the order given and without
     /// duplicates. Validation is <see cref="ToolsetResolver.ResolveNames"/>'s, done by <see cref="ApplyStartupToolsets"/>.
     /// </summary>
     public static IReadOnlyList<string> ParseToolsetNames(string[] args) =>
-        ParseNameList(ReadHostSetting(ServerHostSettings.ToolsetsSetting, args)).ToList();
+        ParseNameList(ReadHostSetting(ServerHostSettings.AdditionalToolsSetting, args)).ToList();
 
     /// <summary>
-    /// Switches on the <c>--toolsets</c> names (tool, class or toolset names) at startup. Call it after the host is built and
+    /// Switches on the <c>--additional-tools</c> names (tool, class or toolset names) at startup. Call it after the host is built and
     /// BEFORE the host starts, so the first tools/list already contains the tools. Returns one warning per problem (empty = clean).
     /// When a <see cref="TabToolsetStateStore"/> is registered, the tool names saved by an earlier run replace the
-    /// <c>--toolsets</c> names (names the registry does not have are dropped, with one warning for the whole restore), and every
+    /// <c>--additional-tools</c> names (names the registry does not have are dropped, with one warning for the whole restore), and every
     /// later runtime change is written back to the tab's state file through <see cref="ToolsetService.RuntimeNamesChanged"/>.
-    /// An unknown <c>--toolsets</c> name is reported as a configuration problem with candidates and nothing from that list is applied.
+    /// An unknown <c>--additional-tools</c> name is reported as a configuration problem with candidates and nothing from that list is applied.
     /// Never throws: a bad toolset list must not stop the server, which can still run with a smaller surface.
     /// </summary>
     public static IReadOnlyList<string> ApplyStartupToolsets(IServiceProvider services, string[] args)
@@ -206,7 +206,7 @@ public static class ServerStartupHelpers
         {
             if (enable.Count > 0 || disable.Count > 0)
             {
-                warnings.Add($"--toolsets={string.Join(",", enable)} ignored: this server has no toolset service.");
+                warnings.Add($"{ToolSurfaceNames.AdditionalToolsFlag}={string.Join(",", enable)} ignored: this server has no toolset service.");
             }
 
             return warnings;
@@ -257,20 +257,20 @@ public static class ServerStartupHelpers
             var change = toolsetService.SetEnabled(names, enabled, restoredToolSets);
             if (change.Refused.Count > 0)
             {
-                warnings.Add($"--toolsets: not applied (locked or always on): {string.Join(", ", change.Refused)}.");
+                warnings.Add($"{ToolSurfaceNames.AdditionalToolsFlag}: not applied (locked or always on): {string.Join(", ", change.Refused)}.");
             }
         }
         catch (ToolsetValidationException ex)
         {
             // Same shape as a startup-configuration problem (Step 10): the flag, the unknown name and its candidates.
-            var setting = ServerHostSettings.ToolsetsSetting;
+            var setting = ServerHostSettings.AdditionalToolsSetting;
             warnings.Add(StartupSettings.DescribeProblems(ex.Problems
                 .Select(p => new ConfigurationProblem(ConfigurationProblemKind.PostConfigure, setting.Name, setting.Flag, null, p.Name, null, p.Candidates))
                 .ToList()));
         }
         catch (InvalidOperationException ex)
         {
-            warnings.Add($"--toolsets={string.Join(",", names)} not applied: {ex.Message}");
+            warnings.Add($"{ToolSurfaceNames.AdditionalToolsFlag}={string.Join(",", names)} not applied: {ex.Message}");
         }
     }
 

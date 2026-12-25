@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Git;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Engines.BuildTest;
 
@@ -221,8 +222,8 @@ public sealed class TestInstanceLauncher
             await WaitForInitializeAsync(handle, url, exited.Task, logPaths, cancellationToken);
 
             // An unknown name does not stop the child; it prints the problem (a PostConfigure line) before it listens.
-            // --tools path: the child then serves McpServerStatus only. additionalTools (--toolsets) path: the base surface
-            // still serves and the whole --toolsets list is not applied. Fail the launch either way instead of returning
+            // --tools path: the child then serves McpServerStatus only. additionalTools (--additional-tools) path: the base surface
+            // still serves and the whole --additional-tools list is not applied. Fail the launch either way instead of returning
             // an instance that lacks the requested tools; the failure text below is path-neutral and quotes the child's line.
             if (surface.Kind == TestInstanceSurfaceKind.Tools || !string.IsNullOrWhiteSpace(additionalTools))
             {
@@ -424,7 +425,7 @@ public sealed class TestInstanceLauncher
 
         if (!string.IsNullOrWhiteSpace(additionalTools))
         {
-            yield return "--toolsets=" + additionalTools.Trim();
+            yield return ToolSurfaceNames.AdditionalToolsFlag + "=" + additionalTools.Trim();
         }
 
         yield return "--solution=" + solutionPath;

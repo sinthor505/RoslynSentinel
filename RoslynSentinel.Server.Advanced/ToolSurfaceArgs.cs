@@ -9,6 +9,7 @@ namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>Startup settings that select the tool surface.</summary>
 [StartupSettingGroup("Tool surface", PostConfigure = nameof(ResolveSurface))]
+[RemovedFlag("--toolsets", ToolSurfaceNames.AdditionalToolsFlag)]
 public static class ToolSurfaceSettings
 {
     private static ToolsetResolveResult? _resolved;

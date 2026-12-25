@@ -1,5 +1,5 @@
 // Coverage for ServerStartupHelpers.ApplyStartupToolsets with a per-tab toolset file: the saved toolsets
-// replace the --toolsets argument at startup, and a later toolset change is written back to the file.
+// replace the --additional-tools argument at startup, and a later toolset change is written back to the file.
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -40,12 +40,12 @@ public class StartupToolsetRestoreTests
     }
 
     [Test]
-    public void StateFile_ReplacesToolsetsArg()
+    public void StateFile_ReplacesAdditionalToolsArg()
     {
         new TabToolsetStateStore(_dir, null).Save(new[] { "GitRemote" }, Array.Empty<string>());
         var (service, store, provider) = Build();
 
-        ServerStartupHelpers.ApplyStartupToolsets(provider, new[] { "--toolsets=DeclarationTools" });
+        ServerStartupHelpers.ApplyStartupToolsets(provider, new[] { "--additional-tools=DeclarationTools" });
 
         Assert.That(service.DynamicToolNames, Does.Contain("GitRemote"));
         Assert.That(service.DynamicToolNames, Does.Not.Contain("Declaration"));
@@ -54,11 +54,11 @@ public class StartupToolsetRestoreTests
     }
 
     [Test]
-    public void NoStateFile_UsesToolsetsArg()
+    public void NoStateFile_UsesAdditionalToolsArg()
     {
         var (service, store, provider) = Build();
 
-        ServerStartupHelpers.ApplyStartupToolsets(provider, new[] { "--toolsets=DeclarationTools" });
+        ServerStartupHelpers.ApplyStartupToolsets(provider, new[] { "--additional-tools=DeclarationTools" });
 
         Assert.That(service.DynamicToolNames, Is.EquivalentTo(new[] { "Declaration" }));
         Assert.That(store.RestoredAtStartup, Is.False);

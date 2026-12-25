@@ -313,12 +313,13 @@ public class TestInstanceLauncherTests
     {
         var lean = new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean);
         var withToolsets = TestInstanceLauncher.BuildServerArguments(lean, "git", "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
-        Assert.That(withToolsets, Does.Contain("--toolsets=git"));
+        Assert.That(withToolsets, Does.Contain("--additional-tools=git"));
+        Assert.That(withToolsets.Any(arg => arg.StartsWith("--mode=", StringComparison.Ordinal)), Is.False);
 
         foreach (var blank in new string?[] { null, "", "   " })
         {
             var args = TestInstanceLauncher.BuildServerArguments(lean, blank, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
-            Assert.That(args.Any(arg => arg.StartsWith("--toolsets=", StringComparison.Ordinal)), Is.False, $"blank toolsets '{blank}' emits no flag");
+            Assert.That(args.Any(arg => arg.StartsWith("--additional-tools=", StringComparison.Ordinal)), Is.False, $"blank additionalTools '{blank}' emits no flag");
         }
     }
 
@@ -523,7 +524,7 @@ public class TestInstanceLauncherTests
         }
     }
 
-    /// <summary>An unknown name in <c>additionalTools</c> (the child's --toolsets) leaves the child serving its base surface; the
+    /// <summary>An unknown name in <c>additionalTools</c> (the child's --additional-tools) leaves the child serving its base surface; the
     /// launch must still fail with InvalidArgument, track nothing and leave no process running.</summary>
     [Test]
     [Explicit("Starts the real server process (~10-30 s); run by name: TestInstanceLauncher_EndToEnd")]

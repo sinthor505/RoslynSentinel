@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -29,7 +30,7 @@ public static class ServerHostSettings
 
     public static readonly StartupSetting<string?> HideToolsSetting = StartupSetting.String("--hide-tools", null, null, "Tool names dropped from the claude-lean allow-list, comma separated.", SettingScope.Server);
 
-    public static readonly StartupSetting<string?> ToolsetsSetting = StartupSetting.String("--toolsets", null, null, "On-demand toolset names switched on at startup, comma separated.", SettingScope.Server);
+    public static readonly StartupSetting<string?> AdditionalToolsSetting = StartupSetting.String(ToolSurfaceNames.AdditionalToolsFlag, null, null, "Tool, class or toolset names switched on at startup in addition to the tool surface, comma separated.", SettingScope.Server);
 
     public static readonly StartupSetting<int?> PortSetting = StartupSetting.NullableInt("--port", null, "HTTP host port; zero lets the operating system pick one.", SettingScope.Server);
 

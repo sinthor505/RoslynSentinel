@@ -473,7 +473,7 @@ public class ServerControlToolsTests
 
             Assert.That(File.Exists(Path.Combine(stateDir, TabToolsetStateStore.FileName)), Is.False);
             Assert.That(store.Load(), Is.Null);
-            Assert.That(line, Does.Contain("configured --toolsets"));
+            Assert.That(line, Does.Contain("configured --additional-tools"));
         }
         finally
         {
@@ -519,6 +519,22 @@ public class ServerControlToolsTests
         Assert.That(result.ErrorData!.Message, Does.Contain("'notASet'"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("'FileTools'"));
         Assert.That(result.ErrorData!.Message, Does.Contain("The server was not stopped"));
+    }
+
+    // The names are checked before the confirmation guard, so an unconfirmed call shows the check and stops nothing.
+    [TestCase("FileTools", FailureCode.ConfirmationRequired)]
+    [TestCase("notASet", FailureCode.InvalidArgument)]
+    public async Task AdditionalTools_ClassName_IsAccepted(string name, string expected)
+    {
+        var tools = new ServerControlTools(_workspaceManager, toolsetService: CreateToolsetService());
+
+        var result = await tools.McpServerControlTool(
+            reason: "test message",
+            operation: McpServerControlOperation.StopServer,
+            confirmServerStop: null,
+            additionalTools: name);
+
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expected));
     }
 
     [Test]

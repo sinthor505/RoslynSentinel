@@ -196,6 +196,16 @@ public class ToolSurfaceArgsTests
         Assert.That(change.Changed, Is.False);
     }
 
+    [TestCase("--toolsets=git", "--additional-tools")]
+    public void RemovedFlags_Halt_NamingReplacement(string argument, string replacement)
+    {
+        var report = Configure([argument]);
+
+        Assert.That(report.Halted, Is.True);
+        var problem = report.Problems.Single(p => p.Kind == ConfigurationProblemKind.UnknownFlag);
+        Assert.That(problem.Candidates, Is.EqualTo(new[] { replacement }));
+    }
+
     [TestCase(SettingScope.Server | SettingScope.ServerStdio)]
     [TestCase(SettingScope.Server)]
     public async Task ResolveSurface_RunsUnderStdioAndHttpScopes(SettingScope scope)

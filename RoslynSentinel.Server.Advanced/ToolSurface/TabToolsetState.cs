@@ -43,7 +43,7 @@ public sealed class TabToolsetStateStore
     /// <summary>Session id used to seed the state when the tab's own file does not exist yet.</summary>
     public string? SessionId { get; }
 
-    /// <summary>Tool names the startup configuration (<c>--toolsets</c>) enables for the tab.</summary>
+    /// <summary>Tool names the startup configuration (<c>--additional-tools</c>) enables for the tab.</summary>
     public IReadOnlyList<string> ConfiguredEnabledTools { get; set; } = Array.Empty<string>();
 
     /// <summary>Tool names the startup configuration disables for the tab; empty today, kept so enabled and disabled names travel together.</summary>

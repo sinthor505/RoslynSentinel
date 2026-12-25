@@ -10,6 +10,9 @@ public static class ToolSurfaceNames
     /// <summary>The toolset control tool.</summary>
     public const string ControlTool = "McpToolsetControl";
 
+    /// <summary>The startup flag that switches tool, class or toolset names on, in addition to the surface.</summary>
+    public const string AdditionalToolsFlag = "--additional-tools";
+
     /// <summary>The tool listing and schema lookup tool.</summary>
     public const string SearchTool = "McpToolSearch";
 
