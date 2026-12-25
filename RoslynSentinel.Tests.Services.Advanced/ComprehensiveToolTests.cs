@@ -24,7 +24,7 @@ using RoslynSentinel.Services.Advanced.Generation;
 using RoslynSentinel.Services.Advanced.Refactoring;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category

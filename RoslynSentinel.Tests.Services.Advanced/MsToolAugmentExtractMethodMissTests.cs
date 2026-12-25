@@ -12,7 +12,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 /// <summary>
 /// The method-name miss of MsToolAugmentEngine.ExtractMethodSafeAsync with extractEntireBody, reached through

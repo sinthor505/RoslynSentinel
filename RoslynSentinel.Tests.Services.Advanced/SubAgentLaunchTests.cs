@@ -8,8 +8,9 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Advanced.SubAgent;
+using RoslynSentinel.Tests.Harness;
 
-namespace RoslynSentinel.Tests.Harness;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 /// <summary>
 /// Run naming, argument validation, and the recursion guard on the child server's launch arguments.

@@ -4,7 +4,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Support.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // plan_resolver_writing_tools Step 16: an advanced write tool given a bare file name edits the one loaded file with that
 // name and reports a FileResolved finding; before, it addressed a path at the solution root that holds no document.

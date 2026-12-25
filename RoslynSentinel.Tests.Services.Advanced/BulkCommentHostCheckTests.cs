@@ -11,7 +11,7 @@ using RoslynSentinel.Services.Advanced.Refactoring;
 
 #pragma warning disable CS8618
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // BulkComment checks the model host (ILlmClient.CheckReadyAsync) before its seed write: a client that is not ready makes
 // a real run refuse with the client's code and write nothing, and a dry run (which never calls the model) is unaffected.

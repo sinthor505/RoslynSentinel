@@ -16,7 +16,7 @@ using RoslynSentinel.Common.Data;
 
 #pragma warning disable CS8618
 
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 /// <summary>
 /// Tests for AsyncifyService public methods:

@@ -7,7 +7,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // SubAgentModelRun.AwaitSolutionLoadAsync only waits when a load is running (SolutionLoadStatus.Loading);
 // FakeWorkspaceManager reports that through LoadStatusOverride.

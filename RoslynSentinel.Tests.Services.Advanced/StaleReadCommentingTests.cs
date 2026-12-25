@@ -7,12 +7,13 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Services.Advanced.Refactoring;
+using RoslynSentinel.Tests.Engines.Advanced;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Engines.Core.Support;
 
 #pragma warning disable CS8618
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Stale-read guard through CommentingService.BulkComment (plan_stale_read_guard_followups.md, Steps 5b and 5d, test row H).
 // The seed phase writes through ApplyProposedChangesAsync with RefuseIfObservedStaleQuiet. A target this agent READ

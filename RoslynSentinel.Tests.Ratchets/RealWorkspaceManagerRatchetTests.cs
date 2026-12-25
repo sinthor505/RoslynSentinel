@@ -189,10 +189,10 @@ public class RealWorkspaceManagerRatchetTests
         ]),
         ("File watcher, drift, fold or stale-read against disk",
         [
-            "RoslynSentinel.Tests.Engines.Advanced/StaleReadCommentingTests.cs",
-            "RoslynSentinel.Tests.Engines.Advanced/BulkCommentHostCheckTests.cs",
+            "RoslynSentinel.Tests.Services.Advanced/StaleReadCommentingTests.cs",
+            "RoslynSentinel.Tests.Services.Advanced/BulkCommentHostCheckTests.cs",
             "RoslynSentinel.Tests.Engines.Advanced/StaleReadCodeAugmentEngineTests.cs",
-            "RoslynSentinel.Tests.Asyncify/StaleReadAsyncifyTests.cs",
+            "RoslynSentinel.Tests.Services.Advanced/StaleReadAsyncifyTests.cs",
             "RoslynSentinel.Tests.Asyncify/StaleReadBatchEngineTests.cs",
 "RoslynSentinel.Tests.Common/FoldOnReadTests.cs",
 "RoslynSentinel.Tests.Common/FoldPendingGuardTests.cs",
@@ -259,7 +259,7 @@ public class RealWorkspaceManagerRatchetTests
         ("Real disk-write failure (read-only file) or blob contents",
         [
             "RoslynSentinel.Tests.Asyncify/AsyncBatchEngineFlagOutcomeTests.cs",
-            "RoslynSentinel.Tests.Asyncify/SentinelAsyncifyToolsTests.cs",
+            "RoslynSentinel.Tests.Services.Advanced/SentinelAsyncifyToolsTests.cs",
         ]),
         ("The manager, fake/real parity or the production DI wiring is the subject",
         [

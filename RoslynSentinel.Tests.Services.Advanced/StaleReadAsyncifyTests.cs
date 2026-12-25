@@ -14,7 +14,7 @@ using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 
-namespace RoslynSentinel.Tests.Asyncify;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 // Stale-read guard through the Asyncify family (plan_stale_read_guard_followups.md, Steps 5a and 5d, test row H).
 // Every Asyncify chokepoint call passes RefuseIfObservedStaleQuiet: a target this agent READ (RecordObserved) and that

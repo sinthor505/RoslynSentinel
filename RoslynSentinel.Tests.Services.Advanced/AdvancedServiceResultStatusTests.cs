@@ -7,7 +7,7 @@ using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Advanced.Refactoring;
 
-namespace RoslynSentinel.Tests.Engines.Advanced;
+namespace RoslynSentinel.Tests.Services.Advanced;
 
 [TestFixture]
 public class AdvancedServiceResultStatusTests
