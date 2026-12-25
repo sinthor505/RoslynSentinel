@@ -2,7 +2,7 @@ using System.Globalization;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// evalqueue (scripts/roslynsentinel-evalqueue.ps1) watches the marker file this class writes. It means

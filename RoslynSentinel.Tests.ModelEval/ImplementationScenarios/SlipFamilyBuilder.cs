@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval.ImplementationScenarios;

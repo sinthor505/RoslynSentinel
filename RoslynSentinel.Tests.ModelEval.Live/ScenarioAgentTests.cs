@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.Harness;
 
@@ -175,7 +175,7 @@ public class ScenarioAgentTests
         var directory = environment.SolutionDirectory;
         string systemPrompt;
         string userPrompt;
-        List<RoslynSentinel.Common.AgentLoop.AgentTranscriptTurn> seed;
+        List<RoslynSentinel.AgentLoop.AgentTranscriptTurn> seed;
         var schemaDrift = false;
         var resultDrift = 0;
         if (scenario.ResumeTranscript is not null)

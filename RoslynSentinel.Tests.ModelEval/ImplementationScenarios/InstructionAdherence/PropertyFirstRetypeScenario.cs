@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.ModelEval.ImplementationScenarios.Graders;
 

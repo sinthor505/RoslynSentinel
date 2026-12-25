@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.Harness;
 

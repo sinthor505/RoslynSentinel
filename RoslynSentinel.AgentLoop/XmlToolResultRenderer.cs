@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// <see cref="ToolResultFormat.Xml"/>: raw XML-shaped text, deliberately not well-formed because text is never entity

@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

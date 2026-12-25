@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.Harness;
 

@@ -12,8 +12,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>The outcome token on the first or last non-blank line of a model's final message: DONE:, BLOCKED: or neither.</summary>
 public enum FinalOutcome

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Common.Envelope;

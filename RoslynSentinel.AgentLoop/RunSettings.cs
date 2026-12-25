@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// One sampler value as the run settings block records it, with where the value came from.

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Full record of one <see cref="ModelAgentRunner.RunAsync"/> execution: every message sent to the

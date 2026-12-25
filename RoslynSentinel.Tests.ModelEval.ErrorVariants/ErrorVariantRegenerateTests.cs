@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
@@ -74,8 +74,8 @@ public class ErrorVariantRegenerateTests
             Assert.That(handler.Requests, Has.Count.EqualTo(2), "turn cap E + 1 = 2: both turns generated live, no seed");
             Assert.That(turn1ToolMessage, Does.Contain(VariantOnlyText), "the model read the variant text");
             // The replay runner uses the default tool-result format, so the model sees the rendering of the result, not the raw JSON.
-            var modelFormat = RoslynSentinel.Common.AgentLoop.ToolResultFormatOptions.FromEnvironment();
-            var renderer = RoslynSentinel.Common.AgentLoop.ToolResultRenderers.For(modelFormat);
+            var modelFormat = RoslynSentinel.AgentLoop.ToolResultFormatOptions.FromEnvironment();
+            var renderer = RoslynSentinel.AgentLoop.ToolResultRenderers.For(modelFormat);
             Assert.That(turn1ToolMessage, Does.Contain(renderer.Render(ResultOverride.ApplyToCall(errorCall, variant, null).ResultJson)));
             Assert.That(turn1ToolMessage, Does.Not.Contain(renderer.Render(errorCall.ResultJson)), "not the recorded bytes");
             Assert.That(csvLines, Has.Length.EqualTo(2));

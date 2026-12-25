@@ -2,8 +2,7 @@
 // Content, falling back to its ReasoningContent when Content is blank. These tests pin that choice,
 // so a model that puts its whole answer in reasoning is not reported as an empty success.
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

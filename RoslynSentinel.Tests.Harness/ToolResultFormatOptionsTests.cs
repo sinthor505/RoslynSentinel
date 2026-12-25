@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.Harness;

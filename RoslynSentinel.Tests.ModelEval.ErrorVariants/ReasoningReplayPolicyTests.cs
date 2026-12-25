@@ -5,8 +5,7 @@
 // ROSLYNSENTINEL_REASONING_WINDOW, which is process-wide.
 
 using System.Text.Json;
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

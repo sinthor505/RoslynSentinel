@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.Support.Basic;

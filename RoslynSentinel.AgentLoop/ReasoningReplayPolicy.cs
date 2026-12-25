@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Decides which assistant turns replay their reasoning on the next request. Block mode replays a fixed

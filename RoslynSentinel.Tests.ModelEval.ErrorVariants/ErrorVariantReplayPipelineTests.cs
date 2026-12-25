@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;

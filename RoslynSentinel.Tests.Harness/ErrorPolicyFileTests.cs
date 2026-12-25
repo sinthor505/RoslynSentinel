@@ -1,6 +1,6 @@
 using System.IO;
 using NUnit.Framework;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Server.Advanced;

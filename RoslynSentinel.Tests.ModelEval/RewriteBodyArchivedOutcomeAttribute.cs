@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 [assembly: RoslynSentinel.Tests.ModelEval.RewriteBodyArchivedOutcome]
 
@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// <see cref="ModelTestingResultsArchiver"/> wrote from the test body while the outcome was still
 /// Unfinished. Uses ITestAction (not TearDown) so every fixture that archives from its test body is
 /// covered without touching each class; AfterTest runs after TearDown so the outcome includes
-/// teardown failures. The rewrite logic lives in RoslynSentinel.Common.AgentLoop.PendingArchivedOutcomes.
+/// teardown failures. The rewrite logic lives in RoslynSentinel.AgentLoop.PendingArchivedOutcomes.
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class RewriteBodyArchivedOutcomeAttribute : Attribute, ITestAction

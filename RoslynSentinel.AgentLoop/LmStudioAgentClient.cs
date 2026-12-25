@@ -5,10 +5,9 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Multi-turn, tool-calling LM Studio client for the model-eval harness. Distinct from

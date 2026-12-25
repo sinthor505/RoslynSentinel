@@ -1,5 +1,5 @@
 using System.Text.Json;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.Harness;
 

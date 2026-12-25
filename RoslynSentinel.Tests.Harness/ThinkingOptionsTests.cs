@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.Harness;

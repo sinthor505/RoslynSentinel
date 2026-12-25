@@ -19,15 +19,15 @@ function Assert-That([bool]$Condition, [string]$Name) {
 # count as a delta. $prefix is the logger text before the delta ("LM Studio streaming" or "<backend> streaming").
 function New-CannedLog([string]$prefix) {
     $lines = @(
-        '10:00:00.000 [Info] RoslynSentinel.Common.AgentLoop.ModelAgentRunner: Agent run starting in C:\fixture\sample-01. Exposing 18 tools.'
+        '10:00:00.000 [Info] RoslynSentinel.AgentLoop.ModelAgentRunner: Agent run starting in C:\fixture\sample-01. Exposing 18 tools.'
     )
     $ms = 100
     foreach ($delta in @('Use ', 'ShippingKinds', '.O', 'overn', 'ight', ';')) {
-        $lines += ('10:00:01.{0:000} [Info] RoslynSentinel.Common.LmStudioAgentClient: {1}: {2}' -f $ms, $prefix, $delta)
+        $lines += ('10:00:01.{0:000} [Info] RoslynSentinel.AgentLoop.LmStudioAgentClient: {1}: {2}' -f $ms, $prefix, $delta)
         $ms += 10
     }
-    $lines += ('10:00:02.000 [Info] RoslynSentinel.Common.LmStudioAgentClient: {0}: tool call ReadFile({{"filePath":"ShippingKinds.Oovernight"}})' -f $prefix)
-    $lines += '10:00:03.000 [Info] RoslynSentinel.Common.AgentLoop.ModelAgentRunner: Turn 1: model responded in 00:00:02 - 1 tool call(s).'
+    $lines += ('10:00:02.000 [Info] RoslynSentinel.AgentLoop.LmStudioAgentClient: {0}: tool call ReadFile({{"filePath":"ShippingKinds.Oovernight"}})' -f $prefix)
+    $lines += '10:00:03.000 [Info] RoslynSentinel.AgentLoop.ModelAgentRunner: Turn 1: model responded in 00:00:02 - 1 tool call(s).'
     return ($lines -join "`n") + "`n"
 }
 

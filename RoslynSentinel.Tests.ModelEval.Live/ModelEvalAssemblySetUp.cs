@@ -1,5 +1,4 @@
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Llm;

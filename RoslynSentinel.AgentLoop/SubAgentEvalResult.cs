@@ -1,10 +1,10 @@
 using System.Text.Json;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Structured outcome of one SubAgentEval call: did the dispatched model converge, and does what it

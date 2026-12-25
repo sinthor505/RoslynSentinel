@@ -2,7 +2,6 @@
 // the surfaces the ModelEval harness serves today. Set equality only; goldens are read, never written.
 using System.Runtime.CompilerServices;
 
-using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Server.Advanced.ToolSurface;

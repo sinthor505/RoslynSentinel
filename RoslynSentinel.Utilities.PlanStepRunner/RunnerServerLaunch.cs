@@ -3,7 +3,7 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Telemetry;

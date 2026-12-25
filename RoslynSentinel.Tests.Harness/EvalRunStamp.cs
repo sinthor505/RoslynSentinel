@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;

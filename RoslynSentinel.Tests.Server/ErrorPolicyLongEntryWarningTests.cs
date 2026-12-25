@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Server.Advanced;
 

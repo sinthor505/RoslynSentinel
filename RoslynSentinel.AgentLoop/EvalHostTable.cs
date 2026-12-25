@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>One entry of the eval host table (eval-hosts.json).</summary>
 public sealed record EvalHost(string Alias, string Machine, string BaseUrl, string Backend, string Suffix, bool IsDefault);

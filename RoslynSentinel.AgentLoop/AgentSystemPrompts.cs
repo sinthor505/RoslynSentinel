@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Shared system prompts for model-eval harness tests. Centralized so every test file's agent

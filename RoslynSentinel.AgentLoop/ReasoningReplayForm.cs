@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// How earlier turns' reasoning is replayed on the next request.

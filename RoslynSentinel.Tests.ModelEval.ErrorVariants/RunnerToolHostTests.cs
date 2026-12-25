@@ -4,8 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;

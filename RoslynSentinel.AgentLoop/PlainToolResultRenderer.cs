@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// <see cref="ToolResultFormat.Plain"/>: <c>key: value</c> per scalar, objects nested by two-space indentation, array

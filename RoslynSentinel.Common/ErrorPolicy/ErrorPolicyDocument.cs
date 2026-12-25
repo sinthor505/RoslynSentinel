@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.Common.ErrorPolicy;
 
 /// <summary>
 /// Parsed error-policy Markdown file. The file holds one <c>### &lt;wire name&gt;</c> section per

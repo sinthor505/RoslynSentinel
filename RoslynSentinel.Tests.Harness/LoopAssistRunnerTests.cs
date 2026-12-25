@@ -12,7 +12,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 
@@ -317,8 +317,8 @@ public class LoopAssistRunnerTests
         {
             BaseAddress = new Uri("http://localhost/v1/"),
         };
-        var agentClient = new RoslynSentinel.Common.LmStudioAgentClient(
-            httpClient, "loopassist-test-model", NullLogger<RoslynSentinel.Common.LmStudioAgentClient>.Instance);
+        var agentClient = new RoslynSentinel.AgentLoop.LmStudioAgentClient(
+            httpClient, "loopassist-test-model", NullLogger<RoslynSentinel.AgentLoop.LmStudioAgentClient>.Instance);
 
         // repeatedFailureLimit 10 keeps the breaker out of the way: this test is about the assist, not the stop.
         var runner = new ModelAgentRunner(

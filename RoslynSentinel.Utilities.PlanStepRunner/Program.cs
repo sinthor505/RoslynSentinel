@@ -2,8 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Client;
 
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.WorkspaceManagement;

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ContentHash;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>Which workflow contract text a scenario run uses.</summary>
 public enum ContractVariant

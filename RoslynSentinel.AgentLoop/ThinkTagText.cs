@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Helpers for the think tags that some models wrap their reasoning in inside message text.

@@ -1,6 +1,6 @@
 using System.IO;
 using NUnit.Framework;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Tests.Harness;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 // Intentional deviation: the other transcript enums (for example AgentStopReason) serialize as numbers.
 // These values are read by humans and by Get-ThinkingArmTable.ps1, so they serialize as names.

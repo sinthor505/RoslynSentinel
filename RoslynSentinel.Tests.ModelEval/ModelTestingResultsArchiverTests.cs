@@ -1,8 +1,8 @@
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
-/// <see cref="RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(string)"/>: only the exact alias base URLs map to the short alias folder;
+/// <see cref="RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(string)"/>: only the exact alias base URLs map to the short alias folder;
 /// any other URL gets the sanitised-URL suffix that roslynsentinel-modeleval.ps1 computes. No live model.
 /// </summary>
 [TestFixture]
@@ -15,7 +15,7 @@ public class ModelTestingResultsArchiverTests
     [TestCase("HTTP://192.168.1.113:1234/V1", "113")]
     public void DeriveHostSuffix_ExactAliasUrl_MapsToTheAlias(string baseUrl, string expected)
     {
-        Assert.That(RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(baseUrl), Is.EqualTo(expected));
+        Assert.That(RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(baseUrl), Is.EqualTo(expected));
     }
 
     [TestCase("http://192.168.1.112:8888/v1", "http___192_168_1_112_8888_v1")]
@@ -24,7 +24,7 @@ public class ModelTestingResultsArchiverTests
     [TestCase("http://192.168.10.85:8888/v1", "http___192_168_10_85_8888_v1")]
     public void DeriveHostSuffix_AnyOtherUrl_GetsTheSanitisedUrl(string baseUrl, string expected)
     {
-        Assert.That(RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(baseUrl), Is.EqualTo(expected));
+        Assert.That(RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(baseUrl), Is.EqualTo(expected));
     }
 
     // NonParallelizable: both tests set process-global environment variables that ScratchRoot reads,
@@ -47,7 +47,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedLog = Path.Combine(tmp, "scratch", "ModelTestingResults", suffix, "SomeTest", "20260101-000000-000", "agent.log");
             Assert.That(File.Exists(archivedLog), Is.True, $"expected archived log at '{archivedLog}'");
 
@@ -83,7 +83,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedLog = Path.Combine(tmp, "results", suffix, "SomeTest", "20260101-000000-000", "agent.log");
             Assert.That(File.Exists(archivedLog), Is.True, $"expected archived log at '{archivedLog}'");
 
@@ -119,7 +119,7 @@ public class ModelTestingResultsArchiverTests
 
             ModelTestingResultsArchiver.ArchiveRunDirectory(runDirectory);
 
-            var suffix = RoslynSentinel.Common.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
+            var suffix = RoslynSentinel.AgentLoop.EvalHostTable.DeriveSuffix(RoslynSentinel.Common.Llm.LlmOptions.BaseUrl);
             var archivedResult = Path.Combine(tmp, "results", suffix, "SomeTest", "20260101-000000-000", "test-result.txt");
             Assert.That(File.Exists(archivedResult), Is.True, $"expected archived test-result.txt at '{archivedResult}'");
             Assert.That(File.ReadAllLines(archivedResult)[0], Is.EqualTo("Outcome: Unfinished (overwritten when the test ends)"));
@@ -145,8 +145,8 @@ public class ModelTestingResultsArchiverTests
         {
             Directory.CreateDirectory(runDirectory);
             Directory.CreateDirectory(archivedDirectory);
-            RoslynSentinel.Common.AgentLoop.RunDirectoryArchive.WriteTestResult(runDirectory, null, "X", null, null);
-            RoslynSentinel.Common.AgentLoop.RunDirectoryArchive.WriteTestResult(archivedDirectory, null, "X", null, null);
+            RoslynSentinel.AgentLoop.RunDirectoryArchive.WriteTestResult(runDirectory, null, "X", null, null);
+            RoslynSentinel.AgentLoop.RunDirectoryArchive.WriteTestResult(archivedDirectory, null, "X", null, null);
 
             PendingArchivedOutcomes.Register("id-1", runDirectory, archivedDirectory);
             PendingArchivedOutcomes.Rewrite("id-1", "Passed", "X", null, null);

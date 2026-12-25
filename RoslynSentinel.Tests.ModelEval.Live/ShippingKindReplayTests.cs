@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Tests.Harness;
 

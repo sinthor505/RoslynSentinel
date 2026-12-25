@@ -1,6 +1,6 @@
 using ModelContextProtocol.Protocol;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// The tool surface a <see cref="ModelAgentRunner"/> drives: lists the tools the model may call and

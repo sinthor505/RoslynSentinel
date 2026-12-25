@@ -10,7 +10,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Llm;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Drives an LM Studio model through a real MCP tool-calling loop against a real

@@ -13,7 +13,7 @@ internal static class ResumeSeeding
     /// Turn number for the next authored turn appended to a seed. An empty seed (authored-only scenario) starts at turn 1;
     /// otherwise the authored turn follows the last seeded turn.
     /// </summary>
-    internal static int NextSeedTurnNumber(IReadOnlyList<RoslynSentinel.Common.AgentLoop.AgentTranscriptTurn> seed) =>
+    internal static int NextSeedTurnNumber(IReadOnlyList<RoslynSentinel.AgentLoop.AgentTranscriptTurn> seed) =>
         seed.Count == 0 ? 1 : seed[^1].TurnNumber + 1;
 
     // Runs the ONE resume fault call on the fresh fixture; its result is never added to the seeded turns.

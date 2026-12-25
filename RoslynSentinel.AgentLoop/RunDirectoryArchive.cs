@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Archives a finished model-eval run directory into a results tree and writes its test-result.txt.

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using NUnit.Framework;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

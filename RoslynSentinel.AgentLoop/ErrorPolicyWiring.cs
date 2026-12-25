@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Applies the startup error-policy options (<see cref="ErrorPolicyOptions"/>) to the coding-agent prompt and to

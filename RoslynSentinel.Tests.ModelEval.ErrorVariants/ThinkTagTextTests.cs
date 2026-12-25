@@ -1,7 +1,7 @@
 // ThinkTagText strips the think tags some models wrap their reasoning in, and reports whether a close tag is present.
 // These tests pin the text transformation: tags are removed case-insensitively, inner text is kept, and the result is trimmed.
 
-using RoslynSentinel.Common;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Tracks run directories (and their archived copies) that a test body archived while its

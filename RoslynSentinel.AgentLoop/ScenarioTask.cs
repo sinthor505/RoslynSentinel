@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// One scenario task as authoring input to a prompt renderer. Renders in the fixed shape

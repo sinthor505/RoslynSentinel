@@ -3,8 +3,7 @@
 // optional transcript fields. No live model: the tracker and the input-item serializer are plain code.
 
 using System.Text.Json;
-using RoslynSentinel.Common;
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.AgentLoop;
 
 namespace RoslynSentinel.Tests.ModelEval.ErrorVariants;
 

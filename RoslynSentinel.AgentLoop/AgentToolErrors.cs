@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.AgentLoop;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Shared by every agent test that caps failed tool calls (<see cref="WholeFileRewriteAgentTests"/>

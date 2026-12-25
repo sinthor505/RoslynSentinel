@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.AgentLoop;
 
 /// <summary>
 /// Detects a model stuck repeating one sentence in a streamed text channel. Fed the channel's text deltas, it cuts the

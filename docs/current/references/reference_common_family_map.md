@@ -83,13 +83,12 @@ By tier (snapshot):
 
 ## (b) Files whose namespace does not follow `RoslynSentinel.Common[.<folder>]`
 
-- RoslynSentinel.Common/AgentLoop/ErrorPolicyDocument.cs: `RoslynSentinel.Common.AgentLoop` -> ErrorPolicy
 - RoslynSentinel.Common/LinkedDocuments.cs: `RoslynSentinel.Engines.Core`
 - RoslynSentinel.Common/ToolCallHint.cs, ToolParameterSpec.cs, ToolSignatureCatalog.cs, ToolSignatureCatalogReflection.cs: `RoslynSentinel.Services.Core.Hints` -> Hints
 
 ## (c) Existing subfolders
 
-The swept families each have a folder of the same name. `ToolSurface/` and `AgentLoop/` predate the sweeps and do not follow the family rule. The old `Workspace/` folder is empty.
+The swept families each have a folder of the same name. `ToolSurface/` predates the sweeps and does not follow the family rule. The old `Workspace/` folder is empty.
 
 ## MULTI rows
 
@@ -142,7 +141,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/EditApplication/RoslynFormattingHelper.cs | 585 | RoslynFormattingHelper | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/WriteRefusal.cs | 105 | WriteRefusal | ~.EditApplication | EditApplication | HUB-deferred |  |
 | RoslynSentinel.Common/EditApplication/WriteToolAdviceHelper.cs | 245 | WriteEscapeRoute, RejectedContentShape, WriteAdvice, WriteToolAdviceHelper | ~.EditApplication | EditApplication | HUB-deferred |  |
-| RoslynSentinel.Common/AgentLoop/ErrorPolicyDocument.cs | 160 | ErrorPolicyDocument | ~.AgentLoop | ErrorPolicy | EASY | shared with server (Phase 6) |
+| RoslynSentinel.Common/ErrorPolicy/ErrorPolicyDocument.cs | 160 | ErrorPolicyDocument | ~.ErrorPolicy | ErrorPolicy | EASY | shared with server (Phase 6) |
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyClassifier.cs | 104 | ErrorPolicyTargetKind, ErrorPolicyClassifier | ~.ErrorPolicy | ErrorPolicy | EASY |  |
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyIntentTable.cs | 258 | ErrorPolicyIntent, ErrorPolicyIntentTable | ~.ErrorPolicy | ErrorPolicy | EASY |  |
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyOptions.cs | 194 | ErrorPolicyOptions, ErrorPolicyMode, ErrorPolicyKey, ErrorPolicyKeys | ~.ErrorPolicy | ErrorPolicy | EASY |  |

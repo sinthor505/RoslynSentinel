@@ -25,8 +25,8 @@
       - TotalToolCalls, ToolCallCountsByName, TotalToolErrors, ToolErrorCountsByName
         (cross-checkable against AgentToolErrorAssertions' AssertWithinBudget numbers)
 
-    Accepts both log generations: category RoslynSentinel.Common.AgentLoop.ModelAgentRunner (current,
-    " - " separator) and RoslynSentinel.Tests.ModelEval.AgentLoop.ModelAgentRunner (older, em-dash).
+    Accepts both log generations: category RoslynSentinel.AgentLoop.ModelAgentRunner (current,
+    " - " separator) and RoslynSentinel.Tests.ModelEval.AgentLoop.ModelAgentRunner (older, em-dash); logs in between say RoslynSentinel.Common.AgentLoop.
     Large args/results the runner offloaded ("[2.3 KB offloaded -> turn-1-01-X-result.json]") are
     loaded from the file beside agent.log (ToolCall.ResultFile names it). A nested duplicate run
     folder (<ts>\<ts>\agent.log beside <ts>\agent.log) is skipped so counts are not doubled.
@@ -219,7 +219,7 @@ function Convert-AgentLogFile {
         # \n-escaped JSON source text), so '.' must match them for the patterns below.
         $singleLine = [System.Text.RegularExpressions.RegexOptions]::Singleline
 
-        # The runner moved from RoslynSentinel.Tests.ModelEval.AgentLoop to RoslynSentinel.Common.AgentLoop;
+        # The runner moved from RoslynSentinel.Tests.ModelEval.AgentLoop to RoslynSentinel.Common.AgentLoop, then to RoslynSentinel.AgentLoop;
         # accept any namespace so old and current logs both parse.
         if ($category -match '(^|\.)AgentLoop\.ModelAgentRunner$') {
 
