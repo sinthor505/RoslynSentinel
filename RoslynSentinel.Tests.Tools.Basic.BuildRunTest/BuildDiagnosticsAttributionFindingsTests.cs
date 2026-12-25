@@ -5,10 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.ResultContract;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
@@ -98,12 +100,11 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService("agent-b");
 
-        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
+        var ex = await Assert.ThrowsAsync<BuildFailedException>(async () =>
+            await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
-        var build = (RoslynSentinel.Common.BuildModel.BuildResult)result.SuccessData!;
+        Assert.That(ServiceError.Expect<object>(() => throw ex!).ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        var build = ex!.Result;
         Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);
     }
 
@@ -112,10 +113,10 @@ public class BuildDiagnosticsAttributionFindingsTests
     {
         var impl = CreateService(null);
 
-        var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
+        var ex = await Assert.ThrowsAsync<BuildFailedException>(async () =>
+            await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
 
-        Assert.That(result.IsError, Is.True);
-        var build = (RoslynSentinel.Common.BuildModel.BuildResult)result.SuccessData!;
+        var build = ex!.Result;
         Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
     }
 

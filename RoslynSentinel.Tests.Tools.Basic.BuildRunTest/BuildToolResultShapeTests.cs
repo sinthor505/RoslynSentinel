@@ -69,10 +69,10 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(21), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, maxDetails: 5));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, maxDetails: 5));
 
-        Assert.That(result.IsError, Is.True);
-        var data = (BuildResult)result.SuccessData!;
+        var data = ex!.Result;
         Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Failed));
         Assert.That(data.Errors, Has.Count.EqualTo(21), "maxDetails no longer caps errors: all of them are inline.");
         Assert.That(data.Breakdown, Is.Not.Null);
@@ -93,10 +93,10 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(3), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project, scopeName: "TestProj"));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project, scopeName: "TestProj"));
 
-        Assert.That(result.IsError, Is.True);
-        var data = (BuildResult)result.SuccessData!;
+        var data = ex!.Result;
         Assert.That(data.Breakdown, Is.Not.Null);
         Assert.That(data.Breakdown!.ByProject.Single().Project, Is.EqualTo("TestProj"), "project-scope diagnostics must carry the project name, not (unknown).");
     }
@@ -109,10 +109,10 @@ public class BuildToolResultShapeTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("Many.cs", ManyErrorsSource(3), filePath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file, scopeName: filePath));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file, scopeName: filePath));
 
-        Assert.That(result.IsError, Is.True);
-        var data = (BuildResult)result.SuccessData!;
+        var data = ex!.Result;
         Assert.That(data.Breakdown, Is.Not.Null);
         Assert.That(data.Breakdown!.ByProject.Single().Project, Is.EqualTo("TestProj"), "file-scope diagnostics must carry the owning project name, not (unknown).");
     }
@@ -142,10 +142,10 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(25), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
-        Assert.That(result.IsError, Is.True);
-        var data = (BuildResult)result.SuccessData!;
+        var data = ex!.Result;
         Assert.That(data.ErrorCount, Is.EqualTo(25));
         Assert.That(data.Errors, Has.Count.EqualTo(25), "the old default cap was 20; every error is inline now and the marshaller pages a long list.");
     }
@@ -169,21 +169,21 @@ public class BuildToolResultShapeTests
     {
         SetSource(ManyErrorsSource(1), "Many.cs");
 
-        var result = await TestCall.Run(() => _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Engines.BuildTest.BuildFailedException>(async () =>
+            await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
-        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
-        Assert.That(result.ErrorCode, Is.Null, "the code is sent once, in errorData.");
-        var data = (BuildResult)result.SuccessData!;
+        var error = ServiceError.Expect<object>(() => throw ex!);
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
+        var envelope = await ToolCall.RunAsync<object>("test", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, () => throw ex!);
+        Assert.That(envelope.ErrorCode, Is.Null, "the code is sent once, in errorData.");
+        var data = ex!.Result;
         Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Failed));
         Assert.That(data.ErrorCount, Is.EqualTo(1));
         Assert.That(data.Errors, Has.Count.EqualTo(1));
         Assert.That(data.Breakdown, Is.Not.Null);
-        var fact = result.Facts.OfType<RoslynSentinel.Engines.BuildTest.BuildHint>().Single();
+        var fact = error.Facts.OfType<RoslynSentinel.Engines.BuildTest.BuildHint>().Single();
         Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.FixBuildErrors));
-        Assert.That(data.Facts, Is.EqualTo(result.Facts));
-        Assert.That(result.ErrorData.Facts, Is.EqualTo(data.Facts), "the exception is built from the enriched payload.");
+        Assert.That(error.Facts, Is.EqualTo(data.Facts), "the exception is built from the enriched payload.");
     }
 
     [Test]
