@@ -457,12 +457,12 @@ public class ReplaceSnippetErrorCodeTests
             new() { FilePath = path, OldContent = "int Compute() => 1;", NewContent = "int Compute() => 2;" },
         };
 
-        var withMember = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var withMember = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "top-level withinMember with batchEdits",
             action: ProposedChangeAction.apply,
             withinMember: "FirstMethod",
             batchEdits: batch));
-        var withLine = await TestCall.Run(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
+        var withLine = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(
             reason: "top-level matchLine with batchEdits",
             action: ProposedChangeAction.apply,
             matchLine: 5,
@@ -470,9 +470,8 @@ public class ReplaceSnippetErrorCodeTests
 
         foreach (var result in new[] { withMember, withLine })
         {
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-            Assert.That(result.ErrorData.Message, Does.Contain("oldContent is not set"));
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.Message, Does.Contain("oldContent is not set"));
         }
 
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original), "a rejected call must not write anything");

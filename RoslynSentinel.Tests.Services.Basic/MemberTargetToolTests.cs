@@ -206,7 +206,13 @@ public sealed class MemberTargetToolTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await ServiceError.CaptureAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget, autoStage: true));
+        object? payload = null;
+        var result = await ServiceError.CaptureAsync(async () => payload = await tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: containerName, memberName: memberName, contextSnippet: contextSnippet, skipPrecheck: skipPrecheck, preferredTarget: preferredTarget, autoStage: true));
+        if (result is null)
+        {
+            Assert.That(ServiceError.IsError(payload), Is.False);
+        }
+
         return (result, workspace.ReadText(FileName));
     }
 

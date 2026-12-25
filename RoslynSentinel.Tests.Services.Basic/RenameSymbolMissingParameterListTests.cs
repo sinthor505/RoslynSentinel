@@ -55,7 +55,7 @@ public class RenameSymbolMissingParameterListTests
         return manager;
     }
 
-    private static async Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId, string newName)
+    private static async Task<object> RenameAsync(string docCommentId, string newName)
     {
         var dir = NewTempDir();
         try
@@ -64,7 +64,7 @@ public class RenameSymbolMissingParameterListTests
             File.WriteAllText(file, Source);
             using var manager = NewManager(file);
             var service = TestTools.RefactoringSignatureService(manager);
-            return await TestCall.Run(() => service.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true));
+            return await service.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true);
         }
         finally
         {
@@ -77,8 +77,8 @@ public class RenameSymbolMissingParameterListTests
     {
         var result = await RenameAsync("M:T.Calc.CalcDisc", "CalculateDiscountedTotal");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var json = JsonSerializer.Serialize(result.SuccessData);
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var json = JsonSerializer.Serialize(result);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(json, Does.Contain("CalculateDiscountedTotal"));
@@ -90,27 +90,25 @@ public class RenameSymbolMissingParameterListTests
     [Test]
     public async Task RenameSymbol_MethodIdWithoutParameterList_TwoOverloads_ErrorsAndListsBothFullIdsAsync()
     {
-        var result = await RenameAsync("M:T.Overloaded.Get", "Fetch");
+        var error = await ServiceError.ExpectAsync(() => RenameAsync("M:T.Overloaded.Get", "Fetch"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), error.Message);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
-            Assert.That(result.ErrorData.Message, Does.Contain("M:T.Overloaded.Get(System.Int32)"));
-            Assert.That(result.ErrorData.Message, Does.Contain("M:T.Overloaded.Get(System.String)"));
+            Assert.That(error.Message, Does.Contain("missing its parameter list"));
+            Assert.That(error.Message, Does.Contain("M:T.Overloaded.Get(System.Int32)"));
+            Assert.That(error.Message, Does.Contain("M:T.Overloaded.Get(System.String)"));
         }
     }
 
     [Test]
     public async Task RenameSymbol_MethodIdWithoutParameterList_NoSuchMethod_StaysNotFoundWithTheNoSimilarNameFactAsync()
     {
-        var result = await RenameAsync("M:T.Calc.Nope", "Whatever");
+        var error = await ServiceError.ExpectAsync(() => RenameAsync("M:T.Calc.Nope", "Whatever"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound), error.Message);
         // The container Calc is declared in Calc.cs, so the miss carries the declaration fact that no similar name exists there.
-        var declarationFacts = result.ErrorData.Facts.OfType<DeclarationNotFoundHint>().ToList();
+        var declarationFacts = error.Facts.OfType<DeclarationNotFoundHint>().ToList();
         Assert.That(declarationFacts, Has.Count.EqualTo(1));
         Assert.That(declarationFacts[0].Key, Is.EqualTo(DeclarationNotFoundHintKey.NoSimilarName));
         Assert.That(Path.GetFileName(declarationFacts[0].FilePath), Is.EqualTo("Calc.cs"));
@@ -120,22 +118,20 @@ public class RenameSymbolMissingParameterListTests
     public async Task RenameSymbol_MethodIdWithoutParameterList_WrongGenericArity_IsNotFoundAsync()
     {
         // Calc.CalcDisc is not generic, so an id naming it with arity 2 does not name it.
-        var result = await RenameAsync("M:T.Calc.CalcDisc``2", "Whatever");
+        var error = await ServiceError.ExpectAsync(() => RenameAsync("M:T.Calc.CalcDisc``2", "Whatever"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound), error.Message);
     }
 
     [Test]
     public async Task RenameSymbol_ChangeIdPassedAsDocCommentId_SaysItIsNotAnIdInsteadOfRenamedAsync()
     {
         // Batch H4 R4 T6.1: the changeId from an undo hint was passed as the symbol id.
-        var result = await RenameAsync("0cbca485", "Whatever");
+        var error = await ServiceError.ExpectAsync(() => RenameAsync("0cbca485", "Whatever"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
-        Assert.That(result.ErrorData.Message, Does.Contain("is not a documentation-comment ID"));
-        Assert.That(result.ErrorData.Message, Does.Not.Contain("no longer resolves"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound), error.Message);
+        Assert.That(error.Message, Does.Contain("is not a documentation-comment ID"));
+        Assert.That(error.Message, Does.Not.Contain("no longer resolves"));
     }
 
     [Test]
@@ -214,9 +210,8 @@ public class RenameSymbolMissingParameterListTests
     {
         // Commit cba864e6a: a rename whose PendingChanges is empty is refused as TargetIneligible (it was a plain Exception).
         // Metadata symbols have no source declaration to rewrite, so the renamer yields no changes for them.
-        var result = await RenameAsync("T:System.String", "Text");
+        var error = await ServiceError.ExpectAsync(() => RenameAsync("T:System.String", "Text"));
 
-        Assert.That(result.IsError, Is.True, "a rename that writes nothing must not succeed");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), result.ErrorData.Message);
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), error.Message);
     }
 }

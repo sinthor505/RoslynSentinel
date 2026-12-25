@@ -136,24 +136,24 @@ public class QualifyCrefsToolTests
     private async Task<string> TextAsync(string path) =>
         (await _workspaceManager.GetDocumentTextAsync(path, ReadSource.Committed, CancellationToken.None))!;
 
-    private Task<SentinelCallToolResult<object>> QualifyAsync(
+    private Task<object> QualifyAsync(
         ScopeLevel scope,
         string? scopeName = null,
         string? containingType = null,
         bool dryRun = true,
         bool returnDiff = false) =>
-        TestCall.Run(() => _tool.QualifyAsync(
+        _tool.QualifyAsync(
             scope: scope,
             scopeName: scopeName,
             containingType: containingType,
             dryRun: dryRun,
             returnDiff: returnDiff,
-            cancellationToken: CancellationToken.None));
+            cancellationToken: CancellationToken.None);
 
-    private static QualifyCrefsSummary Summary(SentinelCallToolResult<object> result)
+    private static QualifyCrefsSummary Summary(object result)
     {
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        return (QualifyCrefsSummary)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        return (QualifyCrefsSummary)result;
     }
 
     private static IEnumerable<IEngineHint> Facts(QualifyCrefsSummary summary) =>
@@ -253,13 +253,11 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
 
-        var result = await QualifyAsync(scope, dryRun: false);
+        var error = await ServiceError.ExpectAsync(() => QualifyAsync(scope, dryRun: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.ErrorData.Message, Does.Contain("scopeName is required"));
-        var retry = result.ErrorData.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.Message, Does.Contain("scopeName is required"));
+        var retry = error.Facts.OfType<RetryInputsHint>().Single();
         Assert.That(
             retry.Set,
             Is.EquivalentTo(new Dictionary<string, string> { ["scope"] = nameof(ScopeLevel.solution), ["dryRun"] = "true" }),
@@ -290,13 +288,11 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
 
-        var result = await QualifyAsync(ScopeLevel.project, scopeName: "NoSuchProject", dryRun: false);
+        var error = await ServiceError.ExpectAsync(() => QualifyAsync(ScopeLevel.project, scopeName: "NoSuchProject", dryRun: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
         // Observed: the lookup throws for an unknown project before the impl's own zero-match branch, so the mapper returns NotFound.
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("NoSuchProject"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(error.Message, Does.Contain("NoSuchProject"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
 
@@ -306,11 +302,10 @@ public class QualifyCrefsToolTests
         _workspaceManager.SetTestSolution(BuildSolution((QualifyProject, AlphaPath, AlphaSource)));
         var before = await TextAsync(AlphaPath);
 
-        var result = await QualifyAsync(ScopeLevel.file, scopeName: @"C:\fake\Qualify\NoSuchFile.cs", dryRun: false);
+        var error = await ServiceError.ExpectAsync(() => QualifyAsync(ScopeLevel.file, scopeName: @"C:\fake\Qualify\NoSuchFile.cs", dryRun: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData.Message, Does.Contain("NoSuchFile.cs"));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(error.Message, Does.Contain("NoSuchFile.cs"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
 
@@ -377,7 +372,6 @@ public class QualifyCrefsToolTests
 
         var result = await QualifyAsync(ScopeLevel.solution, dryRun: false);
 
-        Assert.That(result.ErrorData, Is.Null);
         var summary = Summary(result);
         Assert.That(summary.Status, Is.EqualTo("partially_applied"));
         Assert.That(((IOperationResult)summary).Status, Is.EqualTo(ResultStatus.PartialSuccess));
@@ -395,9 +389,8 @@ public class QualifyCrefsToolTests
             (OtherProject, GammaPath, GammaSource)));
         _workspaceManager.ApplyException = new SessionHaltedException("halted for this test");
 
-        var result = await QualifyAsync(ScopeLevel.solution, dryRun: false);
+        var error = await ServiceError.ExpectAsync(() => QualifyAsync(ScopeLevel.solution, dryRun: false));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
     }
 }

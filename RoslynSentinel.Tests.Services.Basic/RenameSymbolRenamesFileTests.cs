@@ -119,8 +119,8 @@ public class RenameSymbolRenamesFileTests
         public int WorkspaceDocumentCount(string name) =>
             _currentSolution().GetDocumentIdsWithFilePath(new FilePathWrapper(PathOf(name))).Length;
 
-        public Task<SentinelCallToolResult<object>> RenameAsync(string docCommentId, string newName) =>
-            TestCall.Run(() => Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName));
+        public Task<object> RenameAsync(string docCommentId, string newName) =>
+            Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName);
 
         public void Dispose()
         {
@@ -147,7 +147,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var json = Json(result);
         using (Assert.EnterMultipleScope())
         {
@@ -171,19 +171,18 @@ public class RenameSymbolRenamesFileTests
         h.RealManager.ObservedContent.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
         File.WriteAllText(h.PathOf("Calc.cs"), external);
 
-        var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
+        var error = await ServiceError.ExpectAsync(() => h.RenameAsync("T:T.Calc", "StandardCalc"));
 
-        Assert.That(result.IsError, Is.True, "a stale file must not be deleted by the rename");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
+            Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead), error.Message);
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Is.EqualTo(external), "the externally written text survives");
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
         }
     }
 
-    private static JsonElement Json(SentinelCallToolResult<object> result) =>
-        JsonSerializer.SerializeToElement(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    private static JsonElement Json(object result) =>
+        JsonSerializer.SerializeToElement(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
     [Test]
     public async Task RenameSymbol_TypeInSameNamedFile_RenamesTheFileAndUpdatesReferencesAsync()
@@ -194,7 +193,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message + "\n" + result.ErrorData?.Detail);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(File.Exists(h.PathOf("Calc.cs")), Is.False, "the old file must be gone on disk");
@@ -216,7 +215,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Misc.cs"), Is.EqualTo(1));
@@ -233,7 +232,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("M:T.Calc.X", "Calc2");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1));
@@ -252,8 +251,8 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("M:T.Calc.X", "Calc2");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var sources = ((RenameSymbolView)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var sources = ((RenameSymbolView)result).OtherData?.Select(item => item.Source).ToList() ?? [];
         Assert.That(sources, Does.Contain("WriteChokepoint"));
     }
 
@@ -264,7 +263,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Outer.Inner", "Core");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Inner.cs"), Is.EqualTo(1));
@@ -284,7 +283,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var json = Json(result);
         using (Assert.EnterMultipleScope())
         {
@@ -293,7 +292,7 @@ public class RenameSymbolRenamesFileTests
             Assert.That(await h.TextOfAsync("StandardCalc.cs"), Does.Contain("public class Other"), "the existing file is not overwritten");
             Assert.That(json.GetProperty("fileRenamed").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(json.GetProperty("fileRenameNote").GetString(), Does.Contain("already exists").And.Contain("Calc.cs"));
-            var sync = ((RenameSymbolView)result.SuccessData!).OtherData?.Select(item => item.Fact).OfType<TypeFileSyncHint>().ToList();
+            var sync = ((RenameSymbolView)result).OtherData?.Select(item => item.Fact).OfType<TypeFileSyncHint>().ToList();
             Assert.That(sync, Is.EqualTo(new[] { new TypeFileSyncHint(new FilePathWrapper(h.PathOf("Calc.cs")).Absolute, "StandardCalc") }));
         }
     }
@@ -305,7 +304,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Box`1", "Crate");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Box.cs"), Is.EqualTo(0));
@@ -323,7 +322,7 @@ public class RenameSymbolRenamesFileTests
 
         var result = await h.RenameAsync("T:T.Foo", "Bar");
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Foo.cs"), Is.EqualTo(0));
@@ -338,9 +337,9 @@ public class RenameSymbolRenamesFileTests
     {
         using var h = new Harness(("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n}\r\n"));
 
-        var result = await TestCall.Run(() => h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true));
+        var result = await h.Tools.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: "T:T.Calc", newName: "StandardCalc", dryRun: true);
 
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(result), Is.False);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(h.WorkspaceDocumentCount("Calc.cs"), Is.EqualTo(1));
@@ -360,7 +359,7 @@ public class RenameSymbolRenamesFileTests
             ("Calc.cs", "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 1;\r\n}\r\n"),
             ("User.cs", "namespace T;\r\npublic class User\r\n{\r\n    public Calc Make() => new Calc();\r\n}\r\n"));
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
-        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(rename), Is.False);
 
         var read = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(h.Manager).WorkspaceFileEdit.ReadFile(reason: "test message", filePath: h.PathOf("Calc.cs")));
 
@@ -385,7 +384,7 @@ public class RenameSymbolRenamesFileTests
 
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(rename), Is.False);
         var files = Json(rename).GetProperty("callSites").EnumerateArray()
             .Select(group => Path.GetFileName(group.GetProperty("file").GetString()!))
             .ToList();
@@ -394,7 +393,7 @@ public class RenameSymbolRenamesFileTests
             Assert.That(files, Does.Contain("StandardCalc.cs"), "the moved file is named by its new name");
             Assert.That(files, Does.Not.Contain("Calc.cs"), "the pre-move file name must not appear");
             Assert.That(files, Does.Contain("User.cs"), "an unmoved file keeps its name");
-            Assert.That(rename.Hints?.Select(hint => hint.Kind), Does.Contain(ResponseHintKind.DoNotRepeat));
+            Assert.That(((RenameSymbolView)rename).ResponseHints?.Select(hint => hint.Kind), Does.Contain(ResponseHintKind.DoNotRepeat));
         }
     }
 
@@ -406,7 +405,7 @@ public class RenameSymbolRenamesFileTests
 
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(rename), Is.False);
         var newText = await h.TextOfAsync("StandardCalc.cs");
         using (Assert.EnterMultipleScope())
         {
@@ -425,7 +424,7 @@ public class RenameSymbolRenamesFileTests
 
         var rename = await h.RenameAsync("T:T.Calc", "StandardCalc");
 
-        Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
+        Assert.That(ServiceError.IsError(rename), Is.False);
         var moved = h.RealManager.EditAttribution.EditEffects.Find("Calc").Where(e => e.Kind == EditEffectKind.FileMoved).ToList();
         Assert.That(moved, Has.Count.EqualTo(1), "one FileMoved effect for the one moved file");
         using (Assert.EnterMultipleScope())

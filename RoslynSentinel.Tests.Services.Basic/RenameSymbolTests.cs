@@ -34,9 +34,9 @@ public sealed class RenameSymbolTests
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
-        var result = await TestCall.Run(() => tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel"));
+        var result = await tools.RenameSymbol(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetDisplayLabel");
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        Assert.That(ServiceError.IsError(result), Is.False);
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Contain("public string GetDisplayLabel()"));
         Assert.That(orderText, Does.Not.Contain("public string GetLabel()"));

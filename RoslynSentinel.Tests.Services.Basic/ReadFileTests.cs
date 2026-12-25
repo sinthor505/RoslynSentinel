@@ -291,7 +291,7 @@ public class ReadFileTests
         var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
         UseDocumentSource(longLine + "after\n");
 
-        var data = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath))).SuccessData!;
+        var data = (FileSourceResult)await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath);
 
         Assert.That(data.Source, Is.EqualTo(longLine));
         Assert.That(data.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
@@ -305,9 +305,9 @@ public class ReadFileTests
         var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
         UseDocumentSource("a\nb\n" + longLine + "after\n");
 
-        var first = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath))).SuccessData!;
-        var second = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: first.NextStartLine))).SuccessData!;
-        var third = (FileSourceResult)(await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: second.NextStartLine))).SuccessData!;
+        var first = (FileSourceResult)await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath);
+        var second = (FileSourceResult)await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: first.NextStartLine);
+        var third = (FileSourceResult)await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, startLine: second.NextStartLine);
 
         Assert.That(first.Source, Is.EqualTo("a\nb\n"));
         Assert.That(first.Notice, Is.Null);
@@ -357,15 +357,13 @@ public class ReadFileTests
         _workspaceManager.SetTestSolution(solution);
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: 11, endLine: 800));
+        var result = await _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: bigDocPath, startLine: 11, endLine: 800);
 
-        Assert.That(result.IsError, Is.False);
-        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var data = (FileSourceResult)result;
         AssertCutAtWholeLine(data, string.Concat(lines.Skip(10).Take(790)), expectedStartLine: 11);
         Assert.That(data.EndLine, Is.LessThan(800));
         Assert.That(data.OtherData, Is.Null);
-        // Only delivery sets the envelope flag; a cut read reports what remains through nextStartLine.
-        Assert.That(result.HasMoreData, Is.False);
     }
 
     [Test]
@@ -696,17 +694,15 @@ public class ReadFileTests
     {
         UseDocumentSource("public class First\n{\n    public int Value() => 1;\n}\n\npublic class Second\n{\n    public int Other() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Second"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.StructuredDetail, Has.Count.EqualTo(1));
-        var candidate = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().Single();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.StructuredDetail, Has.Count.EqualTo(1));
+        var candidate = result.StructuredDetail!.Cast<AmbiguousCandidate>().Single();
         Assert.That(candidate.ContainingType, Is.EqualTo("First"));
         Assert.That(candidate.Line, Is.EqualTo(3));
         Assert.That(candidate.Selections!.Select(s => s.ContainerName), Does.Contain("First"));
-        var target = result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
+        var target = result.Facts.OfType<RoslynSentinel.Engines.Core.NotFound.ReadTargetHint>().Single();
         Assert.That(target.StartLine, Is.EqualTo(3));
         Assert.That(target.EndLine, Is.EqualTo(3));
     }
@@ -802,12 +798,10 @@ public class ReadFileTests
             "public class First\n{\n    public int Value() => 1;\n}\n\n" +
             "public class Second\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "second"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "second"));
 
         // Container matching is case-sensitive: a wrong-case container matches nothing.
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -843,13 +837,11 @@ public class ReadFileTests
             "public class Outer\n{\n    public class Inner\n    {\n        public int Value() => 1;\n    }\n}\n\n" +
             "public class Other\n{\n    public int Value() => 2;\n}\n");
 
-        var result = await TestCall.Run(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Outer.Missing"));
+        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: _documentPath, memberName: "Value", containerName: "Outer.Missing"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Message, Does.Contain("Types declared here"));
-        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(result.Message, Does.Contain("Types declared here"));
+        var candidates = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Line), Is.EquivalentTo(new[] { 5, 11 }));
     }

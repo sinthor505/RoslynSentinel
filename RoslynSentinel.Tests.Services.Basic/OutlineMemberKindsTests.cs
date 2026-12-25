@@ -67,8 +67,8 @@ public class Money
             Directory.Delete(_dir, recursive: true);
     }
 
-    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(SentinelCallToolResult<object> result) =>
-        ((SymbolListResult)result.SuccessData!).Symbols;
+    private static IReadOnlyList<SolutionSymbolEntry> EntriesOf(object result) =>
+        ((SymbolListResult)result).Symbols;
 
     [Test]
     public async Task GetFileOutline_ListsTheSixKindsAsMembersOfTheirTypeAsync()
@@ -118,9 +118,9 @@ public class Money
     [TestCase(ListAllKind.@delegate, "delegate", new[] { "TopLevelHandler", "NestedHandler" })]
     public async Task ListAll_KindFilter_ReturnsRowsOfThatKindAsync(ListAllKind kind, string expectedKind, string[] expectedNames)
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: kind));
+        var result = await _impl.ListAll(reason: "test message", kind: kind);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var entries = EntriesOf(result);
         Assert.That(entries.All(e => e.Kind == expectedKind), Is.True);
         Assert.That(entries.Select(e => e.Name), Is.EquivalentTo(expectedNames));
@@ -129,9 +129,9 @@ public class Money
     [Test]
     public async Task ListAll_Delegate_ContainerIsNamespaceOrDeclaringTypeAsync()
     {
-        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@delegate));
+        var result = await _impl.ListAll(reason: "test message", kind: ListAllKind.@delegate);
 
-        Assert.That(result.IsError, Is.False);
+        Assert.That(ServiceError.IsError(result), Is.False);
         var byName = EntriesOf(result).ToDictionary(e => e.Name, e => e.Container);
         Assert.That(byName["TopLevelHandler"], Is.EqualTo("Shapes"));
         Assert.That(byName["NestedHandler"], Is.EqualTo("Money"));

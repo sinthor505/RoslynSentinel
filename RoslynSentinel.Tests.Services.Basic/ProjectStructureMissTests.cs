@@ -43,14 +43,14 @@ public sealed class ProjectStructureMissTests
     }
 
     // Runs one refused call: a NotFound error, the file untouched and no project added or removed.
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message)>> call)
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<ResultError>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Source));
         var before = workspace.ReadText(FileName);
         var projectsBefore = workspace.Manager.CurrentSolution!.Projects.Count();
-        var (isError, code, message) = await call(workspace);
-        Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
+        var error = await call(workspace);
+        var message = error.Message;
+        Assert.That(error.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused call must not write the file.");
         Assert.That(workspace.Manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectsBefore), "A refused call must not add or remove a project.");
         return message ?? string.Empty;
@@ -62,11 +62,7 @@ public sealed class ProjectStructureMissTests
     [Category("SolutionStructureEngine")]
     public async Task ListSolutionItemsDependencies_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "InMemoryProjct"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "InMemoryProjct")));
         AssertCandidate(message, "projectName");
     }
 
@@ -74,11 +70,7 @@ public sealed class ProjectStructureMissTests
     [Category("SolutionStructureEngine")]
     public async Task ListSolutionItemsDependencies_NoSimilarProject_StatesTheNoCandidateFactAndListsProjectsAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "Zzz.Missing"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).WorkspaceManagement.ListSolutionItems(reason: "test message", kind: SolutionItemsKind.dependencies, projectName: "Zzz.Missing")));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 
@@ -88,11 +80,7 @@ public sealed class ProjectStructureMissTests
     [Category("SolutionStructureEngine")]
     public async Task SplitProjectByFolder_MisspeltSourceProject_OffersTheNearProjectNamesSourceProjectNameAndCreatesNoTargetAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "InMemoryProjct", folderName: "Models", targetProjectName: "InMemoryProject.Models"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "InMemoryProjct", folderName: "Models", targetProjectName: "InMemoryProject.Models")));
         AssertCandidate(message, "sourceProjectName");
         Assert.That(message, Does.Contain("Project 'InMemoryProjct' was not found"), "The wanted source name is echoed.");
     }
@@ -101,11 +89,7 @@ public sealed class ProjectStructureMissTests
     [Category("SolutionStructureEngine")]
     public async Task SplitProjectByFolder_NoSimilarSourceProject_StatesTheNoCandidateFactAndCreatesNoTargetAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await TestCall.Run(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "Zzz.Missing", folderName: "Models", targetProjectName: "Zzz.Models"));
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
+        var message = await RunMissAsync(w => ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(w.Manager).ProjectManagement.SplitProjectByFolder(reason: "test message", sourceProjectName: "Zzz.Missing", folderName: "Models", targetProjectName: "Zzz.Models")));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 }
