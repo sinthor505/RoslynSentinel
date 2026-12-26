@@ -1,6 +1,8 @@
 # Plan: ratchets for returned failures and for tool names in engine and service text
 
-**Status:** APPROVED 2026-12-26. Two shrink-only ratchets over `Engines.*` and `Services.*`; starts after session 17099ddd's batches K and L land.
+**Status:** IN PROGRESS 2026-12-26. Two shrink-only ratchets over `Engines.*` and `Services.*`; written in a worktree, baselines and landing after session 17099ddd's batches K and L.
+
+**Worktree:** ..\RoslynSentinel-wt-failure_and_tool_name_ratchets
 
 **Part of:** [finding_architecture_initiatives_progress_and_gaps.md](../findings/finding_architecture_initiatives_progress_and_gaps.md), gap 2 (Recommendation 3).
 
