@@ -17,6 +17,7 @@ namespace RoslynSentinel.Tests.Services.Advanced;
 /// Pure unit tests, except RunProcessAsync_WhenTheChildOutlivesTheTimeout_* which starts one short-lived process.
 /// </summary>
 [TestFixture]
+[NonParallelizable] // writes Environment.SetEnvironmentVariable
 public class SubAgentLaunchTests
 {
     // ── Run naming ──────────────────────────────────────────────────────────────

@@ -4,12 +4,10 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # ExceptionCodeUseRatchetTests.ExceptionCodeUses_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 48
-AdvancedRefactoringService.cs | 1
+# Total: 36
 AsyncBatchEngine.cs | 3
-CodeAugmentEngine.cs | 2
 CodeGenerationEngine.cs | 1
-CodeTransformTools.cs | 4
+CodeTransformTools.cs | 2
 CommentingEngine.cs | 1
 CopyAndObsoleteMigration.cs | 1
 DocListResult.cs | 1
@@ -18,19 +16,15 @@ DocWriteResult.cs | 1
 DocumentationService.cs | 2
 EditOutcomeExtensions.cs | 2
 LargeResultReader.cs | 1
-MsAugmentResult.cs | 1
-MsToolAugmentEngine.cs | 4
 OutParamRefactoringEngine.cs | 1
 QualifyCrefsReport.cs | 1
 QualifyCrefsService.cs | 1
-RefactoringExtractionDocsService.cs | 1
 RefactoringToolHelpers.cs | 3
 ServerControlTools.cs | 2
 SubAgentChildServerLauncher.cs | 2
 SubAgentEvalService.cs | 1
 SubAgentService.cs | 1
 TestCategoryApplyReport.cs | 1
-TestCategoryTaggingEngine.cs | 1
 TestCategoryTaggingService.cs | 1
 TestInstanceLauncher.cs | 2
 TestingEngine.cs | 1

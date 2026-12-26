@@ -24,6 +24,7 @@ namespace RoslynSentinel.Tests.Common;
 // ledger, write/delete overlap, compile gate, concurrent edit, revalidation, cross-process write lock, stale read.
 // Every test uses the real manager (TestEngines), as the seam tests it copies from do. Structured asserts only.
 [TestFixture]
+[NonParallelizable] // writes AgentOperatingModeOptions.Configure
 public class WriteChokepointGuardOrderTests
 {
     private const string AOriginal = "namespace T;\r\npublic class A\r\n{\r\n    public int M() => 1;\r\n    public int N() => 2;\r\n}\r\n";

@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 2691
+# Total: 2647
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 10
@@ -31,7 +31,7 @@ AsyncBatchEngineFlagOutcomeTests.cs | 28
 AsyncOptimizationNormalizeCharacterizationTests.cs | 1
 AsyncOptimizationRegressionTests.cs | 4
 AsyncThreadingToolsTests.cs | 15
-AugmentToolsTests.cs | 9
+AugmentToolsTests.cs | 2
 BackgroundServiceModernizationEngineTests.cs | 4
 BasicRefactoringNameMissTests.cs | 10
 BasicRefactoringNotFoundTests.cs | 4
@@ -49,9 +49,8 @@ BatteryTwentyEightTests.cs | 2
 BatteryTwentyFiveTests.cs | 2
 BatteryTwentySixTests.cs | 6
 BatteryTwentyTests.cs | 18
-BatteryTwentyThreeControlFlowTests.cs | 2
 BatteryTwentyThreeTests.cs | 16
-BatteryTwentyTwoTests.cs | 6
+BatteryTwentyTwoTests.cs | 5
 BugFixTests.cs | 69
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
@@ -84,14 +83,12 @@ ConstructorParameterCallSiteFixupTests.cs | 2
 ContextHelperIndentationDiagnosisTests.cs | 2
 ContextHelperLineAfterTests.cs | 21
 ContextHelperTests.cs | 14
-ControlFlowEngineTests.cs | 1
 ConvertedLargeResultHintTests.cs | 1
 CopyAndObsoleteChecksTests.cs | 17
 CopyAndObsoleteEditsTests.cs | 9
 CopyAndObsoleteMigrationTests.cs | 2
 CreateFileDeleteFileTests.cs | 6
 CreateProjectOwnWritesTests.cs | 4
-CrossProcessWriteLockChokepointTests.cs | 1
 DeclarationToolTests.cs | 16
 DeleteFileMissTests.cs | 3
 DelimitedListParserTests.cs | 1
@@ -106,12 +103,11 @@ DocumentationPinTests.cs | 4
 DocumentationToolsTests.cs | 12
 DotnetProcessTests.cs | 3
 EditArmToolSurfaceTests.cs | 3
-EditAttributionConflictRefusalTests.cs | 3
+EditAttributionConflictRefusalTests.cs | 1
 EditAttributionFindingsSurfaceTests.cs | 1
 EditAttributionFindingsTests.cs | 8
 EditAttributionLedgerTests.cs | 3
 EditAttributionRecordingTests.cs | 1
-EditAttributionRevalidationTests.cs | 2
 EditEffectEvidenceTests.cs | 20
 EditImpactGateWiringTests.cs | 14
 EditImpactSpanAttributionTests.cs | 30
@@ -135,12 +131,10 @@ ExtractLocalVariableTests.cs | 1
 ExtractMembersOverloadRefusalTests.cs | 3
 FailureMessageNextStepTests.cs | 3
 FakeWorkspaceManagerAccessTests.cs | 2
-FileBareNameAutoResolveTests.cs | 4
 FileNotFoundConsumerPathTests.cs | 11
 FileNotFoundDeclaringTypeTests.cs | 7
 FinalRegressionTests.cs | 1
 FindReferencesAmbiguityToolTests.cs | 1
-FiveStarToolTests.cs | 3
 FlagMigrationCandidateTests.cs | 1
 FoldPendingGuardTests.cs | 7
 FormatKitTests.cs | 1
@@ -218,7 +212,7 @@ MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9
 MemberSplitDeclarationsTests.cs | 9
-MethodSignatureCallSiteTests.cs | 3
+MethodSignatureCallSiteTests.cs | 1
 ModernizationTests.cs | 3
 ModifyAttributeBatchTests.cs | 19
 ModifyBaseTypeBatchTests.cs | 11
@@ -273,14 +267,13 @@ QualifyCrefsToolTests.cs | 3
 QualityTests.cs | 1
 ReadFileRecordsObservedTests.cs | 3
 ReadFileTests.cs | 13
-RealProjectPatternTests.cs | 7
+RealProjectPatternTests.cs | 4
 ReasoningReplayPolicyTests.cs | 2
 RefactoringTests.cs | 8
 RefactoringToolHelpersTests.cs | 6
 ReferenceRoleClassifierTests.cs | 11
 RegressionTests.cs | 4
 RejectedSnippetEditTests.cs | 13
-RemoveMethodParameterSinglePassTests.cs | 2
 RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 5
 RenameSymbolRenamesFileTests.cs | 6
@@ -309,9 +302,8 @@ ScenarioRescoringTests.cs | 1
 ScenarioSampleCsvTests.cs | 1
 ScenarioTaskRenderTests.cs | 1
 SchemaLeanProfileTests.cs | 4
-ScopedLedgerOperatingModeTests.cs | 8
 ScratchRootTests.cs | 5
-SearchModeTests.cs | 23
+SearchModeTests.cs | 20
 SemanticFindReplaceConstructionTests.cs | 9
 SemanticFindReplaceNullForgivingTests.cs | 8
 SemanticFindReplaceToolTests.cs | 4
@@ -376,7 +368,7 @@ ToolsBasicResultStatusTests.cs | 2
 TranscriptResumeTests.cs | 2
 TranscriptToolHostTests.cs | 8
 TypeStructureEngineTests.cs | 2
-UndoChangeConcurrentEditTests.cs | 9
+UndoChangeConcurrentEditTests.cs | 8
 UndoChangeCreatedAndValidationTests.cs | 10
 UndoChangeTests.cs | 15
 UndoLastOnlyGuardTests.cs | 2

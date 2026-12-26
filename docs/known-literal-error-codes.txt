@@ -4,16 +4,15 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # LiteralErrorCodeRatchetTests.LiteralErrorCodeChecks_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 47
+# Total: 43
 ApplyDiffSizeGuardTests.cs | 3
 BatteryTwentyTests.cs | 2
 EditEffectNoteWiringTests.cs | 1
 ErrorVariantReplayPipelineTests.cs | 2
-FileBareNameAutoResolveTests.cs | 2
 FileNotFoundDeclaringTypeTests.cs | 2
 GetMethodSourceTests.cs | 7
 GitToolsSmokeTests.cs | 3
-MemberRemoveTests.cs | 4
+MemberRemoveTests.cs | 3
 NotFoundEvidenceWiringTests.cs | 2
 ReadFileTests.cs | 1
 RenameNamespaceTests.cs | 1
@@ -26,5 +25,5 @@ SnippetErrorFormatterTests.cs | 1
 ToolErrorClassTests.cs | 3
 UndoChangeCreatedAndValidationTests.cs | 1
 UndoChangeTests.cs | 3
-UsingDocsTypedMemberTests.cs | 2
+UsingDocsTypedMemberTests.cs | 1
 WorkspaceLookupMissTests.cs | 1

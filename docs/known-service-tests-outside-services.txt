@@ -7,7 +7,6 @@ RoslynSentinel.Tests.Common/ToolErrorDetailTests.cs | tests Common's ToolErrorDe
 RoslynSentinel.Tests.Harness/SubAgentChildToolsetTests.cs | asserts the sub-agent child's shipped toolset against the tool catalog
 RoslynSentinel.Tests.Harness/WorktreeTeardownTests.cs | tests GitWorktreeManager; service names only set up the run
 RoslynSentinel.Tests.Tools.Basic/ServiceErrorTests.cs | tests the test helper ServiceError; compares it with ToolErrorMapper
-RoslynSentinel.Tests.ModelEval/KnownArgSetsTests.cs | tests ModelEval's shipped argument sets
 RoslynSentinel.Tests.Server/AmbiguousChangeSignatureHintTests.cs | asserts a tool's ambiguous-target hint
 RoslynSentinel.Tests.Server/AmbiguousGetCallGraphHintTests.cs | asserts a tool's ambiguous-target hint
 RoslynSentinel.Tests.Server/SearchResultPagingTests.cs | tests the server's paging of a two-list result

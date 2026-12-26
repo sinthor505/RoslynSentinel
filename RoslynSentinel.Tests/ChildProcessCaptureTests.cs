@@ -8,6 +8,7 @@ namespace RoslynSentinel.Tests;
 // (history: docs/current/issues/closed/issue_process_spawn_test_flake.md).
 [TestFixture]
 [Category("OutOfProcess")] // starts cmd/ping processes; excluded from RunTest suite "fast" (the default), run with suite "full"
+[NonParallelizable] // writes Environment.SetEnvironmentVariable
 public class ChildProcessCaptureTests
 {
     private static Process StartCmd(string arguments)

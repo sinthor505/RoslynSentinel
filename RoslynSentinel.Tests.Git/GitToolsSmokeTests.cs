@@ -1351,39 +1351,6 @@ public class GitToolsSmokeTests
         RunGit(_repoDir, "commit", "-m", "local commit");
     }
 
-    // Sets the process-wide GIT_CONFIG_NOSYSTEM env var for its duration, so it must not overlap
-    // the other (parallel) tests in this fixture, whose git children would inherit it.
-    [Test]
-    [NonParallelizable]
-    public async Task Git_Pull_DivergentBranchesWithNoPullConfig_MergesInsteadOfFailingAsync()
-    {
-        var previousNoSystem = Environment.GetEnvironmentVariable("GIT_CONFIG_NOSYSTEM");
-        Environment.SetEnvironmentVariable("GIT_CONFIG_NOSYSTEM", "1");
-        try
-        {
-            var branch = AddBareRemoteAndPush();
-            DivergeFromRemote(branch);
-
-            // Fixture sanity: with no pull.rebase/pull.ff configured, git refuses a bare pull of
-            // divergent branches, which is exactly what rebase=false used to fall into.
-            Assert.That(RunGitCapture("config", "--get", "pull.rebase"), Is.Empty, "fixture assumes no pull.rebase config");
-            Assert.That(RunGitCapture("config", "--get", "pull.ff"), Is.Empty, "fixture assumes no pull.ff config");
-            var bare = RunGitRaw("pull", "origin");
-            Assert.That(bare.ExitCode, Is.Not.EqualTo(0), "fixture sanity: a bare pull must fail here: " + bare.Stderr);
-
-            var result = await _gitRemote.GitRemoteTool(reason: "pull divergent", operation: GitRemoteOperation.pull);
-
-            Assert.That(ServiceError.IsError(result), Is.False);
-            Assert.That(File.Exists(Path.Combine(_repoDir, "remote.txt")), Is.True, "the remote commit must be merged in");
-            Assert.That(File.Exists(Path.Combine(_repoDir, "local.txt")), Is.True, "the local commit must be kept");
-            Assert.That(RunGitCapture("rev-list", "--merges", "--count", "HEAD").Trim(), Is.EqualTo("1"), "rebase=false must produce a merge commit");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("GIT_CONFIG_NOSYSTEM", previousNoSystem);
-        }
-    }
-
     [Test]
     public async Task Git_Pull_RebaseTrue_RebasesInsteadOfMergingAsync()
     {

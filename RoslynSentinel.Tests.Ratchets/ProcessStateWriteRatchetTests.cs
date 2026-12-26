@@ -23,17 +23,14 @@ internal sealed record AllowedWrite(string File, string Member, string Write, st
 
 // Ratchet for process-wide writes. In a test assembly that runs fixtures in parallel, a write to process-wide state must sit
 // under [NonParallelizable] or [Parallelizable(ParallelScope.None)]: on the class, an outer class or a base class of the same
-// assembly, or, for a write inside a test method, on that method. The scan is syntactic: it does not see writes made through
-// shared helpers or by production code during a test. There is no baseline file; deliberate exceptions are in Allowlist.
-// TODO: a method-level [NonParallelizable] is accepted, but under ParallelScope.Fixtures it does not keep the method from
-// running beside other fixtures (seen on CallBuilderTests); require the marker on the class.
+// assembly. A marker on the method does not count: under ParallelScope.Fixtures it does not keep the method from running
+// beside other fixtures. The scan is syntactic: it does not see writes made through shared helpers or by production code
+// during a test. There is no baseline file; deliberate exceptions are in Allowlist.
 [TestFixture]
 [Category("Ratchet")]
 public class ProcessStateWriteRatchetTests
 {
     private const string AnyMember = "*";
-
-    private static readonly string[] TestMethodAttributes = { "Test", "TestCase", "TestCaseSource", "Theory" };
 
     // Written API: receiver type and method name.
     private static readonly string[] WriteInvocations =
@@ -150,7 +147,7 @@ public class ProcessStateWriteRatchetTests
         Assert.That(
             problems,
             Is.Empty,
-            "Process-wide writes in a parallel test assembly need [NonParallelizable] (on the class; on the method only for a write inside a test method), "
+            "Process-wide writes in a parallel test assembly need [NonParallelizable] on the class (a method marker does not count), "
             + "or the state must be passed in instead:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
     }
 
@@ -176,7 +173,7 @@ public class ProcessStateWriteRatchetTests
     }
 
     [Test]
-    public void Scan_AcceptsMethodAttributeForWriteInTestBody()
+    public void Scan_RejectsMethodAttributeForWriteInTestBody()
     {
         var writes = ScanParallel("""
             public class MethodMarkedTests
@@ -188,7 +185,7 @@ public class ProcessStateWriteRatchetTests
             """);
 
         Assert.That(writes, Has.Count.EqualTo(1));
-        Assert.That(writes[0].Covered, Is.True);
+        Assert.That(writes[0].Covered, Is.False);
     }
 
     [Test]
@@ -325,8 +322,7 @@ public class ProcessStateWriteRatchetTests
                 var type = node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
                 var member = node.Ancestors().OfType<MemberDeclarationSyntax>()
                     .FirstOrDefault(candidate => candidate is not BaseTypeDeclarationSyntax);
-                var covered = (type is not null && IsTypeCovered(type, types, new HashSet<string>(StringComparer.Ordinal)))
-                    || (member is MethodDeclarationSyntax method && IsTestMethod(method) && IsSerial(method.AttributeLists));
+                var covered = type is not null && IsTypeCovered(type, types, new HashSet<string>(StringComparer.Ordinal));
                 writes.Add(new ProcessStateWrite(
                     root.SyntaxTree.FilePath,
                     node.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
@@ -473,9 +469,6 @@ public class ProcessStateWriteRatchetTests
 
     private static bool IsNamed(string attributeName, string expected) =>
         attributeName == expected || attributeName == expected + "Attribute";
-
-    private static bool IsTestMethod(MethodDeclarationSyntax method) =>
-        AttributeNames(method.AttributeLists).Any(name => TestMethodAttributes.Any(expected => IsNamed(name, expected)));
 
     private static string MemberName(MemberDeclarationSyntax? member) => member switch
     {

@@ -8,6 +8,22 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Refusal retry-or-block-reason ratchet - resolved (2026-12-26)
+
+Ratchet: every refusal names a verified retry or a block reason (2026-12-16) - per-file count baseline of sentinel throw sites with neither marker, plus the missing `BlockReasonRenderer` unit test; the typed `BlockReason` fact is built; effort M - [proposal](proposals/proposal_refusal_retry_ratchet.md)
+
+Evidence: batch L3: UnmarkedRefusalRatchetTests with docs/known-unmarked-refusals.txt and BlockReasonRendererTests
+
+## INBOX 12-25 21:37 process-state ratchet accepted a method marker - resolved (2026-12-26)
+
+Evidence: batch L3, only a class-level marker counts; classes fixed, five stale baselines lowered.
+
+## ToolSignatureCatalogReflection namespace rule - resolved (2026-12-26)
+
+`LayeringRatchetTests` namespace rule is unenforced (2026-12-23) - assert the `ToolSignatureCatalogReflection` namespace from `Tests.Server`, which already references `Server.Advanced`; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: batch L3: asserted in ToolSignatureCatalogReflectionTests
+
 ## INBOX 12-26 03:26 flaky drifted-read delete test - resolved (2026-12-26)
 
 Evidence: batch L2, the test wrote the drift while the watcher ran; an unreadable fold made the workspace stale (WorkspaceStale before StaleRead, inferred). Drift is now made in the observed-content ledger; no product race, Services.Basic 2475 passed.

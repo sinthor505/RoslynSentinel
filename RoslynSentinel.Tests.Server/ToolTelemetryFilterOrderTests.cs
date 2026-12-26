@@ -20,6 +20,7 @@ namespace RoslynSentinel.Tests.Server;
 /// The full behaviour tests (outcomes, error codes, concurrency, status field) belong in this file too.
 /// </summary>
 [TestFixture]
+[NonParallelizable] // writes ErrorPolicyOptions.Configure
 public class ToolTelemetryFilterOrderTests
 {
     [Test]

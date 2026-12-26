@@ -4,6 +4,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests;
 
 [TestFixture]
+[NonParallelizable] // writes Environment.SetEnvironmentVariable
 public class FakeWorkspaceManagerAccessTests
 {
     private const string AuditEnvVar = "ROSLYNSENTINEL_FAKE_WRITE_AUDIT";
