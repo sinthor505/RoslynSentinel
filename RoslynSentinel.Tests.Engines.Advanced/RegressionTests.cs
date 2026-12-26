@@ -530,7 +530,7 @@ public class RegressionTests
 
     [Test]
     [Category("MsAugmentResult")] // sentinel:auto-category
-    public async Task ExtractConstantSafe_InvalidIdentifier_ReturnsFailure()
+    public async Task ExtractConstantSafe_InvalidIdentifier_ThrowsInvalidArgument()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"test_{Guid.NewGuid()}.cs");
         try
@@ -538,12 +538,10 @@ public class RegressionTests
             await File.WriteAllTextAsync(tempFile, "public class X { void M() { var s = \"hi\"; } }");
             var engine = CreateAugmentEngine();
 
-            var result = await engine.ExtractConstantSafeAsync(
-                tempFile, "\"hi\"", "123InvalidName");
+            var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ExtractConstantSafeAsync(
+                tempFile, "\"hi\"", "123InvalidName"));
 
-            Assert.That(!result.IsError, Is.False,
-                "An invalid identifier should produce a failure result");
-            Assert.That(result.Error, Is.Not.Null.And.Not.Empty);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         finally
         {

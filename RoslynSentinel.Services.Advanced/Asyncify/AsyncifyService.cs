@@ -2061,31 +2061,6 @@ public class AsyncifyService
                     extractEntireBody: true,
                     cancellationToken: state.InnerToken);
 
-                if (extractResult.IsError)
-                {
-                    state.Facts.AddRange(extractResult.Facts);
-                    var reason = extractResult.Error ?? "extraction returned no error message";
-                    state.Items.Add(new OperationItemRecord
-                    {
-                        FilePath = candidate.FilePath,
-                        MethodName = candidate.MethodName,
-                        Outcome = ItemRecordOutcome.Failed,
-                        Reason = reason,
-                    });
-                    if (state.Failures.Count < 10)
-                    {
-                        state.Failures.Add(new FailureDetail
-                        {
-                            FilePath = candidate.FilePath,
-                            MethodName = candidate.MethodName,
-                            Reason = reason,
-                            Outcome = ItemRecordOutcome.Failed,
-                        });
-                    }
-                    state.P0Failed++; state.Failed++;
-                    continue;
-                }
-
                 var extractValidation = await _validationEngine.ValidateChangesAsync(
                     new DocumentChangeSet { { candidate.FilePath, extractResult.UpdatedContent! } },
                     cancellationToken: state.InnerToken);
@@ -3443,7 +3418,8 @@ public class AsyncifyService
             }
             catch (Exception ex)
             {
-                var reason = $"{ex.GetType().Name}: {ex.Message}";
+                // A refusal's own message is the reason; only an unexpected exception needs its type name.
+                var reason = ex is SentinelException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
                 facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 items.Add(new OperationItemRecord
                 {
@@ -3465,34 +3441,6 @@ public class AsyncifyService
                 failed++;
                 _logger.LogWarning(
                     "ExtractEventHandlers: {Method} in {File} threw: {Reason}",
-                    target.NewMethodName, target.FilePath, reason); // hint-ok: logger-only text
-                continue;
-            }
-
-            if (extractResult.IsError)
-            {
-                facts.AddRange(extractResult.Facts);
-                var reason = extractResult.Error ?? "ExtractConstantSafeAsync returned failure with no message";
-                items.Add(new OperationItemRecord
-                {
-                    FilePath = target.FilePath,
-                    MethodName = target.NewMethodName,
-                    Outcome = ItemRecordOutcome.Failed,
-                    Reason = reason,
-                });
-                if (failures.Count < 10)
-                {
-                    failures.Add(new FailureDetail
-                    {
-                        FilePath = target.FilePath,
-                        MethodName = target.NewMethodName,
-                        Reason = reason,
-                        Outcome = ItemRecordOutcome.Failed,
-                    });
-                }
-                failed++;
-                _logger.LogWarning(
-                    "ExtractEventHandlers: {Method} in {File} failed: {Reason}",
                     target.NewMethodName, target.FilePath, reason); // hint-ok: logger-only text
                 continue;
             }

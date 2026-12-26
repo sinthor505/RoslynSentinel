@@ -284,11 +284,6 @@ public class RefactoringExtractionDocsService
             throw new InvalidArgumentException(argumentError!);
         }
 
-        if (result.IsError)
-        {
-            throw WriteRefusal.ToException(new ResultError(result.ErrorCode ?? FailureCode.Exception, result.Error!) { Facts = result.Facts });
-        }
-
         if (!autoStage)
         {
             var noStageChanges = string.IsNullOrEmpty(result.UpdatedContent)

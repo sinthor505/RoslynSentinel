@@ -49,24 +49,10 @@ public enum ResidualBucket
 }
 /// <summary>MatchColumn is the 0-based index of the match inside the trimmed <paramref name="LineText"/> (0 when unknown).</summary>
 public record ResidualMention(FilePathWrapper FilePath, int LineNumber, string LineText, ResidualBucket Bucket = ResidualBucket.Code, int MatchColumn = 0);
-public record RenameSymbolResult(string OldName, string NewName, DocumentChangeSet PendingChanges, string? Error = null, SymbolHandle? UpdatedHandle = null, List<ResidualMention>? ResidualMentions = null) : IOperationResult
+public record RenameSymbolResult(string OldName, string NewName, DocumentChangeSet PendingChanges, SymbolHandle? UpdatedHandle = null, List<ResidualMention>? ResidualMentions = null) : IOperationSuccess
 {
     /// <summary>The same-position parameters on related members that a parameter rename also covered; empty for every other rename.</summary>
     public IReadOnlyList<ParameterCounterpart> Counterparts { get; init; } = [];
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
-
-    // The only Error the rename sets is a refusal (the symbol is not declared in editable source), never an internal fault.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? FailureCode.TargetIneligible : null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error;
-
 }
 
 // TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)
@@ -248,10 +234,9 @@ public class BasicRefactoringEngine
 
     public async Task<RenameSymbolResult> RenameSymbolAsync(SymbolHandle handle, ISymbol symbol, string newName, CancellationToken cancellationToken = default, bool renameCounterparts = false)
     {
-        static RenameSymbolResult Err(string msg, string n) => new("", n, new DocumentChangeSet(), msg);
         if (!symbol.Locations.Any(l => l.IsInSource))
         {
-            return Err("Symbol is not defined in editable source. Rename is not available.", newName);
+            throw new TargetIneligibleException("Symbol is not defined in editable source. Rename is not available.");
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -308,7 +293,7 @@ public class BasicRefactoringEngine
                 ? null
                 : await TryResolveUpdatedHandleAsync(handle, symbol, solution, updated, newName, cancellationToken);
         var residualMentions = await FindResidualMentionsAsync(solution, updated, symbol, residualScanName, isNamespaceRename, cancellationToken);
-        return new RenameSymbolResult(oldName, newName, pendingChanges, null, updatedHandle, residualMentions) { Counterparts = counterparts };
+        return new RenameSymbolResult(oldName, newName, pendingChanges, updatedHandle, residualMentions) { Counterparts = counterparts };
     }
 
     /// <summary>

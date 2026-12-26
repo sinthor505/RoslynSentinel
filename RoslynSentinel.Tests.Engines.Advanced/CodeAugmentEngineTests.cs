@@ -101,9 +101,8 @@ public class MsToolAugmentEngineTests
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Entity.cs", "public class Entity\n{\n    public string Name() { return \"hello\"; }\n}\n")]));
 
-        var result = await _engine.ExtractConstantSafeAsync("Entity.cs", "\"hello\"", "1bad");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractConstantSafeAsync("Entity.cs", "\"hello\"", "1bad"));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

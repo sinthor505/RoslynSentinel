@@ -203,8 +203,6 @@ public class AdvancedRefactoringService
         else if (newType == IntroduceAsType.constant)
         {
             var constResult = await _augmentEngine.ExtractConstantSafeAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
-            if (constResult.IsError || string.IsNullOrEmpty(constResult.UpdatedContent))
-                throw WriteRefusal.ToException(new ResultError(constResult.ErrorCode ?? FailureCode.Exception, constResult.Error ?? "ExtractConstantSafe failed.") { Facts = constResult.Facts });
             var constChanges = new DocumentChangeSet
             {
                 [resolvedFilePath] = constResult.UpdatedContent

@@ -192,17 +192,15 @@ public class Config
     }
 
     [Test]
-    [Description("Missing type returns a Fail result with a descriptive message")]
-    public async Task GenerateToStringSafe_TypeNotFound_ReturnsFail()
+    [Description("Missing type throws NotFoundException naming the type")]
+    public async Task GenerateToStringSafe_TypeNotFound_ThrowsNotFound()
     {
         SetSource("public class Foo { public int X { get; set; } }", "Foo.cs");
 
-        var result = await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType"));
 
-        Assert.That(!result.IsError, Is.False,
-            "Should return Fail when the type does not exist");
-        Assert.That(result.Error, Does.Contain("NonExistentType"),
-            "ErrorData message should identify the missing type");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentType"));
     }
 
     [Test]
@@ -210,10 +208,9 @@ public class Config
     {
         SetSource("public class Foo { public int X { get; set; } }", "Foo.cs");
 
-        var result = await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType"));
 
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
+        Assert.That(ex.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }
 
     [Test]
@@ -228,12 +225,9 @@ public class Foo
 }";
         SetSource(source, "Foo.cs");
 
-        var result = await _engine.GenerateToStringSafeAsync("Foo.cs", "Foo");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.GenerateToStringSafeAsync("Foo.cs", "Foo"));
 
-        Assert.That(!result.IsError, Is.False,
-            "Should return Fail when ToString() is already present");
-        Assert.That(result.Error, Does.Contain("already"),
-            "ErrorData message should mention the conflict");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -248,10 +242,9 @@ public class InternalOnly
 }";
         SetSource(source, "InternalOnly.cs");
 
-        var result = await _engine.GenerateToStringSafeAsync("InternalOnly.cs", "InternalOnly");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.GenerateToStringSafeAsync("InternalOnly.cs", "InternalOnly"));
 
-        Assert.That(!result.IsError, Is.False,
-            "Should return Fail when there are no public members to include");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]

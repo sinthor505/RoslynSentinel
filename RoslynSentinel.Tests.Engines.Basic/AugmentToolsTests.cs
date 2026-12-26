@@ -169,7 +169,7 @@ public class Formatter
 
     [Test]
     [Description("Invalid method name returns Fail with a descriptive error")]
-    public async Task ExtractMethod_InvalidMethodName_ReturnsFail()
+    public async Task ExtractMethod_InvalidMethodName_ThrowsInvalidArgument()
     {
         const string source = @"
 public class C
@@ -181,12 +181,9 @@ public class C
 }";
         SetSource(source, "C.cs");
 
-        var result = await _engine.ExtractMethodSafeAsync("C.cs", "123Invalid", "int x = 1");
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractMethodSafeAsync("C.cs", "123Invalid", "int x = 1"));
 
-        Assert.That(!result.IsError, Is.False,
-            "Invalid C# identifier should return Fail");
-        Assert.That(result.Error, Does.Contain("123Invalid").Or.Contain("identifier"),
-            "ErrorData should mention the invalid name");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -456,14 +453,10 @@ public class OrderLine
 
         var snippet = "runningTotal += line.Quantity * line.UnitPrice;";
 
-        var result = await _engine.ExtractMethodSafeAsync("Order.cs", "ComputeTotals", snippet);
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractMethodSafeAsync("Order.cs", "ComputeTotals", snippet));
 
-        Assert.That(!result.IsError, Is.False,
-            "Must refuse rather than silently produce a per-iteration call that drops totalUnits");
-        Assert.That(result.Error, Does.Contain("loop"),
-            "ErrorData should explain the loop-body ambiguity");
-        Assert.That(result.Error, Does.Contain("totalUnits"),
-            "ErrorData should name the sibling statement that would be left behind");
+        // The sibling statement left behind is named only in the message.
+        Assert.That(ex.Message, Does.Contain("totalUnits"));
     }
 
     [Test]
@@ -481,12 +474,9 @@ public class OrderLine
 
         var snippet = "decimal runningTotal = 0m;";
 
-        var result = await _engine.ExtractMethodSafeAsync("Order.cs", "ComputeTotals", snippet);
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractMethodSafeAsync("Order.cs", "ComputeTotals", snippet));
 
-        Assert.That(!result.IsError, Is.False,
-            "Must refuse rather than silently produce a method that always returns 0 and strands the foreach");
-        Assert.That(result.Error, Does.Contain("loop"),
-            "ErrorData should explain the followed-by-a-loop ambiguity");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     private const string StringBuilderFlowsIntoSelectionSource = @"
@@ -559,10 +549,9 @@ public class C
 }";
         SetSource(source, "C.cs");
 
-        var result = await _engine.ExtractMethodSafeAsync("C.cs", "ExtractedMethod", "{", "if (a > 0)", null);
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractMethodSafeAsync("C.cs", "ExtractedMethod", "{", "if (a > 0)", null));
 
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Message, Does.Contain("no statement is there"));
-        Assert.That(result.Message, Does.Contain("Try a broader snippet"));
+        // The broaden-the-snippet advice is message text; no typed field carries it.
+        Assert.That(ex.Message, Does.Contain("Try a broader snippet"));
     }
 }

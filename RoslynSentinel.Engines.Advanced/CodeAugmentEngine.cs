@@ -357,8 +357,7 @@ public class CodeAugmentEngine
                 }
                 catch (Exception ex) when (ex is IWriteFailure)
                 {
-                    var failure = ((IWriteFailure)ex).Failure;
-                    return MsAugmentResult.Fail($"Could not write file '{filePath}': {failure.Summary}", ((IWriteFailure)ex).ErrorCode) with { Facts = failure.Facts };
+                    throw ((IWriteFailure)ex).With($"Could not write file '{filePath}': ");
                 }
             }
             else
@@ -371,10 +370,10 @@ public class CodeAugmentEngine
                     var writeRefusal = await EolFileWriter.WriteAllTextResolvedAsync(filePath, formatted, source, cancellationToken);
                     if (writeRefusal != null)
                     {
-                        return MsAugmentResult.Fail($"Could not write file '{filePath}': {writeRefusal}", FailureCode.EolChangeRefused);
+                        throw WriteRefusal.ToException(new ResultError(FailureCode.EolChangeRefused, $"Could not write file '{filePath}': {writeRefusal}"));
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException) { return MsAugmentResult.Fail($"Could not write file '{filePath}': {ex.Message}", FailureCode.Exception); }
+                catch (Exception ex) when (ex is not OperationCanceledException and not SentinelException) { throw new InvalidOperationException($"Could not write file '{filePath}': {ex.Message}", ex); }
             }
         }
 
@@ -676,7 +675,7 @@ public class CodeAugmentEngine
     {
         if (!SyntaxFacts.IsValidIdentifier(constantName))
         {
-            return MsAugmentResult.Fail($"'{constantName}' is not a valid C# identifier.", FailureCode.InvalidArgument);
+            throw new InvalidArgumentException($"'{constantName}' is not a valid C# identifier.");
         }
 
         var source = await ReadSourceAsync(filePath, cancellationToken);
@@ -727,8 +726,8 @@ public class CodeAugmentEngine
 
         if (literal == null)
         {
-            return MsAugmentResult.Fail(
-                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "literal expression", "directly contains the literal to extract"), FailureCode.InvalidArgument);
+            throw new InvalidArgumentException(
+                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "literal expression", "directly contains the literal to extract"));
         }
 
         if (!literal.IsKind(SyntaxKind.StringLiteralExpression) &&
@@ -737,16 +736,16 @@ public class CodeAugmentEngine
             !literal.IsKind(SyntaxKind.TrueLiteralExpression) &&
             !literal.IsKind(SyntaxKind.FalseLiteralExpression))
         {
-            return MsAugmentResult.Fail(
+            throw new TargetIneligibleException(
                 $"Unsupported literal kind: {literal.Kind()}. " +
-                "Only string, numeric, char, and bool literals can be extracted to constants.", FailureCode.TargetIneligible);
+                "Only string, numeric, char, and bool literals can be extracted to constants.");
         }
 
         // Find the containing type -> needed to place the constant declaration
         var containingType = literal.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingType == null)
         {
-            return MsAugmentResult.Fail("No containing type found - cannot place the constant declaration.", FailureCode.TargetIneligible);
+            throw new TargetIneligibleException("No containing type found - cannot place the constant declaration.");
         }
 
         // Determine the C# type keyword for the constant
@@ -779,7 +778,7 @@ public class CodeAugmentEngine
         // Locate the containing type in the rewritten tree and prepend the constant
         if (replacedRoot.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
-            return MsAugmentResult.Fail("Could not locate containing type after literal replacement.", FailureCode.Exception);
+            throw new InvalidOperationException("Could not locate containing type after literal replacement.");
         }
 
         // Build: private const <type> <name> = <value>;
@@ -866,14 +865,14 @@ public class CodeAugmentEngine
         {
             // The names offered are every class, struct, interface and record declared in the file (the lookup above matches TypeDeclarationSyntax).
             var detail = MemberRefactoringNotFound.DeclarationDetail("type", typeName, nameof(typeName), root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute);
-            return MsAugmentResult.Fail(detail.Message, FailureCode.NotFound) with { Facts = detail.Facts };
+            throw new NotFoundException(detail.Message, MissingTargetKinds.Type, typeName) { Facts = detail.Facts };
         }
 
         if (typeDecl.Members.OfType<MethodDeclarationSyntax>()
             .Any(m => m.Identifier.Text == "ToString" && !m.ParameterList.Parameters.Any()))
         {
-            return MsAugmentResult.Fail(
-                $"'{typeName}' already has a ToString() override. Remove it first.", FailureCode.TargetIneligible);
+            throw new TargetIneligibleException(
+                $"'{typeName}' already has a ToString() override. Remove it first.");
         }
 
         // Collect members to include in the ToString output
@@ -902,8 +901,8 @@ public class CodeAugmentEngine
 
         if (SelectedMembers.Count == 0)
         {
-            return MsAugmentResult.Fail(
-                $"No public properties or fields found on '{typeName}'. Specify members explicitly.", FailureCode.TargetIneligible);
+            throw new TargetIneligibleException(
+                $"No public properties or fields found on '{typeName}'. Specify members explicitly.");
         }
 
         // Build the interpolated string: $"TypeName {{ Prop1 = {Prop1}, Prop2 = {Prop2} }}"
