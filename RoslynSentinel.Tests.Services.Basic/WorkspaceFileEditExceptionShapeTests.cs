@@ -89,7 +89,7 @@ public class WorkspaceFileEditExceptionShapeTests
 
         Assert.That(documents.Select(d => d.FilePath), Is.EqualTo(new[] { _orderFile }), because);
         Assert.That((await documents[0].GetTextAsync()).ToString(), Is.EqualTo(expected), because);
-        Assert.That(File.ReadAllText(_orderFile), Is.EqualTo(expected), because);
+        Assert.That(_workspaceManager.ReadStoredText(_orderFile), Is.EqualTo(expected), because);
     }
 
     // The fake implements neither IEditEffectIndexProvider nor IEditAttributionLedgerProvider. Every refusal in this file throws
@@ -165,7 +165,7 @@ public class WorkspaceFileEditExceptionShapeTests
         var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await service.CreateFile(reason: "test message", filePath: target));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(File.Exists(target), Is.False, "A refused CreateFile must create nothing.");
+        Assert.That(_workspaceManager.Files.FileExists(target), Is.False, "A refused CreateFile must create nothing.");
         await AssertOrderUnchangedAsync(ValidSource, "A refused CreateFile must create nothing.");
     }
 

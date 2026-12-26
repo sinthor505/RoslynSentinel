@@ -73,8 +73,8 @@ public sealed class DeleteFileMissTests
         var message = result.Message;
         Assert.That(RetryPaths(result.Facts), Is.EqualTo(new[] { file }));
         AssertFactsAndOptionsOnly(message);
-        Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
-        Assert.That(Directory.GetFiles(_dir), Is.EqualTo(new[] { file }));
+        Assert.That(manager.Files.FileExists(file), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.Files.EnumerateFileSystemEntries(_dir), Is.EqualTo(new[] { file }));
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
         Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
@@ -92,7 +92,7 @@ public sealed class DeleteFileMissTests
         var message = result.Message;
         Assert.That(RetryPaths(result.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
-        Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.Files.FileExists(file), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
         Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
@@ -104,14 +104,15 @@ public sealed class DeleteFileMissTests
         using var manager = NewManagerWithDocument(file);
         var sub = Path.Combine(_dir, "Models");
         Directory.CreateDirectory(sub);
+        manager.Files.CreateDirectory(sub);
 
         var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: sub));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(RetryPaths(result.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(result.Message);
-        Assert.That(Directory.Exists(sub), Is.True, "A refused DeleteFile must delete nothing.");
-        Assert.That(File.Exists(file), Is.True);
+        Assert.That(manager.Files.DirectoryExists(sub), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.Files.FileExists(file), Is.True);
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
         Assert.That(manager.CurrentSolution!.GetDocumentIdsWithFilePath(file), Is.Not.Empty);
     }
@@ -121,8 +122,8 @@ public sealed class DeleteFileMissTests
     public async Task DeleteFile_NoSolutionLoaded_CarriesTheNotLoadedFactAsync()
     {
         var existing = Path.Combine(_dir, "OrderService.cs");
-        File.WriteAllText(existing, Source);
         using var manager = FakeWorkspaceManager.ReadWrite();
+        await manager.Files.WriteAllTextAsync(existing, Source, null, CancellationToken.None);
 
         var result = await ServiceError.ExpectAsync(() => BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing));
 
@@ -131,7 +132,7 @@ public sealed class DeleteFileMissTests
         Assert.That(RetryPaths(result.Facts), Is.Empty);
         AssertFactsAndOptionsOnly(message);
         Assert.That(result.Facts, Does.Contain(NotLoaded()));
-        Assert.That(File.Exists(existing), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.Files.FileExists(existing), Is.True, "A refused DeleteFile must delete nothing.");
         Assert.That(manager.WorkspaceVersion, Is.EqualTo(0));
     }
 

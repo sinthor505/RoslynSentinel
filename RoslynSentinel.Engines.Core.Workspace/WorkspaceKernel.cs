@@ -53,13 +53,16 @@ internal sealed class WorkspaceKernel : IDisposable
     /// <summary>Options for the cross-process write lock taken by <see cref="WorkspaceWriteScope"/>.</summary>
     internal CrossProcessWriteLockOptions WriteLockOptions { get; set; } = new();
 
+    /// <summary>The published solution's file path, else <see cref="SolutionPath"/>; null when neither is known.</summary>
+    public string? SolutionFilePath() => Solution?.FilePath ?? SolutionPath;
+
     /// <summary>
     /// Returns the directory that contains the loaded solution file, or <c>null</c> if no
     /// solution is loaded. Documentation tools use this to anchor their docs/ subdirectory.
     /// </summary>
     public string? SolutionRoot()
     {
-        var filePath = Solution?.FilePath ?? SolutionPath;
+        var filePath = SolutionFilePath();
         return filePath is not null ? Path.GetDirectoryName(filePath) : null;
     }
 

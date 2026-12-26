@@ -529,7 +529,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         AssertKeepOffered(result);
         var retried = await MoveAsync(tools, [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
         Assert.That(ServiceError.IsError(retried), Is.False);
-        Assert.That(File.Exists(destination), Is.False);
+        Assert.That(seeded.Manager.Files.FileExists(destination), Is.False);
     }
 
     [Test]

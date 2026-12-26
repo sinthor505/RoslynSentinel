@@ -169,7 +169,7 @@ public class RoslynFeatureWriteEndToEndTests
 
         await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
-            deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None, deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles);
 
         var disk = await File.ReadAllTextAsync(path);
         Assert.That(disk, Does.Contain("arr[^1]"));
@@ -219,7 +219,7 @@ public class RoslynFeatureWriteEndToEndTests
 
         await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, moved.Changes, "RoslynFeatureTest",
-            deletePaths: moved.DeletePaths, createsFiles: moved.CreatesFiles, cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None, deletePaths: moved.DeletePaths, createsFiles: moved.CreatesFiles);
 
         Assert.That(File.Exists(oldPath), Is.False);
         Assert.That(File.Exists(newPaths[0].Absolute), Is.True);
@@ -260,7 +260,7 @@ public class RoslynFeatureWriteEndToEndTests
 
         await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
             Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
-            deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None, deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles);
 
         Assert.That(File.Exists(interfacePath), Is.True);
         var disk = await File.ReadAllTextAsync(path);

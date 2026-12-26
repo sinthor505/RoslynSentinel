@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.WorkspaceManagement;
 
@@ -10,6 +11,20 @@ namespace RoslynSentinel.Engines.Core.WorkspaceManagement;
 public interface IFileSystem
 {
     bool FileExists(string path);
+
+    bool DirectoryExists(string path);
+
+    /// <summary>Creates the directory and its missing parents; an existing one is not an error.</summary>
+    void CreateDirectory(string path);
+
+    /// <summary>The files and directories directly in <paramref name="path"/>, as full paths.</summary>
+    IEnumerable<string> EnumerateFileSystemEntries(string path);
+
+    /// <summary>Deletes an empty directory; throws <see cref="IOException"/> when it is missing or not empty.</summary>
+    void DeleteEmptyDirectory(string path);
+
+    /// <summary>Reads without the per-path lock.</summary>
+    Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken);
 
     /// <summary>Reads under the per-path lock.</summary>
     Task<string> ReadAllTextAsync(FilePathWrapper path, CancellationToken cancellationToken);
@@ -41,12 +56,36 @@ public interface IFileSystem
     bool OnSolutionInjected(Solution solution);
 }
 
+/// <summary>A workspace that hands services the file system it reads and writes, so they see the same files.</summary>
+[WorkspaceView]
+public interface IFileSystemSource
+{
+    IFileSystem FileSystem { get; }
+}
+
+public static class FileSystemSourceExtensions
+{
+    /// <summary>The workspace's own file system; the real disk for a workspace that is not a <see cref="IFileSystemSource"/>.</summary>
+    public static IFileSystem FileSystemOrDisk(this IWorkspaceManager workspaceManager) =>
+        (workspaceManager as IFileSystemSource)?.FileSystem ?? DiskFileSystem.Instance;
+}
+
 /// <summary>The real file system.</summary>
 public sealed class DiskFileSystem : IFileSystem
 {
     public static DiskFileSystem Instance { get; } = new();
 
     public bool FileExists(string path) => File.Exists(path);
+
+    public bool DirectoryExists(string path) => Directory.Exists(path);
+
+    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+
+    public IEnumerable<string> EnumerateFileSystemEntries(string path) => Directory.EnumerateFileSystemEntries(path);
+
+    public void DeleteEmptyDirectory(string path) => Directory.Delete(path, recursive: false);
+
+    public Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken) => File.ReadAllBytesAsync(path, cancellationToken);
 
     public Task<string> ReadAllTextAsync(FilePathWrapper path, CancellationToken cancellationToken) => FileIoHelper.ReadAllTextAsync(path, cancellationToken);
 

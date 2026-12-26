@@ -7,8 +7,8 @@ namespace RoslynSentinel.Engines.Core.Snippets;
 
 /// <summary>
 /// EVALUATION data (see <see cref="NearMissOptions"/>): a proposed changeset in which every unresolved near-miss name has been replaced
-/// by the one closest declared name, produced by the engine's correction builder and consumed by
-/// <see cref="ValidateAndApplyService.ValidateAndApplyAsync"/> through its <c>tryAutoCorrect</c> delegate (Common cannot call the engine).
+/// by the one closest declared name, produced by the engine's correction builder and consumed by the engine's auto-correct step
+/// (<c>NearMissAutoCorrector</c> in Engines.Basic).
 /// </summary>
 /// <param name="CorrectedChanges">A copy of the proposed changes with the wrong-name tokens replaced; the same files as the proposed changes.</param>
 /// <param name="CorrectionSpans">
@@ -29,7 +29,7 @@ public sealed record NearMissCorrection(
     /// True when, for every file of <paramref name="proposed"/>, <see cref="CorrectionSpans"/> explain every difference between the proposed text and
     /// <see cref="CorrectedChanges"/> (<see cref="CollateralChangeGuard.Check"/> with the proposed text as the pre-image, since the spans are in proposed-text
     /// positions). False when a file of <paramref name="proposed"/> has no corrected text or a difference is not explained.
-    /// The one collateral check of a near-miss correction, shared by <see cref="ValidateAndApplyHelper"/> and the engine's whole-file auto-correct.
+    /// The one collateral check of a near-miss correction.
     /// </summary>
     public bool SpansExplainCorrectedText(IReadOnlyDictionary<FilePathWrapper, string> proposed)
     {

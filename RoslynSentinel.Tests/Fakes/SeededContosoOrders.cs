@@ -4,8 +4,9 @@ namespace RoslynSentinel.Tests.Fakes;
 
 /// <summary>
 /// ContosoOrdersInMemory plus a temp-directory copy of every seeded file, for tests whose tool reads the disk (MoveFile's
-/// planner, non-project files) but which refuse, dry-run or only read: the manager is a FakeWorkspaceManager, so nothing
-/// the tool applies ever reaches those disk copies. Assert writes through the manager (committed text, WorkspaceVersion).
+/// planner, non-project files) but which refuse, dry-run or only read. Every seeded file is in the manager's in-memory file
+/// system too, and nothing the tool applies reaches the disk copies: assert through the manager (committed text,
+/// Files, WorkspaceVersion).
 /// </summary>
 public sealed class SeededContosoOrders : IDisposable
 {
@@ -27,10 +28,10 @@ public sealed class SeededContosoOrders : IDisposable
                     || f.Path.StartsWith(ContosoOrdersInMemory.TestsProject + "/", StringComparison.Ordinal)))
             .ToArray();
         var seeded = new SeededContosoOrders(ContosoOrdersInMemory.CreateFromSolutionPaths(nullable: true, documents));
-        seeded.WriteDiskOnly(ContosoOrdersInMemory.CoreProject + "/" + ContosoOrdersInMemory.CoreProject + ".csproj", CoreCsproj);
+        seeded.Write(ContosoOrdersInMemory.CoreProject + "/" + ContosoOrdersInMemory.CoreProject + ".csproj", CoreCsproj);
         foreach (var (path, content) in files)
         {
-            seeded.WriteDiskOnly(path, content);
+            seeded.Write(path, content);
         }
 
         return seeded;
@@ -39,11 +40,16 @@ public sealed class SeededContosoOrders : IDisposable
     /// <summary>The absolute path of a solution-root-relative path.</summary>
     public string PathOf(string relativePath) => _workspace.PathOf(relativePath.Replace('\\', '/'));
 
-    public void WriteDiskOnly(string relativePath, string content)
+    // Both file systems: MoveFile's planner reads the disk, the services read the workspace's file system.
+    private void Write(string relativePath, string content)
     {
         var path = PathOf(relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
+        if (!Manager.Files.FileExists(path))
+        {
+            Manager.Files.WriteAllTextAsync(path, content, null, CancellationToken.None).GetAwaiter().GetResult();
+        }
     }
 
     public void Dispose() => _workspace.Dispose();

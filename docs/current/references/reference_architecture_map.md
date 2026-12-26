@@ -240,8 +240,11 @@ default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 parameter of the manager replaces it). The test double `FakeWorkspaceManager` (`RoslynSentinel.Tests/Fakes/`) is the
 real manager over `InMemoryFileSystem`, plus test controls. The disk calls left outside the seam in
 `Engines.Core.Workspace` are listed in `docs/known-workspace-disk-access.txt`
-(`Tests.Server/WorkspaceDiskAccessRatchetTests`); the tool layer's own `File.*` calls in `WholeFileWriteService` and
-`WorkspaceFileEditService` are outside it too and do not see in-memory files.
+(`Tests.Server/WorkspaceDiskAccessRatchetTests`). Services reach the same file system through `IFileSystemSource`
+(implemented by the manager and the double; `workspaceManager.FileSystemOrDisk()`): `WholeFileWriteService` and
+`WorkspaceFileEditService` use it for their file and folder calls. Still outside the seam there: their
+`FileIoHelper.ReadAllTextIfExistsAsync` reads, and the operation blob read of `UndoChange` (deliberate, the blob is
+written to the real disk).
 
 ### Write chokepoint
 

@@ -70,7 +70,7 @@ public class WholeFileWriteExceptionShapeTests
         var retries = ex.Facts.OfType<RetryInputsHint>().ToList();
         Assert.That(retries, Has.Count.LessThanOrEqualTo(3));
         Assert.That(retries.Select(r => r.Set["filePath"]).ToList(), Is.EqualTo(new[] { file }));
-        Assert.That(File.Exists(file), Is.True, "A refused DeleteFile must delete nothing.");
+        Assert.That(manager.Files.FileExists(file), Is.True, "A refused DeleteFile must delete nothing.");
     }
 
     [Test]
@@ -113,8 +113,8 @@ public class WholeFileWriteExceptionShapeTests
         Assert.That(ex.Offenders.Select(o => (o.Path, o.Reason)).ToList(), Is.EqualTo(new[] { (missing, MoveOffenderReason.Missing) }));
         var hints = ex.Facts.OfType<TargetNotFoundHint>().ToList();
         Assert.That(hints.Select(h => (h.Key, h.MissingTargetKind, h.MissingTargetName)).ToList(), Is.EqualTo(new[] { (TargetNotFoundHintKey.File, MissingTargetKinds.File, missing) }));
-        Assert.That(File.Exists(file), Is.True);
-        Assert.That(File.Exists(destination), Is.False, "A refused MoveFile must move nothing.");
+        Assert.That(manager.Files.FileExists(file), Is.True);
+        Assert.That(manager.Files.FileExists(destination), Is.False, "A refused MoveFile must move nothing.");
     }
 
     [Test]

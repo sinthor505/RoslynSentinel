@@ -13,7 +13,6 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.OperationLedger;
-using RoslynSentinel.Engines.Core.Snippets;
 
 namespace RoslynSentinel.Engines.Core.EditApplication;
 
@@ -42,6 +41,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         string operationName,
         bool dryRun = false,
         bool returnDiff = false,
+        // TODO: progress is no longer read (the chokepoint dropped it); remove it and the callers' own now-dead progress parameters
         IProgress<EngineProgress>? progress = default,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
@@ -61,12 +61,6 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         // Records the call's EditEffects (ToolCallContext.Current?.RecordEffect). Runs only for a real apply that passed the compile gate,
         // immediately before the write chokepoint, which commits the effects only if the write stands (never on a dry run or a refusal).
         Action? recordEffects = null,
-        // EVALUATION (NearMissOptions.AutoCorrect): builds a corrected changeset for a rejected compile gate (NearMissDetector.BuildCorrection in
-        // Engines.Basic; Common cannot call an engine) or returns null for no correction. The helper re-validates the corrected changes and, when
-        // expectedEdits is set, re-checks them for collateral change; a correction that fails either is dropped and the normal rejection stands.
-        // A correction that lands is surfaced as findings on the success outcome (dry run included) and recorded as applied only on a real write.
-        // TODO: no caller passes tryAutoCorrect yet: the helper-based tools (Member, MethodSignature, MoveMember, refactorings) call EditImpactGate.Describer only; wire them like ReplaceSnippet (NearMissAutoCorrector) if the eval arms need auto-correction there
-        Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>>? tryAutoCorrect = null,
         // Forwarded to the chokepoint: writes the given text byte-exact (skips only EOL/BOM normalization; every other guard still applies). For MoveFile.
         bool verbatim = false,
         // The committed solution, or a candidate derived from it, that the caller already compiled exactly `changes` (and removePaths/deletePaths) against, error-free. When the workspace's committed
@@ -177,18 +171,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             throw Failed(error with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] });
         }
 
-        // Eval-only auto-correction. `changes` is reassigned to the corrected COPY on success; the caller's dictionary is never mutated.
-        NearMissCorrection? correction = null;
-        if (validation.IsError && tryAutoCorrect != null)
-        {
-            correction = await TryAutoCorrectAsync(validationEngine, logger, operationName, tryAutoCorrect, validation, changes, expectedEdits, allRemovePaths, cancellationToken);
-            if (correction != null)
-            {
-                changes = correction.CorrectedChanges;
-            }
-        }
-
-        if (correction is null && validation.IsError)
+        if (validation.IsError)
         {
             // A caller's own delegate wins; the injected describer fills only the ones left null.
             if (_rejectionDescriber is { } describer)
@@ -212,7 +195,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             var uncheckedFindings = UncheckedPathFindings.BuildUncheckedFindings(committed, changes.Keys);
             return new ApplyOutcome(null, true, previewDiff,
                 LineChanges: ValidateAndApplyHelper.ComputeLineChanges(changes, deletePaths, p => beforeTexts.GetValueOrDefault(p)),
-                OtherData: OtherDataItem.Merge(OtherDataItem.Merge(null, uncheckedFindings), correction?.Findings));
+                OtherData: OtherDataItem.Merge(null, uncheckedFindings));
         }
 
         recordEffects?.Invoke();
@@ -222,8 +205,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             applyResult = await workspaceManager.ApplyProposedChangesAsync(
                 // The chokepoint keeps its Dictionary parameter by design (plan_document_changeset_type, Decision 10), so copy the read-only input.
                 new DocumentChangeSet(changes), retryCount: 3, validateChanges: false, rollbackOnPartialFailure: true,
-                progress: progress, cancellationToken: cancellationToken, deletePaths: deletePaths,
-                operationLabel: operationName,
+                cancellationToken: cancellationToken, deletePaths: deletePaths, operationLabel: operationName,
                 staleReadPolicy: staleReadPolicy,
                 verbatim: verbatim);
         }
@@ -240,12 +222,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             throw Failed(applyError with { OtherData = refusalFindings.Count > 0 ? refusalFindings.ToList() : null }, failure);
         }
 
-        // The write stands, so each substitution of the correction is recorded as applied (a dry run or a refused write records nothing).
-        var successFindings = OtherDataItem.Merge(applyResult.OtherData, correction?.Findings);
-        foreach (var substitution in correction?.Substitutions ?? [])
-        {
-            NearMissRecorder.Record(substitution);
-        }
+        var successFindings = applyResult.OtherData;
 
         var changeId = Guid.NewGuid().ToString("n")[..8];
         var blob = await OperationBlobWriter.WriteApplyBlobAsync(
@@ -338,55 +315,6 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         var validationFindings = EditAttributionFindings.ForCurrentCaller(
             _ledgers, detail.Select(d => d.FilePath.ToString()));
         return validationError with { OtherData = validationFindings.Count > 0 ? validationFindings.ToList() : null };
-    }
-
-    /// <summary>
-    /// Asks <paramref name="tryAutoCorrect"/> for a corrected changeset for the rejected report and returns it only when it can be trusted: it covers
-    /// exactly the files of <paramref name="changes"/>, its spans explain every difference from the proposed text when <paramref name="expectedEdits"/>
-    /// is set (the spans are in proposed-text positions, so the check runs on the proposed text as the pre-image, after the check that already
-    /// explained it), and it validates clean. Any failure other than cancellation returns null, so the caller builds the normal rejection from the original report.
-    /// </summary>
-    private static async Task<NearMissCorrection?> TryAutoCorrectAsync(
-        ValidationEngine validationEngine,
-        ILogger logger,
-        string operationName,
-        Func<DiagnosticReport, CancellationToken, Task<NearMissCorrection?>> tryAutoCorrect,
-        DiagnosticReport rejected,
-        IReadOnlyDictionary<FilePathWrapper, string> changes,
-        IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits,
-        IReadOnlyCollection<FilePathWrapper>? removePaths,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var correction = await tryAutoCorrect(rejected, cancellationToken);
-            if (correction is null)
-            {
-                return null;
-            }
-
-            var corrected = correction.CorrectedChanges;
-            if (corrected.Count != changes.Count || changes.Keys.Any(k => !corrected.ContainsKey(k)))
-            {
-                logger.LogWarning("{OperationName}: near-miss correction dropped, it does not cover the files of the proposed change", operationName);
-                return null;
-            }
-
-            if (expectedEdits != null && !correction.SpansExplainCorrectedText(changes))
-            {
-                logger.LogWarning("{OperationName}: near-miss correction dropped, its spans do not explain the corrected text of a file", operationName);
-                return null;
-            }
-
-            var revalidated = await validationEngine.ValidateChangesAsync(corrected, removePaths, cancellationToken);
-            return revalidated.IsError ? null : correction;
-        }
-        // The correction is an optional extra on a rejection that is about to be reported: a failure of it must not replace that rejection.
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "{OperationName}: near-miss correction failed, reporting the original rejection", operationName);
-            return null;
-        }
     }
 
     // The first created path whose bare name equals a loaded document's (a different path), with that document's path; null when none does.

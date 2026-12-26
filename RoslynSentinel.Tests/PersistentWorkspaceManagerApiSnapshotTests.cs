@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 6;
+    private const int ExpectedInterfaceCount = 7;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -22,7 +22,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
     private static readonly Entry[] ExpectedSurface =
     [
         new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager>, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.Configuration.SentinelConfiguration, RoslynSentinel.Common.WorkspaceManagement.IWorkspaceWarmup, RoslynSentinel.Engines.Core.WorkspaceManagement.IFileSystem"),
-        new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean, System.Boolean"),
+        new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean, System.Boolean"),
         new("Method", "Dispose", "System.Void", ""),
         new("Method", "FlushPendingFoldsAsync", "System.Threading.Tasks.Task", "System.Threading.CancellationToken"),
         new("Method", "GetCurrentSolutionAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.Solution>", "System.Threading.CancellationToken"),
@@ -100,7 +100,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager", "get_Status", "", "get_Status"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager", "get_Candidates", "", "get_Candidates"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceManager", "get_RateLimiter", "", "get_RateLimiter"),
-        new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator", "ApplyProposedChangesAsync", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean, System.Boolean", "ApplyProposedChangesAsync"),
+        new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator", "ApplyProposedChangesAsync", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.WorkspaceManagement.StaleReadPolicy, System.Boolean, System.Boolean", "ApplyProposedChangesAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator", "FlushPendingFoldsAsync", "System.Threading.CancellationToken", "FlushPendingFoldsAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator", "LoadSolutionAsync", "System.String, System.String, System.Threading.CancellationToken", "LoadSolutionAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceMutator", "LoadSolutionAsync", "System.String, System.String, System.TimeSpan, System.Threading.CancellationToken", "LoadSolutionAsync"),
@@ -113,6 +113,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetDocumentsAsync", "RoslynSentinel.Common.Lookup.DocumentScope, RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetDocumentsAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetSolutionAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "TryGetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "TryGetSolutionAsync"),
+        new("RoslynSentinel.Engines.Core.WorkspaceManagement.IFileSystemSource", "get_FileSystem", "", "RoslynSentinel.Engines.Core.WorkspaceManagement.IFileSystemSource.get_FileSystem"),
         new("System.IDisposable", "Dispose", "", "Dispose"),
     ];
 

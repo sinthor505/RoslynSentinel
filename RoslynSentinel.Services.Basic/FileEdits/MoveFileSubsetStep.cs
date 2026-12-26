@@ -116,6 +116,7 @@ internal static class MoveFileSubsetStep
         foreach (var pair in pairs)
         {
             var folderPrefix = pair.SourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            // TODO: this step and MoveFile's planner still read the real disk, not IFileSystem, so a test double must hold each file in both.
             var covered = Directory.Exists(pair.SourcePath)
                 ? moves.Where(m => m.Source.Absolute.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase)).ToList()
                 : moves.Where(m => string.Equals(m.Source.Absolute, pair.SourcePath, StringComparison.OrdinalIgnoreCase)).ToList();

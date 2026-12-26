@@ -221,6 +221,8 @@ public sealed class MoveFileProjectEdgeTests
             {
                 Directory.CreateDirectory(PathOf(project));
                 File.WriteAllText(PathOf(project, project + ".csproj"), ExtrasCsproj);
+                // The service reads project files through the fake's file system; the planner and edge writer read the disk.
+                _workspace.Manager.Files.WriteAllTextAsync(new RoslynSentinel.Common.Paths.FilePathWrapper(PathOf(project, project + ".csproj")), ExtrasCsproj, null, CancellationToken.None).GetAwaiter().GetResult();
             }
 
             foreach (var (project, files) in new[] { (CoreFolder, allCoreFiles), (TestsFolder, testFiles), (ExtrasFolder, extrasFiles) })
@@ -309,7 +311,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "A refused move applies nothing.");
         Assert.That(workspace.HasDocument(source), Is.True, "A refused move leaves the source.");
         Assert.That(workspace.HasDocument(destination), Is.False, "A refused move writes no destination.");
-        Assert.That(workspace.Manager.ReadStoredText(extrasCsproj), Is.Null, "A toggle that is off never edits the project file.");
+        Assert.That(workspace.Manager.ReadStoredText(extrasCsproj), Is.EqualTo(ExtrasCsproj), "A toggle that is off never edits the project file.");
 
         var control = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
@@ -339,7 +341,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(DetailText(result), Does.Contain("CS0101"), "The refusal names the duplicate definition.");
         Assert.That(DetailText(result), Does.Not.Contain("CS0246"), "OrderLine resolved, so the compile ran with the edge added.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
-        Assert.That(workspace.Manager.ReadStoredText(extrasCsproj), Is.Null, "The csproj is written only when the gate passes.");
+        Assert.That(workspace.Manager.ReadStoredText(extrasCsproj), Is.EqualTo(ExtrasCsproj), "The csproj is written only when the gate passes.");
         Assert.That(workspace.HasDocument(source), Is.True, "The source is untouched.");
         Assert.That(workspace.HasDocument(destination), Is.False, "Nothing reached the destination.");
     }
@@ -366,8 +368,8 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0433"), "The refusal names the ambiguity the edge causes.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
-        Assert.That(workspace.Manager.ReadStoredText(workspace.PathOf(TestsFolder, TestsFolder + ".csproj")), Is.Null, "The Tests project file is unchanged.");
-        Assert.That(workspace.Manager.ReadStoredText(workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj")), Is.Null, "The Extras project file is unchanged.");
+        Assert.That(workspace.Manager.ReadStoredText(workspace.PathOf(TestsFolder, TestsFolder + ".csproj")), Is.EqualTo(ExtrasCsproj), "The Tests project file is unchanged.");
+        Assert.That(workspace.Manager.ReadStoredText(workspace.PathOf(ExtrasFolder, ExtrasFolder + ".csproj")), Is.EqualTo(ExtrasCsproj), "The Extras project file is unchanged.");
         Assert.That(await workspace.Manager.GetDocumentTextAsync(source, ReadSource.Committed, CancellationToken.None), Is.EqualTo(moverText), "The source is untouched.");
         Assert.That(await workspace.Manager.GetDocumentTextAsync(user, ReadSource.Committed, CancellationToken.None), Is.EqualTo(userText), "The remaining file is untouched.");
         Assert.That(workspace.HasDocument(destination), Is.False, "Nothing reached the destination.");

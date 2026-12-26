@@ -45,11 +45,12 @@ namespace RoslynSentinel.Engines.Core.Workspace;
 /// <c>RoslynSentinel.Tests.TestSolutionFixture</c>, which stands up a disposable on-disk copy of
 /// the Samples/ContosoOrders scenario and loads it through this class.
 /// Views (narrower interfaces over this class): <c>IWorkspaceManager</c>, <c>ISolutionProvider</c>,
-/// <c>IWorkspaceReader</c>, <c>IWorkspaceMutator</c>, <c>IEolResolver</c>. This class only holds, loads,
+/// <c>IWorkspaceReader</c>, <c>IWorkspaceMutator</c>, <c>IEolResolver</c>, <c>IFileSystemSource</c>. This class only holds, loads,
 /// reads and writes the solution; other work lives in role objects reached through accessors.
 /// </summary>
-public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IWorkspaceReader
+public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IWorkspaceReader, IFileSystemSource
 {
+    IFileSystem IFileSystemSource.FileSystem => _kernel.FileSystem;
 
     private readonly ILogger<IWorkspaceManager> _logger;
     
@@ -445,11 +446,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         int retryCount = 3,
         bool validateChanges = false,
         bool rollbackOnPartialFailure = false,
-        IProgress<EngineProgress>? progress = default,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
-        bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
-        => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors), cancellationToken);
+        bool exactRestore = false,
+        string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
+        => _chokepoint.ApplyAsync(new WriteRequest(changes, retryCount, validateChanges, rollbackOnPartialFailure, deletePaths ?? [], exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors), cancellationToken);
 
     /// <inheritdoc/>
     public string ResolveEol(string filePath, string? preImageText)

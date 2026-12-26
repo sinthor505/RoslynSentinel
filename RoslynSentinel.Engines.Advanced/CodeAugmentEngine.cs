@@ -231,7 +231,7 @@ public class CodeAugmentEngine
             {
                 await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { [filePath] = updatedContent },
-                    staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
+                    cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -353,7 +353,7 @@ public class CodeAugmentEngine
                 {
                     await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { [filePath] = formatted },
-                        staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
+                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
                 catch (Exception ex) when (ex is IWriteFailure)
                 {

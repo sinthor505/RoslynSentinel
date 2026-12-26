@@ -26,6 +26,7 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -37,6 +38,7 @@ public class WholeFileWriteService
 {
     private readonly SymbolNavigationEngine _symbolNavigationEngine;    // Added by AddConstructorParameter
     private readonly IWorkspaceManager _workspaceManager;
+    private readonly IFileSystem _fileSystem;
     private readonly ValidationEngine _validationEngine;
     private readonly DiffEngine _diffEngine;
     private readonly ILogger _logger;
@@ -47,6 +49,7 @@ public class WholeFileWriteService
     {
         _edgeGateLeaseSource = edgeGateLeaseSource;
         _workspaceManager = workspaceManager;
+        _fileSystem = workspaceManager.FileSystemOrDisk();
         _validationEngine = validationEngine;
         _diffEngine = diffEngine;
         _logger = logger;
@@ -66,18 +69,16 @@ public class WholeFileWriteService
             ? await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)
             : new WriteTargetPath(_workspaceManager.ResolveFromWire(filePath), null);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
-        bool exists = File.Exists(filePathResolved);
+        bool exists = _fileSystem.FileExists(filePathResolved);
         if (operation is WriteFileOperation.CreateFile or WriteFileOperation.Create && exists)
         {
             throw new InvalidArgumentException($"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file.");
         }
 
         var directory = Path.GetDirectoryName((string)filePathResolved);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        if (!string.IsNullOrEmpty(directory) && !_fileSystem.DirectoryExists(directory))
         {
-            // TODO: direct Directory.CreateDirectory bypasses IFileSystem, so it touches the real disk under the test double.
-            Directory.CreateDirectory(directory);
+            _fileSystem.CreateDirectory(directory);
         }
 
         // For ReplaceFile, normalize the new content to the policy EOL (resolver).
@@ -86,6 +87,7 @@ public class WholeFileWriteService
         if (exists)
         {
             // NOTE: reads disk, not the workspace document, on purpose: the text only picks the target EOL of the file being overwritten, which may be outside every project.
+            // TODO: this and the other FileIoHelper.ReadAllTextIfExistsAsync reads of the two file-edit services still bypass IFileSystem
             var existingText = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
             if (!string.IsNullOrEmpty(existingText))
             {
@@ -193,13 +195,12 @@ public class WholeFileWriteService
 
         var parts = new List<string>
     {
-        Directory.Exists(path)
+        _fileSystem.DirectoryExists(path)
             ? $"DeleteFile: '{path}' is a directory, not a file; this tool deletes single files."
             : $"DeleteFile: '{path}' does not exist on disk.",
         $"Searched {solution.Projects.Count()} loaded project(s) by exact path, bare file name and similar file name; path comparison ignores case.",
     };
-        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
-        var candidates = DocumentLookup.FindFileCandidates(solution, path).Where(c => File.Exists(c.Path)).Take(MaxDeleteFileCandidates).ToList();
+        var candidates = DocumentLookup.FindFileCandidates(solution, path).Where(c => _fileSystem.FileExists(c.Path)).Take(MaxDeleteFileCandidates).ToList();
         if (candidates.Count == 0)
         {
             parts.Add("No existing file in the solution has a similar name.");
@@ -294,7 +295,7 @@ public class WholeFileWriteService
             // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
             var namedNonCs = namespaceHandling == MoveFileNamespaceHandling.keep
                 ? null
-                : resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p));
+                : resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !_fileSystem.DirectoryExists(p) && !IsCSharpPath(p));
             string NotCSharp(string path) => $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{path}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.";
             if (namedNonCs is not null && namespaceHandling != MoveFileNamespaceHandling.copyAndObsolete)
             {
@@ -524,7 +525,7 @@ public class WholeFileWriteService
     // The source folders a folder-pair move empties, deepest first: each folder on the path from a moved file's folder up to its pair's source root whose every remaining
     // entry is a moved file or an already-emptied subfolder, and that no destination lands in. A file the move did not take (a non-moved file, obj/bin), or a pre-existing empty
     // subfolder, keeps its folder and every parent. Works before the write (dry run) and after it (the moved files are gone).
-    private static List<string> FindEmptiedSourceFolders(MoveSetPlanResult plan)
+    private List<string> FindEmptiedSourceFolders(MoveSetPlanResult plan)
     {
         var emptied = new List<string>();
         if (plan.SourceFolders is not { Count: > 0 } sourceFolders)
@@ -553,13 +554,13 @@ public class WholeFileWriteService
         var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var folder in candidates.OrderByDescending(f => f.Length))
         {
-            if (!Directory.Exists(folder) || destinations.Any(d => IsUnder(d, folder)))
+            if (!_fileSystem.DirectoryExists(folder) || destinations.Any(d => IsUnder(d, folder)))
             {
                 continue;
             }
 
-            var holdsOther = Directory.EnumerateFileSystemEntries(folder)
-                .Any(entry => Directory.Exists(entry) ? !removed.Contains(Normalize(entry)) : !movedSources.Contains(Normalize(entry)));
+            var holdsOther = _fileSystem.EnumerateFileSystemEntries(folder)
+                .Any(entry => _fileSystem.DirectoryExists(entry) ? !removed.Contains(Normalize(entry)) : !movedSources.Contains(Normalize(entry)));
             if (!holdsOther)
             {
                 removed.Add(folder);
@@ -579,7 +580,7 @@ public class WholeFileWriteService
         {
             try
             {
-                Directory.Delete(folder, recursive: false);
+                _fileSystem.DeleteEmptyDirectory(folder);
                 removed.Add(folder);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -849,13 +850,12 @@ public class WholeFileWriteService
     }
 
     // The first project (by name) among the edges' projects whose project file cannot be edited: the referencing or granting project, and for a ProjectReference the referenced one (its path becomes the Include).
-    private static string? FindProjectWithoutFile(Solution committed, IReadOnlyList<NeededProjectEdge> edges)
+    private string? FindProjectWithoutFile(Solution committed, IReadOnlyList<NeededProjectEdge> edges)
     {
         var names = edges.Select(e => e.FromProject)
             .Concat(edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference).Select(e => e.ToProject))
             .Distinct();
-        // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
-        return names.FirstInOrderOrDefault(name => ProjectLookup.FindProject(committed, name)?.FilePath is not { } path || !File.Exists(path));
+        return names.FirstInOrderOrDefault(name => ProjectLookup.FindProject(committed, name)?.FilePath is not { } path || !_fileSystem.FileExists(path));
     }
 
     // The change set plus one spliced project file per project that gains an edge. The csproj is read as bytes and its text goes in verbatim (the Step 25 contract), keyed by its path, so
@@ -872,8 +872,7 @@ public class WholeFileWriteService
             }
 
             var directory = Path.GetDirectoryName(csprojPath)!;
-            // TODO: direct File.ReadAllBytesAsync bypasses IFileSystem, so it does not see the test double's in-memory files.
-            var bytes = await File.ReadAllBytesAsync(csprojPath, cancellationToken);
+            var bytes = await _fileSystem.ReadAllBytesAsync(csprojPath, cancellationToken);
             var text = CsprojEdgeWriter.Splice(
                 bytes,
                 edgesOfProject.ToList(),
@@ -948,10 +947,10 @@ public class WholeFileWriteService
             dryRun: dryRun,
             cancellationToken: cancellationToken,
             deletePaths: plan.DeletePaths,
-            verbatim: true,
             describeValidationFailure: MoveValidationFailureDescriber(changes),
             describeEditImpact: MoveEditImpactDescriber(plan, changes),
             recordEffects: RecordMoveEffects(plan),
+            verbatim: true,
             preValidatedAgainst: preValidatedAgainst,
             createsFiles: true);
 

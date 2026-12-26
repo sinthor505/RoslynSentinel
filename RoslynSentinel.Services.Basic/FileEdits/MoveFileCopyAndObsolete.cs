@@ -88,11 +88,11 @@ internal static class MoveFileCopyAndObsolete
             apply = await validateAndApply.ValidateAndApplyAsync(
                 validationEngine, workspaceManager, logger, changes, OperationName,
                 cancellationToken: cancellationToken,
+                describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+                describeEditImpact: EditImpactGate.Describer(workspaceManager, changes),
                 verbatim: true,
                 preValidatedAgainst: solution,
-                createsFiles: true,
-                describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
-                describeEditImpact: EditImpactGate.Describer(workspaceManager, changes));
+                createsFiles: true);
         }
         catch (Exception ex) when (ex is IWriteFailure)
         {

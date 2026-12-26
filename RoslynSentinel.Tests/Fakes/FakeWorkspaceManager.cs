@@ -12,6 +12,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.LineEndings;
 using RoslynSentinel.Engines.Core.Workspace;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Fakes;
@@ -23,8 +24,10 @@ namespace RoslynSentinel.Tests.Fakes;
 // External file changes, load status, stale count and candidates are test controls (no watcher, no disk scan).
 // LoadSolutionAsync refuses a missing file and otherwise throws NotImplementedException. If a test needs a real
 // on-disk solution (file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture instead.
-public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter
+public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter, IFileSystemSource
 {
+    IFileSystem IFileSystemSource.FileSystem => Files;
+
     private readonly PersistentWorkspaceManager _inner;
 
     private readonly SymbolResolver _symbols;
@@ -229,7 +232,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; private set;
     }
 
-    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, IProgress<EngineProgress>? progress = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
+    public async Task<ApplyChangesResult> ApplyProposedChangesAsync(Dictionary<FilePathWrapper, string> changes, int retryCount = 3, bool validateChanges = false, bool rollbackOnPartialFailure = false, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, bool exactRestore = false, string? operationLabel = null, StaleReadPolicy staleReadPolicy = StaleReadPolicy.None, bool verbatim = false, bool reportCompileErrors = false)
     {
         LastRollbackOnPartialFailure = rollbackOnPartialFailure;
 
@@ -262,7 +265,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             throw new InvalidOperationException("This FakeWorkspaceManager was created with WorkspaceAccess.ReadOnly, so ApplyProposedChangesAsync was refused. Construct it with WorkspaceAccess.ReadWrite if this test applies edits.");
         }
 
-        var result = await _inner.ApplyProposedChangesAsync(changes, retryCount, validateChanges, rollbackOnPartialFailure, progress, cancellationToken, deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors);
+        var result = await _inner.ApplyProposedChangesAsync(changes, retryCount, validateChanges, rollbackOnPartialFailure, cancellationToken, deletePaths, exactRestore, operationLabel, staleReadPolicy, verbatim, reportCompileErrors);
         return ApplyOtherData is null ? result : result with { OtherData = [.. result.OtherData ?? [], .. ApplyOtherData] };
     }
 

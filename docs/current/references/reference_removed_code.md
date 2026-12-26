@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ValidateAndApplyService tryAutoCorrect hook
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs` (parameter `tryAutoCorrect` and private `TryAutoCorrectAsync`)
+- Did: let a caller supply a corrected changeset for a rejected compile gate; it re-validated, checked the spans and recorded the near-miss substitutions on success.
+- Why removed: no caller ever passed it. The live eval-only auto-correct is `NearMissAutoCorrector.TryAutoCorrectAsync` (Engines.Basic).
+- Bring back if: the eval arms need auto-correction in the tools that write through `ValidateAndApplyService` (Member, ChangeSignature, MoveMember, refactorings).
+- Last commit containing it: 21ecf1f03
+
 ### FailureSummary.ByReason
 - Removed: 2026-12-25
 - Was: `RoslynSentinel.Common/CallGuards/FailureSummary.cs`

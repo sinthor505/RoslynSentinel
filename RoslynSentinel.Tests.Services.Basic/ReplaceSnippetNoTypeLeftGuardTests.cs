@@ -178,8 +178,8 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         try
         {
             var emptyPath = Path.Combine(directory, "EmptyHolder.cs");
-            await File.WriteAllTextAsync(emptyPath, "");
             using var workspaceManager = CreateFakeOver(directory);
+            await workspaceManager.Files.WriteAllTextAsync(new RoslynSentinel.Common.Paths.FilePathWrapper(emptyPath), "", null, CancellationToken.None);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
             var content = "public class EmptyHolder { }";
 
@@ -349,7 +349,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         Assert.That((nested.OtherData ?? []).Select(finding => finding.Source), Does.Not.Contain("NamespaceRemoved"));
     }
 
-    // A fake with one empty project rooted at the directory; the files under test stay real files on disk.
+    // A fake with one empty project rooted at the directory; the files under test live in the fake's file system.
     private static FakeWorkspaceManager CreateFakeOver(string directory)
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
@@ -366,8 +366,8 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         {
             var existingPath = Path.Combine(directory, "Populated.cs");
             var originalContent = "public class Populated { }";
-            await File.WriteAllTextAsync(existingPath, originalContent);
             using var workspaceManager = CreateFakeOver(directory);
+            await workspaceManager.Files.WriteAllTextAsync(new RoslynSentinel.Common.Paths.FilePathWrapper(existingPath), originalContent, null, CancellationToken.None);
             var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
             var result = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.CreateFile(reason: "try to overwrite a populated file with CreateFile", filePath: existingPath, content: "public class Replacement { }"));
@@ -378,7 +378,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
                 Assert.That(workspaceManager.WorkspaceVersion, Is.Zero, "a refused CreateFile must not apply anything");
                 Assert.That(await workspaceManager.ReadCommittedTextAsync(existingPath), Is.Null, "a refused CreateFile must not add the document");
             }
-            Assert.That(await File.ReadAllTextAsync(existingPath), Is.EqualTo(originalContent));
+            Assert.That(workspaceManager.ReadStoredText(existingPath), Is.EqualTo(originalContent));
         }
         finally
         {

@@ -19,6 +19,9 @@ public sealed class InMemoryFileSystem : IFileSystem
     // A null value is a remembered delete.
     private readonly ConcurrentDictionary<string, Entry?> _files = new(PathComparison.Comparer);
 
+    // Directories created, or left behind by a delete; a directory holding a file exists without an entry.
+    private readonly ConcurrentDictionary<string, bool> _directories = new(PathComparison.Comparer);
+
     private Solution? _seed;
 
     public bool FileExists(string path) => Find(path) is not null;
@@ -62,8 +65,77 @@ public sealed class InMemoryFileSystem : IFileSystem
     {
         BeforeChange?.Invoke(path);
         cancellationToken.ThrowIfCancellationRequested();
+        // Like a disk, deleting a file leaves its folders.
+        if (Find(path) is not null && Path.GetDirectoryName((string)path) is { } parent)
+        {
+            CreateDirectory(parent);
+        }
+
         _files[path] = null;
         return Task.CompletedTask;
+    }
+
+    public bool DirectoryExists(string path)
+    {
+        var directory = Path.TrimEndingDirectorySeparator(path);
+        return _directories.ContainsKey(directory) || FilePaths().Any(file => IsUnder(file, directory));
+    }
+
+    public void CreateDirectory(string path)
+    {
+        for (var directory = Path.TrimEndingDirectorySeparator(path); !string.IsNullOrEmpty(directory); directory = Path.GetDirectoryName(directory))
+        {
+            _directories[directory] = true;
+        }
+    }
+
+    public IEnumerable<string> EnumerateFileSystemEntries(string path)
+    {
+        var directory = Path.TrimEndingDirectorySeparator(path);
+        if (!DirectoryExists(directory))
+        {
+            throw new DirectoryNotFoundException($"No such in-memory directory: {path}");
+        }
+
+        return FilePaths()
+            .Concat(_directories.Keys)
+            .Where(entry => IsUnder(entry, directory))
+            .Select(entry => Path.Combine(directory, entry[(directory.Length + 1)..].Split(Path.DirectorySeparatorChar)[0]))
+            .Distinct(PathComparison.Comparer)
+            .ToList();
+    }
+
+    public void DeleteEmptyDirectory(string path)
+    {
+        if (EnumerateFileSystemEntries(path).Any())
+        {
+            throw new IOException($"The in-memory directory is not empty: {path}");
+        }
+
+        _directories.TryRemove(Path.TrimEndingDirectorySeparator(path), out _);
+    }
+
+    public Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken)
+    {
+        var entry = Find(path) ?? throw new FileNotFoundException("No such in-memory file.", path);
+        byte[] preamble = entry.HasBom ? Encoding.UTF8.GetPreamble() : [];
+        return Task.FromResult<byte[]>([.. preamble, .. Encoding.UTF8.GetBytes(entry.Text)]);
+    }
+
+    private static bool IsUnder(string path, string directory) =>
+        path.Length > directory.Length + 1 && path[directory.Length] == Path.DirectorySeparatorChar
+        && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase);
+
+    // Every file that exists: what was written, and the seeded documents not touched since.
+    private IEnumerable<string> FilePaths()
+    {
+        var written = _files.Where(pair => pair.Value is not null).Select(pair => pair.Key);
+        var seeded = (_seed?.Projects ?? [])
+            .SelectMany(project => project.Documents.Concat<TextDocument>(project.AdditionalDocuments).Concat(project.AnalyzerConfigDocuments))
+            .Select(document => document.FilePath)
+            .OfType<string>()
+            .Where(filePath => !_files.ContainsKey(filePath));
+        return written.Concat(seeded).ToList();
     }
 
     public string? WriteLockRoot(string? solutionRoot) => null;
@@ -71,6 +143,7 @@ public sealed class InMemoryFileSystem : IFileSystem
     public bool OnSolutionInjected(Solution solution)
     {
         _files.Clear();
+        _directories.Clear();
         _seed = solution;
         return true;
     }

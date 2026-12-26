@@ -18,6 +18,7 @@ public class PersistentWorkspaceRegistrationTests
     {
         typeof(IDisposable),            // lifetime, not a role
         typeof(IEolResolver),           // inherited through IWorkspaceMutator/IWorkspaceReader, not a role
+        typeof(RoslynSentinel.Engines.Core.WorkspaceManagement.IFileSystemSource), // services reach it through IWorkspaceManager, never from DI
     };
 
     [Test]

@@ -1,7 +1,7 @@
 // Slice E2b (proposal_semantic_edit_impact_diagnostics.md): the edit-impact text in the ReplaceSnippet gate rejection, the
 // CreateFile already-exists hint naming only callable tools, and the note on a not-found oldContent that was copied from
 // the model's own rejected newContent (eval run 20261109-202110-210). Runs on InMemoryWorkspace (real compile gate, no
-// disk writes) except the CreateFile case, which needs a real file because that tool checks File.Exists.
+// disk writes); the CreateFile case puts its existing file into the in-memory file system.
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
@@ -115,20 +115,15 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
         var existing = Path.Combine(Path.GetTempPath(), "RoslynSentinelE2b-" + Guid.NewGuid().ToString("n") + ".txt");
-        await File.WriteAllTextAsync(existing, "x");
-        try
-        {
-            var result = await ServiceError.ExpectAsync(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
+        await workspace.Manager.Files.WriteAllTextAsync(existing, "x", null, CancellationToken.None);
 
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-                Assert.That(result.Facts.OfType<ExistingFileEditHint>().Count(), Is.EqualTo(1));
-            }
-        }
-        finally
+        var result = await ServiceError.ExpectAsync(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
+
+        using (Assert.EnterMultipleScope())
         {
-            File.Delete(existing);
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+            Assert.That(result.Facts.OfType<ExistingFileEditHint>().Count(), Is.EqualTo(1));
+            Assert.That(workspace.Manager.ReadStoredText(existing), Is.EqualTo("x"), "a refused CreateFile must not overwrite");
         }
     }
 

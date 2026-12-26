@@ -129,17 +129,19 @@ public class UndoChangeCreatedAndValidationTests
     [Description("The drift guard still fires for a created item after the last-only check passes: a raw disk edit of the created file refuses the undo and keeps the file")]
     public async Task UndoChange_CreatedFileEditedOnDiskAfterCreation_IsRefusedAndFileKeptAsync()
     {
-        // The drift guard refuses before any write, so a hand-built Created blob over a disk file serves on the fake.
+        // The drift guard refuses before any write, so a hand-built Created blob over an in-memory file serves on the fake.
         using var seeded = SeededContosoOrders.Create();
         var root = seeded.PathOf(".");
         var created = seeded.PathOf("CreatedByTool.cs");
-        await File.WriteAllTextAsync(created, CreatedTypeSource + "\n// raw edit after creation\n");
+        var edited = CreatedTypeSource + "\n// raw edit after creation\n";
+        await seeded.Manager.Files.WriteAllTextAsync(created, edited, null, CancellationToken.None);
         await WriteBlobAsync(root, "change-created-edited", CreatedItem(created, CreatedTypeSource));
 
         var undo = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(seeded.Manager).WorkspaceFileEdit.UndoChange(reason: "test message", changeId: "change-created-edited"));
 
         Assert.That(undo.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "no delete was applied");
+        Assert.That(seeded.Manager.ReadStoredText(created), Is.EqualTo(edited), "the edited file is kept");
     }
 
     [Test]

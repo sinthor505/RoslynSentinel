@@ -30,6 +30,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Vocabulary;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.BatchItems;
 using RoslynSentinel.Services.Basic.EditApplication;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -61,6 +62,7 @@ public class WorkspaceFileEditService
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ValidationEngine _validationEngine;
     private readonly IWorkspaceManager _workspaceManager;
+    private readonly IFileSystem _fileSystem;
     private readonly ILogger _logger;
     private readonly WorkspaceReadNavigationService _readNav;
     private readonly IEditEffectIndexProvider? _editEffectIndexProvider;
@@ -100,6 +102,7 @@ public class WorkspaceFileEditService
     public WorkspaceFileEditService(IWorkspaceManager workspaceManager, WorkspaceReadNavigationService readNav, ILogger logger, ValidationEngine validationEngine, SymbolNavigationEngine symbolNavigationEngine, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
         _workspaceManager = workspaceManager;
+        _fileSystem = workspaceManager.FileSystemOrDisk();
         _readNav = readNav;
         _logger = logger;
         _validationEngine = validationEngine;
@@ -365,6 +368,7 @@ public class WorkspaceFileEditService
                 $"Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept).", MissingTargetKinds.Operation, changeId);
         }
 
+        // Real disk on purpose: the operation blob is the server's own record and OperationBlobWriter writes it outside IFileSystem.
         var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
         var doc = JsonSerializer.Deserialize<JsonElement>(json);
         var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
@@ -422,8 +426,7 @@ public class WorkspaceFileEditService
             if (item.Created)
             {
                 var createdPath = new FilePathWrapper(item.FilePath);
-                // TODO: direct File.Exists bypasses IFileSystem, so it does not see the test double's in-memory files.
-                if (File.Exists(createdPath.Absolute))
+                if (_fileSystem.FileExists(createdPath.Absolute))
                 {
                     deletePaths.Add(createdPath);
                 }
@@ -452,12 +455,11 @@ public class WorkspaceFileEditService
         {
             foreach (var (revertPath, restoredText) in revertChanges)
             {
-                // TODO: direct File.Exists and File.ReadAllTextAsync bypass IFileSystem, so they do not see the test double's in-memory files.
-                if (!File.Exists(revertPath.Absolute))
+                if (!_fileSystem.FileExists(revertPath.Absolute))
                 {
                     continue;
                 }
-                revertDeltas[revertPath.Absolute] = FileLineChange.Compute(revertPath.Absolute, await File.ReadAllTextAsync(revertPath.Absolute, cancellationToken), restoredText);
+                revertDeltas[revertPath.Absolute] = FileLineChange.Compute(revertPath.Absolute, await _fileSystem.ReadAllTextUnlockedAsync(revertPath.Absolute, cancellationToken), restoredText);
             }
 
             // exactRestore: this writes back a pre-image the server captured itself, so it bypasses the
@@ -637,8 +639,7 @@ public class WorkspaceFileEditService
                 }
 
                 var absolute = new FilePathWrapper(item.FilePath).Absolute;
-                // TODO: direct File.Exists and File.ReadAllText bypass IFileSystem, so they do not see the test double's in-memory files.
-                if (!File.Exists(absolute))
+                if (!_fileSystem.FileExists(absolute))
                 {
                     // A created file that is already gone has nothing left to delete: the undo reports it as already absent instead of refusing.
                     if (!item.Created)
@@ -650,7 +651,7 @@ public class WorkspaceFileEditService
                 }
 
                 if (!string.Equals(
-                        NormalizeForUndoCompare(File.ReadAllText(absolute)),
+                        NormalizeForUndoCompare(_fileSystem.ReadAllTextShared(absolute)),
                         NormalizeForUndoCompare(item.AfterSource),
                         StringComparison.Ordinal))
                 {
@@ -2382,9 +2383,8 @@ public class WorkspaceFileEditService
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
-        // TODO: direct File.Exists and File.ReadAllTextAsync bypass IFileSystem, so they do not see the test double's in-memory files.
-        var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
-        if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
+        var existedEmpty = _fileSystem.FileExists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await _fileSystem.ReadAllTextUnlockedAsync(filePathResolved.Absolute, cancellationToken));
+        if (_fileSystem.FileExists(filePathResolved.Absolute) && !existedEmpty)
         {
             throw new InvalidArgumentException($"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - the existing file has to be edited instead.")
             {
@@ -2423,10 +2423,9 @@ public class WorkspaceFileEditService
         }
 
         var directory = Path.GetDirectoryName((string)filePathResolved.Absolute);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        if (!string.IsNullOrEmpty(directory) && !_fileSystem.DirectoryExists(directory))
         {
-            // TODO: direct Directory.CreateDirectory bypasses IFileSystem, so it touches the real disk under the test double.
-            Directory.CreateDirectory(directory);
+            _fileSystem.CreateDirectory(directory);
         }
 
         // A .cs file outside every project is written without a compile check; the write chokepoint warns (UncheckedPathFindings.BuildUncheckedFindings).

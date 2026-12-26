@@ -74,8 +74,8 @@ public class GenerationTools
             dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
             describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths),
-            // The wrapper's only caller, GenerateMapping, writes the mapper into a new file beside the source type.
-            createsFiles: true, recordEffects: recordEffects);
+            recordEffects: recordEffects,             // The wrapper's only caller, GenerateMapping, writes the mapper into a new file beside the source type.
+            createsFiles: true);
 
     [McpServerTool(Name = "GenerateClassesFromJson")]
     [Produces(DataTag.ResultOnly)]

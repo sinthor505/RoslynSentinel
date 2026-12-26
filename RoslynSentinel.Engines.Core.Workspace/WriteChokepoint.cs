@@ -29,13 +29,11 @@ using RoslynSentinel.Engines.Core.OperationLedger;
 namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>One write call to the chokepoint: the changes and the options the PWM forwarder collected.</summary>
-// TODO: WriteRequest.Progress is never read; drop it with the IWorkspaceMutator parameter
 internal sealed record WriteRequest(
     Dictionary<FilePathWrapper, string> Changes,
     int RetryCount,
     bool ValidateChanges,
     bool RollbackOnPartialFailure,
-    IProgress<EngineProgress>? Progress,
     IReadOnlyCollection<FilePathWrapper> DeletePaths,
     bool ExactRestore,
     string? OperationLabel,
@@ -423,10 +421,9 @@ internal sealed class WriteChokepoint(
                     }
                     else if (_loadTracker.IsFoldRefused(target))
                     {
-                        // TODO: kernel SolutionFilePath() would replace this hand-written CurrentSolution?.FilePath ?? SolutionPath
                         foldFindings.Add(new OtherDataItem("WriteChokepoint", $"{fileName} still differs from disk after a fold; the write proceeded against the in-memory text.", FindingSeverity.Warning)
                         {
-                            Fact = new WorkspaceReloadHint(_kernel.Solution?.FilePath ?? _kernel.SolutionPath)
+                            Fact = new WorkspaceReloadHint(_kernel.SolutionFilePath())
                         });
                     }
                     else
@@ -548,7 +545,7 @@ internal sealed class WriteChokepoint(
         try
         {
             // TODO: a retry does not compile-check or report errors, though other files may have changed since the failure
-            result = await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, null, [], false, null, StaleReadPolicy.None, false, RetryOf: retryOf), cancellationToken, operationLabel);
+            result = await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, [], false, null, StaleReadPolicy.None, false, RetryOf: retryOf), cancellationToken, operationLabel);
         }
         catch (Exception ex) when (ex is OperationCanceledException or WriteRejectedException)
         {
@@ -702,14 +699,13 @@ internal sealed class WriteChokepoint(
             var staleBlocked = changes.Keys.Concat(deletePaths)
                 .Where(target => !WorkspaceStaleText.IsStructuralTarget(target))
                 .ToList();
-            // TODO: kernel SolutionFilePath() would replace this hand-written CurrentSolution?.FilePath ?? SolutionPath
             if (staleBlocked.Count > 0)
             {
                 throw new WriteRefusedException(Refuse(
                     FailureCode.WorkspaceStale,
                     $"Refused - the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery}",
                     staleBlocked.ToDictionary(f => f, _ => "Workspace is stale after a failed reload."),
-                    facts: [new WorkspaceReloadHint(_kernel.Solution?.FilePath ?? _kernel.SolutionPath)]));
+                    facts: [new WorkspaceReloadHint(_kernel.SolutionFilePath())]));
             }
         }
     }

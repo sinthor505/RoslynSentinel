@@ -1,6 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ResultContract;
-using RoslynSentinel.Engines.Core.Snippets;
 
 namespace RoslynSentinel.Engines.Core.EditApplication;
 
@@ -26,7 +25,7 @@ namespace RoslynSentinel.Engines.Core.EditApplication;
 /// is the visible signature of a whole-file reformat.
 /// </param>
 /// <param name="OtherData">
-/// Non-fatal observations from the write chokepoint, copied from <c>ApplyChangesResult.OtherData</c> on an apply. Null on a dry run and when there are none. The one exception is an evaluation-only near-miss correction (<see cref="NearMissCorrection"/>): its findings are added after the apply's own, and are also present on a dry run that would have been corrected.
+/// Non-fatal observations from the write chokepoint, copied from <c>ApplyChangesResult.OtherData</c> on an apply. Null on a dry run without findings and when there are none.
 /// </param>
 /// <param name="ReloadPending">
 /// True on an apply that wrote a structural file (project, props, targets), so a full workspace reload was started in the

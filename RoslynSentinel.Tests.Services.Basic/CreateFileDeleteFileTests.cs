@@ -34,9 +34,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 [Category("WholeFileWriteTools")] // sentinel:auto-category
 public class CreateFileDeleteFileTests
 {
-    // Fake-backed solution rooted in a real temp directory: the tools test File.Exists and create parent folders on disk.
-    // Seed files are both documents and disk files. The fake never writes committed text back to disk, so tests assert on
-    // committed text and WorkspaceVersion.
+    // Fake-backed solution rooted in a real temp directory. The tools see files and folders through the fake's in-memory
+    // file system (seed files are documents, also written to disk); tests assert on committed text and WorkspaceVersion.
     private sealed class TempSolution : IDisposable
     {
         private readonly InMemoryWorkspace _workspace;
@@ -169,12 +168,14 @@ public class CreateFileDeleteFileTests
         using var solution = new TempSolution();
         var wholeFileWriteTools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(solution.Manager);
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
-        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
+        var parent = Path.GetDirectoryName(newFile)!;
+        Assert.That(solution.Manager.Files.DirectoryExists(parent), Is.False);
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", operation: WriteFileOperation.CreateFile, filePath: newFile, content: "public class Nested { }");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
+        Assert.That(solution.Manager.Files.DirectoryExists(parent), Is.True);
+        Assert.That(Directory.Exists(parent), Is.False, "The tool creates the folder through the workspace's file system, not on the real disk.");
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.EqualTo("public class Nested { }"));
     }
 
@@ -801,12 +802,14 @@ public class CreateFileDeleteFileTests
         using var solution = new TempSolution();
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(solution.Manager);
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
-        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
+        var parent = Path.GetDirectoryName(newFile)!;
+        Assert.That(solution.Manager.Files.DirectoryExists(parent), Is.False);
 
         var result = await workspaceTools.WorkspaceFileEdit.CreateFile(reason: "test message", filePath: newFile, namespaceName: "MyApp.Nested", typeKind: NewTypeKind.@class, typeName: "Nested");
 
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.True);
+        Assert.That(solution.Manager.Files.DirectoryExists(parent), Is.True);
+        Assert.That(Directory.Exists(parent), Is.False, "The tool creates the folder through the workspace's file system, not on the real disk.");
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Does.Contain("public class Nested"));
     }
 

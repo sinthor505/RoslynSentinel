@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RemoveFolders deletes through IFileSystem - resolved (2026-12-25)
+
+2026-12-25 08:42 Leftover of the same step: `Directory.Delete` in RemoveFolders also bypasses IFileSystem and has no TODO - plan_pwm_test_double_real_hub batch report - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs:565
+
+Evidence: overnight batch G slice G5 commit "refactor: write-path leftovers"; Tests.Services.Basic
+
+## File-edit services use IFileSystem for their File and Directory calls - resolved (2026-12-25)
+
+2026-12-25 08:33 Direct File.* / Directory.CreateDirectory calls in the two file-edit services bypass IFileSystem, so they do not see the test double's in-memory files - plan_pwm_test_double_real_hub Step 3, implementer default - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs and WorkspaceFileEditService.cs (TODO: comments)
+
+Evidence: overnight batch G slice G5 commit "refactor: write-path leftovers"; Tests.Services.Basic. Content reads through FileIoHelper remain (new INBOX line)
+
 ## Compile next-step text names no parameter the tool lacks - resolved (2026-12-25)
 
 2026-12-25 15:34 A DeleteFile compile refusal says "keep it in newContent", a parameter DeleteFile does not have - live check with OperationBlobHelper.cs on build 488e08e99 - RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs NextStepFor

@@ -284,7 +284,7 @@ public sealed class MoveFileSetTests
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
-        Assert.That(Directory.Exists(source), Is.True, "A dry run removes nothing.");
+        Assert.That(seeded.Manager.Files.DirectoryExists(source), Is.True, "A dry run removes nothing.");
         Assert.That((result.OtherData ?? []).Select(finding => finding.Message), Has.Some.Contain("would remove the source folder"));
     }
 
@@ -365,7 +365,7 @@ public sealed class MoveFileSetTests
         Assert.That(affected.Count(path => path.EndsWith("One.md", StringComparison.Ordinal)), Is.EqualTo(2));
         Assert.That(affected.Count(path => path.EndsWith("Two.md", StringComparison.Ordinal)), Is.EqualTo(2));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
-        Assert.That(Directory.Exists(destination), Is.False, "The destination was not created.");
+        Assert.That(seeded.Manager.Files.DirectoryExists(destination), Is.False, "The destination was not created.");
     }
 
     [Test]
@@ -597,8 +597,8 @@ public sealed class MoveFileSetTests
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(result.DryRun, Is.True);
         Assert.That(result.LeftBehind!.Select(l => l.File), Has.Some.EndsWith("SubsetPinned.cs"));
-        Assert.That(pairs.Select(pair => pair.Source), Has.All.Matches<string>(File.Exists), "Every source is still there.");
-        Assert.That(pairs.Select(pair => pair.Destination), Has.None.Matches<string>(File.Exists), "No destination was written.");
+        Assert.That(pairs.Select(pair => pair.Source), Has.All.Matches<string>(path => seeded.Manager.Files.FileExists(path)), "Every source is still there.");
+        Assert.That(pairs.Select(pair => pair.Destination), Has.None.Matches<string>(path => seeded.Manager.Files.FileExists(path)), "No destination was written.");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
     }
 
