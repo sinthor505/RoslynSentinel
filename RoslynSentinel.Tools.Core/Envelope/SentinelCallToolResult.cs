@@ -238,7 +238,7 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
     public static SentinelCallToolResult<TSuccess> Fail(ResultError error, Exception exception)
     {
         var failed = Fail(error);
-        // TODO: a carried result of another type is not sent
+        // NOTE: a carried result of another type is not sent; no production path carries one (2026-12-25).
         return (exception as SentinelException)?.CarriedResult is TSuccess carried ? failed with { SuccessData = carried } : failed;
     }
 }

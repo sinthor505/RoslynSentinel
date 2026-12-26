@@ -13,7 +13,6 @@ namespace RoslynSentinel.Server.Advanced;
 /// The logic of the call-tool telemetry filter (<c>CreateToolTelemetryFilter</c> in
 /// <see cref="Response.RecordStages"/>), kept out of the filter lambda so tests can drive it without
 /// building an McpRequestContext. Times the inner call and records it on <see cref="ToolTelemetry"/>.
-/// Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
 /// </summary>
 public static class ToolTelemetryRecorder
 {

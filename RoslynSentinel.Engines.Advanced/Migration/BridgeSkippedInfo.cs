@@ -12,6 +12,7 @@ namespace RoslynSentinel.Engines.Advanced.Migration;
 /// <param name="MethodName">Name of the method that was not bridged.</param>
 /// <param name="Reason">Human-readable reason for skipping.</param>
 /// <param name="Diagnostics">Roslyn compiler diagnostics that caused the skip (may be empty).</param>
+// NOTE: the skip cause stays text (Reason); no production code reads a typed cause (2026-12-25).
 public record BridgeSkippedInfo(
     FilePathWrapper FilePath,
     string MethodName,

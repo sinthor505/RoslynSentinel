@@ -16,7 +16,7 @@ namespace RoslynSentinel.Server.Advanced;
 /// <summary>
 /// The logic of the error-policy call-tool filter (<c>CreateErrorPolicyFilter</c> in <see cref="Response.RecordStages"/>),
 /// kept out of the filter lambda so tests can drive it without an McpRequestContext (same split as <see cref="LoopLatchFilter"/>).
-/// Public because Server.Advanced has no InternalsVisibleTo for its tests. Plan: docs/current/plans/plan_error_policy_pointer.md, Step 6.
+/// Plan: docs/current/plans/plan_error_policy_pointer.md, Step 6.
 /// </summary>
 public static class ErrorPolicyFilter
 {

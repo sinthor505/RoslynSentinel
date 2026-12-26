@@ -8,6 +8,24 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## NOTE comments for leave-as-is decisions - resolved (2026-12-26)
+
+NOTE comments for leave-as-is decisions of the 2026-12-25 todo review (2026-12-25) - add `// NOTE:` (behaviour, reason, date) at: `TestCategoryTaggingEngine.PlanCoreAsync`, `CommentingService` per-file failures and `BridgeSkippedInfo` (causes stay text: no production code reads a typed field), `SentinelCallToolResult.Fail` (replaces its `TODO`: no production path carries a result of another type) and the 3-candidate cap of the near-miss list in `SymbolNavigationEngine`; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch L6: five NOTE comments
+
+## Implementer-lanes hook gaps - resolved (2026-12-26)
+
+Implementer-lanes hook gaps (2026-10-14) - `enforce-dogfood.ps1` does not enforce `maxAcceptance` or the other non-file `Limits:` values, does not check `Call sites:` counts against `maxCallSites`, and counts `.cs` paths in an `Operation:` line after `Files:` as Files entries; `journal-improvement-planner.md:55` still says "3 files or fewer"; effort S - [plan](plans/closed/plan_implementer_lanes_tiers_and_tool_gap_reporting.md) "Review follow-ups"
+
+Evidence: batch L6; hook tests 286 passed
+
+## enforce-dogfood lets git grep on .cs through - resolved (2026-12-26)
+
+`enforce-dogfood` hook lets `git grep` on `.cs` through (2026-12-23) - block it in the reader rule with a `Search(mode: text)` hint (`enforce-dogfood.ps1`); folder-wide `Grep` stays allowed by design; the reported `MoveFile`/`Select-String` false positives are dropped until a blocked command text is in hand; effort S
+
+Evidence: batch L6; hook tests 286 passed
+
 ## INBOX 12-25 05:00 PlanStepRunner ignored a removed flag - resolved (2026-12-26)
 
 Evidence: batch L5, removed flags exit 2 naming the replacement.

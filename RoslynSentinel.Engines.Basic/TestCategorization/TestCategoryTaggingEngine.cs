@@ -90,6 +90,7 @@ public sealed class TestCategoryTaggingEngine
     // Core
     // ---------------------------------------------------------------------------------------------
 
+    // NOTE: the option refusals name the bad parameter in text only; no production code reads a typed field (2026-12-25).
     private static async Task<TestCategoryPlan> PlanCoreAsync(Solution solution, TestCategoryPlanOptions options, CancellationToken cancellationToken)
     {
         var targets = SplitCsv(options.Targets);

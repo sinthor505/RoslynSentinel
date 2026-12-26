@@ -31,7 +31,6 @@ namespace RoslynSentinel.Server.Advanced;
 /// <see cref="ToolErrorMapper.ToResultError"/>, so a typed throw (<see cref="SentinelException"/>) keeps its
 /// code and payload on the wire instead of collapsing to plain text. Used by the central call-tool filter
 /// (<c>CreateWorkspaceNotLoadedFilter</c> in <see cref="Response.OutcomeStages"/>).
-/// Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
 /// </summary>
 public static class CallToolFailureHandler
 {

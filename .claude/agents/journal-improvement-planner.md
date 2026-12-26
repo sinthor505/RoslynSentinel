@@ -52,7 +52,7 @@ template for house style; do not read existing docs to learn it.
    (`plan_<snake_case_theme>`, no date or version suffix). Copy `plan.md`; Status `DRAFT
    <today's date>`.
 5. **Slice each plan for a Haiku-tier implementer.** Each step is one compile-green slice:
-   - 3 files or fewer, full paths including the project; exact symbols; call sites listed (run
+   - Within the depth lane's `maxFiles` (`.claude/implementer-tiers.json`), full paths including the project; exact symbols; call sites listed (run
      `Search(mode: references)` yourself and put the results in the step).
    - One "Done when" check (a clean Build, or one named test).
    - Definitions before call sites; parts that depend on each other land in one edit and the step

@@ -71,7 +71,6 @@ public class WorkspaceManagementTools
         CancellationToken cancellationToken = default)
         => _workspaceManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
 
-    // current directory, --base-repo-dir (if set), or the server's install directory.
     [McpServerTool(Name = "LoadSolution")]
     [Produces(DataTag.ResultOnly)]
     [Description("Loads a .NET solution into memory; required before any tool that needs a loaded solution. Absolute paths work; for a relative path omit baseRepoDir. A load already in progress (for example the start-up auto-load) is awaited, not repeated.")]

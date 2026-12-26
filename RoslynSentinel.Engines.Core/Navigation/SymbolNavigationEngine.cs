@@ -2221,6 +2221,7 @@ public class SymbolNavigationEngine
             return string.Empty;
         }
 
+        // NOTE: the near-miss list is capped at 3 candidates on purpose (2026-12-25 todo review).
         var previews = candidates.Take(3).Select(c =>
         {
             var line = (c.SyntaxTree?.GetLineSpan(c.Span).StartLinePosition.Line + 1) ?? -1;

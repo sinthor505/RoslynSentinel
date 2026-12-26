@@ -342,7 +342,7 @@ agent in a typed `OtherAgentHint` fact (rendered by `Rendering/OtherAgentHintRen
 compile-gate failures and `Git(status)`. `Common/NotFound/NotFoundEvidence.cs` adds them to not-found errors by searching
 the operation blobs, which every window shares, and then Git. It also adds the zero-hit `Search` hint (`ForZeroHitSearch` /
 `FindAcrossFiles`: a foreign write that removed the term in the last 60 minutes, or put it on disk under 15 s ago); text mode calls it
-inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `DispatchSearch` (`reference_file_watcher_and_drift_detection.md`
+inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `SearchService.Search` (`reference_file_watcher_and_drift_detection.md`
 section 9, including the modes it does not reach).
 
 **Stale-read guard.** The observed-content ledger (`_observedHashes` in `ObservedHashLedger`, which `PersistentWorkspaceManager` holds as `_observedLedger`, interface

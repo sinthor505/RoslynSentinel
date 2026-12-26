@@ -37,8 +37,8 @@ namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 public record SolutionFileInfo(string Path, string Format);
 
 /// <summary>
-/// Plain DI-constructed implementation backing the project-management tools on WorkspaceTools. Methods return the
-/// payload and throw on a refusal; WorkspaceTools builds the result envelope.
+/// Plain DI-constructed implementation backing the tools on WorkspaceManagementTools. Methods return the
+/// payload and throw on a refusal; the tool class builds the result envelope.
 /// </summary>
 public class WorkspaceManagementService
 {

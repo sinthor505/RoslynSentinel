@@ -221,8 +221,8 @@ named symbols; a half-applied change; a `.cs` write that bypassed the MCP tools.
 (blocker workflow), one `NEED-ADVICE` the advisor resolved. A `TOOL-GAP:` is neutral: not a failure, and
 it does not count toward the clean streak.
 
-The hook enforces the `Tier:` ceiling and the `Files:` limit only. The other `Limits:` values
-(including `acceptance`) are checked by the agent's preflight and by your review of its report.
+The hook enforces the `Tier:` ceiling, the `Files:` count, the values stated on the `Limits:` line and
+(sweep) the `Call sites:` count. Actual edits and tool calls are checked by the agent's preflight and by your review of its report.
 
 - **Promote** one tier (edit `tier` in the tier file) after 5 consecutive clean dispatches at the
   tier. Clean = no failure, and the slice used at least 70% of at least one limit.

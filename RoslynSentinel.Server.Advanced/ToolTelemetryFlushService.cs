@@ -16,7 +16,6 @@ namespace RoslynSentinel.Server.Advanced;
 /// The subscription is dropped when <see cref="StopAsync"/> begins and on <see cref="Dispose"/>. Both paths may flush:
 /// that is safe because <see cref="ToolTelemetryFlusher.FlushIfDirtyAsync"/> serializes writers and skips a write
 /// when nothing was recorded since the last successful one, so the second path is a no-op.
-/// Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
 /// </summary>
 public sealed class ToolTelemetryFlushService : BackgroundService
 {

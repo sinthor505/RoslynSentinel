@@ -19,7 +19,6 @@ namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
 /// Call-tool filters for the breakers that refuse tool calls once a session is halted.
-/// Public because Server.Advanced has no InternalsVisibleTo for its tests (the repo's existing pattern).
 /// </summary>
 public static class BreakerFilters
 {

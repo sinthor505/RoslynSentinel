@@ -45,7 +45,7 @@
 #     fields (Files, Symbols, Call sites, Acceptance, Out of scope, Tier, Limits; Operation for sweep),
 #     Tier letter matching the lane (D/S), tier number not above the lane's current tier and present in
 #     .claude/implementer-tiers.json, distinct .cs files in Files within that tier's maxFiles, and
-#     RESCOPE in Out of scope. Fails closed when the tier file is missing, unreadable or invalid.
+#     RESCOPE in Out of scope, stated Limits values and (sweep) Call sites counts within the tier. Fails closed when the tier file is missing, unreadable or invalid.
 #   - ReplaceSnippet: a soft warning (not a block - this is a heuristic, not a real symbol
 #     resolution) when a batchEdits entry's newContent references an identifier that no earlier
 #     entry in the same batch appears to define.
@@ -442,6 +442,9 @@ function Expand-SimpleAssignments([string]$cmd) {
     catch { return $cmd }
 }
 
+# `git [global options] grep`: a text search of tracked files, so it is a reader like grep.
+$script:gitGrep = '\bgit(?:\.exe)?(?:\s+(?:-C|-c)\s+(?:"[^"]*"|''[^'']*''|[^\s;&|]+)|\s+--?[\w-]+(?:=[^\s;&|]+)?)*\s+grep\b'
+
 # Reader rule, evaluated per statement (Get-ShellStatements): returns the reader verb of the first statement that
 # has a reader verb at a command position AND a path-shaped .cs token (or a variable assigned from a statement that
 # had one, so `$f = Get-ChildItem *.cs; Get-Content $f` is still a C# read) and whose .cs targets are not all outside
@@ -474,11 +477,13 @@ function Get-CsReaderHit([string]$scan, [string]$readers) {
         }
         if ($t -match "(^\s*|[;&|(\r\n]\s*|\bxargs\s+)($readers)(\s|$)") {
             $verb = $Matches[2]
+            # `git grep` is judged as `grep`, so the clean check reads its first positional as the pattern.
+            $asGrep = $t -replace $script:gitGrep, 'grep'
             if (-not (Test-ShellCsTargetsOutsideRepo $t -QuotedNeedsDir -LocationScan $scan)) {
                 # Parser check (deviation): a reader whose file arguments are all known non-C# files is not a C# read,
                 # even when the statement names a .cs path as data (`(Get-Content x.md) -replace 'src/Foo.cs','x'`).
                 if ($null -eq $readerVars) { $readerVars = Get-VarMap $scan }
-                if (-not (Test-ReaderStatementClean $t $readerVars $scan)) { return $verb }
+                if (-not (Test-ReaderStatementClean $asGrep $readerVars $scan)) { return $verb }
             }
         }
     }
@@ -1306,13 +1311,24 @@ docs/current/blockers/blocking_error_<slug>.md, and end the turn.
                 'Tier'         = '(?im)^\W*Tier\b[^\r\n:]{0,20}:'
                 'Limits'       = '(?im)^\W*Limits\b[^\r\n:]{0,20}:'
             }
-            if ($agentType -eq 'implementer-sweep') {
-                $labels['Operation'] = '(?im)^\W*Operation\b[^\r\n:]{0,20}:'
-            }
+            # 'Operation' is a section boundary in both lanes (its .cs paths are not Files entries) but required only for sweep.
+            $labels['Operation'] = '(?im)^\W*Operation\b[^\r\n:]{0,20}:'
             $found = @{}
             foreach ($k in $labels.Keys) {
                 $mm = [regex]::Match($brief, $labels[$k])
-                if ($mm.Success) { $found[$k] = $mm } else { $problems.Add("  missing field '${k}:' (use the brief template in the dispatch-implementer skill).") }
+                if ($mm.Success) { $found[$k] = $mm }
+                elseif ($k -ne 'Operation' -or $agentType -eq 'implementer-sweep') { $problems.Add("  missing field '${k}:' (use the brief template in the dispatch-implementer skill).") }
+            }
+
+            # Text of one field: from its label up to the next label.
+            $sectionOf = {
+                param($name)
+                $from = $found[$name].Index + $found[$name].Length
+                $to = $brief.Length
+                foreach ($k in $found.Keys) {
+                    if ($k -ne $name -and $found[$k].Index -gt $from -and $found[$k].Index -lt $to) { $to = $found[$k].Index }
+                }
+                $brief.Substring($from, $to - $from)
             }
 
             # Tier value: letter (D = depth lane, S = sweep lane) + tier number, e.g. D0, S2.
@@ -1342,19 +1358,43 @@ docs/current/blockers/blocking_error_<slug>.md, and end the turn.
                 }
             }
 
-            # Files section = text from the Files label up to the next label; count distinct .cs paths.
+            # Files section: count distinct .cs paths.
             if ($found.ContainsKey('Files') -and $tierEntry) {
-                $start = $found['Files'].Index + $found['Files'].Length
-                $end = $brief.Length
-                foreach ($k in $found.Keys) {
-                    if ($k -ne 'Files' -and $found[$k].Index -gt $start -and $found[$k].Index -lt $end) { $end = $found[$k].Index }
-                }
-                $filesText = $brief.Substring($start, $end - $start)
+                $filesText = & $sectionOf 'Files'
                 # Count only path-like tokens (a directory separator, or a RoslynSentinel. prefix); a bare Foo.cs in prose is not a file.
                 $csFiles = @([regex]::Matches($filesText, '[\w.\\/\-]+\.cs\b') | ForEach-Object { $_.Value } | Where-Object { $_ -match '[\\/]|^RoslynSentinel\.' } | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)
                 $maxFiles = [int]$tierEntry.maxFiles
                 if ($csFiles.Count -gt $maxFiles) {
                     $problems.Add("  Files lists $($csFiles.Count) distinct .cs files; the $laneName lane at tier $tierLabel allows at most $maxFiles. Split it into compile-green slices (CLAUDE.md), or send it to implementer-senior if it cannot be split.")
+                }
+            }
+
+            # Call sites (sweep tiers carry maxCallSites): the larger of the listed file:line entries and a stated count.
+            if ($found.ContainsKey('Call sites') -and $tierEntry -and $tierEntry.PSObject.Properties['maxCallSites']) {
+                $sitesText = & $sectionOf 'Call sites'
+                $listed = 0
+                foreach ($sm in [regex]::Matches($sitesText, '\.cs:(\d+(?:[ \t]*,[ \t]*\d+\b)*)')) { $listed += $sm.Groups[1].Value.Split(',').Count }
+                foreach ($sm in [regex]::Matches($sitesText, '(?i)\b(\d{1,6})[ \t]+(?:call[ -]?sites?|sites|references|refs|callers)\b')) { $listed = [Math]::Max($listed, [int]$sm.Groups[1].Value) }
+                $maxSites = [int]$tierEntry.maxCallSites
+                if ($listed -gt $maxSites) {
+                    $problems.Add("  Call sites: $listed counted; the $laneName lane at tier $tierLabel allows at most $maxSites. Split it into compile-green slices of at most $maxSites call sites each, or send it to implementer-senior.")
+                }
+            }
+
+            # Limits line: every stated value (`files<=3` or `3 files`) must not exceed the tier's. Lower is fine.
+            if ($found.ContainsKey('Limits') -and $tierEntry) {
+                $limitLine = ($brief.Substring($found['Limits'].Index + $found['Limits'].Length) -split "`r?`n")[0]
+                $names = [ordered]@{ maxFiles = 'files'; maxEdits = 'edits'; maxAcceptance = 'acceptance'; maxToolCalls = 'tool[ _-]?calls'
+                                     maxOperations = 'operations?'; maxCallSites = 'call[ _-]?sites'; maxProjects = 'projects' }
+                foreach ($key in $names.Keys) {
+                    if (-not $tierEntry.PSObject.Properties[$key]) { continue }
+                    $n = $names[$key]
+                    foreach ($vm in [regex]::Matches($limitLine, "(?i)(?<![\w-])(?:$n)[ \t]*(?:<=|=|:)[ \t]*(\d{1,6})\b|\b(\d{1,6})[ \t]+(?:$n)\b")) {
+                        $stated = [int]$(if ($vm.Groups[1].Success) { $vm.Groups[1].Value } else { $vm.Groups[2].Value })
+                        if ($stated -gt [int]$tierEntry.$key) {
+                            $problems.Add("  Limits: '$($vm.Value)' exceeds $key=$($tierEntry.$key) of tier $tierLabel. Write $($tierEntry.$key) (the value in $tierFileRel) and cut the slice to fit, or send it to implementer-senior.")
+                        }
+                    }
                 }
             }
 
@@ -1364,12 +1404,7 @@ docs/current/blockers/blocking_error_<slug>.md, and end the turn.
             # dotnet test or passing tests as acceptance is refused unless the mention is negated
             # ("do not call RunTest"). Added 2026-11-12 after implementers in a batch ran tests themselves.
             if ($found.ContainsKey('Acceptance')) {
-                $accStart = $found['Acceptance'].Index + $found['Acceptance'].Length
-                $accEnd = $brief.Length
-                foreach ($k in $found.Keys) {
-                    if ($k -ne 'Acceptance' -and $found[$k].Index -gt $accStart -and $found[$k].Index -lt $accEnd) { $accEnd = $found[$k].Index }
-                }
-                $accText = $brief.Substring($accStart, $accEnd - $accStart)
+                $accText = & $sectionOf 'Acceptance'
                 if ($accText -notmatch '(?i)\bBuild\b') {
                     $problems.Add("  Acceptance must be 'clean Build' (0 errors): implementers never run tests; the dispatcher runs the touched test classes detached after the commit (dispatch-implementer, 'Tests and test runs').")
                 }
@@ -1535,7 +1570,7 @@ Untracked files can still be deleted in the shell.
         # or after xargs) when the command names a .cs file or glob. \.cs\b does not match
         # .csproj/.cshtml. Listing alone (Get-ChildItem *.cs for mtimes) is left alone: there is
         # no MCP equivalent and it reads no content. Harness worktrees stay exempt.
-        $csReaders = 'grep|egrep|fgrep|rg|ag|ack|findstr|Select-String|sls|cat|type|Get-Content|gc|head|tail|less|more|sed|awk'
+        $csReaders = 'grep|egrep|fgrep|rg|ag|ack|findstr|Select-String|sls|cat|type|Get-Content|gc|head|tail|less|more|sed|awk|' + $script:gitGrep.Replace('\b', '')
         # Out-of-repo exemption (deviation): MCP tools cannot see files outside the loaded solution, so when every
         # .cs target is outside this repo (absolute path, or relative under an out-of-repo Set-Location/cd/git -C)
         # the rule does not apply. It is a condition, not an `exit 0`, so the git rule below still runs.
@@ -1553,7 +1588,7 @@ BLOCKED by dog-fooding policy: '$which' via shell on C# source.
 
 Shell text tools only see raw text. Use the RoslynSentinel tools instead:
 
-  Search(mode: "text",       query: "...", fileGlob: "**/*.cs")   # grep/rg/Select-String
+  Search(mode: "text",       query: "...", fileGlob: "**/*.cs")   # grep/rg/git grep/Select-String
   Search(mode: "symbol",     query: "Name")                       # find a declaration
   Search(mode: "references", query: "Name", ...)                  # find callers
   ReadFile / GetMethodSource / GetFileOutline                     # cat/Get-Content/head

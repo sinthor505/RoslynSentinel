@@ -17,7 +17,7 @@ namespace RoslynSentinel.Server.Advanced;
 /// <summary>
 /// The logic of the agent identity call-tool filter (<c>CreateAgentIdentityFilter</c> in
 /// <see cref="Response.RecordStages"/>), kept out of the filter lambda so tests can drive it without
-/// building an McpRequestContext. Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
+/// building an McpRequestContext.
 /// </summary>
 public static class AgentIdentityCapture
 {

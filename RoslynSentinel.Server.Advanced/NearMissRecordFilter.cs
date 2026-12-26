@@ -15,7 +15,7 @@ namespace RoslynSentinel.Server.Advanced;
 /// kept out of the filter lambda so tests can drive it without an McpRequestContext (same split as <see cref="ErrorPolicyFilter"/>).
 /// It opens a <see cref="NearMissRecorder.CallScope"/> before the call and, after it, writes the scope's records into
 /// <c>result._meta.nearMissSubstitutions</c> for a success and an error result alike. The result's content is never touched, so the records stay out of the
-/// model-facing text. Public because Server.Advanced has no InternalsVisibleTo for its tests.
+/// model-facing text.
 /// </summary>
 /// <remarks>
 /// The filter is registered directly inside the telemetry filter, outside every filter that can rebuild a result (the loop-latch refusal and

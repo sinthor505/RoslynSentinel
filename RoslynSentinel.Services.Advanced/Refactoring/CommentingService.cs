@@ -313,6 +313,7 @@ public class CommentingService
                     skipped.Add(new FailureDetail { FilePath = outcome.Site.FilePath, MethodName = outcome.Site.MemberName, Reason = outcome.FailureReason ?? "unknown failure", Outcome = ItemRecordOutcome.Failed });
                     touchedFiles.Add(outcome.Site.FilePath);
                     failed++;
+                    // NOTE: per-file failure causes stay text (SkippedByReason keys); no production code reads a typed cause (2026-12-25).
                     foreach (var fact in outcome.Facts)
                     {
                         if (!failedFacts.Contains(fact))

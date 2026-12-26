@@ -263,6 +263,18 @@ $cases = @(
     # --- shell commands that mention C# but read no C# content: allow ---
     @{ n = 'dotnet build .csproj'; want = 'allow'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'dotnet build RoslynSentinel.Common/RoslynSentinel.Common.csproj' } } }
+    @{ n = 'git grep with .cs pathspec'; want = 'DENY'; match = 'git grep'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = "git grep -n Foo -- '*.cs'" } } }
+    @{ n = 'git -C . grep on a .cs file'; want = 'DENY'
+       p = @{ tool_name = 'PowerShell'; tool_input = @{ command = 'git -C . grep -n Foo src/Foo.cs' } } }
+    @{ n = 'git --no-pager grep .cs after ;'; want = 'DENY'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = 'echo x; git --no-pager grep Foo -- src/Foo.cs' } } }
+    @{ n = 'git grep folder-wide'; want = 'allow'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git grep -n Foo' } } }
+    @{ n = 'git grep for a .cs path in docs'; want = 'allow'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = "git grep -n 'src/Foo.cs' -- docs/x.md" } } }
+    @{ n = 'git grep in an out-of-repo checkout'; want = 'allow'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = "git -C '$outRepoFwd' grep Foo -- '*.cs'" } } }
     @{ n = 'grep .md'; want = 'allow'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'grep -n Foo docs/current/TODO.md' } } }
     @{ n = 'gci *.cs for mtimes (no content)'; want = 'allow'
@@ -602,6 +614,20 @@ $cases = @(
        p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer-sweep'; model = 'haiku'; prompt = "- **Files:** P/A.cs`n- **Symbols:** x`n- **Call sites:** none`n- **Acceptance:** Build`n- **Tier:** S0`n- **Limits:** 1 op`n- **Operation:** RenameSymbol`n- **Out of scope:** no Write/Edit/shell; reply RESCOPE:" } } }
     @{ n = 'sweep brief missing Operation'; want = 'DENY'; fx = 'tiers'; match = "missing field 'Operation:'"
        p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer-sweep'; model = 'haiku'; prompt = (New-Brief 2 'S0') } } }
+    @{ n = 'depth brief, Operation .cs paths are not Files'; want = 'allow'; fx = 'tiers'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = "Files: P/A.cs`nOperation: copy the shape of P/B.cs, P/C.cs, P/D.cs`nSymbols: x`nCall sites: none`nAcceptance: clean Build`nTier: D0`nLimits: files<=3, edits<=10, acceptance<=1, toolcalls<=25`n$oosText" } } }
+    @{ n = 'limits: acceptance above tier'; want = 'DENY'; fx = 'tiers'; match = 'exceeds maxAcceptance=1'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = (New-Brief 2 'D0' 'Limits: files<=3, edits<=10, acceptance<=3, toolcalls<=25') } } }
+    @{ n = 'limits: tool calls above tier, prose form'; want = 'DENY'; fx = 'tiers'; match = 'exceeds maxToolCalls=25'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = (New-Brief 2 'D0' 'Limits: 3 files / 10 edits / 90 tool calls') } } }
+    @{ n = 'limits: values at or below tier'; want = 'allow'; fx = 'tiers'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = (New-Brief 2 'D0' 'Limits: files<=2, edits<=5, acceptance<=1, toolcalls<=20') } } }
+    @{ n = 'call sites: count above sweep tier'; want = 'DENY'; fx = 'tiers'; match = 'Call sites: 40 counted'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer-sweep'; model = 'haiku'; prompt = ((New-Brief 2 'S0' 'Limits: see tier file' 'RenameSymbol') -replace 'Call sites: none', 'Call sites: 40 references') } } }
+    @{ n = 'call sites: listed entries above sweep tier'; want = 'DENY'; fx = 'tiers'; match = 'Call sites: 26 counted'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer-sweep'; model = 'haiku'; prompt = ((New-Brief 2 'S0' 'Limits: see tier file' 'RenameSymbol') -replace 'Call sites: none', ('Call sites: P/F1.cs:' + ((1..26) -join ','))) } } }
+    @{ n = 'call sites: at the sweep tier limit'; want = 'allow'; fx = 'tiers'
+       p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer-sweep'; model = 'haiku'; prompt = ((New-Brief 2 'S0' 'Limits: see tier file' 'RenameSymbol') -replace 'Call sites: none', 'Call sites: 25 references') } } }
     @{ n = 'depth brief does not need Operation'; want = 'allow'; fx = 'tiers'
        p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = (New-Brief 2 'D0') } } }
     @{ n = 'sweep brief missing Tier'; want = 'DENY'; fx = 'tiers'; match = "missing field 'Tier:'"
