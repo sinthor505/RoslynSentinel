@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-86 markers in 71 files. Links are relative to this file.
+82 markers in 68 files. Links are relative to this file.
 
 ## RoslynSentinel.Common/CallGuards/BatchResultSummary.cs (1)
 
@@ -183,10 +183,6 @@
 
 - [207](../../RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs#L207) `// TODO: the EditEffects clear stays with the load (SolutionLoader) until the edit-effects retirement`
 
-## RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs (1)
-
-- [44](../../RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs#L44) `// TODO: progress is no longer read (the chokepoint dropped it); remove it and the callers' own now-dead progress parameters`
-
 ## RoslynSentinel.Engines.Core/LineEndings/EolFileWriter.cs (1)
 
 - [32](../../RoslynSentinel.Engines.Core/LineEndings/EolFileWriter.cs#L32) `// TODO: Second copy of DiskFileSystem.HasUtf8Bom; call DiskFileSystem.Instance.HasUtf8Bom and delete this one.`
@@ -239,15 +235,6 @@
 ## RoslynSentinel.Services.Advanced/Scan/ScanService.cs (1)
 
 - [235](../../RoslynSentinel.Services.Advanced/Scan/ScanService.cs#L235) `// TODO: return the result itself once the other detectors have named results (Advanced part of result taxonomy stage 4)`
-
-## RoslynSentinel.Services.Basic/FileEdits/MoveFileSubsetStep.cs (1)
-
-- [119](../../RoslynSentinel.Services.Basic/FileEdits/MoveFileSubsetStep.cs#L119) `// TODO: this step and MoveFile's planner still read the real disk, not IFileSystem, so a test double must hold each file in both.`
-
-## RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs (2)
-
-- [91](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L91) `// TODO: this and the other FileIoHelper.ReadAllTextIfExistsAsync reads of the two file-edit services still bypass IFileSystem`
-- [999](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L999) `// TODO: this edge-gate WriteLockBusy carries no OtherAgentHint holder fact; EdgeGateLease records only the holder's tool name.`
 
 ## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (1)
 
