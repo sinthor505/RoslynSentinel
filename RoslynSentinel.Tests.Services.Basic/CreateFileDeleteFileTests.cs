@@ -438,7 +438,7 @@ public class CreateFileDeleteFileTests
 
     // Timestamp-only touch of a workspace document that has NO recorded baseline hash must not be
     // flagged as external drift (the flag would later latch SessionHalted on a write/delete of it).
-    // The fixture cannot produce a baseline-less document naturally (PopulateKnownFileHashes hashes
+    // The fixture cannot produce a baseline-less document naturally (RecordLoadedFileHashes hashes
     // every loaded document), so the hash baseline is cleared through FileBaselineForTest to simulate one; the
     // production path under test (OnFileSystemChanged's no-baseline branch) is otherwise real.
     // A real content change afterwards must still be flagged, proving the watcher is live and the
@@ -479,7 +479,7 @@ public class CreateFileDeleteFileTests
 
     // Project/solution files are watched (.csproj/.sln/.slnx) but are not documents; they used to have
     // no baseline hash, so a timestamp-only touch (identical content) was flagged as external drift.
-    // PopulateKnownFileHashes now baselines them, so the touch must be suppressed. Real watcher, real
+    // RecordLoadedFileHashes baselines them, so the touch must be suppressed. Real watcher, real
     // fixture files, no reflection: this covers the load-time baseline for BOTH the project file and the
     // solution file (the fixture solution is a .sln); the .slnx case is covered by the two *Slnx* tests below.
     [Test]

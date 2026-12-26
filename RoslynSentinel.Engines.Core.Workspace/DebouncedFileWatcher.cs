@@ -100,6 +100,26 @@ internal sealed class DebouncedFileWatcher : IDisposable
         }
     }
 
+    // Disposes the watchers of roots not in keep; the kept ones run on, so no event is missed for them.
+    internal void RemoveRootsExcept(IReadOnlyCollection<string> keep)
+    {
+        var wanted = new HashSet<string>(keep, StringComparer.OrdinalIgnoreCase);
+        var taken = new List<FileSystemWatcher>();
+        lock (_rootLock)
+        {
+            foreach (var root in _roots.Keys.Where(r => !wanted.Contains(r)).ToList())
+            {
+                taken.Add(_roots[root]);
+                _roots.Remove(root);
+            }
+        }
+
+        foreach (var watcher in taken)
+        {
+            watcher.Dispose();
+        }
+    }
+
     // Re-arms the debounce with options.Debounce (trailing edge).
     internal void Arm() => Arm(_options.Debounce);
 

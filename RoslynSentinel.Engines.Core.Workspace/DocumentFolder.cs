@@ -211,7 +211,7 @@ internal sealed class DocumentFolder(
 
     // A document whose text was just folded into CurrentSolution from disk (WithDocumentText/AddDocument)
     // now holds constant, recoverable text that is exactly `content`. Record that content's hash as its
-    // baseline, using the same hash/key convention as PopulateKnownFileHashes and the successful-write
+    // baseline, using the same hash/key convention as RecordLoadedFileHashes and the successful-write
     // updates: otherwise the document would be baseline-less, and a later real external edit could be
     // missed by the hash gate while the workspace still serves the folded (stale) text.
     private void RecordFoldedDocumentBaseline(string filePath, string content)

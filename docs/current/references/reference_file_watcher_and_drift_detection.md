@@ -30,7 +30,7 @@ path are the same entry in the baseline, the drift list and the fold sets. Publi
 `RegisterOwnWrites` run outside the workspace write lock). Test seams stay on PWM and forward; reflection-free access to the
 helpers is through `FileBaselineForTest` and `LoadTrackerForTest`. The watcher mechanism is not a PWM field set any more: PWM holds one
 `DebouncedFileWatcher` (`_fileWatcher`, section 1). The debounce handler, the background reload and the retry state (`_debounceRetryCount`,
-`_foldFailureReloadQueued`) live in `ReloadCoordinator`; the explicit load, `SetupWatcher`, `SetupOutOfTreeWatchers` and `_workspaceLoadErrors` live in `SolutionLoader`
+`_foldFailureReloadQueued`) live in `ReloadCoordinator`; the explicit load and `_workspaceLoadErrors` live in `SolutionLoader`, the swap and the watched roots in `WorkspaceOpenAndSwap`
 (plan `plan_pwm_p6_loader_and_reload_coordinator.md`). `_failedChangesCache` (the retry cache for failed writes) lives in `WriteChokepoint` since P7.
 
 **1. Watchers (`DebouncedFileWatcher`)**
@@ -42,8 +42,10 @@ constructor from `WatcherPathFilters.CreateDefaultOptions()` (500 ms debounce) w
   The stateful gates (own-echo, enqueue, drift) live here, not in the helper.
 - `onDebounceElapsed` (`Func<Task>`, PWM's `OnDebounceElapsedAsync`, runs on a pool thread, no payload): the batch stays in
   `PendingFoldQueue`, which the read-path folds share. An exception escaping it is logged at Error by the helper.
-- `SetupWatcher` calls `ClearRoots` then `AddRoot(solutionDirectory)` (recursive). `SetupOutOfTreeWatchers` adds one recursive
-  root per project directory outside the solution directory, from `WatcherPathFilters.ComputeOutOfTreeRoots` (nested ones deduped).
+- Roots are set by `WorkspaceOpenAndSwap.WatchSolutionRoots` after every swap: the solution directory plus one recursive
+  root per project directory outside it (`WatcherPathFilters.ComputeOutOfTreeRoots`, nested ones deduped). The explicit load
+  re-creates all watchers (`ClearRoots`); a reload only adds the new roots and removes the dropped ones (`RemoveRootsExcept`),
+  so unchanged roots have no missed-event window.
 - Every watcher uses `Filters` built from `WatcherPathFilters.WatchedFilePatterns` (`*.cs`, `*.csproj`, `*.sln`, `*.slnx`, `*.props`, `*.targets`) and
   `InternalBufferSize = 64 KB`. `NotifyFilter` is `LastWrite | FileName | DirectoryName`.
 - A `FileSystemWatcher` cannot exclude subfolders, and on Windows the name filter is applied in managed
@@ -110,6 +112,18 @@ not touched on that path, so busy retries are not capped (a `// NOTE` at the acq
 inside the write scope). A manager with no lock root (section 7) skips the lock and folds as before. The handler
 does NOT touch the `DriftList`.
 
+*Open, swap and ordering (explicit load, debounce full reload, post-write background reload)*
+- `BeginOpen` takes an `OpenTicket` before the MSBuild open: a sequence number and, for the files already known, the content hash
+  and BOM they had before the open read them. `TrySwapInLocked` records those as the baseline (not the content at swap time), so
+  a file edited during the open still differs from its baseline. The explicit load replaces the whole baseline; a reload overlays
+  it, leaves an entry that a write or fold updated during the open, and keeps existing entries of files it did not capture.
+  A reload does not clear the drift list or the pending-fold queue.
+- A result is discarded (workspace disposed, nothing recorded, no failure) when a newer open already swapped, or when another
+  solution has been loaded since. So back-to-back background reloads cannot install the older one, and a reload of solution A
+  cannot overwrite a `LoadSolution` of B.
+- When the NEWER open failed and an older one succeeds, the older result is swapped in (newest that works) but the recorded
+  failure stays, the load is not marked successful and the project and solution file baselines are not overwritten.
+
 **4. The drift list (and the retired latch)**
 - The `DriftList` (`_driftList`) is filled by step 5 of the handler and read only for visibility: `ExternalFileDrift`
   (`List`, `Status`, through `GetExternalFileChanges()`) and the hint text in `DriftMessages` (`Services.Basic/WorkspaceManagement/DriftMessages.cs`; `DriftHint` is in `Engines.Core/WorkspaceManagement/DriftHint.cs`). The write chokepoint does not consult it. Until
@@ -128,8 +142,8 @@ does NOT touch the `DriftList`.
 - `RegisterOwnWrites(paths)` (caller: `ProjectSetupEngine.CreateProjectAsync`, for files the `CreateProject` child process wrote)
   stays a PWM orchestration of two helpers: it records each existing file's hash (and, for `.cs`, BOM) in `FileBaseline`, then removes
   the paths from the `DriftList`; the pending-fold queue is left alone so the debounced reload still picks the files up.
-- `LoadSolutionAsync` (forced reload) calls `ClearExternalFileChanges()` and `PopulateKnownFileHashes()` (which repopulates
-  `FileBaseline`), so a reload empties the list.
+- `LoadSolutionAsync` (forced reload) clears the drift list and replaces the `FileBaseline` hashes (in `TrySwapInLocked`,
+  `explicitLoad: true`), so a reload empties the list. The two automatic reloads keep it.
 - `GetContentExternalFileChangesAsync` (in-memory vs disk comparison) feeds only the post-call log line
   in `OutcomeStages.CreateDriftFilter` (`Server.Advanced/Response/OutcomeStages.cs`).
 

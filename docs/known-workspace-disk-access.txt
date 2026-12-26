@@ -22,7 +22,6 @@ RoslynSentinel.Engines.Core.Workspace/SolutionCandidateFinder.cs | new Directory
 RoslynSentinel.Engines.Core.Workspace/SolutionCandidateSource.cs | Directory.GetCurrentDirectory
 RoslynSentinel.Engines.Core.Workspace/SolutionFolderItemReader.cs | File.Exists
 RoslynSentinel.Engines.Core.Workspace/SolutionFolderItemReader.cs | File.ReadLines
-RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs | Directory.Exists
 RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.Exists
 RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.Exists
 RoslynSentinel.Engines.Core.Workspace/SolutionPathResolver.cs | Directory.GetCurrentDirectory

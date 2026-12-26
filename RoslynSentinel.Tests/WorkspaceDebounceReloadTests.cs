@@ -1,5 +1,8 @@
 // DTO-EXEMPT: test fixture class, not a DTO.
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
@@ -366,5 +369,113 @@ public class WorkspaceDebounceReloadTests
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(refused.Failure.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task DebounceReload_AddsOutOfTreeProject_WatchesAndBaselinesIt()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+        var projectFile = FindFixtureProjectFile(manager, fixture);
+
+        await AssertReloadCoversOutOfTreeProjectAsync(manager, async () =>
+        {
+            // Queued by hand: nothing is written, so no real watcher event can start a second reload.
+            manager.AddPendingChangeForTest(projectFile);
+            await manager.RunDebounceElapsedForTestAsync();
+        });
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task ReloadFromDisk_AddsOutOfTreeProject_WatchesAndBaselinesIt()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        await AssertReloadCoversOutOfTreeProjectAsync(manager, () => InvokeReloadFromDiskAsync(manager));
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task ReloadFromDisk_ProjectFileEditedAfterOpen_BaselineKeepsTheOpenedContent()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        var projectFile = FindFixtureProjectFile(manager, fixture);
+        var opened = await File.ReadAllTextAsync(projectFile);
+        var defaultOpen = manager.OpenSolutionOverride;
+        var openCalls = 0;
+        // A debounce run started by the real watcher event must not reload (and re-baseline) behind the assert.
+        manager.DebounceRetryDelayMs = 600_000;
+        manager.OpenSolutionOverride = async (ws, path, ct) =>
+        {
+            if (Interlocked.Increment(ref openCalls) > 1)
+            {
+                throw new IOException("only the first open succeeds");
+            }
+
+            var solution = await defaultOpen(ws, path, ct);
+            // The edit lands after MSBuild read the project and before the swap records the hashes.
+            await File.WriteAllTextAsync(projectFile, opened + "\n<!-- edited during reload -->\n", ct);
+            return solution;
+        };
+
+        await InvokeReloadFromDiskAsync(manager);
+
+        Assert.That(manager.FileBaselineForTest.TryGetHash(new FilePathWrapper(projectFile), out var baseline), Is.True);
+        Assert.That(baseline, Is.EqualTo(WorkspaceFileContent.ComputeContentHash(opened)),
+            "the baseline must describe the content the loaded solution was built from, or the newer edit is never seen as drift");
+    }
+
+    // Makes the next open return the real solution plus one project outside the solution directory, runs the reload, and
+    // asserts that project is covered like one found by an explicit load.
+    private static async Task AssertReloadCoversOutOfTreeProjectAsync(PersistentWorkspaceManager manager, Func<Task> reload)
+    {
+        var outside = Path.Combine(Path.GetTempPath(), $"WsOutOfTree_{Guid.NewGuid()}");
+        Directory.CreateDirectory(outside);
+        try
+        {
+            var outsideProject = Path.Combine(outside, "Outside.csproj");
+            var outsideFile = Path.Combine(outside, "Outside.cs");
+            const string source = "public class Outside { }";
+            await File.WriteAllTextAsync(outsideProject, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            await File.WriteAllTextAsync(outsideFile, source);
+
+            var defaultOpen = manager.OpenSolutionOverride;
+            manager.OpenSolutionOverride = async (ws, path, ct) =>
+            {
+                var solution = await defaultOpen(ws, path, ct);
+                var projectId = ProjectId.CreateNewId();
+                return solution
+                    .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Outside", "Outside", LanguageNames.CSharp)
+                        .WithFilePath(outsideProject))
+                    .AddDocument(DocumentId.CreateNewId(projectId), "Outside.cs", SourceText.From(source), filePath: outsideFile);
+            };
+
+            await reload();
+
+            Assert.That(manager.CurrentSolution!.Projects.Select(p => p.Name), Does.Contain("Outside"), "precondition: the reload swapped in the new project");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(manager.WatchedRootsForTest, Does.Contain(outside).IgnoreCase);
+                Assert.That(manager.FileBaselineForTest.TryGetHash(new FilePathWrapper(outsideFile), out _), Is.True, "the new document has no content baseline");
+            }
+
+            manager.OpenSolutionOverride = defaultOpen;
+            await reload();
+
+            Assert.That(manager.WatchedRootsForTest, Does.Not.Contain(outside).IgnoreCase, "a reload without the project stops watching its directory");
+        }
+        finally
+        {
+            manager.Dispose();
+            Directory.Delete(outside, true);
+        }
     }
 }

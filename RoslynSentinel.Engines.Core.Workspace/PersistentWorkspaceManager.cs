@@ -222,7 +222,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         _symbolResolver = new SymbolResolver(ct => _reader.GetSolutionAsync(ReadSource.Committed, ct));
         // Dependency order: recorder, open-and-swap, loader, coordinator. The watcher is built after them; they reach it through a lambda over the field.
         _structuralBaseline = new StructuralBaselineRecorder(_kernel, _fileBaseline, logger);
-        _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, logger);
+        _openAndSwap = new WorkspaceOpenAndSwap(_kernel, _loadTracker, _fileBaseline, _warmup, _structuralBaseline, () => _fileWatcher!, logger);
         _loader = new SolutionLoader(_kernel, _loadTracker, _structuralBaseline, _openAndSwap, () => _fileWatcher!, () => BaseRepoDirectory, _driftList, _editAttribution, _startupMaintenance, _repoProbe, _warmup, logger);
         _status = new WorkspaceStatusReporter(_kernel, _loadTracker, _loader);
         _candidates = new SolutionCandidateSource(_loader, () => BaseRepoDirectory);
@@ -254,6 +254,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
     // Test-only seam: runs the watcher handler for a synthetic event, so tests do not depend on FileSystemWatcher timing.
     internal void RaiseFileSystemEventForTest(FileSystemEventArgs e) => _fileWatcher.RaiseEventForTest(e);
+
+    // Test-only seam: the directories the file watcher currently covers.
+    internal IReadOnlyList<string> WatchedRootsForTest => _fileWatcher.WatchedRoots;
 
     // Test-only seam: runs the watcher error handler, so tests do not depend on FileSystemWatcher faults.
     internal void RaiseWatcherErrorForTest(Exception ex) => _fileWatcher.RaiseErrorForTest(ex);

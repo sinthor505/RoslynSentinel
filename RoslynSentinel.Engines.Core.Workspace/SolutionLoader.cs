@@ -84,6 +84,7 @@ internal sealed class SolutionLoader(
             }
 
             var scope = await _kernel.EnterWriteAsync(loadToken);
+            OpenTicket? ticket = null;
             try
             {
                 var loadStopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -109,6 +110,8 @@ internal sealed class SolutionLoader(
                 });
 
                 var hadUsableSolution = _kernel.Solution is { ProjectIds.Count: > 0 };
+                // Taken under the write lock, so no swap can happen between here and ours: every reload opened earlier is discarded.
+                ticket = _openAndSwap.BeginOpen(solutionPath);
                 Solution opened;
                 try
                 {
@@ -159,14 +162,14 @@ internal sealed class SolutionLoader(
                     failureRecorded = true;
                 }
 
-                // SolutionPath must be set before the swap: RecordStructuralFileHashes reads it.
+                // SolutionPath must be set before the swap: it names the structural files and the watched directory.
                 var previousSolutionPath = _kernel.SolutionPath;
                 _kernel.SolutionPath = solutionPath;
                 try
                 {
-                    // clearReloadFailure: false - this method clears the record itself below, only on a full success
-                    // (a partial load keeps its ExplicitLoad failure).
-                    _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, opened, pruneInternalChanges: false, clearReloadFailure: false);
+                    // explicitLoad: full file-state reset and new watchers. This method clears the failure record itself below, only on a
+                    // full success (a partial load keeps its ExplicitLoad failure).
+                    _openAndSwap.TrySwapInLocked(scope, newWorkspace, opened, ticket, pruneInternalChanges: false, explicitLoad: true);
                 }
                 catch
                 {
@@ -192,8 +195,6 @@ internal sealed class SolutionLoader(
                 var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
                 // The repo whose commits decide binary staleness is the loaded solution's, not the binary's location.
                 ServerBinaryStaleness.LoadedSolutionDirectory = solutionDirectory;
-                SetupWatcher(solutionDirectory);
-                SetupOutOfTreeWatchers(solutionDirectory);
 
                 // A full reload re-derives CurrentSolution from disk, so any drift flagged against the
                 // previous in-memory state is stale by construction -> otherwise a flag raised before
@@ -204,12 +205,6 @@ internal sealed class SolutionLoader(
 
                 // The recorded file moves (old path -> new path) describe the previous load's files.
                 FileMoveMemory.Shared.Clear();
-
-                // Rebuild the content-hash baseline from what was just loaded -> same "full reset, not
-                // just added-to" requirement as ClearExternalFileChanges just above, so a stale hash
-                // from a previous load never survives a reload and is compared against genuinely new
-                // content.
-                _structuralBaseline.PopulateKnownFileHashes(scope);
 
                 // OpenSolutionAsync throwing (e.g. solutionPath doesn't exist on disk) previously left
                 // _workspaceLoadErrors populated but returned normally, so a bad path silently reported
@@ -237,6 +232,15 @@ internal sealed class SolutionLoader(
                 // Fire-and-forget: the repo probe is never awaited here and the load response does not depend on it (McpServerStatus is its only waiter).
                 // A null probe (no IRepoProbe registered) means no probe.
                 _repoProbe?.StartRepoProbe(solutionDirectory);
+            }
+            catch
+            {
+                // Noted while the write lock is still held: an older reload waiting for it must keep this failure recorded.
+                if (ticket is not null)
+                {
+                    _openAndSwap.NoteOpenFailed(ticket);
+                }
+                throw;
             }
             finally
             {
@@ -275,64 +279,6 @@ internal sealed class SolutionLoader(
             }
 
             _loadTracker.EndLoadTracking(terminal, failure);
-        }
-    }
-
-    internal void SetupWatcher(string directory)
-    {
-        // ClearRoots here drops the out-of-tree roots too; SetupOutOfTreeWatchers re-adds them right after.
-        var fileWatcher = _watcher();
-        fileWatcher.ClearRoots();
-        fileWatcher.AddRoot(directory);
-    }
-
-    // The main watcher only covers the solution directory's own subtree
-    // (SetupWatcher(Path.GetDirectoryName(solutionPath))). A project or document referenced from
-    // outside that tree -> a linked file, a shared project pulled in via a relative "..\" path, a
-    // solution folder pointing elsewhere -> is invisible to it: edits there never populate
-    // the drift list and the drift write-guard in ApplyProposedChangesAsync never fires for
-    // them either, so reads would silently serve stale content indefinitely. This sets up one
-    // extra watcher per distinct out-of-tree project directory found in the freshly loaded
-    // solution, deduped to the shortest common ancestor so a project nested inside another
-    // watched project's directory doesn't get its own redundant watcher.
-    internal void SetupOutOfTreeWatchers(string solutionDirectory)
-    {
-        var currentSolution = _kernel.Solution;
-        if (currentSolution is null)
-        {
-            return;
-        }
-
-        var projectDirectories = currentSolution.Projects
-            .Select(p => p.FilePath)
-            .Where(p => !string.IsNullOrEmpty(p))
-            .Select(p => Path.GetDirectoryName(p!))
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => d!);
-
-        foreach (var dir in WatcherPathFilters.ComputeOutOfTreeRoots(solutionDirectory, projectDirectories))
-        {
-            if (!Directory.Exists(dir))
-            {
-                continue;
-            }
-
-            try
-            {
-                _watcher().AddRoot(dir);
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Watching out-of-tree project directory: {Directory}", dir);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(ex, "Failed to set up watcher for out-of-tree directory {Directory}", dir);
-                }
-            }
         }
     }
 

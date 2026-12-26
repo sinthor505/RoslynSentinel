@@ -60,6 +60,7 @@ internal sealed class ReloadCoordinator(
         bool overflowed = false;
         bool watcherErrored = false;
         WorkspaceWriteScope? scope = null;
+        OpenTicket? ticket = null;
         try
         {
             scope = await _kernel.EnterWriteAsync(CancellationToken.None);
@@ -98,18 +99,19 @@ internal sealed class ReloadCoordinator(
                     // CS0234/CS0246 errors until the next explicit LoadSolution. Building a new
                     // instance and only swapping it in on success keeps the existing workspace
                     // (and CurrentSolution) untouched and valid on failure.
+                    ticket = _openAndSwap.BeginOpen(slnPath, changes);
                     var (newWorkspace, newSolution) = await _openAndSwap.OpenFreshWorkspaceAsync(slnPath, CancellationToken.None);
                     try
                     {
                         // pruneInternalChanges: false keeps this path's existing behaviour (it never pruned).
-                        // TODO: hypothesis (INBOX 2026-12-22 03:00 out-of-tree watchers): a reload runs neither SetupOutOfTreeWatchers nor PopulateKnownFileHashes, so a newly added out-of-tree project root stays unwatched and unbaselined until the next explicit load.
-                        _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: false);
-                        _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
-                        _structuralBaseline.RecordBuildConfigFileHashes(scope, changes);
+                        if (_openAndSwap.TrySwapInLocked(scope, newWorkspace, newSolution, ticket, pruneInternalChanges: false, explicitLoad: false))
+                        {
+                            _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
+                        }
                     }
                     catch
                     {
-                        // The swap throws only before it assigns the kernel's workspace (RecordStructuralFileHashes runs first);
+                        // The swap throws only before it assigns the kernel's workspace (the file hashes are recorded first);
                         // dispose the unused new instance, but never one that has already become the kernel's workspace.
                         if (!ReferenceEquals(_kernel.Workspace, newWorkspace))
                         {
@@ -197,6 +199,11 @@ internal sealed class ReloadCoordinator(
                 _logger.LogError(ex, "ErrorData refreshing workspace.");
             }
 
+            if (ticket is not null)
+            {
+                _openAndSwap.NoteOpenFailed(ticket);
+            }
+
             if (_debounceRetryCount < MaxDebounceRetries && !_isDisposed())
             {
                 _debounceRetryCount++;
@@ -252,6 +259,7 @@ internal sealed class ReloadCoordinator(
         }
 
         // Open outside the lock (slow MSBuild load); OpenFreshWorkspaceAsync disposes the new instance itself if the open throws.
+        var ticket = _openAndSwap.BeginOpen(slnPath);
         MSBuildWorkspace newWorkspace;
         Solution newSolution;
         try
@@ -264,20 +272,34 @@ internal sealed class ReloadCoordinator(
             {
                 _logger.LogError(ex, "Background MSBuild reload failed for {SlnPath}", slnPath);
             }
-            _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
-            // Same as the debounce path: re-baseline under the lock, so reverting a broken project file is seen as a change.
-            if (ex is ProjectLoadFailedException && !_isDisposed())
+
+            if (_isDisposed())
             {
-                var rebaselineScope = await _kernel.EnterWriteAsync(CancellationToken.None);
-                try
+                return;
+            }
+
+            // Under the lock, so a swap cannot come between the superseded check and the record.
+            var failureScope = await _kernel.EnterWriteAsync(CancellationToken.None);
+            try
+            {
+                if (_openAndSwap.IsSuperseded(ticket))
                 {
-                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(rebaselineScope);
+                    return;
                 }
-                finally
+
+                _openAndSwap.NoteOpenFailed(ticket);
+                _loadTracker.RecordReloadFailure(WorkspaceReloadTriggerKind.PostWriteReload, slnPath, ex, oldWorkspaceKept: true);
+                // Same as the debounce path: re-baseline, so reverting a broken project file is seen as a change.
+                if (ex is ProjectLoadFailedException)
                 {
-                    await rebaselineScope.DisposeAsync();
+                    _structuralBaseline.RebaselineStructuralFileHashesAfterProjectLoadFailure(failureScope);
                 }
             }
+            finally
+            {
+                await failureScope.DisposeAsync();
+            }
+
             return;
         }
 
@@ -295,9 +317,10 @@ internal sealed class ReloadCoordinator(
 
         try
         {
-            // TODO: hypothesis (INBOX 2026-12-22 03:00 out-of-tree watchers): a reload runs neither SetupOutOfTreeWatchers nor PopulateKnownFileHashes, so a newly added out-of-tree project root stays unwatched and unbaselined until the next explicit load.
-            _openAndSwap.SwapInFreshWorkspaceLocked(scope, newWorkspace, newSolution, pruneInternalChanges: true);
-            _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
+            if (_openAndSwap.TrySwapInLocked(scope, newWorkspace, newSolution, ticket, pruneInternalChanges: true, explicitLoad: false))
+            {
+                _warmup?.OnSolutionReloaded(newSolution, _kernel.Version);
+            }
         }
         catch
         {
@@ -320,7 +343,7 @@ internal sealed class ReloadCoordinator(
         // The watcher suppresses the echo of our own write, so a failed post-write fold is not repaired by it.
         // Without this reload only a manual LoadSolution(forceReload: true) clears the PostWriteSync latch.
         // The reload is one-shot per failing write and never stacked (the guard). A successful swap clears the
-        // latch (SwapInFreshWorkspaceLocked); a failure leaves the PostWriteReload latch.
+        // latch (TrySwapInLocked); a failure leaves the PostWriteReload latch.
         if (foldFailed && !needsFullReload && _kernel.Workspace != null && !string.IsNullOrEmpty(_kernel.SolutionPath)
             && Interlocked.CompareExchange(ref _foldFailureReloadQueued, 1, 0) == 0)
         {
@@ -348,7 +371,7 @@ internal sealed class ReloadCoordinator(
 
         if (needsFullReload && _kernel.Workspace != null && !string.IsNullOrEmpty(_kernel.SolutionPath))
         {
-            // TODO: hypothesis (INBOX 2026-12-22 03:00 unguarded second reload): unlike the fold-failure block this one has no _foldFailureReloadQueued-style guard, so two background reloads can run concurrently after back-to-back writes.
+            // Not guarded like the fold-failure block: a second write needs its own reload. The open sequence keeps an older one from winning.
             // Tracked as a load (D12): the status is Loading when this call returns, so the next call's read entry waits for the reload.
             _loadTracker.RunTrackedBackgroundReload(async () =>
             {
