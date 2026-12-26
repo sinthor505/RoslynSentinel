@@ -28,15 +28,13 @@ public class NamedArgumentsTools
     private readonly ILogger<NamedArgumentsTools> _logger;
 
     public NamedArgumentsTools(
-        NamedArgumentsEngine engine,
-        ValidationEngine validationEngine,
-        IWorkspaceManager workspaceManager,
+        NamedArgumentsService namedArgumentsService,
         ILogger<NamedArgumentsTools> logger,
         ValidateAndApplyService validateAndApply)
     {
         _validateAndApply = validateAndApply;
         _logger = logger;
-        _namedArgumentsService = new NamedArgumentsService(engine, validationEngine, workspaceManager, logger, validateAndApply);
+        _namedArgumentsService = namedArgumentsService;
     }
 
     [McpServerTool(Name = "NamedArguments")]

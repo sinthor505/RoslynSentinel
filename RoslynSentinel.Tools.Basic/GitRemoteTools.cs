@@ -23,11 +23,10 @@ public class GitRemoteTools
     private readonly GitRemoteService _gitRemoteService;
     private readonly ILogger<GitRemoteTools> _logger;
 
-    public GitRemoteTools(IWorkspaceManager workspaceManager,
-        ILogger<GitRemoteTools> logger)
+    public GitRemoteTools(GitRemoteService gitRemoteService, ILogger<GitRemoteTools> logger)
     {
         _logger = logger;
-        _gitRemoteService = new GitRemoteService(workspaceManager, logger);
+        _gitRemoteService = gitRemoteService;
     }
 
     [McpServerTool(Name = "GitRemote")]

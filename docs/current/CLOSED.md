@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Constructor-injection cleanup - resolved (2026-12-26)
+
+Constructor-injection cleanup (2026-12-18) - 6 `Tools.Advanced` and 8 `Tools.Basic` classes still build their `*Service` in the constructor; register and inject them like `AsyncifyService`; effort M - [plan](plans/closed/plan_tool_migration.md)
+
+Evidence: batch K6: 6 Advanced and 9 Basic tool classes take their services from DI; EveryToolClass_Resolves (ValidateOnBuild, ValidateScopes) in Tools.Basic and Tools.Advanced
+
 ## Implement InlineParameter - resolved (2026-12-26)
 
 Implement `InlineParameter` (2026-12-23, owner) - `StructuralRefactoringEngine.InlineParameterAsync` always refuses: accept when every call passes the same constant, declare it as a local in the body and remove the parameter and call arguments through the `ChangeSignature` logic in one write (a same-named local added first is CS0136, and `ChangeSignature` refuses removing a parameter the body still uses); refuse other shapes with the reason; `ChangeSignature` is in `Engines.Basic`, so `InlineSymbol` (Advanced) reaches it through an interface in a `Core` project; effort M - [finding W20](findings/finding_inbox_triage_2026-12-12.md)

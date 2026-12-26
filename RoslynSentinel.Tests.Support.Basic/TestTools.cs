@@ -18,7 +18,10 @@ using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
@@ -67,30 +70,42 @@ public static class TestTools
     /// resolve from the fresh container, which shares the caller's manager (see TestEngines.CreateProvider).
     /// </summary>
     public static WorkspaceTools WorkspaceTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<WorkspaceTools>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
+        ActivatorUtilities.CreateInstance<WorkspaceTools>(TestEngines.CreateProvider(workspaceManager));
 
     /// <summary>
-    /// The shape the BuildTools-style helpers use: all 11 required constructor arguments explicit, so the test's own engines are
-    /// the ones the tool class holds.
+    /// The shape the BuildTools-style helpers use: the engines explicit, so the test's own engines are the ones the
+    /// services behind the tool class hold.
     /// </summary>
     public static WorkspaceTools WorkspaceTools(
-        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav) =>
-        ActivatorUtilities.CreateInstance<WorkspaceTools>(
-            TestEngines.CreateProvider(workspaceManager),
-            workspaceManager, validationEngine, diffEngine, diagnosticEngine,
-            structuralRefinementEngine, config, logger, buildEngine,
-            symbolNavigationEngine, testRunEngine, readNav);
+        IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiagnosticEngine diagnosticEngine, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav)
+    {
+        var provider = TestEngines.CreateProvider(workspaceManager);
+        ILogger serviceLogger = logger;
+        var fileEdit = ActivatorUtilities.CreateInstance<WorkspaceFileEditService>(provider, workspaceManager, readNav, serviceLogger, validationEngine, symbolNavigationEngine);
+        var buildTest = ActivatorUtilities.CreateInstance<WorkspaceBuildTestService>(provider, workspaceManager, diagnosticEngine, buildEngine, testRunEngine, serviceLogger);
+        var projects = ActivatorUtilities.CreateInstance<ProjectManagementService>(provider, workspaceManager, serviceLogger);
+        var symbolNavigation = ActivatorUtilities.CreateInstance<SymbolNavigationService>(provider, symbolNavigationEngine, workspaceManager, serviceLogger);
+        var relationship = ActivatorUtilities.CreateInstance<SymbolRelationshipService>(provider, symbolNavigationEngine, workspaceManager);
+        var probe = ActivatorUtilities.CreateInstance<SearchRetryProbe>(provider, readNav, symbolNavigation, workspaceManager);
+        var search = ActivatorUtilities.CreateInstance<SearchService>(provider, readNav, symbolNavigation, relationship, probe);
+
+        return ActivatorUtilities.CreateInstance<WorkspaceTools>(provider, projects, buildTest, fileEdit, search, readNav);
+    }
 
     /// <summary>
-    /// The only shape the tests use: all six constructor arguments explicit, so the test's own tool class and engines
-    /// are the ones WholeFileWriteTools holds.
+    /// All arguments explicit, so the test's own tool class and engines are the ones WholeFileWriteTools holds.
     /// </summary>
     public static WholeFileWriteTools WholeFileWriteTools(
         IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine,
-        DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine) =>
-        ActivatorUtilities.CreateInstance<WholeFileWriteTools>(
-            TestEngines.CreateProvider(workspaceManager),
-            workspaceManager, workspaceTools, validationEngine, diffEngine, logger, symbolNavigationEngine);
+        DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine)
+    {
+        var provider = TestEngines.CreateProvider(workspaceManager);
+        ILogger serviceLogger = logger;
+        var service = ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(
+            provider, workspaceManager, validationEngine, diffEngine, serviceLogger, symbolNavigationEngine);
+
+        return ActivatorUtilities.CreateInstance<WholeFileWriteTools>(provider, service, workspaceTools, logger);
+    }
 
     public static WorkspaceHealthMiscService WorkspaceHealthMiscService(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<WorkspaceHealthMiscService>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
@@ -141,7 +156,7 @@ public static class TestTools
     /// <summary>Short form: the caller's workspace tools and manager are explicit; the engines resolve from the container.</summary>
     public static WholeFileWriteTools WholeFileWriteTools(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools) =>
         ActivatorUtilities.CreateInstance<WholeFileWriteTools>(
-            TestEngines.CreateProvider(workspaceManager), workspaceManager, workspaceTools);
+            TestEngines.CreateProvider(workspaceManager), workspaceTools);
 
     public static SymbolRelationshipService SymbolRelationshipService(
         DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine,
@@ -159,7 +174,7 @@ public static class TestTools
     /// The manager is passed explicitly so the tool class shares the caller's workspace manager; the engines resolve from the fresh container.
     /// </summary>
     public static CoreRefactoringTools CoreRefactoringTools(IWorkspaceManager workspaceManager) =>
-        ActivatorUtilities.CreateInstance<CoreRefactoringTools>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
+        ActivatorUtilities.CreateInstance<CoreRefactoringTools>(TestEngines.CreateProvider(workspaceManager));
 
     /// <summary>Short form: the tool class over the short-form signature impl (see <see cref="RefactoringSignatureService(IWorkspaceManager)"/>).</summary>
     public static RefactoringSignatureTools RefactoringSignatureTools(IWorkspaceManager workspaceManager) =>

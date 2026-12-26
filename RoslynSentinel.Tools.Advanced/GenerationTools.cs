@@ -34,8 +34,7 @@ public class GenerationTools
     private readonly GenerationService _generationService;
 
     public GenerationTools(
-        CodeGenerationEngine codeGenerationEngine,
-        ApiGenerationEngine apiGenerationEngine,
+        GenerationService generationService,
         MappingEngine mappingEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         ValidationEngine validationEngine,
@@ -49,7 +48,7 @@ public class GenerationTools
         _workspaceManager = workspaceManager;
         _logger = logger;
         _validateAndApply = validateAndApply;
-        _generationService = new GenerationService(codeGenerationEngine, apiGenerationEngine, mappingEngine, symbolNavigationEngine, validationEngine, workspaceManager, logger, validateAndApply);
+        _generationService = generationService;
     }
 
     /// <summary>

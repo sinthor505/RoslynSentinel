@@ -33,10 +33,10 @@ public class CoreRefactoringTools
     private readonly CoreRefactoringService _coreRefactoringService;
     private readonly ILogger<CoreRefactoringTools> _logger;
 
-    public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ValidateAndApplyService validateAndApply, StructuralRefinementEngine structuralRefinementEngine, MemberExtractionEngine? extractionEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null, ChangeSignatureEngine? changeSignatureEngine = null)
+    public CoreRefactoringTools(CoreRefactoringService coreRefactoringService, ILogger<CoreRefactoringTools> logger)
     {
         _logger = logger;
-        _coreRefactoringService = new CoreRefactoringService(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, validateAndApply, structuralRefinementEngine, extractionEngine, forwarderRetargetEngine, changeSignatureEngine);
+        _coreRefactoringService = coreRefactoringService;
     }
 
     [McpServerTool(Name = "ChangeSignature")]

@@ -27,15 +27,10 @@ public class SemanticFindReplaceTools
     private readonly SemanticFindReplaceService _semanticFindReplaceService;
     private readonly ILogger<SemanticFindReplaceTools> _logger;
 
-    public SemanticFindReplaceTools(
-        SemanticReplaceEngine engine,
-        ValidationEngine validationEngine,
-        IWorkspaceManager workspaceManager,
-        ILogger<SemanticFindReplaceTools> logger,
-        ValidateAndApplyService validateAndApply)
+    public SemanticFindReplaceTools(SemanticFindReplaceService semanticFindReplaceService, ILogger<SemanticFindReplaceTools> logger)
     {
         _logger = logger;
-        _semanticFindReplaceService = new SemanticFindReplaceService(engine, validationEngine, workspaceManager, logger, validateAndApply);
+        _semanticFindReplaceService = semanticFindReplaceService;
     }
 
     [McpServerTool(Name = "SemanticFindReplace")]

@@ -36,7 +36,7 @@ public class GitHintRenderSeamTests
 
         // Same wiring as GitHintTableGoldenHunksTests: the tools only need the fake solution path to find the git root.
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        _gitRemote = new GitRemoteTools(workspaceManager, NullLogger<GitRemoteTools>.Instance);
+        _gitRemote = Support.Basic.TestTools.Create<GitRemoteTools>(workspaceManager);
     }
 
     [TearDown]
@@ -121,7 +121,7 @@ public class GitHintRenderSeamTests
         lines[20] = "second edit";
         File.WriteAllLines(file, lines);
         var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") };
-        var git = new GitTools(workspaceManager, NullLogger<GitTools>.Instance);
+        var git = Support.Basic.TestTools.Create<GitTools>(workspaceManager);
 
         // count 1 cuts the list, so the hint must name only the listed hunk.
         var listed = await ToolCall.RunAsync("test", NullLogger.Instance, () => git.GitTool(

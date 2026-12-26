@@ -24,12 +24,10 @@ public class QualityTools
     private readonly ILogger<QualityTools> _logger;
 
     public QualityTools(
-        TestingEngine testingEngine,
-        ControlFlowEngine controlFlowEngine,
+        QualityService qualityService,
         AntiPatternEngine antiPatternEngine,
         CodeStyleAnalysisEngine codeStyleAnalysisEngine,
         StackOverflowEngine stackOverflowEngine,
-        CodeAugmentEngine toolAugmentEngine,
         ISolutionProvider workspaceManager,
         ILogger<QualityTools> logger)
     {
@@ -38,7 +36,7 @@ public class QualityTools
         _stackOverflowEngine = stackOverflowEngine;
         _solutionProvider = workspaceManager;
         _logger = logger;
-        _qualityService = new QualityService(testingEngine, controlFlowEngine, toolAugmentEngine, workspaceManager, logger);
+        _qualityService = qualityService;
     }
 
     // ── describe_advanced_tool_options ─────────────────────────────────────────────────

@@ -59,7 +59,7 @@ public class SnippetHintReachesResponseTests
     public void SetUp()
     {
         var services = new ServiceCollection();
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddLogging();
         services.AddRoslynSentinelEnginesBasic();
         var mcpBuilder = services.AddMcpServer();
         mcpBuilder.AddRoslynSentinelToolsBasic(services, ShippedToolsets.Resolve(new HashSet<string>(["Workspace"], StringComparer.OrdinalIgnoreCase)));

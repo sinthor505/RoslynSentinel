@@ -149,7 +149,9 @@ public class RefusalRetryCallRenderingTests
         var path = SetSource(source);
         MakeStale(path);
         var commentingEngine = new CommentingEngine(_workspaceManager, new SummaryCommentEditor(_workspaceManager), new FakeLlmClient());
-        var tools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
+        var tools = new CommentingTools(
+            new RoslynSentinel.Services.Advanced.Refactoring.CommentingService(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance),
+            NullLogger<CommentingTools>.Instance);
 
         var result = await ToolCall.RunAsync("test", NullLogger.Instance, () => tools.BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false));
         using var wire = await RefusalRetryCallAssertions.MarshalAsync(result);

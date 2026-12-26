@@ -294,7 +294,7 @@ public class ServiceHintRenderingTests
             _ => (DocAction.close, "no-such-doc", "IMPLEMENTED"),
         };
         SetCallArguments("ProjectDoc", new() { ["action"] = action.ToString(), ["docType"] = "plan", ["name"] = name });
-        var tools = new DocumentationTools(_workspace, new SentinelHostOptions(), NullLogger<DocumentationTools>.Instance);
+        var tools = Support.Basic.TestTools.Create<DocumentationTools>(_workspace);
 
         using var wire = await RunAsync("ProjectDoc", () => Task.FromResult(tools.ProjectDocTool("test message", action, DocType.plan, name, content)));
 
@@ -365,8 +365,10 @@ public class ServiceHintRenderingTests
         Func<Task<object>> call = breakerCase switch
         {
             BreakerCase.BulkComment => async () => await new CommentingTools(
-                    new CommentingEngine(_workspace, new SummaryCommentEditor(_workspace), new FakeLlmClient()),
-                    _workspace, NullLogger<CommentingTools>.Instance)
+                    new RoslynSentinel.Services.Advanced.Refactoring.CommentingService(
+                        new CommentingEngine(_workspace, new SummaryCommentEditor(_workspace), new FakeLlmClient()),
+                        _workspace, NullLogger<CommentingTools>.Instance),
+                    NullLogger<CommentingTools>.Instance)
                 .BulkCommentTool(reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false),
             _ => async () => await TestToolsAdvanced.Create<AsyncifyTools>(_workspace).FlagAsyncMigrationCandidates(
                 scope: "targets",

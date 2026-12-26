@@ -25,11 +25,11 @@ public class ScanTools
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ScanService _scanService;
     private readonly ILogger<ScanTools> _logger;
-    public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, UsageQueryEngine usageQueryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger, SentinelConfiguration? config = null)
+    public ScanTools(ScanService scanService, IWorkspaceManager workspaceManager, ILogger<ScanTools> logger)
     {
         _workspaceManager = workspaceManager;
         _logger = logger;
-        _scanService = new ScanService(securityEngine, antiPatternEngine, asyncSafetyEngine, threadSafetyEngine, controlFlowEngine, performanceEngine, deadCodeEngine, solutionStructureEngine, dependencyInjectionEngine, metricsEngine, cloneDetectionEngine, discoveryEngine, usageQueryEngine, stackOverflowEngine, codeStyleEngine, codeStyleAnalysisEngine, symbolNavigationEngine, workspaceManager, resourceSafetyEngine, logger, config);
+        _scanService = scanService;
     }
 
     [McpServerTool(Name = "RunScanDetector")]
