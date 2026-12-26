@@ -8,6 +8,22 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 12-25 05:00 PlanStepRunner ignored a removed flag - resolved (2026-12-26)
+
+Evidence: batch L5, removed flags exit 2 naming the replacement.
+
+## Temp leftover sweep at server start - resolved (2026-12-26)
+
+Sweep leftover temp files at server start (2026-12-25) - decided 2026-12-25 (owner): once per server start, in the background, delete temp entries not written for 4 hours; only names this repo or its `dotnet` calls create: `rs-initrepo-template-*`, `rs-gitenv-*`, `RoslynSentinelTests_*`, `ReadFileTests_*`, children of `RoslynSentinelInMemory`, `roslynsentinel_runtest_*`, `roslynsentinel-hunk-*`, `Microsoft.NET.Workload_*.log`, and random 8.3-named folders only when empty; never another folder, because running programs keep live state in temp; add `SweepTemp` to `RuntimeStateRetention`, called beside `ServerStartupHelpers.SweepOldLogs`; check: tests show that old matching entries go, and that fresh, unknown and non-empty random-named ones stay; effort S
+
+Evidence: batch L5: RuntimeStateRetention.SweepTemp; SweepTemp tests in RuntimeStateRetentionTests
+
+## Small server leftovers - resolved (2026-12-26)
+
+Small server leftovers (2026-12-25) - add RoslynSentinel.AgentLoop to the four server-source lists (a stale binary looks fresh); reword the `C:\scratch` example in `ScratchRoot`; guard the 0/0 progress fraction in `RunUpliftBatchMultiAsync`; delete the unreferenced `ApplyCancellationTokenToFileResult` record and the unused `WorkspaceTools` `backgroundReloadSource` constructor parameter; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch L5; the WorkspaceTools parameter was already gone
+
 ## One hash for error texts - resolved (2026-12-26)
 
 One hash for error texts: `ErrorPolicyDocument.ContentHash` and `ErrorVariantLoader.HashOf` use the same normalization (CRLF, end trimmed, no BOM), so checkouts with different line endings give the same hash (marker at `ErrorVariantLoader.cs:77`) (2026-12-07); effort S

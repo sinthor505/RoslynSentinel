@@ -28,10 +28,7 @@ public static class Program
     {
         var report = StartupSettings.ConfigureAll(args, typeof(Program).Assembly, SettingScope.PlanStepRunner | SettingScope.AgentLoop);
 
-        // UnknownFlag entries are server pass-through flags (forwarded to the child server near the
-        // child-server launch below), which the child server itself reports.
-        // TODO: a removed flag passed to the runner is ignored silently
-        var problems = report.Problems.Where(p => p.Kind != ConfigurationProblemKind.UnknownFlag).ToList();
+        var problems = BlockingProblems(report);
         foreach (var problem in problems)
         {
             Console.Error.WriteLine(StartupSettings.DescribeProblems([problem]));
@@ -181,6 +178,14 @@ public static class Program
         Console.WriteLine("All requested steps completed.");
         return 0;
     }
+
+    /// <summary>
+    /// The configuration problems that stop the runner: every problem except an unknown flag with no known replacement
+    /// (ConfigureAll has already printed those). A removed flag (<see cref="RemovedFlagAttribute"/> on
+    /// <see cref="RunnerOptions"/>) stops it, so it is never ignored.
+    /// </summary>
+    public static IReadOnlyList<ConfigurationProblem> BlockingProblems(ConfigurationReport report) =>
+        report.Problems.Where(p => p.Kind != ConfigurationProblemKind.UnknownFlag || p.Candidates is not null).ToList();
 
     private static async Task<StepOutcome> RunStepAsync(
         PlanStepFile step,

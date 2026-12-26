@@ -11,7 +11,6 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-25 04:36 A test instance built from a commit older than the toolset flags does not start, the child only gets --toolset/--tools - plan_toolset_legacy_flag_removal Step 8, accepted low-likelihood edge - RoslynSentinel.Engines.BuildTest/TestInstanceModels.cs ForLaunch
-- 2026-12-25 05:00 A removed flag passed to the PlanStepRunner is ignored silently, the runner drops UnknownFlag problems as pass-through - plan_toolset_legacy_flag_removal Step 10 - RoslynSentinel.Utilities.PlanStepRunner/Program.cs Main
 - 2026-12-25 07:19 The type-and-constructor ambiguity sentence (preferredTarget) and the ambiguous type name sentence (containerName, projectName) stay in message text because candidate calls never carry those selectors - side_channel_batch_2026_12_25 - MemberEditEngine.cs BuildRemovalHint, SummaryCommentEditor.cs BuildSummaryTargetHint, TypeNameLookup.cs AmbiguousMessage
 - 2026-12-25 07:19 Two server texts still name a call instead of a hint (no fact renders McpToolSearch; the ListTestInstances payload carries no facts) - side_channel_batch_2026_12_25 - ToolArgumentValidator.cs toolListingMoved, ServerControlTools.cs empty instance note
 - 2026-12-25 16:15 The MoveFile edge-gate WriteLockBusy refusal carries no holder fact, its lease records only a tool name - noticed during "Typed writer hint" - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs (TODO:)

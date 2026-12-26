@@ -425,4 +425,121 @@ public class RuntimeStateRetentionTests
         Assert.That(Directory.Exists(lastDayFirst), Is.True);
         Assert.That(Directory.Exists(lastDaySecond), Is.True);
     }
+
+    // SweepTemp is only ever run here against the fixture's own _tempRoot, never the machine temp folder.
+    private string AgedTempFile(string relativePath, double hoursOld = 5)
+    {
+        var path = WriteFileAged(Path.Combine(_tempRoot, relativePath), NowUtc.AddHours(-hoursOld));
+        var parent = Path.GetDirectoryName(path)!;
+        while (!string.Equals(parent, _tempRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            Directory.SetLastWriteTimeUtc(parent, NowUtc.AddHours(-hoursOld));
+            parent = Path.GetDirectoryName(parent)!;
+        }
+
+        return path;
+    }
+
+    private string AgedEmptyTempFolder(string name, double hoursOld = 5)
+    {
+        var path = Path.Combine(_tempRoot, name);
+        Directory.CreateDirectory(path);
+        Directory.SetLastWriteTimeUtc(path, NowUtc.AddHours(-hoursOld));
+        return path;
+    }
+
+    private int SweepOwnTemp() => RuntimeStateRetention.SweepTemp(_tempRoot, RuntimeStateRetention.TempEntryMaxAge, NowUtc);
+
+    [TestCase("rs-initrepo-template-1/.git/HEAD", "rs-initrepo-template-1")]
+    [TestCase("rs-gitenv-1/repo/a.txt", "rs-gitenv-1")]
+    [TestCase("rs-gitenv-template-1/a.txt", "rs-gitenv-template-1")]
+    [TestCase("RoslynSentinelTests_1/a.sln", "RoslynSentinelTests_1")]
+    [TestCase("RoslynSentinelTests_1.sln", "RoslynSentinelTests_1.sln")]
+    [TestCase("ReadFileTests_1/a.cs", "ReadFileTests_1")]
+    [TestCase("RoslynSentinelInMemory/1/a.cs", "RoslynSentinelInMemory/1")]
+    [TestCase("roslynsentinel_runtest_P_1.trx", "roslynsentinel_runtest_P_1.trx")]
+    [TestCase("roslynsentinel-hunk-1.patch", "roslynsentinel-hunk-1.patch")]
+    [TestCase("Microsoft.NET.Workload_1_2.log", "Microsoft.NET.Workload_1_2.log")]
+    public void SweepTemp_OldOwnEntry_IsDeleted(string file, string entry)
+    {
+        AgedTempFile(file);
+
+        var deleted = SweepOwnTemp();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deleted, Is.EqualTo(1));
+            Assert.That(Path.Exists(Path.Combine(_tempRoot, entry)), Is.False);
+        }
+    }
+
+    [Test]
+    public void SweepTemp_OldFolderWithReadOnlyFile_IsDeleted()
+    {
+        var file = AgedTempFile("rs-gitenv-1/objects/ab");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+
+        Assert.That(SweepOwnTemp(), Is.EqualTo(1));
+        Assert.That(Directory.Exists(Path.Combine(_tempRoot, "rs-gitenv-1")), Is.False);
+    }
+
+    [Test]
+    public void SweepTemp_OldEmptyRandomNamedFolder_IsDeleted()
+    {
+        var folder = AgedEmptyTempFolder("abcd0123.x5z");
+
+        Assert.That(SweepOwnTemp(), Is.EqualTo(1));
+        Assert.That(Directory.Exists(folder), Is.False);
+    }
+
+    [Test]
+    public void SweepTemp_FreshOwnEntries_AreKept()
+    {
+        var file = AgedTempFile("roslynsentinel-hunk-1.patch", hoursOld: 3);
+        var emptyRandom = AgedEmptyTempFolder("abcd0123.x5z", hoursOld: 3);
+        // An old folder with one fresh file deep inside is still in use.
+        var oldFile = AgedTempFile("RoslynSentinelTests_1/sub/old.cs");
+        var freshFile = WriteFileAged(Path.Combine(_tempRoot, "RoslynSentinelTests_1", "sub", "new.cs"), NowUtc.AddHours(-1));
+        Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(freshFile)!, NowUtc.AddHours(-5));
+
+        var deleted = SweepOwnTemp();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deleted, Is.Zero);
+            Assert.That(File.Exists(file), Is.True);
+            Assert.That(Directory.Exists(emptyRandom), Is.True);
+            Assert.That(File.Exists(oldFile), Is.True);
+            Assert.That(File.Exists(freshFile), Is.True);
+        }
+    }
+
+    [Test]
+    public void SweepTemp_UnknownAndNonEmptyRandomNamedEntries_AreKept()
+    {
+        string[] kept =
+        [
+            AgedTempFile("someother/state.db"),
+            AgedTempFile("rs-other-1/a.txt"),
+            AgedTempFile("abcd0123.x5z/live.lock"),
+            AgedTempFile("RoslynSentinelInMemory2/1/a.cs"),
+            AgedTempFile("roslynsentinel-hunk-folder/a.txt"),
+            AgedTempFile("Microsoft.NET.Workload_1.txt"),
+        ];
+        // Empty, but not names Path.GetRandomFileName makes.
+        var almostRandom = AgedEmptyTempFolder("abcd0129.x5z");
+        var unknownEmpty = AgedEmptyTempFolder("scratch");
+        var inMemoryRoot = AgedEmptyTempFolder("RoslynSentinelInMemory");
+
+        var deleted = SweepOwnTemp();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deleted, Is.Zero);
+            Assert.That(kept.Where(path => !File.Exists(path)), Is.Empty);
+            Assert.That(Directory.Exists(almostRandom), Is.True);
+            Assert.That(Directory.Exists(unknownEmpty), Is.True);
+            Assert.That(Directory.Exists(inMemoryRoot), Is.True);
+        }
+    }
 }

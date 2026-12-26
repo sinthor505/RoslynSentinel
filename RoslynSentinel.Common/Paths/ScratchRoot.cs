@@ -57,9 +57,9 @@ public static class ScratchRoot
         string expanded = Environment.ExpandEnvironmentVariables(value);
         if (expanded.Contains('%') || !Path.IsPathFullyQualified(expanded))
         {
-            // TODO: the example path "C:\scratch" in this error is shortened to "scratch" by the path sanitiser; reword the example
+            // No example path: the path sanitiser shortens one to its last segment, which reads as a relative path.
             throw new InvalidOperationException(
-                $"Environment variable {setting.EnvName} is '{value}', which is not an absolute path. Set it to a fully qualified folder, for example C:\\scratch.");
+                $"Environment variable {setting.EnvName} is '{value}', which is not an absolute path. Set it to a fully qualified folder path (drive or root included), or unset it.");
         }
 
         return Trim(Path.GetFullPath(expanded));

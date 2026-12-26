@@ -2451,9 +2451,11 @@ public class AsyncBatchEngine
                 result.PerMethod.Add(methodResult);
                 targetsProcessed++;
 
-                // TODO: this progress fraction is 0/0 (NaN) while no target has had a caller.
+                // With no caller seen yet the fraction is the share of targets processed, not 0/0.
+                int handledCallers = result.TotalUplifted + result.TotalSkipped;
+                int knownCallers = handledCallers + result.TotalRemainingCallers;
                 progress?.Report(new EngineProgress(
-                    (float)(result.TotalUplifted + result.TotalSkipped) / (result.TotalUplifted + result.TotalSkipped + result.TotalRemainingCallers),
+                    knownCallers == 0 ? (float)targetsProcessed / input.Targets.Count : (float)handledCallers / knownCallers,
                     $"Completed processing '{target.BridgedMethodName}'. Total uplifted so far: {result.TotalUplifted}, skipped: {result.TotalSkipped}, remaining callers: {result.TotalRemainingCallers}."));
 
                 if (cancelled)

@@ -22,6 +22,13 @@ public enum BranchMode
 /// (kept separate from LlmOptions' --llm-* flags it shares the argv with).
 /// </summary>
 [StartupSettingGroup("PlanStepRunner")]
+// Flags removed from the server that a caller may still pass here; the runner accepts only --toolset or --tools.
+[RemovedFlag("--toolsets", "--toolset,--tools")]
+[RemovedFlag("--mode", "--toolset,--tools")]
+[RemovedFlag("--modes", "--toolset,--tools")]
+[RemovedFlag("--include-tools", "--toolset,--tools")]
+[RemovedFlag("--exclude-tools", "--toolset,--tools")]
+[RemovedFlag("--hide-tools", "--toolset,--tools")]
 public sealed class RunnerOptions
 {
     public required string PlanDir

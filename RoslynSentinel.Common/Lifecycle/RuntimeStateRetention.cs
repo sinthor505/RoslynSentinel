@@ -10,6 +10,8 @@ public static class RuntimeStateRetention
     public static readonly TimeSpan BuildInstanceMaxAge = TimeSpan.FromDays(7);
     public static readonly TimeSpan LogMaxAge = TimeSpan.FromDays(14);
     public const int LogMaxFiles = 50;
+    /// <summary>A temp entry of this repo not written for this long is a leftover (owner decision 2026-12-25).</summary>
+    public static readonly TimeSpan TempEntryMaxAge = TimeSpan.FromHours(4);
 
     /// <summary>Extension of the marker file that records an undo beside an operation blob. Not <c>.json</c>, so readers that enumerate blobs ignore it.</summary>
     public const string UndoneMarkerExtension = ".undone";
@@ -267,6 +269,114 @@ public static class RuntimeStateRetention
             // Retention is best effort and must never break the caller (enumeration, bad path, security errors).
         }
         return count;
+    }
+
+    /// <summary>
+    /// Deletes this repo's leftovers directly inside tempRoot that were not written for maxAge (a folder's age is the
+    /// newest write anywhere inside it). Only these names, matched case-sensitively: folders or files starting
+    /// rs-initrepo-template-, rs-gitenv-, RoslynSentinelTests_, ReadFileTests_ or roslynsentinel_runtest_; the children of
+    /// RoslynSentinelInMemory (never that folder itself); files roslynsentinel-hunk-* and Microsoft.NET.Workload_*.log; and
+    /// folders with a random 8.3 name (Path.GetRandomFileName) only when empty. Every other entry is kept, as is any entry
+    /// that is or contains a link or cannot be read. Never throws. Returns the number of entries deleted.
+    /// </summary>
+    public static int SweepTemp(string tempRoot, TimeSpan maxAge, DateTime? utcNow = null)
+    {
+        var count = 0;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(tempRoot) || !Directory.Exists(tempRoot)) { return 0; }
+            var cutoff = (utcNow ?? DateTime.UtcNow) - maxAge;
+            foreach (var entry in new DirectoryInfo(tempRoot).EnumerateFileSystemInfos())
+            {
+                var name = entry.Name;
+                var isFile = entry is FileInfo;
+                if (name.StartsWith("rs-initrepo-template-", StringComparison.Ordinal)
+                    || name.StartsWith("rs-gitenv-", StringComparison.Ordinal)
+                    || name.StartsWith("RoslynSentinelTests_", StringComparison.Ordinal)
+                    || name.StartsWith("ReadFileTests_", StringComparison.Ordinal)
+                    || name.StartsWith("roslynsentinel_runtest_", StringComparison.Ordinal)
+                    || (isFile && name.StartsWith("roslynsentinel-hunk-", StringComparison.Ordinal))
+                    || (isFile && name.StartsWith("Microsoft.NET.Workload_", StringComparison.Ordinal) && name.EndsWith(".log", StringComparison.Ordinal)))
+                {
+                    if (TryDeleteStaleEntry(entry, cutoff)) { count++; }
+                }
+                else if (entry is DirectoryInfo directory && name == "RoslynSentinelInMemory" && !IsLink(directory))
+                {
+                    try
+                    {
+                        foreach (var child in directory.EnumerateFileSystemInfos())
+                        {
+                            if (TryDeleteStaleEntry(child, cutoff)) { count++; }
+                        }
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+                else if (entry is DirectoryInfo random && IsRandomFileName(name))
+                {
+                    try
+                    {
+                        if (!IsLink(random) && random.LastWriteTimeUtc < cutoff && !random.EnumerateFileSystemInfos().Any())
+                        {
+                            // Non-recursive: the delete fails if anything appeared since the check.
+                            random.Delete(recursive: false);
+                            count++;
+                        }
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Retention is best effort and must never break the caller (enumeration, bad path, security errors).
+        }
+        return count;
+
+        static bool IsLink(FileSystemInfo info) => (info.Attributes & FileAttributes.ReparsePoint) != 0;
+
+        // Path.GetRandomFileName: eight characters, a dot, three characters, all from a-z and 0-5.
+        static bool IsRandomFileName(string name) =>
+            name.Length == 12 && name[8] == '.'
+            && name.Where((_, index) => index != 8).All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '5'));
+
+        static bool TryDeleteStaleEntry(FileSystemInfo entry, DateTime cutoff)
+        {
+            try
+            {
+                if (IsLink(entry) || entry.LastWriteTimeUtc >= cutoff) { return false; }
+
+                // Read the whole tree before deleting anything: one fresh or linked item keeps the entry.
+                var contents = new List<FileSystemInfo>();
+                var pending = new Stack<DirectoryInfo>();
+                if (entry is DirectoryInfo top) { pending.Push(top); }
+                while (pending.Count > 0)
+                {
+                    foreach (var item in pending.Pop().EnumerateFileSystemInfos())
+                    {
+                        if (IsLink(item) || item.LastWriteTimeUtc >= cutoff) { return false; }
+                        contents.Add(item);
+                        if (item is DirectoryInfo sub) { pending.Push(sub); }
+                    }
+                }
+
+                // Git writes its object files read-only, which would stop a delete halfway.
+                foreach (var item in contents.Append(entry))
+                {
+                    if (item is FileInfo && (item.Attributes & FileAttributes.ReadOnly) != 0)
+                    {
+                        item.Attributes &= ~FileAttributes.ReadOnly;
+                    }
+                }
+
+                if (entry is DirectoryInfo directory) { directory.Delete(recursive: true); }
+                else { entry.Delete(); }
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
     }
 
     /// <summary>Deletes one file; returns false when it is held by another process or access is denied.</summary>

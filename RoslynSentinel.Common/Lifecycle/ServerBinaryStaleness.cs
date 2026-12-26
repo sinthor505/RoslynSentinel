@@ -86,7 +86,7 @@ public static class ServerBinaryStaleness
         "RoslynSentinel.Engines.",
         "RoslynSentinel.Services.",
         "RoslynSentinel.SubAgent.",
-        // TODO: RoslynSentinel.AgentLoop is linked into the server but is in none of the server-source lists, so its changes do not mark a binary stale.
+        "RoslynSentinel.AgentLoop/",
         "RoslynSentinel.Tools.",
         "RoslynSentinel.Server.",
         "Directory.Build.props",

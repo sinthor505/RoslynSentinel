@@ -75,6 +75,7 @@ namespace RoslynSentinel.Server.Advanced
             var stepId = ServerStartupHelpers.ParseStepId(args);
             var logPath = ServerStartupHelpers.ConfigureStdioLogging(logDirectory: logDirectory, runId: runId, stepId: stepId);
             ServerStartupHelpers.AttachCrashHandlers(logDirectory, runId, stepId);
+            ServerStartupHelpers.SweepTempInBackground();
             var stoppedByScriptDetails = ServerStartupHelpers.ReadAndConsumeStoppedByScriptMarker();
 
             // ── Host ─────────────────────────────────────────────────────────────

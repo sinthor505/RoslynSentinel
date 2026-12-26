@@ -63,6 +63,31 @@ public class PlanStepRunnerSurfaceTests
             ["--plan-dir", "p", "--repo", "r", "--toolset=" + ToolSurfaceNames.EvalLean, "--tools=ReadFile"]));
     }
 
+    [TestCase("--toolsets")]
+    [TestCase("--mode")]
+    [TestCase("--modes")]
+    [TestCase("--include-tools")]
+    [TestCase("--exclude-tools")]
+    [TestCase("--hide-tools")]
+    public void RemovedFlag_StopsTheRunnerAndNamesTheReplacements(string flag)
+    {
+        var report = StartupSettings.ConfigureAll(
+            [flag + "=x"], StartupSettings.Discover(typeof(RunnerOptions).Assembly), SettingScope.PlanStepRunner, haltOnErrors: false);
+
+        var problem = Utilities.PlanStepRunner.Program.BlockingProblems(report).Single(p => p.Flag == flag);
+
+        Assert.That(problem.Candidates, Is.EqualTo(new[] { "--toolset", "--tools" }));
+    }
+
+    [Test]
+    public void UnknownFlagWithoutReplacement_DoesNotStopTheRunner()
+    {
+        var report = StartupSettings.ConfigureAll(
+            ["--no-such-flag"], StartupSettings.Discover(typeof(RunnerOptions).Assembly), SettingScope.PlanStepRunner, haltOnErrors: false);
+
+        Assert.That(Utilities.PlanStepRunner.Program.BlockingProblems(report).Where(p => p.Flag == "--no-such-flag"), Is.Empty);
+    }
+
     [Test]
     public async Task SolutionCheck_EmptyProjectList_Fails()
     {

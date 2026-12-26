@@ -41,6 +41,7 @@ public class ServerHttp
         var stepId = ServerStartupHelpers.ParseStepId(args);
         var logPath = ServerStartupHelpers.ConfigureHttpLogging(logDirectory: logDirectory, runId: runId, stepId: stepId);
         ServerStartupHelpers.AttachCrashHandlers(logDirectory, runId, stepId);
+        ServerStartupHelpers.SweepTempInBackground();
         var stoppedByScriptDetails = ServerStartupHelpers.ReadAndConsumeStoppedByScriptMarker();
 
         // ── Host ─────────────────────────────────────────────────────────────

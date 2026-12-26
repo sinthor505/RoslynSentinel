@@ -662,7 +662,7 @@ public sealed class TestInstanceLauncher
         Path.Combine(BuildIsolation.GetBuildRoot(solutionDirectory), BuildIsolation.ResolveInstanceId(), "bin", ServerProjectName, "debug");
 
     /// <summary>The server source folders (under the solution directory) plus solution-level build files whose
-    /// change makes an existing server build stale: Common, Git, Rendering, Engines.*, Services.*, Tools.*, Server.* and Directory.Build/Packages files.</summary>
+    /// change makes an existing server build stale: Common, Git, Rendering, AgentLoop, Engines.*, Services.*, Tools.*, Server.* and Directory.Build/Packages files.</summary>
     public static IReadOnlyList<string> GetSourceRoots(string solutionDirectory)
     {
         var roots = new List<string>();
@@ -675,6 +675,7 @@ public sealed class TestInstanceLauncher
                 if (name == "RoslynSentinel.Common"
                     || name == "RoslynSentinel.Git"
                     || name == "RoslynSentinel.Rendering"
+                    || name == "RoslynSentinel.AgentLoop"
                     || name.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
                     || name.StartsWith("RoslynSentinel.Services.", StringComparison.Ordinal)
                 || name.StartsWith("RoslynSentinel.SubAgent.", StringComparison.Ordinal)
@@ -801,7 +802,7 @@ public sealed class TestInstanceLauncher
         // Dirty is "any change under these pathspecs"; null when git could not answer.
         var changes = reader.GetStatus(
             solutionDirectory,
-            ["RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.Engines.*", "RoslynSentinel.Services.*", "RoslynSentinel.SubAgent.*", "RoslynSentinel.Tools.*", "RoslynSentinel.Server.*"],
+            ["RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Rendering", "RoslynSentinel.AgentLoop", "RoslynSentinel.Engines.*", "RoslynSentinel.Services.*", "RoslynSentinel.SubAgent.*", "RoslynSentinel.Tools.*", "RoslynSentinel.Server.*"],
             TimeSpan.FromSeconds(20));
         bool? dirty = changes is null ? null : changes.Count > 0;
 

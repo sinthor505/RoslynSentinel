@@ -348,6 +348,18 @@ public static class ServerStartupHelpers
     }
 
     /// <summary>
+    /// Once per server start: deletes this repo's leftover temp entries (<see cref="RuntimeStateRetention.SweepTemp"/>)
+    /// on a background thread. Call it after logging is configured; a host calls it from its Startup, not from logging
+    /// setup, so that configuring logging alone never touches the temp folder.
+    /// </summary>
+    public static void SweepTempInBackground() =>
+        _ = Task.Run(() =>
+        {
+            var deleted = RuntimeStateRetention.SweepTemp(Path.GetTempPath(), RuntimeStateRetention.TempEntryMaxAge);
+            Log.Information("Temp sweep deleted {Count} leftover entries.", deleted);
+        });
+
+    /// <summary>
     /// Configures Serilog for stdio servers: file-only, Information level.
     /// Stdout must stay clean for the MCP stdio transport.
     /// </summary>
