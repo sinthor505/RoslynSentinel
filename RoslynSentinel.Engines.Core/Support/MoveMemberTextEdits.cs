@@ -331,13 +331,21 @@ public static class MoveMemberTextEdits
 
     /// <summary>
     /// Text edits (spans in the original document) that adjust a member's modifiers for a pull-up into a base
-    /// type: <c>override</c> becomes <c>virtual</c> (or is dropped when the member is already virtual/abstract),
-    /// and a member with neither gets <c>virtual</c>. Static members and member kinds other than methods and
-    /// properties are left alone, because <c>static virtual</c> is not valid.
+    /// type. A private member of any kind (written <c>private</c> or with no accessibility modifier) becomes
+    /// <c>protected</c>, so the derived class still reaches it, and gets no <c>virtual</c>. For other methods and
+    /// properties <c>override</c> becomes <c>virtual</c> (or is dropped when the member is already virtual/abstract),
+    /// and a member with neither gets <c>virtual</c>; static members are left alone, because <c>static virtual</c>
+    /// is not valid.
     /// </summary>
     public static List<TextChange> BuildPullUpModifierEdits(MemberDeclarationSyntax member)
     {
         var edits = new List<TextChange>();
+        if (BuildPrivateToProtectedEdit(member) is { } accessibilityEdit)
+        {
+            edits.Add(accessibilityEdit);
+            return edits;
+        }
+
         SyntaxTokenList modifiers;
         SyntaxNode typeNode;
         switch (member)
@@ -372,6 +380,34 @@ public static class MoveMemberTextEdits
         }
 
         return edits;
+    }
+
+    // The edit that makes a private member protected, or null when the member is not private. An explicit interface
+    // implementation carries no accessibility modifier but is not private, and "private protected" already reaches derived classes.
+    private static TextChange? BuildPrivateToProtectedEdit(MemberDeclarationSyntax member)
+    {
+        if (member is MethodDeclarationSyntax { ExplicitInterfaceSpecifier: not null } or BasePropertyDeclarationSyntax { ExplicitInterfaceSpecifier: not null })
+        {
+            return null;
+        }
+
+        var modifiers = member.Modifiers;
+        if (modifiers.Any(t => t.IsKind(SyntaxKind.PublicKeyword) || t.IsKind(SyntaxKind.ProtectedKeyword) || t.IsKind(SyntaxKind.InternalKeyword)))
+        {
+            return null;
+        }
+
+        var privateToken = modifiers.FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.PrivateKeyword));
+        if (privateToken.RawKind != 0)
+        {
+            return new TextChange(privateToken.Span, "protected");
+        }
+
+        // No accessibility written: "protected " goes before the first modifier, or else before the first token after the attributes.
+        var next = modifiers.Count > 0 ? modifiers[0]
+            : member.AttributeLists.Count > 0 ? member.AttributeLists[^1].GetLastToken().GetNextToken()
+            : member.GetFirstToken();
+        return new TextChange(new TextSpan(next.SpanStart, 0), "protected ");
     }
 
     /// <summary>

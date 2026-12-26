@@ -365,7 +365,7 @@ public class MemberMoveEngine
     ///
     /// Three destination modes, chosen automatically from targetClassName:
     ///  - Existing base type of the source class: reuses PullUpMember's modifier adjustment
-    ///    (removes override, adds virtual) and skips call-site rewriting -> virtual dispatch means
+    ///    (private members become protected; otherwise removes override, adds virtual) and skips call-site rewriting -> virtual dispatch means
     ///    existing call sites keep working unchanged. Instance OR static members are both fine here.
     ///  - Existing unrelated class: moves the declaration as-is and rewrites call sites solution-wide
     ///    (ClassA.Foo() -> ClassB.Foo()). STATIC MEMBERS ONLY -> an instance member has no such

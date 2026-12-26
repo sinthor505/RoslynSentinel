@@ -19,9 +19,9 @@ public static class MoveMemberUsings
 
     /// <summary>
     /// Builds the insertion of <c>using X;</c> lines for the namespaces <paramref name = "movedMembers"/> need that the
-    /// target file lacks, or null when nothing is missing. A namespace is carried only when the SOURCE file (or its
-    /// enclosing namespaces) has a plain, non-global using for it, the target has no equivalent using in scope, and the
-    /// target class is not itself inside that namespace. <c>using static</c> and alias directives are carried verbatim
+    /// target file lacks, or null when nothing is missing. A namespace is carried only when the SOURCE file has a plain,
+    /// non-global using for it or the source class is declared in it (or below it), the target has no equivalent using in
+    /// scope, and the target class is not itself inside that namespace. <c>using static</c> and alias directives are carried verbatim
     /// when a bare name in the moved code binds through them. Same-file moves return null. The insertion goes after the
     /// target's last using, or above the first declaration (or its doc comment) with a blank line when it has none.
     /// Limitation: a using already supplied to the target by a global using elsewhere in its project is still added
@@ -29,6 +29,7 @@ public static class MoveMemberUsings
     /// </summary>
     public static TextChange? BuildMissingUsingsEdit(SemanticModel sourceModel, IReadOnlyList<MemberDeclarationSyntax> movedMembers, TypeDeclarationSyntax targetClass, SourceText targetText, string eol)
     {
+        // TODO: a same-file move between two namespaces adds no using; the compile check refuses it.
         if (movedMembers.Count == 0 || movedMembers.Any(m => m.SyntaxTree != sourceModel.SyntaxTree) || sourceModel.SyntaxTree == targetClass.SyntaxTree)
         {
             return null;
@@ -47,6 +48,8 @@ public static class MoveMemberUsings
 
         var targetKeys = ScopedUsings(targetClass, targetRoot).Select(Key).ToHashSet();
         var targetNamespaces = EnclosingNamespaceNames(targetClass);
+        // The source code sees its own namespaces without any using, so the target may need one written for them.
+        var sourceNamespaces = movedMembers[0].Parent is TypeDeclarationSyntax sourceDeclaration ? EnclosingNamespaceNames(sourceDeclaration) : new HashSet<string>();
         var sourceType = movedMembers[0].Parent is TypeDeclarationSyntax typeSyntax ? sourceModel.GetDeclaredSymbol(typeSyntax) as INamedTypeSymbol : null;
         var needed = new List<UsingDirectiveSyntax>();
 
@@ -66,10 +69,18 @@ public static class MoveMemberUsings
             }
 
             var name = Normalize(ns.ToDisplayString(NamespaceFormat));
-            if (!targetNamespaces.Contains(name))
+            if (targetNamespaces.Contains(name))
             {
-                Consider("ns:" + name);
+                return;
             }
+
+            var key = "ns:" + name;
+            if (sourceNamespaces.Contains(name) && !sourceByKey.ContainsKey(key))
+            {
+                sourceByKey.Add(key, SyntaxFactory.ParseCompilationUnit("using " + name + ";").Usings[0]);
+            }
+
+            Consider(key);
         }
 
         void AddStaticContainer(INamedTypeSymbol? container)

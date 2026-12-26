@@ -460,6 +460,61 @@ public class MoveMemberCallBindingTests
     }
 
     [Test]
+    public async Task MoveToAnotherNamespace_AddsTheSourceNamespaceUsingAndAppliesCleanlyAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+        ("Helper.cs", Lines("namespace Example.Src;", "", "public class Helper { }")),
+        ("Source.cs", Lines("namespace Example.Src;", "", "public static class Source", "{", "    public static Helper Make() => new Helper();", "}")),
+        ("Target.cs", Lines("namespace Example.Other;", "", "public static class Target", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Make" }, "Target", "Target.cs");
+
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("using Example.Src;"), "The source's own namespace is carried as a using");
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task PullUpPrivateMembers_BecomeProtectedNotVirtualAndAppliesCleanlyAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+        ("Base.cs", Lines("namespace Example;", "", "public class Base", "{", "}")),
+        ("Derived.cs", Lines(
+            "namespace Example;",
+            "",
+            "public class Derived : Base",
+            "{",
+            "    private int _count = 1;",
+            "    const int Max = 3;",
+            "    private int Twice(int x) => x * 2;",
+            "    static int Thrice(int x) => x * 3;",
+            "    int Size => 4;",
+            "    class Inner { public int V = 5; }",
+            "",
+            "    public int Run() => _count + Max + Twice(Size) + Thrice(1) + new Inner().V;",
+            "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Derived.cs", "Derived", new[] { "_count", "Max", "Twice", "Thrice", "Size", "Inner" }, "Base", "Base.cs");
+
+        var baseText = TextOf(result, "Base.cs");
+        Assert.That(baseText, Does.Contain("protected int _count"));
+        Assert.That(baseText, Does.Contain("protected const int Max"));
+        Assert.That(baseText, Does.Contain("protected int Twice"));
+        Assert.That(baseText, Does.Contain("protected static int Thrice"));
+        Assert.That(baseText, Does.Contain("protected int Size"));
+        Assert.That(baseText, Does.Contain("protected class Inner"));
+        Assert.That(baseText, Does.Not.Contain("virtual"), "A private member is not made virtual");
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
     public async Task AddedUsingRebindsAnotherCallOfTheSameName_IsRefusedAsync()
     {
         // MoveMember adds "using Example.Lib;" above the file-scoped namespace in Target.cs. The existing "x".Bar() there binds to

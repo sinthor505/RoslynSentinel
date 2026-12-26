@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveMember misses usings for the source namespace and breaks private pull-ups - resolved (2026-12-25)
+
+`MoveMember` misses usings for the source's own namespace and breaks private pull-ups (2026-12-23) - add the source's enclosing namespace when the target cannot see it; pull up an explicit or implicit private member of any kind as `protected`, not `virtual`; check: two tests that apply through the compile gate; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: overnight batch H3 commit; MoveMemberCallBindingTests MoveToAnotherNamespace_AddsTheSourceNamespaceUsing*, PullUpPrivateMembers_BecomeProtectedNotVirtual*
+
 ## MoveMember removes the unused receiver field after forwarder removal - resolved (2026-12-25)
 
 MoveMember leaves the unused receiver field after forwarder removal (2026-12-19) - unparked 2026-12-25 (owner), done together with the moved-effect entry; only the opt-in `unresolvedSites` modes hit it; a field that is still referenced stays, with today's note naming it; fix is keeping the `IFieldSymbol` on `ForwarderMethod` and reusing `MemberEditEngine.RemoveMemberSetAsync` (refuses while referenced) from `ForwarderCleanup.CleanUpForwardersAsync`, code TODO at `CoreRefactoringService.cs` `MoveMemberWithForwardingAsync`; effort M
