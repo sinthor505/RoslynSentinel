@@ -744,115 +744,6 @@ public class WorkspaceReadNavigationService
         return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) })) { Facts = hiddenTestFacts };
     }
 
-    // A '/'-containing fileGlob whose first path segment matches a test project's name (for example
-    // "MyProj.Tests/**/*.cs") is an explicit request for that project, so includeTests is implied
-    // (same rule as naming a test project in projectName/filePath). A wildcard segment counts only when it
-    // selects test projects exclusively ("*.Tests/**"); one that also matches a non-test project
-    // ("MyProj.*/**/*.cs", "*Proj/**") is a wildcard over the solution and never counts, so such a glob
-    // hides test hits like a plain "**/*.cs" does. A segment made only of '*' ("**/*.cs", "*/Foo.cs") names
-    // nothing. Brace alternatives inside the segment are judged one by one. Malformed globs still raise
-    // GlobSyntaxException from GlobToRegex.
-    // The same rule applies to a test project's folder: a leading run of glob segments that matches the project
-    // directory relative to the solution root ("tests/Foo/**/*.cs"), whatever the project is called.
-    private static bool GlobNamesTestProject(string? fileGlob, IEnumerable<(string Name, string Directory, bool IsTest)> projects)
-    {
-        if (string.IsNullOrEmpty(fileGlob))
-        {
-            return false;
-        }
-
-        var glob = fileGlob.Replace('\\', '/');
-        var projectList = projects.ToList();
-
-        bool SelectsOnlyTests(string globPart, Func<(string Name, string Directory, bool IsTest), string> key)
-        {
-            var partRegex = "^" + GlobToRegex(globPart) + "$";
-            var matched = projectList.Where(p => Regex.IsMatch(key(p), partRegex, RegexOptions.IgnoreCase)).ToList();
-            return matched.Count > 0 && matched.All(p => p.IsTest);
-        }
-
-        return FirstGlobSegments(glob)
-                .SelectMany(ExpandBraceAlternatives)
-                .Any(alternative => SelectsOnlyTests(alternative, p => p.Name))
-            || ExpandBraceAlternatives(glob)
-                .SelectMany(DirectoryPrefixes)
-                .Any(prefix => SelectsOnlyTests(prefix, p => p.Directory));
-    }
-
-    // The leading directory parts of a brace-expanded glob: "a/b/*.cs" gives "a" and "a/b". Stops at "**" (any depth names
-    // no folder) and at a leftover '{' (unterminated; GlobToRegex reports it on the full glob). A part made only of '*'
-    // and '/' names nothing.
-    private static IEnumerable<string> DirectoryPrefixes(string glob)
-    {
-        var segments = glob.Split('/');
-        for (int count = 1; count < segments.Length; count++)
-        {
-            var segment = segments[count - 1];
-            if (segment == "**" || segment.Contains('{'))
-            {
-                yield break;
-            }
-
-            var prefix = string.Join('/', segments, 0, count);
-            if (prefix.Any(c => c != '*' && c != '/'))
-            {
-                yield return prefix;
-            }
-        }
-    }
-
-    // Expands the first {a,b} group of a glob segment (recursively) into plain alternatives: "{A,B}" gives "A" and "B".
-    // A segment with no terminated '{' group comes back unchanged, so GlobToRegex still reports a malformed glob.
-    private static IEnumerable<string> ExpandBraceAlternatives(string segment) => SearchGlob.ExpandBraceAlternatives(segment);
-
-    // The first path segment of each glob a brace list expands to, skipping any '/' inside {...}: "{A,B}/x.cs" gives
-    // "{A,B}", "{A/x.cs,B/y.cs}" gives "A" and "B". No '/' outside a brace list, a leading '/', a segment made only of
-    // '*', and an unterminated '{' give nothing; GlobToRegex still reports a malformed glob when the full glob is matched.
-    private static IEnumerable<string> FirstGlobSegments(string glob)
-    {
-        if (!glob.Contains('/'))
-        {
-            return [];
-        }
-
-        int depth = 0;
-        int groupStart = -1;
-        int groupEnd = -1;
-        for (int i = 0; i < glob.Length; i++)
-        {
-            switch (glob[i])
-            {
-                case '{':
-                    if (depth++ == 0 && groupStart < 0)
-                    {
-                        groupStart = i;
-                    }
-
-                    break;
-                case '}' when depth > 0:
-                    if (--depth == 0 && groupEnd < 0)
-                    {
-                        groupEnd = i;
-                    }
-
-                    break;
-                case '/' when depth == 0:
-                    var segment = glob[..i];
-                    return segment.Length == 0 || segment.All(c => c == '*') ? [] : [segment];
-            }
-        }
-
-        if (groupEnd < 0)
-        {
-            return [];
-        }
-
-        var prefix = glob[..groupStart];
-        var suffix = glob[(groupEnd + 1)..];
-        return SplitTopLevelCommas(glob[(groupStart + 1)..groupEnd])
-            .SelectMany(alternative => FirstGlobSegments(prefix + alternative + suffix));
-    }
-
     // Cap on hidden (test-project) match lines counted per project when includeTests is false. These
     // counts only feed the hidden-test-projects note and never consume maxResults.
     private const int HiddenTestMatchCapPerProject = 1000;
@@ -870,9 +761,6 @@ public class WorkspaceReadNavigationService
             ? $"+{totalText} more in test projects ({perProject}), hidden because includeTests is false."
             : $"{totalText} match(es) in test projects ({perProject}) are hidden because includeTests is false.";
     }
-
-    // Spelled as the caller of Search(mode: text) writes it; this method's own parameter is called pattern.
-    private const string SearchQueryInput = "query";
 
     private static readonly Regex IdentifierPattern = new(@"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
 
@@ -894,205 +782,6 @@ public class WorkspaceReadNavigationService
 
         facts.Add(new SymbolListHint("all"));
         return facts.Take(2).ToList();
-    }
-
-    // Recovery pass (empty visible result only): at most this many relaxed candidates are counted,
-    // each capped per project, so the extra scan stays cheap. Relaxed hits are never returned.
-    private const int RecoveryCandidateLimit = 6;
-
-    private const int RecoveryCountCapPerProject = 1000;
-
-    // Kind: 0 = same pattern with fileGlob dropped, 1 = dotted-name prefix (Foo.Bar.Baz -> Foo.Bar, Foo),
-    // 2 = one alternative of a '|' alternation. Candidates are literal case-insensitive substrings.
-    // An empty list means there is nothing to relax (no fileGlob, no dotted name, no '|'), and the
-    // recovery pass is skipped entirely.
-    private static List<(string Text, bool DropGlob, int Kind)> BuildRelaxationCandidates(string pattern, string? fileGlob, bool globMatchedAnyDocument)
-    {
-        var candidates = new List<(string Text, bool DropGlob, int Kind)>();
-        if (string.IsNullOrWhiteSpace(pattern))
-        {
-            return candidates;
-        }
-
-        var hasGlob = !string.IsNullOrEmpty(fileGlob);
-        if (hasGlob)
-        {
-            candidates.Add((pattern, true, 0));
-        }
-
-        // Glob-kept candidates cannot hit when the glob matched no document at all.
-        var globKeptCanHit = !hasGlob || globMatchedAnyDocument;
-        if (globKeptCanHit && Regex.IsMatch(pattern, @"^\w+(\.\w+)+$"))
-        {
-            var segments = pattern.Split('.');
-            for (var length = segments.Length - 1; length >= 1; length--)
-            {
-                candidates.Add((string.Join(".", segments.Take(length)), false, 1));
-            }
-        }
-
-        if (globKeptCanHit && pattern.Contains('|'))
-        {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { pattern };
-            foreach (var alternative in pattern.Split('|').Select(a => a.Trim()).Where(a => a.Length > 0))
-            {
-                if (seen.Add(alternative))
-                {
-                    candidates.Add((alternative, false, 2));
-                }
-            }
-        }
-
-        return candidates.Take(RecoveryCandidateLimit).ToList();
-    }
-
-    private static string FormatRecoveryCount(IReadOnlyDictionary<string, int> perProject)
-    {
-        var sum = perProject.Values.Sum();
-        return perProject.Values.Any(c => c >= RecoveryCountCapPerProject) ? $"{sum}+" : sum.ToString();
-    }
-
-    private static List<KeyValuePair<string, int>> TopRecoveryProjects(IReadOnlyDictionary<string, int> perProject)
-    => perProject.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Take(3).ToList();
-
-    // Runs only when a text search has no visible hit: ONE extra flattened parallel pass counts literal
-    // case-insensitive substring hits (no regex) for the relaxed candidates, split into visible and
-    // hidden test-project hits and per project. The result is advice text only - relaxed matches are
-    // never returned as hits. Returns null when there is nothing to relax or no candidate hit anything.
-    private static async Task<(string Text, RetryInputsHint Retry)?> BuildRecoveryHintAsync(
-        IReadOnlyList<(Document Document, string ProjectName, bool IsTest)> documents,
-        string pattern, string? fileGlob, bool includeTests, bool effectiveIncludeTests,
-        int globMatchedDocCount, string? solutionRoot, CancellationToken cancellationToken)
-    {
-        var candidates = BuildRelaxationCandidates(pattern, fileGlob, globMatchedDocCount > 0);
-        if (candidates.Count == 0)
-        {
-            return null;
-        }
-
-        var hasGlob = !string.IsNullOrEmpty(fileGlob);
-        var visible = candidates.Select(_ => new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase)).ToArray();
-        var inTests = candidates.Select(_ => new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase)).ToArray();
-        var options = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Environment.ProcessorCount, TaskScheduler = TaskScheduler.Default };
-
-        await Parallel.ForEachAsync(documents, options, async (item, ct) =>
-        {
-            var (document, projectName, isTest) = item;
-            var globOk = !hasGlob || GlobMatchesFileName(new FilePathWrapper(document.FilePath ?? "", solutionRoot), fileGlob!);
-            var active = new List<int>();
-            for (var i = 0; i < candidates.Count; i++)
-            {
-                if (candidates[i].DropGlob || globOk)
-                {
-                    active.Add(i);
-                }
-            }
-
-            if (active.Count == 0)
-            {
-                return;
-            }
-
-            var text = await document.GetTextAsync(ct);
-            var counts = new int[candidates.Count];
-            foreach (var line in text.ToString().Split('\n'))
-            {
-                foreach (var i in active)
-                {
-                    if (line.IndexOf(candidates[i].Text, StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        counts[i]++;
-                    }
-                }
-            }
-
-            foreach (var i in active)
-            {
-                var added = Math.Min(counts[i], RecoveryCountCapPerProject);
-                if (added == 0)
-                {
-                    continue;
-                }
-
-                // Candidates that keep the glob share the main pass's view rule; a glob-dropped candidate
-                // no longer has the glob naming a test project, so only the includeTests argument counts.
-                var hiddenDoc = isTest && !(candidates[i].DropGlob ? includeTests : effectiveIncludeTests);
-                (hiddenDoc ? inTests[i] : visible[i]).AddOrUpdate(projectName, added, (_, existing) => Math.Min(RecoveryCountCapPerProject, existing + added));
-            }
-        });
-
-        var entries = new List<string>();
-        for (var i = 0; i < candidates.Count; i++)
-        {
-            var visibleCount = visible[i].Values.Sum();
-            var testCount = inTests[i].Values.Sum();
-            if (visibleCount == 0 && testCount == 0)
-            {
-                continue;
-            }
-
-            var label = candidates[i].DropGlob ? $"the same pattern outside fileGlob '{fileGlob}'" : $"'{candidates[i].Text}'";
-            string Top(ConcurrentDictionary<string, int> d) => string.Join(", ", TopRecoveryProjects(d).Select(kv => $"{kv.Key} {kv.Value}{(kv.Value >= RecoveryCountCapPerProject ? "+" : string.Empty)}"));
-            if (visibleCount > 0)
-            {
-                var entry = $"{FormatRecoveryCount(visible[i])} for {label} ({Top(visible[i])})";
-                if (testCount > 0)
-                {
-                    entry += $", plus {FormatRecoveryCount(inTests[i])} in test projects ({Top(inTests[i])}; hidden because includeTests is false)";
-                }
-                entries.Add(entry);
-            }
-            else
-            {
-                entries.Add($"{FormatRecoveryCount(inTests[i])} in test projects for {label} ({Top(inTests[i])}; hidden because includeTests is false)");
-            }
-        }
-
-        if (entries.Count == 0)
-        {
-            return null;
-        }
-
-        // Suggestion: prefer candidates with visible hits, glob-dropped first, then the longest dotted prefix
-        // (most specific), then the alternative with the most hits; fall back to test-project-only candidates.
-        int? Pick(Func<int, bool> hasHits)
-        {
-            var ranked = Enumerable.Range(0, candidates.Count)
-                .Where(hasHits)
-                .OrderBy(i => candidates[i].Kind)
-                .ThenBy(i => candidates[i].Kind == 2 ? -(visible[i].Values.Sum() + inTests[i].Values.Sum()) : i)
-                .ToList();
-            return ranked.Count > 0 ? ranked[0] : null;
-        }
-
-        var fromTestsOnly = false;
-        var pick = Pick(i => visible[i].Count > 0);
-        if (pick == null)
-        {
-            pick = Pick(i => inTests[i].Count > 0);
-            fromTestsOnly = true;
-        }
-
-        // The relaxed counts above ran against the documents, so the repeated call is verified to hit: it is reported as a fact for Rendering.
-        // A project-directory glob alternative is not offered: only one ready call is reported.
-        var chosen = candidates[pick!.Value];
-        var set = new Dictionary<string, string>();
-        var remove = new List<string>();
-        if (chosen.DropGlob)
-        {
-            remove.Add("fileGlob");
-        }
-        else
-        {
-            set[SearchQueryInput] = chosen.Text;
-        }
-
-        if (fromTestsOnly)
-        {
-            set["includeTests"] = "true";
-        }
-
-        return ($"0 matches for '{pattern}'; {string.Join("; ", entries)}.", new RetryInputsHint(set, remove));
     }
 
     public async Task<object> SearchSolutionText(
@@ -1119,7 +808,7 @@ public class WorkspaceReadNavigationService
         // is matched against Relative, so omitting the root made every such glob match 0 files.
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         var effectiveIncludeTests = includeTests
-            || GlobNamesTestProject(fileGlob, projectScans.Select(s => (
+            || SearchGlob.GlobNamesTestProject(fileGlob, projectScans.Select(s => (
                 s.Project.Name,
                 s.Project.FilePath is { } projectFile
                     ? Path.GetDirectoryName(new FilePathWrapper(projectFile, solutionRoot).Relative)?.Replace('\\', '/') ?? string.Empty
@@ -1157,7 +846,7 @@ public class WorkspaceReadNavigationService
             var docPath = new FilePathWrapper(document.FilePath ?? "", solutionRoot);
             if (!string.IsNullOrEmpty(fileGlob))
             {
-                if (!GlobMatchesFileName(docPath, fileGlob))
+                if (!SearchGlob.Matches(docPath, fileGlob))
                 {
                     return;
                 }
@@ -1298,7 +987,7 @@ public class WorkspaceReadNavigationService
         if (totalMatchCount == 0)
         {
             // The recovery pass runs only here (empty visible result), never during the main scan.
-            var recovery = await BuildRecoveryHintAsync(documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
+            var recovery = await ZeroHitRecovery.BuildRecoveryHintAsync(documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
             var recoveryHint = recovery?.Text;
             // At most one retry-inputs fact: hidden test hits of the pattern itself first, else the verified relaxation.
             RetryInputsHint? retryFact = hiddenHint.Length > 0 ? NavigationRetries.HiddenTestRetry() : recovery?.Retry;
@@ -1367,7 +1056,7 @@ public class WorkspaceReadNavigationService
             {
                 zeroHitItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, string.Join(" ", warnings)));
             }
-            zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!)));
+            zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => SearchGlob.Matches(new FilePathWrapper(path, solutionRoot), fileGlob!)));
             return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems)) { Facts = BuildNoMatchFacts(retryFact, pattern) };
         }
         else if (totalMatchCount > returnedMatchCount)
@@ -1445,29 +1134,6 @@ public class WorkspaceReadNavigationService
             _ => false,
         };
     }
-
-    // Globs without a path separator (e.g. "*.cs", "OrderService.cs") are matched against the
-    // bare filename so callers can filter by name without knowing the file's directory. Globs
-    // with a separator (e.g. "**/OrderService.cs", "ContosoOrders.Core/*.cs") are matched against
-    // the path relative to the solution root instead -> matching them against Path.GetFileName()
-    // would strip the very directory segment the glob is testing for, so a glob like "**/*.cs"
-    // could never match anything.
-    private static bool GlobMatchesFileName(FilePathWrapper filePath, string glob) => SearchGlob.Matches(filePath, glob);
-
-    // Translates glob syntax to a regex fragment: "**/" matches any depth (including none),
-    // a lone "**" matches anything, a single "*"/"?" stay within one path segment so they don't
-    // accidentally cross a "/" boundary, "{a,b,...}" becomes alternation (each alternative
-    // translated recursively, so nested wildcards/classes inside a brace group still work), and
-    // "[abc]"/"[!abc]" become a (possibly negated) regex character class. Any other unsupported
-    // construct - or a "{"/"[" with no matching close - throws GlobSyntaxException naming the
-    // offending character and index, rather than silently Regex.Escape-ing it into a literal that
-    // will never match any real file (see docs/current/blockers/
-    // blocking_error_search_fileglob_brace_pattern_silently_matches_nothing.md).
-    private static string GlobToRegex(string glob) => SearchGlob.GlobToRegex(glob);
-
-    // Splits a "{...}" group's inner text on top-level commas only - a comma inside a nested
-    // "{...}" (e.g. "{a,{b,c}}") stays part of that nested group instead of splitting the outer one.
-    private static List<string> SplitTopLevelCommas(string inner) => SearchGlob.SplitTopLevelCommas(inner);
 
     public async Task<object> GetOperationDetail(
         ToolCallReason reason,
