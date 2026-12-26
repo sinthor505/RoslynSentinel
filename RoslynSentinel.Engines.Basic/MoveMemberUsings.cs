@@ -22,15 +22,15 @@ public static class MoveMemberUsings
     /// target file lacks, or null when nothing is missing. A namespace is carried only when the SOURCE file has a plain,
     /// non-global using for it or the source class is declared in it (or below it), the target has no equivalent using in
     /// scope, and the target class is not itself inside that namespace. <c>using static</c> and alias directives are carried verbatim
-    /// when a bare name in the moved code binds through them. Same-file moves return null. The insertion goes after the
-    /// target's last using, or above the first declaration (or its doc comment) with a blank line when it has none.
+    /// when a bare name in the moved code binds through them. A same-file move needs usings only when the two classes sit in
+    /// different namespaces; its insertion can share a position with another using insertion (see <see cref="AddUsingsEdit"/>).
+    /// The insertion goes after the target's last using, or above the first declaration (or its doc comment) with a blank line when it has none.
     /// Limitation: a using already supplied to the target by a global using elsewhere in its project is still added
     /// (harmless duplicate).
     /// </summary>
     public static TextChange? BuildMissingUsingsEdit(SemanticModel sourceModel, IReadOnlyList<MemberDeclarationSyntax> movedMembers, TypeDeclarationSyntax targetClass, SourceText targetText, string eol)
     {
-        // TODO: a same-file move between two namespaces adds no using; the compile check refuses it.
-        if (movedMembers.Count == 0 || movedMembers.Any(m => m.SyntaxTree != sourceModel.SyntaxTree) || sourceModel.SyntaxTree == targetClass.SyntaxTree)
+        if (movedMembers.Count == 0 || movedMembers.Any(m => m.SyntaxTree != sourceModel.SyntaxTree))
         {
             return null;
         }
@@ -164,6 +164,28 @@ public static class MoveMemberUsings
             .Select(d => d.ToString().Trim())
             .ToList();
         return BuildUsingsInsertion(targetRoot, targetText, lines, eol);
+    }
+
+    /// <summary>
+    /// Adds a using insertion to an edit list. Two insertions at one position (a same-file move also adds the call sites' using)
+    /// become one, so their order is defined and only one blank line follows the block.
+    /// </summary>
+    public static void AddUsingsEdit(List<TextChange> edits, TextChange usingsEdit, string eol)
+    {
+        var index = edits.FindIndex(e => e.Span == usingsEdit.Span && e.NewText?.TrimStart().StartsWith("using ", StringComparison.Ordinal) == true);
+        if (index < 0)
+        {
+            edits.Add(usingsEdit);
+            return;
+        }
+
+        var first = edits[index].NewText!;
+        if (first.EndsWith(eol + eol, StringComparison.Ordinal))
+        {
+            first = first[..^eol.Length];
+        }
+
+        edits[index] = new TextChange(usingsEdit.Span, first + usingsEdit.NewText);
     }
 
     /// <summary>

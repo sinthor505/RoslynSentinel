@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 
@@ -15,7 +16,12 @@ public sealed record ForwarderDisposition(string ForwarderName, string TargetTyp
 
 public sealed record IntroducedField(FilePathWrapper FilePath, string HolderType, string FieldName, string FieldType);
 
-public sealed record RemovedHolderField(FilePathWrapper FilePath, string HolderType, string FieldName);
+public sealed record RemovedHolderField(FilePathWrapper FilePath, string HolderType, string FieldName)
+{
+    /// <summary>"Ctor(types): name" per constructor parameter that nothing reads once the field's assignments are gone; null when none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? UnusedConstructorParameters { get; init; }
+}
 
 public enum RetargetRefusalReason
 {

@@ -750,18 +750,54 @@ public class MemberEditEngine
     // Leading trivia for a replace whose newMemberSource carries a doc comment, or null to keep the old trivia (PreserveOld).
     private static SyntaxTriviaList? MergeLeadingTriviaForReplace(SyntaxNode oldNode, SyntaxNode newNode)
     {
-        static bool IsDocComment(SyntaxTrivia trivia) =>
-            trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+        static bool IsPlainComment(SyntaxTrivia trivia) =>
+            trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia);
 
         var newLeading = newNode.GetLeadingTrivia().ToList();
-        var newDocStart = newLeading.FindIndex(IsDocComment);
-        if (newDocStart < 0)
+        var newStart = newLeading.FindIndex(t => IsPlainComment(t) || DeclarationComments.IsDocComment(t));
+        if (newStart < 0)
         {
             return null;
         }
 
+        var newHasDoc = newLeading.Any(DeclarationComments.IsDocComment);
         var oldLeading = oldNode.GetLeadingTrivia().ToList();
-        var oldDocStart = oldLeading.FindIndex(IsDocComment);
+        if (newLeading.Any(IsPlainComment))
+        {
+            var attachedStart = DeclarationComments.AttachedStart(oldNode.GetLeadingTrivia(), anyDirectiveSeparates: false);
+            var kept = oldLeading.Take(attachedStart).ToList();
+            for (var i = attachedStart; i < oldLeading.Count; i++)
+            {
+                var trivia = oldLeading[i];
+                var isDoc = DeclarationComments.IsDocComment(trivia);
+                if (IsPlainComment(trivia) || (isDoc && newHasDoc))
+                {
+                    // The comment goes with its indentation and, for a plain comment, its line break.
+                    while (kept.Count > attachedStart && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
+                    {
+                        kept.RemoveAt(kept.Count - 1);
+                    }
+
+                    if (!isDoc && i + 1 < oldLeading.Count && oldLeading[i + 1].IsKind(SyntaxKind.EndOfLineTrivia))
+                    {
+                        i++;
+                    }
+
+                    continue;
+                }
+
+                kept.Add(trivia);
+            }
+
+            while (kept.Count > 0 && kept[^1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                kept.RemoveAt(kept.Count - 1);
+            }
+
+            return SyntaxFactory.TriviaList(kept.Concat(newLeading.Skip(newStart)));
+        }
+
+        var oldDocStart = oldLeading.FindIndex(DeclarationComments.IsDocComment);
         var keepCount = oldDocStart >= 0 ? oldDocStart : oldLeading.Count;
         if (oldDocStart < 0)
         {
@@ -778,7 +814,7 @@ public class MemberEditEngine
             return null;
         }
 
-        return SyntaxFactory.TriviaList(oldLeading.Take(keepCount).Concat(newLeading.Skip(newDocStart)));
+        return SyntaxFactory.TriviaList(oldLeading.Take(keepCount).Concat(newLeading.Skip(newStart)));
     }
 
     /// <summary>Adds one or more member declarations in one write: all new members are inserted together and bound-checked once.</summary>

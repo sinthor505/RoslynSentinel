@@ -555,8 +555,8 @@ public class MoveMemberPreservesUntouchedTextTests
             Assert.That(text.EndsWith(eol), "Every file should end with a final newline");
         }
 
-        // New file: written cleanly, matching the source file's usings, namespace style and line endings.
-        var expectedNewFile = Lines(eol, "using System;", "", "namespace Example;", "", "public class NewHelper", "{") + movedMember + Lines(eol, "}");
+        // New file: written cleanly, matching the source file's namespace style and line endings; the unused 'using System;' is dropped.
+        var expectedNewFile = Lines(eol, "namespace Example;", "", "public class NewHelper", "{") + movedMember + Lines(eol, "}");
         Assert.That(newFileText, Is.EqualTo(expectedNewFile));
 
         // Source: only the member (with its doc comment and one blank line) is removed and the cref outside it retargeted.
@@ -637,7 +637,7 @@ public class MoveMemberPreservesUntouchedTextTests
             Assert.That(text.EndsWith(eol), "Every file should end with a final newline");
         }
 
-        var expectedNewFile = Lines(eol, "using System;", "", "namespace Example", "{", "    public class NewHelper", "    {") + movedMember + Lines(eol, "    }", "}");
+        var expectedNewFile = Lines(eol, "namespace Example", "{", "    public class NewHelper", "    {") + movedMember + Lines(eol, "    }", "}");
         Assert.That(newFileText, Is.EqualTo(expectedNewFile));
 
         AssertOnlySpansChanged(source, sourceNewText, new[]

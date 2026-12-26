@@ -969,7 +969,13 @@ public class CoreRefactoringService
         var removedFieldNames = retarget.RemovedReceiverFields.Select(f => f.FieldName).ToHashSet(StringComparer.Ordinal);
         if (removedFieldNames.Count > 0)
         {
-            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Removed the receiver field(s) {string.Join(", ", removedFieldNames.Select(n => $"'{n}'"))} from '{sourceClassName}': nothing referenced them after the forwarders went.", FindingSeverity.Info));
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Removed the receiver field(s) {string.Join(", ", removedFieldNames.Select(n => $"'{n}'"))} from '{sourceClassName}', with any constructor assignments of them: nothing else used them after the forwarders went.", FindingSeverity.Info));
+        }
+
+        var unusedParameters = retarget.RemovedReceiverFields.SelectMany(f => f.UnusedConstructorParameters ?? []).Distinct(StringComparer.Ordinal).ToList();
+        if (unusedParameters.Count > 0)
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Constructor parameter(s) now unused (kept, their callers still pass them): {string.Join("; ", unusedParameters)}.", FindingSeverity.Info));
         }
 
         var keptFields = removedMethods
@@ -979,7 +985,7 @@ public class CoreRefactoringService
             .ToList();
         if (keptFields.Count > 0)
         {
-            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"The old class '{sourceClassName}' keeps its receiver field(s) {string.Join(", ", keptFields)}: still referenced (an assignment counts), so not removed.", FindingSeverity.Info));
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"The old class '{sourceClassName}' keeps its receiver field(s) {string.Join(", ", keptFields)}: still used, not private, or assigned something other than a constructor parameter or 'new' in a constructor, so not removed.", FindingSeverity.Info));
         }
 
         if (retarget.IntroducedFields.Count > 0)
@@ -990,7 +996,13 @@ public class CoreRefactoringService
         var affectedFiles = moveSummary.AffectedFiles.Concat(retarget.Applied.AffectedFiles).Distinct().ToList();
         // The retarget is the second change, so its undo is listed before the move's own (the summary derives that one).
         IReadOnlyList<IEngineHint> secondUndo = retarget.Applied.ChangeId is { } secondChangeId ? [new UndoChangeHint(secondChangeId)] : [];
-        return moveSummary with { AffectedFiles = affectedFiles, OtherData = OtherDataItem.Merge(moveSummary.OtherData, items), ExtraFacts = [.. moveSummary.ExtraFacts, .. secondUndo] };
+        return moveSummary with
+        {
+            AffectedFiles = affectedFiles,
+            OtherData = OtherDataItem.Merge(moveSummary.OtherData, items),
+            ExtraFacts = [.. moveSummary.ExtraFacts, .. secondUndo],
+            UnusedConstructorParameters = unusedParameters.Count > 0 ? unusedParameters : null,
+        };
     }
 
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).

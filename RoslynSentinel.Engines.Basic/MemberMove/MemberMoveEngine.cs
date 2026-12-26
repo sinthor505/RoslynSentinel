@@ -517,7 +517,9 @@ public class MemberMoveEngine
         if (classSymbol != null && semanticModel != null)
         {
             ValidateFieldMap(classSymbol, semanticModel, membersToMove, className, targetClassName, targetIsBaseType, targetClassSymbol, fieldMap);
-            alreadySatisfiedFields = RequireNoUnmovedDependencies(classSymbol, semanticModel, membersToMove, MovedSymbolsOf(membersToMove, semanticModel, cancellationToken), className, targetClassName, targetClassSymbol, fieldMap, stayingUsersRequalified: oldMember == MoveMemberOldMember.remove && !targetIsBaseType);
+            alreadySatisfiedFields = RequireNoUnmovedDependencies(classSymbol, semanticModel, membersToMove, MovedSymbolsOf(membersToMove, semanticModel, cancellationToken), className, targetClassName, targetClassSymbol, fieldMap, stayingUsersRequalified: oldMember == MoveMemberOldMember.remove && !targetIsBaseType,
+                // The static routes qualify an accessible staying name (CollectStayingStaticQualifyEditsAsync), so it needs no companion.
+                qualifiesStayingNames: !targetIsBaseType && (createdStaticTarget || targetClassSymbol is { IsStatic: true } || membersToMove.All(m => MoveMemberStaticness.IsStatic(m, semanticModel, cancellationToken))));
             RequireCtorAssignedFieldsNotMoved(classNode, classSymbol, semanticModel, membersToMove, alreadySatisfiedFields, className);
         }
 
@@ -546,6 +548,7 @@ public class MemberMoveEngine
         var widenings = new Dictionary<string, (string From, string To)>();
         async Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null)
         {
+            await PruneUnusedUsingsInNewFilesAsync(solution, filePath, planned, cancellationToken);
             var checkedResult = await RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
             var notes = new List<string>(checkedResult.Notes ?? Array.Empty<string>());
             var rows = classification.Select(r => widenings.TryGetValue(r.MemberName, out var widened) ? r with { WidenedFrom = widened.From, WidenedTo = widened.To } : r).ToList();
@@ -976,10 +979,14 @@ public class MemberMoveEngine
     /// only fails to compile afterward, as an unexplained CS0246/CS0103 pointing at the target file
     /// rather than at the real cause (an un-moved dependency back in the source class).
     /// </summary>
-    private static HashSet<string> RequireNoUnmovedDependencies(INamedTypeSymbol classSymbol, SemanticModel semanticModel, List<MemberDeclarationSyntax> membersToMove, HashSet<ISymbol> movedSymbols, string className, string targetClassName, INamedTypeSymbol? targetClassSymbol, IReadOnlyDictionary<string, string>? fieldMap, bool stayingUsersRequalified)
+    private static HashSet<string> RequireNoUnmovedDependencies(INamedTypeSymbol classSymbol, SemanticModel semanticModel, List<MemberDeclarationSyntax> membersToMove, HashSet<ISymbol> movedSymbols, string className, string targetClassName, INamedTypeSymbol? targetClassSymbol, IReadOnlyDictionary<string, string>? fieldMap, bool stayingUsersRequalified, bool qualifiesStayingNames)
     {
         var alreadySatisfiedFields = new HashSet<string>(StringComparer.Ordinal);
-        var siblingsByName = classSymbol.GetMembers().Where(s => s.DeclaredAccessibility is Accessibility.Private or Accessibility.Internal or Accessibility.NotApplicable).Where(s => !movedSymbols.Contains(s.OriginalDefinition)).ToLookup(s => s.Name, StringComparer.Ordinal);
+        // A protected static member (a constant included) is out of reach of any target that does not derive from the source class.
+        var targetDerives = DerivesFrom(targetClassSymbol, classSymbol);
+        var targetInSourceAssembly = targetClassSymbol == null || targetClassSymbol.ContainingAssembly?.Name == classSymbol.ContainingAssembly?.Name;
+        var siblingsByName = classSymbol.GetMembers().Where(s => s.DeclaredAccessibility is Accessibility.Private or Accessibility.Internal or Accessibility.NotApplicable
+            || (!targetDerives && s.IsStatic && s.DeclaredAccessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal)).Where(s => !movedSymbols.Contains(s.OriginalDefinition)).ToLookup(s => s.Name, StringComparer.Ordinal);
         if (siblingsByName.Count == 0)
         {
             return alreadySatisfiedFields;
@@ -1054,6 +1061,12 @@ public class MemberMoveEngine
                         }
                     }
 
+                    if (qualifiesStayingNames && targetInSourceAssembly && resolved is IFieldSymbol { IsConst: true, DeclaredAccessibility: Accessibility.Internal })
+                    {
+                        // Qualified with the source type in the moved text.
+                        continue;
+                    }
+
                     missingDependencies.Add(identifier.Identifier.Text);
                     missingSymbols.Add(resolved.OriginalDefinition);
                 }
@@ -1077,7 +1090,8 @@ public class MemberMoveEngine
             var movedOnly = companions.Where(c => !c.Shared).Select(c => CompanionDisplayName(c.Symbol, classSymbol)).OrderBy(n => n, StringComparer.Ordinal).ToList();
             var shared = companions.Where(c => c.Shared).Select(c => CompanionDisplayName(c.Symbol, classSymbol)).OrderBy(n => n, StringComparer.Ordinal).ToList();
             var allNames = movedOnly.Concat(shared).OrderBy(n => n, StringComparer.Ordinal);
-            var message = $"Cannot move the requested member(s) out of '{className}': their bodies reference private/internal " + $"member(s) [{string.Join(", ", allNames)}] of '{className}' that are not included in this move " + $"and would no longer be reachable from '{targetClassName}'. ";
+            var visibility = companions.Any(c => c.Symbol.DeclaredAccessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal) ? "non-public" : "private/internal";
+            var message = $"Cannot move the requested member(s) out of '{className}': their bodies reference {visibility} " + $"member(s) [{string.Join(", ", allNames)}] of '{className}' that are not included in this move " + $"and would no longer be reachable from '{targetClassName}'. ";
             // The one-call retry moves the requested members and every companion. A companion that staying members also use is safe to move only when those
             // users can be requalified: a receiver-free companion (static, const, nested type) on a remove-mode move to a class other than a base type, where the
             // static routes rewrite the staying references and widen the companion. Otherwise the staying users would break, and the refusal says why.
@@ -1138,6 +1152,21 @@ public class MemberMoveEngine
     /// <summary>The bound symbol, or every candidate when the name is ambiguous.</summary>
     private static IEnumerable<ISymbol> BoundOrCandidateSymbols(SymbolInfo info) => info.Symbol != null ? [info.Symbol] : info.CandidateSymbols;
 
+    /// <summary>True when <paramref name="type"/> has <paramref name="baseType"/> in its base chain. Compared by display name: the two may come from different compilations.</summary>
+    private static bool DerivesFrom(INamedTypeSymbol? type, INamedTypeSymbol baseType)
+    {
+        var wanted = baseType.OriginalDefinition.ToDisplayString();
+        for (var current = type?.BaseType; current != null; current = current.BaseType)
+        {
+            if (current.OriginalDefinition.ToDisplayString() == wanted)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Expands the direct missing dependencies to the transitive closure of private/internal siblings of the source class
     /// that they reach through each other. A companion is Shared when a member that stays in the source class also
@@ -1162,7 +1191,8 @@ public class MemberMoveEngine
             {
                 if (!SymbolEqualityComparer.Default.Equals(resolved.ContainingSymbol, classSymbol)
                     || movedSymbols.Contains(resolved)
-                    || resolved.DeclaredAccessibility is not (Accessibility.Private or Accessibility.Internal or Accessibility.NotApplicable))
+                    || !(resolved.DeclaredAccessibility is Accessibility.Private or Accessibility.Internal or Accessibility.NotApplicable
+                        || (!DerivesFrom(targetClassSymbol, classSymbol) && resolved.IsStatic && resolved.DeclaredAccessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal)))
                 {
                     continue;
                 }
@@ -1554,6 +1584,12 @@ public class MemberMoveEngine
         if (sameFile)
         {
             sourceEdits.Add(insertion);
+            var sameFileModel = await sourceDocument.GetSemanticModelAsync(cancellationToken);
+            if (sameFileModel != null && MoveMemberUsings.BuildMissingUsingsEdit(sameFileModel, membersToMove, baseClassNode, baseText, baseEol) is { } sameFileUsings)
+            {
+                MoveMemberUsings.AddUsingsEdit(sourceEdits, sameFileUsings, baseEol);
+            }
+
             return new MoveMemberResult(new DocumentChangeSet { { filePath, MoveMemberTextEdits.ApplyChanges(sourceText, sourceEdits) } }, new List<SkippedCallSite>(), AppliedEdits: new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>> { { filePath, sourceEdits.ToList() } });
         }
 
@@ -1675,6 +1711,77 @@ public class MemberMoveEngine
         }
 
         return editsByDocument;
+    }
+
+    /// <summary>
+    /// Insertions (in the source document's original text) that qualify, inside the moved members, each bare name of an accessible static
+    /// member or nested type that stays in the source class (or its base and outer classes): a constant, a helper, a nested type. Private and
+    /// protected ones are left to RequireNoUnmovedDependencies. An internal one whose name the target already declares binds to the target's.
+    /// </summary>
+    // TODO: the instance route and the base-type pull-up do not qualify these names; the compile check refuses them.
+    private static async Task<IReadOnlyList<TextChange>> CollectStayingStaticQualifyEditsAsync(Document sourceDocument, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string? targetNamespace, INamedTypeSymbol? targetType, CancellationToken cancellationToken)
+    {
+        var model = await sourceDocument.GetSemanticModelAsync(cancellationToken);
+        if (model?.GetDeclaredSymbol(classNode, cancellationToken) is not INamedTypeSymbol sourceType)
+        {
+            return Array.Empty<TextChange>();
+        }
+
+        var movedSymbols = MovedSymbolsOf(membersToMove, model, cancellationToken);
+        var reachable = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        for (var outer = sourceType; outer != null; outer = outer.ContainingType)
+        {
+            for (var type = outer; type != null && type.SpecialType != SpecialType.System_Object; type = type.BaseType)
+            {
+                reachable.Add(type.OriginalDefinition);
+            }
+        }
+
+        var edits = new List<TextChange>();
+        foreach (var name in membersToMove.SelectMany(m => m.DescendantNodes().OfType<SimpleNameSyntax>()))
+        {
+            var qualified = name.Parent switch
+            {
+                MemberAccessExpressionSyntax memberAccess => memberAccess.Name == name,
+                QualifiedNameSyntax qualifiedName => qualifiedName.Right == name,
+                AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name == name,
+                MemberBindingExpressionSyntax => true,
+                _ => false,
+            };
+            if (qualified || name is IdentifierNameSyntax { IsVar: true } || model.GetAliasInfo(name, cancellationToken) != null)
+            {
+                continue;
+            }
+
+            var symbol = CandidateSymbolPick.FromSymbolInfo(model.GetSymbolInfo(name, cancellationToken));
+            var isStaticMember = symbol is INamedTypeSymbol || symbol is IFieldSymbol or IPropertySymbol or IEventSymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary } && symbol.IsStatic;
+            if (!isStaticMember
+                || symbol!.ContainingType is not { IsGenericType: false } declaringType
+                || !reachable.Contains(declaringType.OriginalDefinition)
+                || movedSymbols.Contains(symbol.OriginalDefinition)
+                || symbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal)
+                || (symbol.DeclaredAccessibility != Accessibility.Public && targetType?.GetMembers(symbol.Name).Length > 0))
+            {
+                continue;
+            }
+
+            var typeNamespace = declaringType.ContainingNamespace.IsGlobalNamespace ? null : declaringType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+            var visibleByShortName = typeNamespace == null || typeNamespace == targetNamespace || targetNamespace?.StartsWith(typeNamespace + ".", StringComparison.Ordinal) == true;
+            var qualifier = declaringType.Name;
+            for (var outer = declaringType.ContainingType; outer != null; outer = outer.ContainingType)
+            {
+                qualifier = outer.Name + "." + qualifier;
+            }
+
+            if (!visibleByShortName)
+            {
+                qualifier = typeNamespace + "." + qualifier;
+            }
+
+            edits.Add(new TextChange(new TextSpan(name.SpanStart, 0), qualifier + "."));
+        }
+
+        return edits;
     }
 
     /// <summary>
@@ -1802,6 +1909,17 @@ public class MemberMoveEngine
             withCrefs.AddRange(crefEdits);
         }
 
+        var stayingEdits = await CollectStayingStaticQualifyEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, targetType, cancellationToken);
+        if (stayingEdits.Count > 0)
+        {
+            if (!editsByDocument.TryGetValue(sourceDocument.Id, out var withStaying))
+            {
+                editsByDocument[sourceDocument.Id] = withStaying = new List<TextChange>();
+            }
+
+            withStaying.AddRange(stayingEdits);
+        }
+
         // Source document: cut the moved members out; reference edits that fall inside them travel with them.
         if (oldMember != MoveMemberOldMember.remove)
         {
@@ -1836,27 +1954,21 @@ public class MemberMoveEngine
         var targetIndent = MoveMemberTextEdits.GetTargetMemberIndentation(targetText, targetClassNode);
         var blocks = membersToMove.Select(m => MoveMemberTextEdits.BuildMovedMemberText(sourceText, m, insideMovedMemberEdits.Where(e => m.FullSpan.Contains(e.Span)).ToList(), MoveMemberTextEdits.GetMemberIndentation(sourceText, m), targetIndent, targetEol)).ToList();
         var insertion = MoveMemberTextEdits.BuildInsertion(targetText, targetClassNode, MoveMemberTextEdits.JoinMovedMembers(membersToMove, blocks, targetEol), targetEol);
-        if (sameFile)
+        List<TextChange>? targetEdits = sameFile ? sourceEdits : null;
+        if (targetEdits == null && !editsByDocument.TryGetValue(targetDocument.Id, out targetEdits))
         {
-            sourceEdits.Add(insertion);
+            targetEdits = new List<TextChange>();
+            editsByDocument[targetDocument.Id] = targetEdits;
         }
-        else
+
+        targetEdits.Add(insertion);
+
+        // The moved code may need usings the target lacks (the source's namespace and usings do not travel with it).
+        var sourceModel = await sourceDocument.GetSemanticModelAsync(cancellationToken);
+        var usingsEdit = sourceModel == null ? null : MoveMemberUsings.BuildMissingUsingsEdit(sourceModel, membersToMove, targetClassNode, targetText, targetEol);
+        if (usingsEdit != null)
         {
-            if (!editsByDocument.TryGetValue(targetDocument.Id, out var targetEdits))
-            {
-                targetEdits = new List<TextChange>();
-                editsByDocument[targetDocument.Id] = targetEdits;
-            }
-
-            targetEdits.Add(insertion);
-
-            // The moved code may need usings the target file lacks (the source file's usings do not travel with it).
-            var sourceModel = await sourceDocument.GetSemanticModelAsync(cancellationToken);
-            var usingsEdit = sourceModel == null ? null : MoveMemberUsings.BuildMissingUsingsEdit(sourceModel, membersToMove, targetClassNode, targetText, targetEol);
-            if (usingsEdit != null)
-            {
-                targetEdits.Add(usingsEdit.Value);
-            }
+            MoveMemberUsings.AddUsingsEdit(targetEdits, usingsEdit.Value, targetEol);
         }
 
         editsByDocument[sourceDocument.Id] = sourceEdits;
@@ -1924,6 +2036,7 @@ public class MemberMoveEngine
         var editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, newClassName, targetNamespace, targetQualifiedName, null, eolResolver, cancellationToken, outsideReferences);
         var movedBodyEdits = editsByDocument.TryGetValue(sourceDocument.Id, out var existingSourceEdits) ? existingSourceEdits : new List<TextChange>();
         movedBodyEdits.AddRange(await CollectStayingCrefEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, cancellationToken));
+        movedBodyEdits.AddRange(await CollectStayingStaticQualifyEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, null, cancellationToken));
         if (oldMember != MoveMemberOldMember.remove)
         {
             // Keep modes leave callers untouched: only the edits inside the moved bodies survive, and no other document is touched.
@@ -2023,28 +2136,22 @@ public class MemberMoveEngine
                 }
             }
 
-            if (sameFile)
+            List<TextChange>? targetEdits = sameFile ? sourceEdits : null;
+            if (targetEdits == null && !editsByDocument.TryGetValue(targetDocument.Id, out targetEdits))
             {
-                sourceEdits.Add(insertion);
+                targetEdits = new List<TextChange>();
+                editsByDocument[targetDocument.Id] = targetEdits;
             }
-            else
+
+            targetEdits.Add(insertion);
+
+            // The moved code may need usings the target lacks (the source's namespace and usings do not travel with it).
+            // An ordinary edit in the target's list, so MovePositionMap (built from these edits) shifts through it.
+            var sourceModel = await sourceDocument.GetSemanticModelAsync(cancellationToken);
+            var usingsEdit = sourceModel == null ? null : MoveMemberUsings.BuildMissingUsingsEdit(sourceModel, membersToMove, targetClassNode, targetText, targetEol);
+            if (usingsEdit != null)
             {
-                if (!editsByDocument.TryGetValue(targetDocument.Id, out var targetEdits))
-                {
-                    targetEdits = new List<TextChange>();
-                    editsByDocument[targetDocument.Id] = targetEdits;
-                }
-
-                targetEdits.Add(insertion);
-
-                // The moved code may need usings the target file lacks (the source file's usings do not travel with it).
-                // An ordinary edit in the target's list, so MovePositionMap (built from these edits) shifts through it.
-                var sourceModel = await sourceDocument.GetSemanticModelAsync(cancellationToken);
-                var usingsEdit = sourceModel == null ? null : MoveMemberUsings.BuildMissingUsingsEdit(sourceModel, membersToMove, targetClassNode, targetText, targetEol);
-                if (usingsEdit != null)
-                {
-                    targetEdits.Add(usingsEdit.Value);
-                }
+                MoveMemberUsings.AddUsingsEdit(targetEdits, usingsEdit.Value, targetEol);
             }
         }
         else if (createNewClassFile)
@@ -2594,6 +2701,113 @@ public class MemberMoveEngine
         }
 
         return new MoveMemberResult(result, skippedCallSites, pendingLedgerEntries, pendingLedgerOperationName, appliedFixups, AppliedEdits: appliedEdits, Notes: notes.Count > 0 ? notes : null, RewrittenCallSites: sameClassRewriteRecords);
+    }
+
+    /// <summary>
+    /// A new file starts with all of the source file's usings; this removes those the compiler reports unnecessary (CS8019) in the planned
+    /// solution, in every project that compiles the file. Kept as they are when the new file has errors or preprocessor directives, or
+    /// when an unresolved call site points into it (its line numbers must not move). Rewrites <paramref name="planned"/>'s new file text in place.
+    /// </summary>
+    private static async Task PruneUnusedUsingsInNewFilesAsync(Solution solution, FilePathWrapper sourceFilePath, MoveMemberResult planned, CancellationToken cancellationToken)
+    {
+        var newFiles = planned.Changes.Keys.Where(k => solution.GetDocumentIdsWithFilePath(k.ToString()).IsEmpty)
+            .Where(k => !planned.SkippedCallSites.Any(s => PathComparison.Comparer.Equals(s.FilePath.ToString(), k.ToString()))
+                && planned.PendingLedgerEntries?.Any(e => PathComparison.Comparer.Equals(e.FilePath.ToString(), k.ToString())) != true)
+            .ToList();
+        if (newFiles.Count == 0)
+        {
+            return;
+        }
+
+        var sourceProjects = solution.GetDocumentIdsWithFilePath(sourceFilePath.ToString()).Select(id => id.ProjectId).Distinct().ToList();
+        var candidate = solution;
+        var added = newFiles.ToDictionary(k => k, _ => new List<DocumentId>());
+        foreach (var (path, text) in planned.Changes)
+        {
+            var existing = solution.GetDocumentIdsWithFilePath(path.ToString());
+            foreach (var id in existing)
+            {
+                candidate = candidate.WithDocumentText(id, SourceText.From(text));
+            }
+
+            if (added.TryGetValue(path, out var ids))
+            {
+                foreach (var projectId in sourceProjects)
+                {
+                    var id = DocumentId.CreateNewId(projectId);
+                    candidate = candidate.AddDocument(id, Path.GetFileName(path.ToString()), SourceText.From(text), filePath: path.ToString());
+                    ids.Add(id);
+                }
+            }
+        }
+
+        foreach (var path in newFiles)
+        {
+            var text = planned.Changes[path];
+            // A using needed only by a cref is reported as used when doc comments are bound.
+            var probe = candidate;
+            if (text.Contains("cref=", StringComparison.Ordinal))
+            {
+                foreach (var projectId in sourceProjects)
+                {
+                    if (probe.GetProject(projectId)?.ParseOptions is { } options)
+                    {
+                        probe = probe.WithProjectParseOptions(projectId, options.WithDocumentationMode(DocumentationMode.Diagnose));
+                    }
+                }
+            }
+
+            HashSet<TextSpan>? unused = null;
+            CompilationUnitSyntax? fileRoot = null;
+            foreach (var id in added[path])
+            {
+                var document = probe.GetDocument(id)!;
+                var model = await document.GetSemanticModelAsync(cancellationToken);
+                fileRoot = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+                if (model == null || fileRoot == null || fileRoot.ContainsDirectives)
+                {
+                    unused = null;
+                    break;
+                }
+
+                var diagnostics = model.GetDiagnostics(cancellationToken: cancellationToken);
+                if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
+                {
+                    unused = null;
+                    break;
+                }
+
+                var reported = diagnostics.Where(d => d.Id == "CS8019").Select(d => d.Location.SourceSpan).ToHashSet();
+                if (unused == null)
+                {
+                    unused = reported;
+                }
+                else
+                {
+                    unused.IntersectWith(reported);
+                }
+            }
+
+            if (unused is not { Count: > 0 } || fileRoot == null)
+            {
+                continue;
+            }
+
+            var sourceText = SourceText.From(text);
+            var removed = fileRoot.Usings.Where(u => unused.Any(span => u.Span.Contains(span) || span.Contains(u.Span))).ToList();
+            var edits = removed.Select(u => new TextChange(sourceText.Lines.GetLineFromPosition(u.SpanStart).SpanIncludingLineBreak, string.Empty)).ToList();
+            // With no using left, the blank line that separated the block from the code goes too.
+            if (removed.Count == fileRoot.Usings.Count && removed.Count > 0)
+            {
+                var next = sourceText.Lines.GetLineFromPosition(removed[^1].SpanStart).LineNumber + 1;
+                if (next < sourceText.Lines.Count && string.IsNullOrWhiteSpace(sourceText.Lines[next].ToString()))
+                {
+                    edits.Add(new TextChange(sourceText.Lines[next].SpanIncludingLineBreak, string.Empty));
+                }
+            }
+
+            planned.Changes[path] = sourceText.WithChanges(edits.OrderBy(e => e.Span.Start)).ToString();
+        }
     }
 
     /// <summary>

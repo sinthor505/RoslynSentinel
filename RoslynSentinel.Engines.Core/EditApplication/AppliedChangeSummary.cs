@@ -37,6 +37,10 @@ public record AppliedChangeSummary(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
 
+    /// <summary>Constructor parameters left unread because a move's cleanup removed the field they fed, as "Ctor(types): name". Null, and so omitted, when there are none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? UnusedConstructorParameters { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     /// <summary>

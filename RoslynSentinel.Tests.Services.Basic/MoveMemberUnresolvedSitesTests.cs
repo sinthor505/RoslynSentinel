@@ -530,9 +530,10 @@ public sealed class MoveMemberUnresolvedSitesTests
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("Make.Create<New>(new Ws())"), "The derived generic-helper receiver swaps the type argument.");
         Assert.That(workspace.ReadText(FileName), Does.Not.Contain("Obsolete"), "Every reference was retargeted, so the forwarders are removed.");
-        // Three MoveMemberRetarget items: the phase summary, the old-class receiver note (forwarders were removed) and the
-        // registration fact for the generic-helper initializer. The fact is identified by this count only (no typed field).
-        Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(3));
+        Assert.That(result.UnusedConstructorParameters, Is.EqualTo(new[] { "Old(IWs): ws" }), "Removing the receiver field leaves 'ws' unread.");
+        // Four MoveMemberRetarget items: the phase summary, the removed receiver field, the now-unused constructor parameter
+        // and the registration fact for the generic-helper initializer. The fact is identified by this count only (no typed field).
+        Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(4));
     }
 
     [Test]

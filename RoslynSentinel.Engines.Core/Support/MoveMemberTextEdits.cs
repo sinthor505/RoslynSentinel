@@ -458,7 +458,12 @@ public static class MoveMemberTextEdits
         var blocks = members.Select(m => BuildMovedMemberText(sourceText, m, insideMovedMemberEdits.Where(e => m.FullSpan.Contains(e.Span)).ToList(), GetMemberIndentation(sourceText, m), memberIndent, eol)).ToList();
         sb.Append(classIndent).Append(isStatic ? "public static class " : "public class ").Append(className).Append(eol);
         sb.Append(classIndent).Append('{').Append(eol);
-        sb.Append(JoinMovedMembers(members, blocks, eol)).Append(eol);
+        // A memberless stub gets no line between the braces: the insertion that fills it would otherwise leave that line before the closing brace.
+        if (blocks.Count > 0)
+        {
+            sb.Append(JoinMovedMembers(members, blocks, eol)).Append(eol);
+        }
+
         sb.Append(classIndent).Append('}').Append(eol);
         if (blockNamespace)
         {

@@ -29,7 +29,8 @@ public static class ForwarderCleanup
     /// A forwarder that overrides, is overridden or implements an interface member is never removed, and an override is not marked.
     /// The forwarders are re-read from <paramref name="solutionAfterRetarget"/>; symbols of the original snapshot are not valid here.
     /// ForwarderName is the method name, or Name(ParamType, ...) (minimal display) when the old class declares several methods of that name.
-    /// A receiver field of a removed forwarder is removed too once nothing references it; an assignment counts as a reference.
+    /// A receiver field of a removed forwarder is removed too once nothing references it, or (private only) once its only references are
+    /// constructor assignments of a constructor parameter or a 'new' expression, which go with it.
     /// </summary>
     public static async Task<CleanupResult> RunAsync(Solution solutionAfterRetarget, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, IReadOnlyCollection<FilePathWrapper> touchedFiles, bool removeForwarders, CancellationToken cancellationToken)
     {
@@ -328,24 +329,68 @@ public static class ForwarderCleanup
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             var model = await document.GetSemanticModelAsync(cancellationToken);
             var classDeclaration = root is null ? null : FindClass(root, className);
-            var variable = classDeclaration?.Members.OfType<FieldDeclarationSyntax>()
-                .SelectMany(f => f.Declaration.Variables)
-                .FirstInOrderOrDefault(v => v.Identifier.ValueText == fieldName);
-            if (variable?.Parent?.Parent is not FieldDeclarationSyntax fieldDeclaration || model?.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol field)
+            if (classDeclaration is null || model?.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol classSymbol)
             {
                 continue;
             }
 
+            // The field and its constructors may sit in another part of a partial class.
+            var field = classSymbol.GetMembers(fieldName).OfType<IFieldSymbol>().FirstInOrderOrDefault();
+            if (field is null
+                || field.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.GetSyntax(cancellationToken) is not VariableDeclaratorSyntax variable
+                || variable.Parent?.Parent is not FieldDeclarationSyntax fieldDeclaration
+                || current.GetDocumentId(variable.SyntaxTree) is not { } fieldDocumentId)
+            {
+                continue;
+            }
+
+            var assignments = new List<ConstructorAssignment>();
+            var keep = false;
             var referenced = await SymbolFinder.FindReferencesAsync(field, current, cancellationToken);
-            if (referenced.Any(r => r.Locations.Any()))
+            foreach (var location in referenced.SelectMany(r => r.Locations))
+            {
+                var assignment = field.DeclaredAccessibility == Accessibility.Private ? await TryGetConstructorAssignmentAsync(location, cancellationToken) : null;
+                if (assignment is null)
+                {
+                    keep = true;
+                    break;
+                }
+
+                assignments.Add(assignment);
+            }
+
+            // With constructor assignments, the declaration's own initializer is one more assigned value.
+            if (keep || (assignments.Count > 0 && variable.Initializer is { } initializer && !IsDroppableInitializer(initializer.Value)))
             {
                 continue;
             }
 
+            var unusedParameters = assignments
+                .SelectMany(a => UnreadParametersAfterRemoval(a, assignments, cancellationToken))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var removals = new Dictionary<DocumentId, List<SyntaxNode>>();
             // Removing the only declarator would leave an empty declaration, so the whole field declaration goes instead.
-            SyntaxNode target = fieldDeclaration.Declaration.Variables.Count == 1 ? fieldDeclaration : variable;
-            current = await RemoveNodeAsync(current, document.Id, target, workspaceManager, cancellationToken);
-            removedReceiverFields.Add(new RemovedHolderField(new FilePathWrapper(document.FilePath ?? document.Name, workspaceManager.GetSolutionRoot()), field.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), field.Name));
+            AddRemoval(removals, fieldDocumentId, fieldDeclaration.Declaration.Variables.Count == 1 ? fieldDeclaration : variable);
+            foreach (var assignment in assignments)
+            {
+                AddRemoval(removals, assignment.DocumentId, assignment.Node);
+            }
+
+            var fieldPath = new FilePathWrapper(current.GetDocument(fieldDocumentId)!.FilePath ?? document.Name, workspaceManager.GetSolutionRoot());
+            foreach (var pair in removals)
+            {
+                foreach (var node in pair.Value.OrderByDescending(n => n.SpanStart))
+                {
+                    current = await RemoveNodeAsync(current, pair.Key, node, workspaceManager, cancellationToken);
+                }
+            }
+
+            removedReceiverFields.Add(new RemovedHolderField(fieldPath, field.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), field.Name)
+            {
+                UnusedConstructorParameters = unusedParameters.Count > 0 ? unusedParameters : null,
+            });
         }
 
         return current;
@@ -497,9 +542,16 @@ public static class ForwarderCleanup
             return solution;
         }
 
+        var original = await document.GetTextAsync(cancellationToken);
+        // An expression-bodied constructor cannot lose its expression: it gets an empty block instead.
+        if (node is ArrowExpressionClauseSyntax { Parent: ConstructorDeclarationSyntax constructor })
+        {
+            var body = TextSpan.FromBounds(node.SpanStart, constructor.SemicolonToken.Span.End);
+            return solution.WithDocumentText(documentId, original.WithChanges(new TextChange(body, "{ }")));
+        }
+
         var eol = await workspaceManager.ResolveEolAsync(document, cancellationToken);
         var text = await RoslynFormattingHelper.RemoveNodePreservingTriviaAsync(document, root, node, eol, cancellationToken: cancellationToken);
-        var original = await document.GetTextAsync(cancellationToken);
         return solution.WithDocumentText(documentId, SourceText.From(text, original.Encoding, original.ChecksumAlgorithm));
     }
 
@@ -535,5 +587,105 @@ public static class ForwarderCleanup
         }
 
         return best;
+    }
+
+    // One removable assignment of a receiver field: Node is the statement, or the arrow clause of an expression-bodied constructor.
+    private sealed record ConstructorAssignment(DocumentId DocumentId, SyntaxNode Node, ConstructorDeclarationSyntax Constructor, ExpressionSyntax Value, SemanticModel Model);
+
+    // Null unless the reference is the target of a simple assignment in a constructor body whose value is one of that constructor's parameters or a 'new' expression.
+    private static async Task<ConstructorAssignment?> TryGetConstructorAssignmentAsync(ReferenceLocation location, CancellationToken cancellationToken)
+    {
+        if (!location.Location.IsInSource || location.IsImplicit || location.IsCandidateLocation)
+        {
+            return null;
+        }
+
+        var root = await location.Document.GetSyntaxRootAsync(cancellationToken);
+        var model = await location.Document.GetSemanticModelAsync(cancellationToken);
+        if (root is null || model is null || root.FindToken(location.Location.SourceSpan.Start).Parent is not IdentifierNameSyntax name)
+        {
+            return null;
+        }
+
+        ExpressionSyntax reference = name;
+        if (name.Parent is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access && access.Name == name)
+        {
+            reference = access;
+        }
+
+        if (reference.Parent is not AssignmentExpressionSyntax assignment
+            || !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression)
+            || assignment.Left != reference)
+        {
+            return null;
+        }
+
+        SyntaxNode node;
+        ConstructorDeclarationSyntax? constructor;
+        if (assignment.Parent is ArrowExpressionClauseSyntax { Parent: ConstructorDeclarationSyntax arrowOwner } arrow)
+        {
+            node = arrow;
+            constructor = arrowOwner;
+        }
+        else if (assignment.Parent is ExpressionStatementSyntax { Parent: BlockSyntax } statement)
+        {
+            node = statement;
+            // An assignment inside a lambda or local function of a constructor is not the constructor's own.
+            constructor = statement.Ancestors().FirstInOrderOrDefault(a => a is BaseMethodDeclarationSyntax or AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or AccessorDeclarationSyntax) as ConstructorDeclarationSyntax;
+        }
+        else
+        {
+            return null;
+        }
+
+        if (constructor is null)
+        {
+            return null;
+        }
+
+        var value = assignment.Right;
+        // A variable declared inside the value (out var, a pattern) may be read after the assignment.
+        var isNew = value is ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax
+            && !value.DescendantNodes().OfType<SingleVariableDesignationSyntax>().Any();
+        var isParameter = value is IdentifierNameSyntax
+            && model.GetSymbolInfo(value, cancellationToken).Symbol is IParameterSymbol parameter
+            && SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, model.GetDeclaredSymbol(constructor, cancellationToken));
+        return isNew || isParameter ? new ConstructorAssignment(location.Document.Id, node, constructor, value, model) : null;
+    }
+
+    // A declaration initializer that can go with the field: 'new', or null/default/a literal.
+    private static bool IsDroppableInitializer(ExpressionSyntax value)
+    {
+        var bare = value is PostfixUnaryExpressionSyntax suppressed && suppressed.IsKind(SyntaxKind.SuppressNullableWarningExpression) ? suppressed.Operand : value;
+        return bare is ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax or LiteralExpressionSyntax || bare.IsKind(SyntaxKind.DefaultExpression);
+    }
+
+    // "Ctor(types): name" for each constructor parameter read by this assignment's value that nothing outside the removed assignments reads.
+    private static IEnumerable<string> UnreadParametersAfterRemoval(ConstructorAssignment assignment, IReadOnlyList<ConstructorAssignment> removed, CancellationToken cancellationToken)
+    {
+        if (assignment.Model.GetDeclaredSymbol(assignment.Constructor, cancellationToken) is not IMethodSymbol constructor)
+        {
+            yield break;
+        }
+
+        foreach (var parameter in constructor.Parameters)
+        {
+            bool Reads(SyntaxNode node) => node is IdentifierNameSyntax name
+                && name.Identifier.ValueText == parameter.Name
+                && SymbolEqualityComparer.Default.Equals(assignment.Model.GetSymbolInfo(name, cancellationToken).Symbol, parameter);
+
+            if (!assignment.Value.DescendantNodesAndSelf().Any(Reads))
+            {
+                continue;
+            }
+
+            var readElsewhere = assignment.Constructor.DescendantNodes()
+                .Any(n => !removed.Any(r => r.Node.SyntaxTree == n.SyntaxTree && r.Node.Span.Contains(n.Span)) && Reads(n));
+            if (!readElsewhere)
+            {
+                var types = string.Join(", ", constructor.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+                yield return $"{constructor.ContainingType.Name}({types}): {parameter.Name}";
+            }
+        }
     }
 }
