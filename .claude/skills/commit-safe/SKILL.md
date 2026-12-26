@@ -1,4 +1,3 @@
-# .claude/skills/commit-safe/SKILL.md
 ---
 name: commit-safe
 description: Commit only this session's changes, safely, alongside peer sessions
