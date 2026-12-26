@@ -7,6 +7,8 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -196,6 +198,97 @@ public sealed class MoveMemberUnresolvedSitesTests
         Assert.That(workspace.ReadText(FileName), Does.Contain("this._new.M(x)"), "The forwarder stays for the unresolved site.");
         Assert.That(result.OtherData.Count(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.EqualTo(2),
             "One summary item plus one per-file group line for the site left on the forwarder.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
+    public async Task IntroduceThenForward_RecordsMovedOnlyForRemovedForwarders_AndKeepsReferencedReceiverField()
+    {
+        // Old.N has a call site on a local holder, so its forwarder stays; Old.M's forwarder is removed.
+        var refactor = RefactorSource.Replace("public int M(int x) => x + 1;", "public int M(int x) => x + 1;\n\n    public int N(int x) => x + 2;");
+        const string caller = """
+        namespace Shapes;
+
+        public class Caller
+        {
+            private readonly Old _old = new Old(new Ws());
+
+            public int Run() => _old.M(1);
+
+            public int RunLocal()
+            {
+                var old = new Old(new Ws());
+                return old.N(1);
+            }
+        }
+        """;
+        using var workspace = InMemoryWorkspace.Create((FileName, refactor), ("Caller.cs", caller));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+        var context = new OperationContext("agent-1", "coder", "MoveMember", "emit an effect", 0) { SessionId = "session-1" };
+        context.AssignOperationId("a76e9f1c");
+        OperationContext.Set(context);
+        try
+        {
+            var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M", "N"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+            var source = workspace.ReadText(FileName);
+            Assert.That(source, Does.Contain("this._new.N(x)").And.Not.Contain("this._new.M(x)"), "M's forwarder is removed, N's stays.");
+            var index = workspace.Manager.EditAttribution.EditEffects;
+            var removed = index.Find("M").ToList();
+            Assert.That(removed, Has.Count.EqualTo(1));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(removed[0].Kind, Is.EqualTo(EditEffectKind.Moved));
+                Assert.That(removed[0].SymbolDocId, Is.EqualTo("M:Shapes.Old.M(System.Int32)"));
+                Assert.That(removed[0].NewContainer, Is.EqualTo("New"));
+                Assert.That(removed[0].NewFilePath, Does.EndWith(FileName));
+                Assert.That(index.Find("N"), Is.Empty, "A forwarder that stays is not recorded as moved.");
+                Assert.That(source, Does.Contain("private readonly New _new;"), "The constructor assigns the field, so it stays.");
+                Assert.That(result.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget && item.Message.Contains("'_new'", StringComparison.Ordinal)), Is.True, "The kept field is named.");
+            }
+        }
+        finally
+        {
+            OperationContext.Set(null);
+        }
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task IntroduceThenForward_UnreferencedReceiverField_IsRemoved()
+    {
+        const string refactor = """
+        namespace Shapes;
+
+        public class New
+        {
+        }
+
+        public class Old
+        {
+            private readonly New _new = new New();
+
+            public int M(int x) => x + 1;
+        }
+        """;
+        const string caller = """
+        namespace Shapes;
+
+        public class Caller
+        {
+            private readonly Old _old = new Old();
+
+            public int Run() => _old.M(1);
+        }
+        """;
+        using var workspace = InMemoryWorkspace.Create((FileName, refactor), ("Caller.cs", caller));
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "test message", sourceFilePath: workspace.PathOf(FileName), sourceClassName: "Old", memberNames: ["M"], targetClassName: "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+
+        Assert.That(ServiceError.IsError(result), Is.False);
+        Assert.That(workspace.ReadText(FileName), Does.Not.Contain("_new"), "Only the removed forwarder used the field.");
     }
 
     [Test]

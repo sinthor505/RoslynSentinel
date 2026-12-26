@@ -41,6 +41,9 @@ public sealed record RetargetForwarderCallersResult : IOperationSuccess
     /// <summary>Holder fields removed by the cleanup step.</summary>
     public required IReadOnlyList<RemovedHolderField> RemovedHolderFields { get; init; }
 
+    /// <summary>Receiver fields of the old class removed because the removed forwarders were their only users.</summary>
+    public required IReadOnlyList<RemovedHolderField> RemovedReceiverFields { get; init; }
+
     /// <summary>Members the tool refused to treat as forwarders or to retarget, one "Name: cause" entry each; the cause names the retry or the block reason.</summary>
     public required IReadOnlyList<string> RefusedMembers { get; init; }
 }

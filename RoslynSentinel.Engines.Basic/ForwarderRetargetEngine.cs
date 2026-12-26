@@ -123,7 +123,7 @@ public sealed class ForwarderRetargetEngine
             dispositions.Add(new ForwarderDisposition(propertyName, property.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), remaining > 0 ? ForwarderDispositionKind.KeptUnresolvedCallers : ForwarderDispositionKind.KeptRemovalNotRequested, remaining, false));
         }
 
-        return new ForwarderRetargetResult(changes, retargeted, unresolved, dispositions, refusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
+        return new ForwarderRetargetResult(changes, retargeted, unresolved, dispositions, refusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields, cleanup.RemovedForwarders, cleanup.RemovedReceiverFields);
     }
 
     // Trims keys and values and refuses any value that is not identifier(.identifier)*; the compile check later proves the path is accessible and typed right.

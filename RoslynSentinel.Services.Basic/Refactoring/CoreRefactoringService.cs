@@ -30,6 +30,8 @@ using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
+using Microsoft.CodeAnalysis;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -876,7 +878,6 @@ public class CoreRefactoringService
         }
 
         // TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.
-        // TODO: moved-effect recording is skipped in keep mode (phase 1 keeps a forwarder under the old name), so a later lookup does not see the member as moved.
         // TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.
         AppliedChangeSummary moveSummary;
         try
@@ -897,10 +898,19 @@ public class CoreRefactoringService
             return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, [new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "retarget phase not previewed (it runs after the move applies)", FindingSeverity.Info)]) };
         }
 
+        // Phase 1 records no Moved effect (the forwarder keeps the old name); phase 2 records one per forwarder it removes.
+        IReadOnlyList<ForwarderMethod> removedMethods = [];
+        Action RecordRemovedForwardersAsMoved(ForwarderRetargetResult result)
+        {
+            removedMethods = result.RemovedForwarders;
+            var moved = removedMethods.Select(f => ((ISymbol)f.Symbol, f.TargetType.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.SyntaxTree.FilePath)).ToList();
+            return EditEffectEmitters.Moved(_workspaceManager, moved, targetClassName);
+        }
+
         RetargetForwarderCallersResult retarget;
         try
         {
-            retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, offerDeriveRetry: false, cancellationToken: cancellationToken);
+            retarget = await RetargetForwarderCallersTool(reason, sourceFilePath, sourceClassName, memberNames, callSiteFixups, introduceInitializers: null, removeForwarders: true, dryRun: false, returnDiff: returnDiff, deriveInitializers: unresolvedSites == UnresolvedSitesMode.introduceThenForward, offerDeriveRetry: false, effectsOf: RecordRemovedForwardersAsMoved, cancellationToken: cancellationToken);
         }
         // A partial retarget left files changed, so it must not be reported as a refused phase with the forwarders intact.
         catch (PartialWriteException partial)
@@ -953,11 +963,20 @@ public class CoreRefactoringService
             items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, "Members not treated as forwarders: " + string.Join("; ", retarget.RefusedMembers), FindingSeverity.Info));
         }
 
-        // TODO: remove the now-unused receiver field instead of only naming it (parked in TODO.md): keep the IFieldSymbol on ForwarderMethod (ForwarderShapeReader.TryReadForwarder), then in ForwarderCleanup.CleanUpForwardersAsync reuse MemberEditEngine.RemoveMemberSetAsync, which refuses while references remain.
-        if (removedForwarders.Count > 0)
+        var removedFieldNames = retarget.RemovedReceiverFields.Select(f => f.FieldName).ToHashSet(StringComparer.Ordinal);
+        if (removedFieldNames.Count > 0)
         {
-            var receiverTypes = string.Join(", ", removedForwarders.Select(f => f.TargetType).Distinct(StringComparer.Ordinal));
-            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"The old class '{sourceClassName}' keeps its receiver field of type '{receiverTypes}', now unused by the removed forwarders; it can be removed once nothing else references it.", FindingSeverity.Info));
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"Removed the receiver field(s) {string.Join(", ", removedFieldNames.Select(n => $"'{n}'"))} from '{sourceClassName}': nothing referenced them after the forwarders went.", FindingSeverity.Info));
+        }
+
+        var keptFields = removedMethods
+            .Where(f => f.ReceiverFieldName is { } name && !removedFieldNames.Contains(name))
+            .Select(f => $"'{f.ReceiverFieldName}' of type '{f.TargetType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}'")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (keptFields.Count > 0)
+        {
+            items.Add(new OtherDataItem(OtherDataItem.Sources.MoveMemberRetarget, $"The old class '{sourceClassName}' keeps its receiver field(s) {string.Join(", ", keptFields)}: still referenced (an assignment counts), so not removed.", FindingSeverity.Info));
         }
 
         if (retarget.IntroducedFields.Count > 0)
@@ -998,14 +1017,14 @@ public class CoreRefactoringService
         };
     }
 
-    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, Dictionary<string, string>? propertyAccessors = null, CancellationToken cancellationToken = default)
+    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, Dictionary<string, string>? propertyAccessors = null, Func<ForwarderRetargetResult, Action>? effectsOf = null, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
         var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, deriveInitializers: deriveInitializers, propertyAccessors: propertyAccessors, cancellationToken: cancellationToken);
         var changes = result.Changes;
         var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
-        var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
+        var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: effectsOf?.Invoke(result));
 
         IReadOnlyList<IEngineHint> facts = offerDeriveRetry && !deriveInitializers && introduceInitializers is not { Count: > 0 }
             ? await DeriveRetryFactsAsync(result, resolvedFilePath, className, memberNames, callSiteFixups, removeForwarders, dryRun, propertyAccessors, cancellationToken)
@@ -1019,6 +1038,7 @@ public class CoreRefactoringService
             Forwarders = result.Forwarders,
             IntroducedFields = result.IntroducedFields,
             RemovedHolderFields = result.RemovedHolderFields,
+            RemovedReceiverFields = result.RemovedReceiverFields,
             RefusedMembers = result.RefusedMembers
         };
     }

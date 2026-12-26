@@ -14,7 +14,11 @@ public enum ForwarderReceiverKind
     StaticType,
 }
 
-public sealed record ForwarderMethod(IMethodSymbol Symbol, INamedTypeSymbol TargetType, ForwarderReceiverKind ReceiverKind, string? ReceiverFieldName, bool HasObsolete);
+/// <summary>ReceiverField is the old class's field the forwarder calls through; null for a static-type receiver.</summary>
+public sealed record ForwarderMethod(IMethodSymbol Symbol, INamedTypeSymbol TargetType, ForwarderReceiverKind ReceiverKind, IFieldSymbol? ReceiverField, bool HasObsolete)
+{
+    public string? ReceiverFieldName => ReceiverField?.Name;
+}
 
 /// <summary>A property whose getter (and setter, when present) forward to the same-named member of a holder: <c>X P => _f.P;</c>. HolderName is the private field (null for StaticType).</summary>
 public sealed record ForwarderProperty(IPropertySymbol Symbol, INamedTypeSymbol TargetType, ForwarderReceiverKind ReceiverKind, string? HolderName, bool HasGetter, bool HasSetter);
@@ -559,7 +563,7 @@ public static class ForwarderShapeReader
             && thisField.Type is INamedTypeSymbol thisFieldType
             && !invoked.IsStatic)
         {
-            return new ForwarderMethod(symbol, thisFieldType, ForwarderReceiverKind.ThisField, thisField.Name, hasObsolete);
+            return new ForwarderMethod(symbol, thisFieldType, ForwarderReceiverKind.ThisField, thisField, hasObsolete);
         }
 
         // _f.M(...) or Type.M(...)
@@ -572,7 +576,7 @@ public static class ForwarderShapeReader
                 && field.Type is INamedTypeSymbol fieldType
                 && !invoked.IsStatic)
             {
-                return new ForwarderMethod(symbol, fieldType, ForwarderReceiverKind.Field, field.Name, hasObsolete);
+                return new ForwarderMethod(symbol, fieldType, ForwarderReceiverKind.Field, field, hasObsolete);
             }
 
             if (receiverSymbol is INamedTypeSymbol staticType

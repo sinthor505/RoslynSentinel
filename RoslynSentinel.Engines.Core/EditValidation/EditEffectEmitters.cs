@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -56,6 +57,23 @@ public static class EditEffectEmitters
             foreach (var (display, docId, simpleName) in moved)
             {
                 OperationContext.Current?.RecordEffect(EditEffectKind.Moved, display, docId, simpleName, newName: null, newContainer, newFilePath);
+            }
+        };
+    }
+
+    /// <summary>
+    /// One Moved effect per symbol the caller already resolved, each with the file that declares it after the move (null when unknown).
+    /// The symbols are the old declarations, so their display names carry the old container.
+    /// </summary>
+    public static Action Moved(IWorkspaceManager workspaceManager, IReadOnlyList<(ISymbol Symbol, string? TargetFile)> moved, string? newContainer)
+    {
+        var solutionRoot = workspaceManager.GetSolutionRoot();
+        var rows = moved.Select(m => (Display: EditEffectNames.Display(m.Symbol), DocId: m.Symbol.GetDocumentationCommentId(), SimpleName: m.Symbol.Name, NewFile: m.TargetFile is null ? null : EditEffectNames.DisplayPath(m.TargetFile, solutionRoot))).ToList();
+        return () =>
+        {
+            foreach (var (display, docId, simpleName, newFile) in rows)
+            {
+                OperationContext.Current?.RecordEffect(EditEffectKind.Moved, display, docId, simpleName, newName: null, newContainer, newFile);
             }
         };
     }

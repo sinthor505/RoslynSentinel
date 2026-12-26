@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveMember removes the unused receiver field after forwarder removal - resolved (2026-12-25)
+
+MoveMember leaves the unused receiver field after forwarder removal (2026-12-19) - unparked 2026-12-25 (owner), done together with the moved-effect entry; only the opt-in `unresolvedSites` modes hit it; a field that is still referenced stays, with today's note naming it; fix is keeping the `IFieldSymbol` on `ForwarderMethod` and reusing `MemberEditEngine.RemoveMemberSetAsync` (refuses while referenced) from `ForwarderCleanup.CleanUpForwardersAsync`, code TODO at `CoreRefactoringService.cs` `MoveMemberWithForwardingAsync`; effort M
+
+Evidence: overnight batch H2 commit; MoveMemberUnresolvedSitesTests IntroduceThenForward_UnreferencedReceiverField_IsRemoved
+
+## A forwarding MoveMember records the move - resolved (2026-12-25)
+
+A forwarding `MoveMember` records the move (2026-12-25) - decided 2026-12-25 (owner): record a Moved effect for each forwarder the second phase actually removed, none for a forwarder that stays; `CoreRefactoringService.MoveMemberWithForwardingAsync`; do it with the leftover receiver field entry; effort M - [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)
+
+Evidence: overnight batch H2 commit; MoveMemberUnresolvedSitesTests IntroduceThenForward_*
+
 ## RetargetForwarderCallers refuses a dropped write and offers only fixups that can work - resolved (2026-12-25)
 
 RetargetForwarderCallers drops a write in a replaced receiver and offers fixups that cannot work (2026-12-25) - refuse when a replaced receiver holds an assignment or `++`/`--` (`ForwarderSiteRetargeter.RetargetSiteAsync`); list `callSiteFixups` keys only for reasons a fixup can resolve (`UnresolvedCallSiteGroup.FormatLine`); take it together with the lone-candidate entry; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

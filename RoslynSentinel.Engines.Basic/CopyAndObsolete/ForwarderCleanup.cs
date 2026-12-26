@@ -18,7 +18,7 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
-public sealed record CleanupResult(Solution Solution, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<RemovedHolderField> RemovedHolderFields);
+public sealed record CleanupResult(Solution Solution, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<RemovedHolderField> RemovedHolderFields, IReadOnlyList<ForwarderMethod> RemovedForwarders, IReadOnlyList<RemovedHolderField> RemovedReceiverFields);
 
 public static class ForwarderCleanup
 {
@@ -29,6 +29,7 @@ public static class ForwarderCleanup
     /// A forwarder that overrides, is overridden or implements an interface member is never removed, and an override is not marked.
     /// The forwarders are re-read from <paramref name="solutionAfterRetarget"/>; symbols of the original snapshot are not valid here.
     /// ForwarderName is the method name, or Name(ParamType, ...) (minimal display) when the old class declares several methods of that name.
+    /// A receiver field of a removed forwarder is removed too once nothing references it; an assignment counts as a reference.
     /// </summary>
     public static async Task<CleanupResult> RunAsync(Solution solutionAfterRetarget, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, IReadOnlyCollection<FilePathWrapper> touchedFiles, bool removeForwarders, CancellationToken cancellationToken)
     {
@@ -39,8 +40,11 @@ public static class ForwarderCleanup
         var removedFields = new List<RemovedHolderField>();
         var solution = await RemoveOldHolderFieldsAsync(solutionAfterRetarget, workspaceManager, oldClassFile, className, touchedFiles, removedFields, cancellationToken);
         var dispositions = new List<ForwarderDisposition>();
-        solution = await CleanUpForwardersAsync(solution, workspaceManager, oldClassFile, className, memberNames, removeForwarders, dispositions, cancellationToken);
-        return new CleanupResult(solution, dispositions, removedFields);
+        var removedForwarders = new List<ForwarderMethod>();
+        solution = await CleanUpForwardersAsync(solution, workspaceManager, oldClassFile, className, memberNames, removeForwarders, dispositions, removedForwarders, cancellationToken);
+        var removedReceiverFields = new List<RemovedHolderField>();
+        solution = await RemoveUnusedReceiverFieldsAsync(solution, workspaceManager, oldClassFile, className, removedForwarders, removedReceiverFields, cancellationToken);
+        return new CleanupResult(solution, dispositions, removedFields, removedForwarders, removedReceiverFields);
     }
 
     // D17: an old field is a field of the old class's type declared in a touched file (not inside the old class itself).
@@ -229,7 +233,7 @@ public static class ForwarderCleanup
             : null;
     }
 
-    private static async Task<Solution> CleanUpForwardersAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, bool removeForwarders, List<ForwarderDisposition> dispositions, CancellationToken cancellationToken)
+    private static async Task<Solution> CleanUpForwardersAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<string>? memberNames, bool removeForwarders, List<ForwarderDisposition> dispositions, List<ForwarderMethod> removedForwarders, CancellationToken cancellationToken)
     {
         var oldDocument = DocumentLookup.RequireDocument(solution, oldClassFile);
         var root = await oldDocument.GetSyntaxRootAsync(cancellationToken);
@@ -285,6 +289,7 @@ public static class ForwarderCleanup
             {
                 removals.Add(declaration);
                 targets.Add(declaration);
+                removedForwarders.Add(forwarder);
             }
             else if (!forwarder.HasObsolete && !forwarder.Symbol.IsOverride)
             {
@@ -305,6 +310,42 @@ public static class ForwarderCleanup
             current = removals.Contains(target)
                 ? await RemoveNodeAsync(current, oldDocument.Id, target, workspaceManager, cancellationToken)
                 : await AddObsoleteAsync(current, oldDocument.Id, target, obsoleteMessages[target], workspaceManager, cancellationToken);
+        }
+
+        return current;
+    }
+
+    // Removes each receiver field of a removed forwarder that nothing references any more. Any reference keeps it, an assignment
+    // included: unlike a D17 holder field, the assignment is the old class's own code.
+    // TODO: a receiver field that only a constructor assigns (the injected case) stays; decide whether to drop it with its assignment.
+    private static async Task<Solution> RemoveUnusedReceiverFieldsAsync(Solution solution, IWorkspaceManager workspaceManager, FilePathWrapper oldClassFile, string className, IReadOnlyList<ForwarderMethod> removedForwarders, List<RemovedHolderField> removedReceiverFields, CancellationToken cancellationToken)
+    {
+        var current = solution;
+        foreach (var fieldName in removedForwarders.Select(f => f.ReceiverFieldName).OfType<string>().Distinct(StringComparer.Ordinal))
+        {
+            // Each removal changes the document, so the declaration and symbol are read again per field.
+            var document = DocumentLookup.RequireDocument(current, oldClassFile);
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+            var model = await document.GetSemanticModelAsync(cancellationToken);
+            var classDeclaration = root is null ? null : FindClass(root, className);
+            var variable = classDeclaration?.Members.OfType<FieldDeclarationSyntax>()
+                .SelectMany(f => f.Declaration.Variables)
+                .FirstInOrderOrDefault(v => v.Identifier.ValueText == fieldName);
+            if (variable?.Parent?.Parent is not FieldDeclarationSyntax fieldDeclaration || model?.GetDeclaredSymbol(variable, cancellationToken) is not IFieldSymbol field)
+            {
+                continue;
+            }
+
+            var referenced = await SymbolFinder.FindReferencesAsync(field, current, cancellationToken);
+            if (referenced.Any(r => r.Locations.Any()))
+            {
+                continue;
+            }
+
+            // Removing the only declarator would leave an empty declaration, so the whole field declaration goes instead.
+            SyntaxNode target = fieldDeclaration.Declaration.Variables.Count == 1 ? fieldDeclaration : variable;
+            current = await RemoveNodeAsync(current, document.Id, target, workspaceManager, cancellationToken);
+            removedReceiverFields.Add(new RemovedHolderField(new FilePathWrapper(document.FilePath ?? document.Name, workspaceManager.GetSolutionRoot()), field.ContainingType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), field.Name));
         }
 
         return current;
