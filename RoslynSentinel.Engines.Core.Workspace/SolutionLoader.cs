@@ -85,6 +85,7 @@ internal sealed class SolutionLoader(
 
             var scope = await _kernel.EnterWriteAsync(loadToken);
             OpenTicket? ticket = null;
+            List<string>? previousLoadErrors = null;
             try
             {
                 var loadStopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -97,6 +98,7 @@ internal sealed class SolutionLoader(
                 // a failed or cancelled explicit load must not destroy a previously good solution.
                 // Same MSBuild properties as before: suppress NuGet audit (NU1901-NU1904), which blocks design-time loads.
                 var newWorkspace = MSBuildWorkspace.Create(WorkspaceOpenAndSwap.CreateMsBuildProperties());
+                previousLoadErrors = [.. _workspaceLoadErrors];
                 _workspaceLoadErrors.Clear();
                 var projectFailures = new ProjectLoadFailureCollector();
                 newWorkspace.RegisterWorkspaceFailedHandler((d) =>
@@ -135,7 +137,10 @@ internal sealed class SolutionLoader(
                         _logger.LogError(ex, "Failed to open solution '{SolutionPath}'. Some projects might not load correctly.", solutionPath);
                     }
                     _workspaceLoadErrors.Add($"Failed to open solution: {WorkspaceReloadCause.Sanitize(ex.Message)}");
-                    _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
+                    if (!KeepsAnotherSolution(solutionPath))
+                    {
+                        _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: hadUsableSolution);
+                    }
                     failureRecorded = true;
                     if (hadUsableSolution)
                     {
@@ -150,6 +155,14 @@ internal sealed class SolutionLoader(
                     {
                         _workspaceLoadErrors.Add($"Solution '{solutionPath}' opened but no projects were found. This often indicates MSBuild errors. Check server logs for details.");
                     }
+                }
+
+                // Another solution that opens with no project at all is a failed load: it must not replace the loaded one.
+                // A reload of the same solution still swaps it in below.
+                if (opened.ProjectIds.Count == 0 && KeepsAnotherSolution(solutionPath))
+                {
+                    newWorkspace.Dispose();
+                    throw LoadFailure(solutionPath, $"{DescribeLoadErrors()} The previously loaded solution is still active.");
                 }
 
                 if (!failureRecorded && projectFailures.HasFailures)
@@ -175,6 +188,8 @@ internal sealed class SolutionLoader(
                 {
                     if (!ReferenceEquals(_kernel.Workspace, newWorkspace))
                     {
+                        // Nothing was swapped, so the loaded solution keeps its own path.
+                        _kernel.SolutionPath = previousSolutionPath;
                         newWorkspace.Dispose();
                     }
                     throw;
@@ -191,7 +206,7 @@ internal sealed class SolutionLoader(
                     _editAttribution.EditEffects.Clear();
                 }
 
-                // NOTE: an open that succeeds with zero projects still replaces a previously good solution; the load then throws below, so the failure is reported, not silent.
+                // NOTE: a reload that succeeds with zero projects still replaces the previously good solution; the load then throws below, so the failure is reported, not silent.
                 var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
                 // The repo whose commits decide binary staleness is the loaded solution's, not the binary's location.
                 ServerBinaryStaleness.LoadedSolutionDirectory = solutionDirectory;
@@ -235,9 +250,19 @@ internal sealed class SolutionLoader(
             }
             catch
             {
-                // Noted while the write lock is still held: an older reload waiting for it must keep this failure recorded.
-                if (ticket is not null)
+                if (KeepsAnotherSolution(solutionPath))
                 {
+                    // The failed load says nothing about the loaded solution: its load errors come back, and no failed open is
+                    // noted, so its own pending reload still counts as a full success.
+                    if (previousLoadErrors is not null)
+                    {
+                        _workspaceLoadErrors.Clear();
+                        _workspaceLoadErrors.AddRange(previousLoadErrors);
+                    }
+                }
+                else if (ticket is not null)
+                {
+                    // Noted while the write lock is still held: an older reload waiting for it must keep this failure recorded.
                     _openAndSwap.NoteOpenFailed(ticket);
                 }
                 throw;
@@ -257,13 +282,16 @@ internal sealed class SolutionLoader(
             {
                 Facts = [new SolutionNotLoadedHint(SolutionNotLoadedHintKey.CancelledAfterTimeout, Math.Max(1, retrySeconds), solutionPath)],
             };
-            _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: _kernel.Solution is { ProjectIds.Count: > 0 });
+            if (!KeepsAnotherSolution(solutionPath))
+            {
+                _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), timeoutException, oldWorkspaceKept: _kernel.Solution is { ProjectIds.Count: > 0 });
+            }
             throw timeoutException;
         }
         catch (Exception ex)
         {
             failure = WorkspaceReloadCause.Sanitize(ex.Message);
-            if (!failureRecorded)
+            if (!failureRecorded && !KeepsAnotherSolution(solutionPath))
             {
                 _loadTracker.RecordReloadFailure(trigger, Path.GetFileName(solutionPath), ex, oldWorkspaceKept: _kernel.Solution is { ProjectIds.Count: > 0 });
             }
@@ -281,6 +309,13 @@ internal sealed class SolutionLoader(
             _loadTracker.EndLoadTracking(terminal, failure);
         }
     }
+
+    // True while a usable solution other than the requested one is loaded: a failed load of the requested one then says
+    // nothing about the loaded one, so it records no reload failure and leaves its load errors.
+    private bool KeepsAnotherSolution(string solutionPath)
+        => _kernel.Solution is { ProjectIds.Count: > 0 }
+           && _kernel.SolutionPath is { } loaded
+           && !SolutionPathResolver.IsSameSolutionFile(loaded, solutionPath);
 
     // A path that does not exist stays a lookup miss; one that exists and will not open is a load failure.
     private static SentinelException LoadFailure(string solutionPath, string detail) => Path.Exists(solutionPath)

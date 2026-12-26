@@ -63,6 +63,30 @@ public class FailureMessageNextStepTests
     }
 
     [Test]
+    public async Task LoadSolution_OtherSolutionLoadedAndNewOneBroken_OffersNoReloadOfTheBrokenFileAsync()
+    {
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.LoadException = new SolutionLoadFailedException("Solution 'Broken.sln' failed to load: no projects were found.");
+        var directory = Directory.CreateTempSubdirectory("loadfailedother").FullName;
+        var broken = Path.Combine(directory, "Broken.sln");
+        await File.WriteAllTextAsync(broken, "this is not a solution file");
+        workspaceManager.SolutionPath = Path.Combine(directory, "Loaded.sln");
+        workspaceManager.LoadStatusOverride = SolutionLoadStatus.Loaded;
+        var workspaceTools = BuildTools(workspaceManager);
+        try
+        {
+            var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: broken));
+
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.LoadFailed), result.Message);
+            Assert.That(result.Facts.OfType<WorkspaceReloadHint>(), Is.Empty);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task LoadSolution_ExistingFileThatCannotOpen_IsLoadFailedAsync()
     {
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();

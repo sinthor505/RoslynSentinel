@@ -288,6 +288,9 @@ public class WorkspaceManagementService
     public async Task<object> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
         bool forceReload = false, int timeoutSeconds = 30, CancellationToken cancellationToken = default)
     {
+        // True when a usable solution other than the requested one is loaded: it stays loaded if this load fails, so the
+        // failure offers no reload of the requested file (it would fail the same way).
+        var otherSolutionLoaded = false;
         try
         {
             if (timeoutSeconds < 1 || timeoutSeconds > 3600)
@@ -312,6 +315,10 @@ public class WorkspaceManagementService
                     Facts = [new WorkspaceReloadHint(currentPath)]
                 };
             }
+
+            otherSolutionLoaded = _workspaceManager.SolutionLoadStatus == SolutionLoadStatus.Loaded
+                && !IsAlreadyLoadedPath(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath, out var loadedBefore)
+                && loadedBefore is not null;
 
             // A project added since the last load (or a fresh checkout) has no obj/project.assets.json; Build restores into a
             // throwaway path, so only an explicit restore here lets the load see it. Restore time is not part of the load
@@ -360,7 +367,9 @@ public class WorkspaceManagementService
         {
             throw new SolutionLoadFailedException($"LoadSolution '{solutionPath}' {ex.Message}", ex)
             {
-                Facts = [.. ex.Facts, new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
+                Facts = otherSolutionLoaded
+                    ? ex.Facts
+                    : [.. ex.Facts, new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
             };
         }
         catch (Exception ex) when (ex is not SentinelException)
@@ -368,7 +377,9 @@ public class WorkspaceManagementService
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
             throw new OperationBlockedException(FailureCode.Exception, $"LoadSolution '{solutionPath}' failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)} The server log holds the MSBuild errors.", ex)
             {
-                Facts = [new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
+                Facts = otherSolutionLoaded
+                    ? []
+                    : [new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
             };
         }
     }

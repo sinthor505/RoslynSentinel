@@ -399,6 +399,54 @@ public class WorkspaceReloadTrackingTests
         Assert.That(afterReload, Is.EqualTo(baselineUpdatedDuringOpen ? "recorded-during-open" : loadedHash));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FailedLoadOfAnotherSolution_LeavesTheLoadedOneUsable(bool openReturnsNoProjects)
+    {
+        var csPath = Path.Combine(_projectDir, "Foo.cs");
+        const string original = "public class Foo { }";
+        const string updated = "public class Foo { public int X { get; set; } }";
+        File.WriteAllText(csPath, original);
+        File.WriteAllText(_csprojPath, OriginalCsproj);
+        _manager.OpenSolutionOverride = (_, _, _) => Task.FromResult(
+            TestSolutionBuilder.CreateSolutionWithProject("TestProj", _csprojPath, [("Foo.cs", original, csPath)]));
+        await _manager.LoadSolutionAsync(_csprojPath, CancellationToken.None);
+        var before = _manager.CurrentSolution;
+        var loadErrorsBefore = _manager.Status.GetWorkspaceLoadErrors();
+        var otherPath = Path.Combine(_projectDir, "Broken.slnx");
+        File.WriteAllText(otherPath, "not a solution");
+        _manager.OpenSolutionOverride = openReturnsNoProjects
+            ? (ws, _, _) => Task.FromResult(ws.CurrentSolution)
+            : (_, _, _) => Task.FromException<Solution>(new InvalidOperationException("broken file"));
+
+        var thrown = await Assert.CatchAsync(() => _manager.LoadSolutionAsync(otherPath, CancellationToken.None));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(thrown, Is.Not.Null);
+            Assert.That(_manager.CurrentSolution, Is.SameAs(before));
+            Assert.That(_manager.SolutionPath, Is.EqualTo(_csprojPath));
+            Assert.That(_manager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loaded));
+            Assert.That(_manager.LoadTracking.ReloadFailure, Is.Null, "the loaded solution must not be flagged stale");
+            Assert.That(_manager.Status.GetWorkspaceLoadErrors(), Is.EqualTo(loadErrorsBefore));
+        }
+
+        await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [csPath] = updated });
+        Assert.That(await File.ReadAllTextAsync(csPath), Is.EqualTo(updated));
+    }
+
+    [Test]
+    public async Task FailedReloadOfTheSameSolution_FlagsItStale()
+    {
+        await LoadFixtureSolutionAsync();
+        _manager.OpenSolutionOverride = (_, _, _) =>
+            Task.FromException<Solution>(new InvalidOperationException("broken file"));
+
+        await Assert.CatchAsync(() => _manager.LoadSolutionAsync(_csprojPath, CancellationToken.None));
+
+        Assert.That(_manager.LoadTracking.ReloadFailure?.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ExplicitLoad));
+    }
+
     // Loads the fixture csproj through the real load path with an ungated open, so the manager has a workspace and a
     // SolutionPath and the post-write reload is armed.
     private async Task LoadFixtureSolutionAsync()
