@@ -760,7 +760,7 @@ internal class UsageTargetResolver
 
             if (selection.Name is { } entry)
             {
-                left = left.Where(s => MethodDeclaration(s) is { } method && SignatureEntries.MatchesSignature(method, entry)).ToList();
+                left = SignatureEntries.SelectBySignature(left, entry, MethodDeclaration, s => s as IMethodSymbol);
             }
 
             if (selection.ContextSnippet is { } snippet)
@@ -1037,32 +1037,38 @@ internal class UsageTargetResolver
     }
 
     // The signature and symbolKind selectors. A signature matches only a written method or constructor declaration, so
-    // neither a type nor a primary constructor passes it; a static constructor is never selected.
-    private static bool PassesSelectors(UsageTargetQuery query, ISymbol symbol)
+    // neither a type nor a primary constructor passes it; a static constructor is never selected. The signature is applied to
+    // the whole list: matches as written win over matches that differ in nullable annotations alone.
+    private static List<T> PassingSelectors<T>(UsageTargetQuery query, IReadOnlyList<T> items, Func<T, ISymbol> symbolOf)
     {
-        if (query.SignatureEntry is { } entry
-            && (symbol is IMethodSymbol { MethodKind: MethodKind.StaticConstructor }
-                || !symbol.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is BaseMethodDeclarationSyntax method && SignatureEntries.MatchesSignature(method, entry))))
-        {
-            return false;
-        }
+        var signed = query.SignatureEntry is { } entry
+            ? SignatureEntries.SelectBySignature(
+                items,
+                entry,
+                item => symbolOf(item) is IMethodSymbol { MethodKind: not MethodKind.StaticConstructor } method
+                    ? method.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<BaseMethodDeclarationSyntax>().FirstInOrderOrDefault()
+                    : null,
+                item => symbolOf(item) as IMethodSymbol)
+            : items;
 
-        return query.SymbolKind switch
-        {
-            SymbolKindFilter.type => symbol is INamedTypeSymbol,
-            SymbolKindFilter.method => symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.Constructor },
-            SymbolKindFilter.property => symbol is IPropertySymbol,
-            SymbolKindFilter.field => symbol is IFieldSymbol,
-            SymbolKindFilter.@event => symbol is IEventSymbol,
-            _ => true,
-        };
+        return signed
+            .Where(item => query.SymbolKind switch
+            {
+                SymbolKindFilter.type => symbolOf(item) is INamedTypeSymbol,
+                SymbolKindFilter.method => symbolOf(item) is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.Constructor },
+                SymbolKindFilter.property => symbolOf(item) is IPropertySymbol,
+                SymbolKindFilter.field => symbolOf(item) is IFieldSymbol,
+                SymbolKindFilter.@event => symbolOf(item) is IEventSymbol,
+                _ => true,
+            })
+            .ToList();
     }
 
     // Keeps the matches the selectors accept; nothing left of a non-empty set is a miss that carries the rows the name does match.
     private static List<SemanticSymbolCandidate> ApplySelectors(
         UsageTargetQuery query, IReadOnlyList<SemanticSymbolCandidate> matches, Func<IReadOnlyList<AmbiguousCandidate>> rows, bool atSnippet = false)
     {
-        var kept = matches.Where(c => PassesSelectors(query, c.Symbol)).ToList();
+        var kept = PassingSelectors(query, matches, c => c.Symbol);
         if (kept.Count > 0 || matches.Count == 0)
         {
             return kept;
@@ -1178,8 +1184,10 @@ internal class UsageTargetResolver
             var matches = SnippetLookup.Resolve(text, query.ContextSnippet!, query.LineBefore, query.LineAfter).Matches;
             var selected = DeclaredCandidates(model, declarations.Select(c => c.Node).ToList(), query.SymbolName, cancellationToken)
                 .Select(d => d.Candidate.Symbol)
-                .Where(symbol => PassesSelectors(query, symbol) && symbol.Locations.Any(location => location.SourceTree == root.SyntaxTree
+                .Where(symbol => symbol.Locations.Any(location => location.SourceTree == root.SyntaxTree
                     && matches.Any(match => location.SourceSpan.Start >= match.Start && location.SourceSpan.Start < match.Start + match.Length)))
+                .ToList();
+            selected = PassingSelectors(query, selected, symbol => symbol)
                 .DistinctBy(DeclarationKey)
                 .Take(2)
                 .ToList();

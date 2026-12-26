@@ -291,13 +291,19 @@ public class WorkspaceReadNavigationService
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
         var message = $"No overload of '{bareName}' matches '{signatureEntry}' (searched '{requestedFilePath}'{narrowed}).";
         var facts = new List<IEngineHint>();
-        if (declared is [var firstDeclared, ..])
+        if (declared.Count > 0)
         {
             message += $" Declared: {string.Join("; ", declared)}.";
-            facts.Add(new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = firstDeclared, ContainerName = string.IsNullOrWhiteSpace(containerName) ? null : containerName }));
         }
 
-        return new NotFoundException(message, MissingTargetKinds.Method, bareName, candidates: BuildCandidateRows(named, requestedFilePath)) { Facts = facts };
+        // A signature shared by several declarations would be refused as ambiguous, so only one that selects alone is retried.
+        if (declared.FirstInOrderOrDefault(entry => named.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1) is { } unique)
+        {
+            facts.Add(new RetryTargetHint(new RoslynSentinel.Common.Resolution.CandidateSelection { Name = unique, ContainerName = string.IsNullOrWhiteSpace(containerName) ? null : containerName }));
+        }
+
+        var rows = BuildCandidateRows(named, requestedFilePath).Select((row, i) => SignatureEntries.NameBySignature(row, named[i], named)).ToList();
+        return new NotFoundException(message, MissingTargetKinds.Method, bareName, candidates: rows) { Facts = facts };
     }
 
     /// <summary>
@@ -383,7 +389,8 @@ public class WorkspaceReadNavigationService
         var named = matches;
         if (signatureEntry is not null)
         {
-            matches = matches.Where(m => SignatureEntries.MatchesSignature(m, signatureEntry)).ToList();
+            var model = await document.GetSemanticModelAsync(cancellationToken);
+            matches = SignatureEntries.SelectBySignature(matches, signatureEntry, m => m, m => model?.GetDeclaredSymbol(m, cancellationToken) as IMethodSymbol);
         }
 
         var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;

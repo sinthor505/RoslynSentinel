@@ -40,6 +40,7 @@ public static class MemberSelection
     // Why a second matcher exists: SignatureOf prints type parameters and NormalizeSignatureEntry keeps parameter names,
     // which MoveMember/ExtractMembers entries and their pinned tests rely on; MatchesSignature accepts loose entries
     // (Run(int x), Run(int)).
+    // TODO: memberNames signatures still compare nullable reference annotations as written; SignatureEntries.SelectBySignature ignores them but needs symbols.
     /// <summary>
     /// The canonical printed signature of a method: identifier, type-parameter list, "(", parameters joined by ", ", ")".
     /// Each parameter is its modifiers in source order and its type text as written; names and defaults are omitted.

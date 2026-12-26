@@ -250,7 +250,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>(), Is.Empty, "A shared signature picks neither and the plain name would be refused as ambiguous.");
         var rows = result.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
-        Assert.That(rows.Select(r => (r.Selections!.Single().Name, r.Selections!.Single().ContainerName)), Is.EquivalentTo(new[] { ("Run", "First"), ("Run", "Second") }));
+        Assert.That(rows.Select(r => (r.Selections!.Single().Name, r.Selections!.Single().ContainerName)), Is.EquivalentTo(new[] { ("Run(int)", "First"), ("Run(int)", "Second") }));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 }

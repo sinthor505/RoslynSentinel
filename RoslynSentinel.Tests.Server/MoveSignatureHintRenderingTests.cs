@@ -211,13 +211,13 @@ public class MoveSignatureHintRenderingTests
         foreach (var containerName in new[] { "First", "Second" })
         {
             var call = calls.Single(c => c.Contains($"containerName: \"{containerName}\"", StringComparison.Ordinal));
-            Assert.That(call, Does.StartWith("ChangeSignature(").And.Contain("methodName: \"Run\""));
+            Assert.That(call, Does.StartWith("ChangeSignature(").And.Contain("methodName: \"Run(int)\""));
 
             using var fresh = InMemoryWorkspace.Create(("Sample.cs", source));
             var freshPath = fresh.PathOf("Sample.cs");
             var freshTools = Support.Basic.TestTools.CoreRefactoringTools(fresh.Manager);
 
-            using var replay = await RunAsync("ChangeSignature", async () => await freshTools.ChangeSignatureTool(reason: "test message", freshPath, "Run", parameters, containerName: containerName));
+            using var replay = await RunAsync("ChangeSignature", async () => await freshTools.ChangeSignatureTool(reason: "test message", freshPath, "Run(int)", parameters, containerName: containerName));
 
             AssertSucceeded(replay);
         }

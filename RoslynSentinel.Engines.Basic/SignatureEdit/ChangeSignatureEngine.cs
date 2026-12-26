@@ -35,7 +35,7 @@ public class ChangeSignatureEngine
     /// The method or constructor ChangeSignatureAsync would edit for these arguments (null when none matches), resolved exactly as ChangeSignatureAsync does:
     /// an ambiguous name or an unmatched snippet throws the usual typed error.
     /// </summary>
-    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName = null, string? signatureEntry = null)
+    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName = null, string? signatureEntry = null, int requiredParameterCount = 0)
     {
         // BaseMethodDeclarationSyntax covers both ordinary methods and constructors, so a
         // constructor target (matched by its class name, same as GetMethodSource/LocateSymbol
@@ -55,11 +55,16 @@ public class ChangeSignatureEngine
         {
             var filtered = methodMatches
                 .Where(m => string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(m, containerName))
-                .Where(m => signatureEntry is null || SignatureEntries.MatchesSignature(m, signatureEntry))
                 .ToList();
+            if (signatureEntry is not null)
+            {
+                var model = await document.GetSemanticModelAsync(cancellationToken);
+                filtered = SignatureEntries.SelectBySignature(filtered, signatureEntry, m => m, m => model?.GetDeclaredSymbol(m, cancellationToken) as IMethodSymbol);
+            }
+
             if (filtered.Count == 0 && methodMatches.Count > 0)
             {
-                throw await BuildSignatureNarrowingMissAsync(document, methodName, filePath, containerName, signatureEntry, methodMatches, root, cancellationToken);
+                throw await BuildSignatureNarrowingMissAsync(document, methodName, filePath, containerName, signatureEntry, methodMatches, root, requiredParameterCount, cancellationToken);
             }
 
             narrowedByFilter = methodMatches.Count > 0;
@@ -94,8 +99,9 @@ public class ChangeSignatureEngine
     /// <summary>
     /// The not-found error for a container or signature entry that matches none of the declarations named methodName: names the declared signatures,
     /// reports the changed inputs of the next call and attaches the declarations as candidates. Nothing is changed.
+    /// A declaration with fewer than requiredParameterCount parameters cannot take the call's parameters, so neither the retry nor its row offers it.
     /// </summary>
-    private static async Task<NotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
+    private static async Task<NotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, int requiredParameterCount, CancellationToken cancellationToken)
     {
         var target = $"'{methodName}'"
             + (string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in '{containerName}'")
@@ -109,20 +115,34 @@ public class ChangeSignatureEngine
             ? unfilteredMatches.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
             : unfilteredMatches.ToList();
         var pool = scoped.Count > 0 ? scoped : unfilteredMatches;
-        // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
-        var uniqueEntry = pool.Select(SignatureEntries.SignatureEntryOf).OfType<string>()
-            .FirstInOrderOrDefault(entry => pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1);
-        // With several declarations and no unique signature, the plain name alone would be refused as ambiguous: no retry then, the candidate rows carry the calls.
-        IReadOnlyList<IEngineHint> facts = uniqueEntry is null && pool.Count > 1
-            ? []
-            : [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = uniqueEntry ?? methodName }, hasContainer && scoped.Count == 0 ? ["containerName"] : [])];
+
+        bool Fits(BaseMethodDeclarationSyntax declaration) => declaration.ParameterList.Parameters.Count >= requiredParameterCount;
+
+        // The retry changes methodName only, so it is offered when exactly one declaration can take the call's parameters and its signature
+        // selects it alone; containerName is dropped only when it narrowed nothing. Otherwise the candidate rows carry the calls.
+        IReadOnlyList<IEngineHint> facts = [];
+        if (pool.Where(Fits).ToList() is [var onlyFit]
+            && SignatureEntries.SignatureEntryOf(onlyFit) is { } entry
+            && pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1)
+        {
+            facts = [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = entry }, hasContainer && scoped.Count == 0 ? ["containerName"] : [])];
+        }
+
+        var indexNote = unfilteredMatches.All(Fits)
+            ? string.Empty
+            : $" The call's parameters use originalIndex {requiredParameterCount - 1}, so only a declaration with at least {requiredParameterCount} parameters can take them.";
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
-        // Each row's call must also drop the signature that matched nothing, so it names the plain method next to the row's own selector.
+        // Each row's call names the row's own signature, never the one that matched nothing; a row that cannot take the parameters has no call that selects it.
         var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString())
-            .Select(row => row with { Selections = row.Selections?.Select(selection => selection with { Name = methodName }).ToList() })
+            .Select((row, i) => Fits(unfilteredMatches[i])
+                ? SignatureEntries.NameBySignature(row, unfilteredMatches[i], unfilteredMatches)
+                : row with
+                {
+                    Selections = null
+                })
             .ToList();
-        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed.", MissingTargetKinds.Method, methodName, candidates: candidates) { Facts = facts };
+        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote}{indexNote} Nothing was changed.", MissingTargetKinds.Method, methodName, candidates: candidates) { Facts = facts };
     }
 
     /// <summary>
@@ -198,7 +218,7 @@ public class ChangeSignatureEngine
     /// The member ChangeSignatureAsync would edit for these arguments, as a symbol on the committed solution; null when nothing matches.
     /// The lookup, and the typed errors for an ambiguous name or an unmatched snippet, are those of ChangeSignatureAsync.
     /// </summary>
-    public async Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken)
+    public async Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken, int requiredParameterCount = 0)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -208,7 +228,7 @@ public class ChangeSignatureEngine
             return null;
         }
 
-        var (methodDecl, primaryType) = await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry);
+        var (methodDecl, primaryType) = await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry, requiredParameterCount);
         if (methodDecl is null && primaryType is null)
         {
             return null;
@@ -233,9 +253,9 @@ public class ChangeSignatureEngine
     /// The method or constructor declaration ChangeSignature edits for these arguments or, when no declaration has that name, the type
     /// whose primary constructor carries the parameter list. Both are null when nothing matches.
     /// </summary>
-    private static async Task<(BaseMethodDeclarationSyntax? Method, TypeDeclarationSyntax? PrimaryType)> FindMethodOrPrimaryConstructorAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName, string? signatureEntry)
+    private static async Task<(BaseMethodDeclarationSyntax? Method, TypeDeclarationSyntax? PrimaryType)> FindMethodOrPrimaryConstructorAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName, string? signatureEntry, int requiredParameterCount)
     {
-        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry, requiredParameterCount: requiredParameterCount);
         if (methodDecl != null)
         {
             return (methodDecl, null);
@@ -246,9 +266,13 @@ public class ChangeSignatureEngine
         {
             // containerName stays when several types of this name have a primary constructor: without it the repeated call would be refused as ambiguous.
             var sameName = root.DescendantNodes().OfType<TypeDeclarationSyntax>().Count(type => type.Identifier.Text == methodName && type.ParameterList != null);
-            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor.", MissingTargetKinds.Method, methodName)
+            var fits = (primaryType.ParameterList?.Parameters.Count ?? 0) >= requiredParameterCount;
+            var next = fits
+                ? $"The same call with methodName '{methodName}' (no parameter types) edits the primary constructor."
+                : $"The call's parameters use originalIndex {requiredParameterCount - 1}, which the primary constructor does not have.";
+            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. {next}", MissingTargetKinds.Method, methodName)
             {
-                Facts = [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = methodName }, sameName == 1 ? ["containerName"] : [])],
+                Facts = fits ? [new RetryInputsHint(new Dictionary<string, string> { ["methodName"] = methodName }, sameName == 1 ? ["containerName"] : [])] : [],
             };
         }
 
@@ -581,7 +605,8 @@ public class ChangeSignatureEngine
         // wrapper (a primary constructor cannot carry one) differ, and a record is decided by RecordPolicyRefusal.
         // The renamed solution need not match the caller's snippet or signature, so there the target is found by its documentation comment id.
         var (methodDecl, primaryType) = renamedBase is null
-            ? await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry)
+            ? await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry,
+                parameters.OfType<ExistingParameterSpec>().Select(spec => spec.OriginalIndex + 1).DefaultIfEmpty(0).Max())
             : await ChangeSignatureRenamedBase.LocateAsync(document, renamedBase.TargetDocCommentId, cancellationToken);
         if (methodDecl == null)
         {

@@ -401,7 +401,8 @@ public class CoreRefactoringService
 
         // A kept entry with a name may be a rename, and one with a type may be a retype: either way the target is resolved here, so RefuseTypeChange also covers primary constructors (which have no targetShape below).
         var target = parameters.Any(p => p.OriginalIndex is not null && (!string.IsNullOrWhiteSpace(p.Name) || !string.IsNullOrWhiteSpace(p.Type)))
-            ? await _changeSignatureEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
+            ? await _changeSignatureEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken,
+                specs.OfType<ExistingParameterSpec>().Select(spec => spec.OriginalIndex + 1).DefaultIfEmpty(0).Max())
             : null;
         ParameterRenameStageResult? renameStage = null;
         List<ParameterRename> renames = [];

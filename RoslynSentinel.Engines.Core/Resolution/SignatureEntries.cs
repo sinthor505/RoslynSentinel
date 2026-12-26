@@ -1,6 +1,10 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis;
+
+using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Engines.Core.Resolution;
 
@@ -81,6 +85,136 @@ public static class SignatureEntries
         var declaredKeys = declaration.ParameterList.Parameters.Select(ParameterKey).ToList();
         return entryKeys.SequenceEqual(declaredKeys, StringComparer.Ordinal);
     }
+
+    /// <summary>
+    /// The candidates a signature entry selects. Those whose declaration matches as written
+    /// (<see cref="MatchesSignature"/>) win; only when none does, those that differ from the entry in nullable reference
+    /// annotations alone, at any depth (<c>Run(Action&lt;string&gt;)</c> selects <c>Run(Action&lt;string&gt;?)</c>).
+    /// <c>int</c> and <c>int?</c> are different types and never select each other. The second tier needs the candidate's
+    /// symbol; a candidate whose <paramref name="symbol"/> is null can only match as written.
+    /// </summary>
+    public static List<T> SelectBySignature<T>(
+        IReadOnlyList<T> candidates, string signatureEntry, Func<T, BaseMethodDeclarationSyntax?> declaration, Func<T, IMethodSymbol?> symbol)
+    {
+        var exact = candidates.Where(c => declaration(c) is { } node && MatchesSignature(node, signatureEntry)).ToList();
+        if (exact.Count > 0)
+        {
+            return exact;
+        }
+
+        return candidates
+            .Where(c => declaration(c) is { } node && symbol(c) is { } method && MatchesIgnoringNullableAnnotations(node, method, signatureEntry))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The row with every retry selection naming the declaration's own signature entry, so a retry keeps the parameter types.
+    /// A row without a selection gets the entry alone when no other declaration in <paramref name="all"/> matches it.
+    /// </summary>
+    public static AmbiguousCandidate NameBySignature(AmbiguousCandidate row, BaseMethodDeclarationSyntax declaration, IReadOnlyList<BaseMethodDeclarationSyntax> all)
+    {
+        if (SignatureEntryOf(declaration) is not { } entry)
+        {
+            return row;
+        }
+
+        if (row.Selections is { Count: > 0 } selections)
+        {
+            return row with { Selections = selections.Select(selection => selection with { Name = entry }).ToList() };
+        }
+
+        return all.Count(other => MatchesSignature(other, entry)) == 1
+            ? row with
+            {
+                Selections = new List<CandidateSelection> { new() { Name = entry } }
+            }
+            : row;
+    }
+
+    private static bool MatchesIgnoringNullableAnnotations(BaseMethodDeclarationSyntax declaration, IMethodSymbol method, string signatureEntry)
+    {
+        var open = signatureEntry.IndexOf('(');
+        var close = signatureEntry.LastIndexOf(')');
+        if (declaration is not (MethodDeclarationSyntax or ConstructorDeclarationSyntax) || open < 0 || close < open)
+        {
+            return false;
+        }
+
+        var written = SyntaxFactory.ParseParameterList("(" + signatureEntry.Substring(open + 1, close - open - 1) + ")").Parameters;
+        var declared = declaration.ParameterList.Parameters;
+        if (written.Count != declared.Count || method.Parameters.Length != declared.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < declared.Count; i++)
+        {
+            if (written[i].Type is not { } writtenType || declared[i].Type is not { } declaredType
+                || ModifierKey(written[i]) != ModifierKey(declared[i])
+                || !SameType(writtenType, declaredType, method.Parameters[i].Type))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Walks the written and declared type syntax together; the declared symbol says whether a '?' is an annotation
+    // (reference type or type parameter not constrained to a value type) or makes another type (Nullable<T>).
+    private static bool SameType(TypeSyntax written, TypeSyntax declared, ITypeSymbol symbol)
+    {
+        var writtenNullable = written as NullableTypeSyntax;
+        var declaredNullable = declared as NullableTypeSyntax;
+        if (writtenNullable is not null || declaredNullable is not null)
+        {
+            if (symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            {
+                return writtenNullable is not null && declaredNullable is not null
+                    && SameType(writtenNullable.ElementType, declaredNullable.ElementType, ((INamedTypeSymbol)symbol).TypeArguments[0]);
+            }
+
+            var annotationOnly = symbol.IsReferenceType || symbol is ITypeParameterSymbol { IsValueType: false };
+            if ((writtenNullable is null || declaredNullable is null) && !annotationOnly)
+            {
+                return false;
+            }
+
+            return SameType(writtenNullable?.ElementType ?? written, declaredNullable?.ElementType ?? declared, symbol);
+        }
+
+        switch (written, declared, symbol)
+        {
+            case (ArrayTypeSyntax writtenArray, ArrayTypeSyntax declaredArray, IArrayTypeSymbol array):
+                return Normalize(writtenArray.RankSpecifiers[0].ToString()) == Normalize(declaredArray.RankSpecifiers[0].ToString())
+                    && SameType(ElementOf(writtenArray), ElementOf(declaredArray), array.ElementType);
+            case (GenericNameSyntax writtenGeneric, GenericNameSyntax declaredGeneric, INamedTypeSymbol generic):
+                var writtenArguments = writtenGeneric.TypeArgumentList.Arguments;
+                var declaredArguments = declaredGeneric.TypeArgumentList.Arguments;
+                return writtenGeneric.Identifier.Text == declaredGeneric.Identifier.Text
+                    && writtenArguments.Count == declaredArguments.Count
+                    && generic.TypeArguments.Length == declaredArguments.Count
+                    && Enumerable.Range(0, declaredArguments.Count).All(i => SameType(writtenArguments[i], declaredArguments[i], generic.TypeArguments[i]));
+            case (QualifiedNameSyntax writtenQualified, QualifiedNameSyntax declaredQualified, _):
+                return Normalize(writtenQualified.Left.ToString()) == Normalize(declaredQualified.Left.ToString())
+                    && SameType(writtenQualified.Right, declaredQualified.Right, symbol);
+            case (TupleTypeSyntax writtenTuple, TupleTypeSyntax declaredTuple, INamedTypeSymbol { IsTupleType: true } tuple):
+                return writtenTuple.Elements.Count == declaredTuple.Elements.Count
+                    && tuple.TupleElements.Length == declaredTuple.Elements.Count
+                    && Enumerable.Range(0, declaredTuple.Elements.Count).All(i =>
+                        writtenTuple.Elements[i].Identifier.Text == declaredTuple.Elements[i].Identifier.Text
+                        && SameType(writtenTuple.Elements[i].Type, declaredTuple.Elements[i].Type, tuple.TupleElements[i].Type));
+            default:
+                return Normalize(written.ToString()) == Normalize(declared.ToString());
+        }
+    }
+
+    // The type one array level down: string[]?[] gives string[]?, and string[][] gives string[].
+    private static TypeSyntax ElementOf(ArrayTypeSyntax array) =>
+        array.RankSpecifiers.Count == 1 ? array.ElementType : array.WithRankSpecifiers(array.RankSpecifiers.RemoveAt(0));
+
+    private static string ModifierKey(ParameterSyntax parameter) =>
+    string.Join(" ", parameter.Modifiers.Where(m => m.Text is "ref" or "out" or "in" or "params" or "this").Select(m => m.Text));
 
     /// <summary>
     /// The printed signature of a method or constructor in the form retry hints and not-found lists use:

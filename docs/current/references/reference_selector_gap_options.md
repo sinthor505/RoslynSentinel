@@ -26,8 +26,10 @@ Most real ambiguities are overloads in one type, then the same name in different
 | `docCommentId` from `Search(mode: symbol)` | `RenameSymbol`, `PreviewRenameImpact`, `DeleteUnusedSymbol` | the caller already holds an exact symbol id |
 | `candidateId` (not built) | none; parked in [idea_short_symbol_ids](../ideas/idea_short_symbol_ids.md) | only as an arm of a selector eval |
 
-A signature entry is matched by `SignatureEntries.MatchesSignature`
-(`RoslynSentinel.Engines.Core/Resolution/SignatureEntries.cs`); `MemberSelection.MatchesSignature` forwards to it.
+A signature entry is selected by `SignatureEntries.SelectBySignature`
+(`RoslynSentinel.Engines.Core/Resolution/SignatureEntries.cs`): declarations matching as written win; otherwise those
+differing only in nullable reference annotations (`int` and `int?` stay different). `MemberSelection` (MoveMember and
+ExtractMembers `memberNames`) has its own as-written matcher.
 
 With `preferredTarget` omitted, `ReadFile(memberName)` and `Member(view)` are strict by default. The startup setting
 `--member-read-default` / `ROSLYNSENTINEL_MEMBER_READ_DEFAULT` (`strict` or `class`) changes that default; it is not a tool

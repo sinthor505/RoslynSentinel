@@ -107,6 +107,26 @@ public class UsageSelectorEngineTests
 
     [TestCase(null)]
     [TestCase(FileName)]
+    public async Task Callers_SignatureWithoutAnnotation_SelectsAnnotatedOverload(string? filePath)
+    {
+        using var h = Create("""
+        #nullable enable
+        public class Worker
+        {
+            public void Run(int x) { }
+            public void Run(string? s) { }
+            public void CallInt() { Run(1); }
+            public void CallString() { Run("a"); }
+        }
+        """);
+
+        var hits = await h.Engine.FindCallersWithTargetAsync(filePath, "Run", signatureEntry: Entry("Run(string)"));
+
+        Assert.That(hits.Items.Select(c => c.CallerMethod), Is.EqualTo(new[] { "CallString" }));
+    }
+
+    [TestCase(null)]
+    [TestCase(FileName)]
     public async Task Callers_SnippetMatchingBothOverloads_SignatureNarrows(string? filePath)
     {
         using var h = Create(Overloads);
