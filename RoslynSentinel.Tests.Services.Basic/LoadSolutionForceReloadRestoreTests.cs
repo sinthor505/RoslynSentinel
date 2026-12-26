@@ -270,4 +270,18 @@ public class LoadSolutionForceReloadRestoreTests
         return new WorkspaceManagementService(
             workspaceManager, NullLogger<WorkspaceManagementService>.Instance, restore, backgroundReloadSource: workspaceManager.LoadTracking);
     }
+
+    [Test]
+    public async Task LoadSolution_AlreadyLoadedAndStillUnrestored_ReportsItWithAReloadFact()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var tool = CreateService(workspaceManager, (_, _, _) => Task.FromResult(Ok()));
+        await tool.LoadSolution(new ToolCallReason("first load, the fake restores nothing"), fixture.SolutionPath, timeoutSeconds: 120);
+
+        var again = await tool.LoadSolution(new ToolCallReason("repeat load of an unrestored solution"), fixture.SolutionPath, timeoutSeconds: 120);
+
+        var finding = ((LoadSolutionResult)again).OtherData?.SingleOrDefault(f => f.Source == "RestoreState");
+        Assert.That(finding?.Fact, Is.TypeOf<WorkspaceReloadHint>());
+    }
 }

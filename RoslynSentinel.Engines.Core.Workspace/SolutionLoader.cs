@@ -79,6 +79,8 @@ internal sealed class SolutionLoader(
         {
             if (startAfter is not null)
             {
+                // The wait is not load time: startAfter may hold a restore, which has its own limit. The load timeout starts after it.
+                timeoutCts.CancelAfter(Timeout.InfiniteTimeSpan);
                 await startAfter.WaitAsync(loadToken);
                 timeoutCts.CancelAfter(timeout);
             }

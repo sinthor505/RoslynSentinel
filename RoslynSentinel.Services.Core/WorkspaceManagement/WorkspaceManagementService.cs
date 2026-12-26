@@ -310,7 +310,10 @@ public class WorkspaceManagementService
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)
             {
-                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made.")
+                // The loaded solution may predate its restore (a restore that failed or never ran), so say which state it is in.
+                var loadedProjects = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken))?.Projects
+                    .Select(p => p.FilePath).OfType<string>().ToList() ?? new List<string>();
+                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made.", SolutionRestoreAdvisor.BuildStillUnrestoredFindings(loadedProjects, currentPath ?? solutionPath)?.ToList())
                 {
                     Facts = [new WorkspaceReloadHint(currentPath)]
                 };

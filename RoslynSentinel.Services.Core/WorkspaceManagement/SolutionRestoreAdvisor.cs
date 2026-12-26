@@ -417,7 +417,7 @@ public sealed class SolutionRestoreAdvisor
     // by AnalyzeRestoreState and not already advised about in that identical state (a restore that already ran and left
     // the project flagged would only repeat itself). Never throws except for caller cancellation: any restore problem is
     // reported and the load goes ahead.
-    internal async Task<RestoreBeforeLoadOutcome> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
+    public async Task<RestoreBeforeLoadOutcome> RestoreBeforeLoadAsync(string solutionPath, string? baseRepoDir, bool forceReload, CancellationToken cancellationToken)
     {
         var resolved = ResolveSolutionPathForRestore(solutionPath, baseRepoDir);
         if (resolved is null)

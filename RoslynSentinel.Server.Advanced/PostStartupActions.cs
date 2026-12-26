@@ -3,11 +3,14 @@ using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Git;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -18,8 +21,10 @@ public static class PostStartupActions
 {
     /// <summary>
     /// Registers the startup solution load now and schedules the post-startup actions to run once the host has started.
+    /// The load restores an unrestored solution first, as LoadSolution does; <paramref name="restoreSolution"/> replaces that restore in tests.
     /// </summary>
-    public static void Schedule(IServiceProvider services, string? solutionPath, string? baseRepoDirectory, ILogger? logger = null)
+    public static void Schedule(IServiceProvider services, string? solutionPath, string? baseRepoDirectory, ILogger? logger = null,
+        Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null)
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         services.GetRequiredService<IHostApplicationLifetime>().ApplicationStarted.Register(() => started.TrySetResult());
@@ -40,8 +45,11 @@ public static class PostStartupActions
         {
             logger?.LogInformation("Auto-loading solution: {Path}", solutionPath);
             // The load is registered now so a call that arrives early waits for it instead of failing with no solution
-            // loaded; its work waits for the host (startAfter). Startup auto-load records StartupLoad (not ExplicitLoad) when it fails.
-            _ = workspaceManager.LoadSolutionAsync(solutionPath, null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad, started.Task, default)
+            // loaded; its work waits for the host and the restore (startAfter). Startup auto-load records StartupLoad (not ExplicitLoad) when it fails.
+            // Without the restore MSBuild leaves out package and transitive project references, so reference searches miss call sites.
+            var advisor = new SolutionRestoreAdvisor(logger ?? NullLogger.Instance, restoreSolution);
+            var restored = RestoreAfterAsync(started.Task, advisor, solutionPath, baseRepoDirectory, logger);
+            _ = workspaceManager.LoadSolutionAsync(solutionPath, null, SolutionLoadWait.DefaultTimeout, WorkspaceReloadTriggerKind.StartupLoad, restored, default)
                 .ContinueWith(
                     t => logger?.LogError(t.Exception!.GetBaseException(), "Auto-load solution failed: {Path}", solutionPath),
                     TaskContinuationOptions.OnlyOnFaulted);
@@ -54,6 +62,17 @@ public static class PostStartupActions
                 ("tool list dump", () => ConsoleMode.WriteStartupDump(services)),
             ],
             logger);
+    }
+
+    private static async Task RestoreAfterAsync(Task started, SolutionRestoreAdvisor advisor, string solutionPath, string? baseRepoDirectory, ILogger? logger)
+    {
+        // TODO: after a failed restore, reference searches and ChangeSignature can still miss call sites without any warning.
+        await started.ConfigureAwait(false);
+        var outcome = await advisor.RestoreBeforeLoadAsync(solutionPath, baseRepoDirectory, forceReload: false, CancellationToken.None).ConfigureAwait(false);
+        if (outcome.Note.Length > 0)
+        {
+            logger?.LogInformation("Before the startup load:{Note}", outcome.Note);
+        }
     }
 
     /// <summary>

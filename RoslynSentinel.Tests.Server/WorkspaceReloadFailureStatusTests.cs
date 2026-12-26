@@ -250,4 +250,20 @@ public class WorkspaceReloadFailureStatusTests
 
         Assert.That(Manager.Status.GetWorkspaceStatus().StaleDocumentCount, Is.EqualTo(0));
     }
+
+    // The startup load's startAfter holds the restore, which may take longer than the load timeout.
+    [Test]
+    public async Task LoadSolutionAsync_StartAfterOutlastsTheTimeout_StillRunsTheLoad()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = TimeSpan.FromSeconds(2);
+        var load = Manager.LoadSolutionAsync(MissingSolutionPath(), null, timeout, WorkspaceReloadTriggerKind.StartupLoad, gate.Task, default);
+
+        await Task.Delay(timeout * 2);
+        Assert.That(load.IsCompleted, Is.False, "the wait for startAfter must not count against the load timeout");
+
+        gate.SetResult();
+        var thrown = await Assert.CatchAsync(async () => await load);
+        Assert.That(thrown, Is.Not.InstanceOf<OperationCanceledException>(), "the load must run and fail on the missing file, not on the timeout");
+    }
 }
