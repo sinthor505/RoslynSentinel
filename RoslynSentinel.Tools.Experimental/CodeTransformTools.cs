@@ -227,10 +227,6 @@ public class CodeTransformTools
                     };
                 case "format_document_safe":
                     var result2 = await _msToolAugmentEngine.FormatDocumentSafeAsync(resolvedFilePath, preview, cancellationToken);
-                    if (result2.IsError)
-                    {
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result2.ErrorCode ?? FailureCode.Exception, result2.Error ?? "format_document_safe failed") { Facts = result2.Facts } };
-                    }
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = false,
@@ -1477,14 +1473,6 @@ public class CodeTransformTools
 
                         IList<string>? memberList = members?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(m => m.Trim()).Where(m => m.Length > 0).ToList();
                         var result = await _msToolAugmentEngine.GenerateToStringSafeAsync(resolvedFilePath, className, memberList, cancellationToken);
-                        if (result.IsError)
-                        {
-                            return new SentinelCallToolResult<object>()
-                            {
-                                IsError = true,
-                                ErrorData = new ResultError(result.ErrorCode ?? FailureCode.Exception, result.Error ?? "generate_to_string_safe failed.") { Facts = result.Facts }
-                            };
-                        }
                         return new SentinelCallToolResult<object>()
                         {
                             IsError = false,

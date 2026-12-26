@@ -171,11 +171,6 @@ public class RefactoringSignatureService
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
             handle, symbol, newName, cancellationToken, renameCounterparts);
 
-        if (result.IsError)
-        {
-            throw new TargetIneligibleException(result.Error!);
-        }
-
         // A rename to the current name is an idempotent no-op: succeed, write nothing, and say so. Keyed on the names, not the
         // change count: Roslyn's renamer can report the declaring document as changed although its text is identical.
         if (string.Equals(result.OldName, result.NewName, StringComparison.Ordinal))

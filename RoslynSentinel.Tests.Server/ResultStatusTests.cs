@@ -184,40 +184,12 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void MsAugmentResult_StatusAgreesWithIsError_AndExplicitErrorCodeWins()
+    public void MsAugmentResult_SerializesOnlyUpdatedContent()
     {
-        IOperationResult ok = MsAugmentResult.Ok("text");
-        IOperationResult plain = MsAugmentResult.Fail("boom", FailureCode.Exception);
-        IOperationResult coded = MsAugmentResult.Fail("nope", FailureCode.TargetIneligible);
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(MsAugmentResult.Ok("text")));
+        string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(plain.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(((MsAugmentResult)plain).ErrorCode, Is.EqualTo(FailureCode.Exception));
-        Assert.That(coded.Status, Is.EqualTo(ResultStatus.NotApplicable));
-    }
-
-    [Test]
-    public void MsAugmentResult_SerializationHasNoStatusFields_AndKeepsWireFields()
-    {
-        MsAugmentResult ok = MsAugmentResult.Ok("text");
-        MsAugmentResult bad = MsAugmentResult.Fail("nope", FailureCode.TargetIneligible);
-
-        foreach (MsAugmentResult result in new[] { ok, bad })
-        {
-            using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(result));
-            JsonElement root = doc.RootElement;
-
-            Assert.That(root.TryGetProperty("Status", out _), Is.False);
-            Assert.That(root.TryGetProperty("Code", out _), Is.False);
-            Assert.That(root.TryGetProperty("Message", out _), Is.False);
-            Assert.That(root.TryGetProperty("IsError", out _), Is.False);
-            Assert.That(root.TryGetProperty("Error", out _), Is.True);
-            Assert.That(root.TryGetProperty("UpdatedContent", out _), Is.True);
-            Assert.That(root.TryGetProperty("ErrorCode", out _), Is.False);
-        }
-
-        Assert.That(bad.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(rootProperties, Is.EqualTo(new[] { "UpdatedContent" }));
     }
 
     [Test]
@@ -307,18 +279,11 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void RenameSymbolResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void RenameSymbolResult_SerializationHasNoStatusFields()
     {
-        IOperationResult ok = new RenameSymbolResult("a", "b", new DocumentChangeSet());
-        IOperationResult bad = new RenameSymbolResult("a", "b", new DocumentChangeSet(), "boom");
+        var ok = new RenameSymbolResult("a", "b", new DocumentChangeSet());
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotApplicable));
-        Assert.That(((RenameSymbolResult)bad).Code, Is.EqualTo(FailureCode.TargetIneligible));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((RenameSymbolResult)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(ok));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

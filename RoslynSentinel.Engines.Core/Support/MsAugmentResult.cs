@@ -3,26 +3,19 @@ using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Engines.Core.Support;
 
-public record MsAugmentResult([property: System.Text.Json.Serialization.JsonIgnore] bool IsError, string? Error, string? UpdatedContent, [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null) : IOperationResult
+/// <summary>The rewritten content of an augmented tool operation. A failure throws, so a returned result is a success.</summary>
+public record MsAugmentResult(string UpdatedContent) : IOperationSuccess
 {
+    // TODO: remove MsAugmentResult.IsError and .Error once no test reads them.
+    /// <summary>Always false; kept until the remaining test assertions drop it.</summary>
+    [Obsolete("A returned MsAugmentResult is a success; a failure throws.")]
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
+    public bool IsError => false;
 
+    /// <summary>Always null; kept until the remaining test assertions drop it.</summary>
+    [Obsolete("A returned MsAugmentResult is a success; a failure throws.")]
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => ErrorCode ?? (IsError ? FailureCode.Exception : null);
+    public string? Error => null;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error;
-
-    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-
-    /// <summary>
-    /// Builds a failed result. The error code is required so every failure is classified:
-    /// bad argument -> InvalidArgument, missing target -> NotFound, several matches -> Ambiguous,
-    /// target cannot take the change -> TargetIneligible, internal fault -> Exception.
-    /// </summary>
-    public static MsAugmentResult Fail(string error, string errorCode) => new(true, error, null, errorCode);
-    public static MsAugmentResult Ok(string content) => new(false, null, content);
+    public static MsAugmentResult Ok(string content) => new(content);
 }

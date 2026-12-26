@@ -1,6 +1,6 @@
 ---
 name: plan-design
-description: Interactive design session that turns an idea, proposal, finding or issue doc (or a fresh chat) into an APPROVED plan that /implement-plan can run with no open questions - grounds every claim in current source, classifies each open question (owner decision, investigation, probe, implementer default), settles them one by one, reviews the design against the design checklist, designs tests and measurement up front, writes the plan with the plan-writer checks and passes an independent readiness review. Use when the user says "design a plan for <doc>", "flesh out <proposal>", "plan-design" or wants to turn an idea into an implementable plan. Never implements.
+description: Interactive design session that turns an idea, proposal, finding or issue doc (or a fresh chat) into an APPROVED plan that /implement-plan can run with no open questions - grounds every claim in current source, classifies each open question (owner decision, investigation, probe, implementer default), settles them one by one, reviews the design against the design checklist, designs tests and measurement up front, writes the plan with the plan-writer checks and passes a five-reviewer readiness panel. Use when the user says "design a plan for <doc>", "flesh out <proposal>", "plan-design" or wants to turn an idea into an implementable plan. Never implements.
 ---
 
 # Plan design
@@ -242,45 +242,50 @@ the decisions); dispatch `explore-tier1` to verify names, signatures and counts 
 - Each step names its tests from the phase 6 table; eval steps carry the phase 6 thresholds.
 - Show the owner the step list and the slice map before phase 8.
 
-## 8. Readiness gate
+## 8. Readiness gate: the review panel
 
-Order:
+Five reviewers judge the draft in parallel, each with one narrow brief. Findings format, severities and shared rules:
+`docs/current/references/reference_plan_review_panel.md`.
 
-a. **Run `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>`** and fix every MISS and CHANGED row
-   (names, paths, parameters, toolsets, counts, slice sizing, anchors; `plan-writer` skill, section 1a).
-   Rerun until it exits 0.
-b. **Dispatch a fresh `explore-tier2` with `model: sonnet`** as the judgement reviewer, giving it the plan
-   path and the checklist path only (not this chat or the decisions' reasoning). The script covers
-   existence and usability checks, so the brief drops them. Brief:
-   - for each step: could you write an implementer brief from this step alone? List every question you
-     would have to ask;
-   - check the plan against every checklist item, citing the step that fails;
-   - direction: compare the Decision log and the steps with "Original intent" and the parent's target state, and
-     list every difference the owner has not accepted in the Decision log;
-   - what the script cannot check: its SKIP rows, a probe record for every tool route a step relies on,
-     a `number` row for every number a step depends on, the schema-budget delta;
-   - for every eval scenario, prompt or grader the plan touches: does the prompt ask for what the grader
-     asserts, and do the golden snapshots match?
-   - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,
-     size, parallel-ready, contract skeleton, open questions).
-c. The reviewer tags every finding **MECH** (a name, path, count or anchor: add or fix the Anchors row),
-   **JUDGE**, or **SELF** (caused by the previous round's fix).
-d. **At most 3 judgement rounds.** Rounds 2 and 3 resume the same reviewer with `SendMessage` as a delta
-   review: the plan diff since the last reviewed commit, the open findings each marked fixed / not fixed,
-   and new findings in changed steps only. A fresh reviewer only after a structural rewrite.
-e. After round 3 with findings still open, settle them yourself or bring them to the owner; no 4th round.
-f. A plan with 8 or more steps splits the judgement across one reviewer per batch of slices plus one
-   seams reviewer that reads only the plan.
+| Agent | Prefix | Question |
+| --- | --- | --- |
+| `anchor-verifier` | AV | does everything the plan names exist as stated, and are its closed lists complete? |
+| `compile-prober` | CP | does each risky step compile, and what must an implementer guess? |
+| `tool-limits-prober` | TL | do the `MoveMember`, `MoveFile` and `ChangeSignature` operations validate on the real targets? |
+| `principles-checker` | PC | which documented rule does a step break (a refusal without a one-call retry, tests, guards, direction)? |
+| `reuse-skeptic` | RS | which new component could be composed from existing methods? |
 
-Each question or failure it returns goes back into phase 3 as a new numbered question. Settle each finding
-yourself, and ask the owner only when a fix is an owner decision. A finding that needs
-no owner input is not a question; it is cheaper than the same issue surfacing in implementation.
+a. **Prepare.** Run `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` and fix MISS and CHANGED rows, so the panel does not
+   spend its round on them. Note `Git(status)`. Create the probe worktree at HEAD with `GitRemote(operation: worktree,
+   action: add)` under `<scratch root>\plan_panel_<slug>\probe` (new branch `panel/<slug>`) and restore its packages.
+b. **Launch all five in one message.** Each prompt holds only the plan path, the code root (the repo) and, for
+   `compile-prober`, the probe worktree. No chat context, no decision reasoning, no other reviewer's findings. A plan with 8
+   or more steps gets one `principles-checker` per batch of steps. An agent type that is not available (definitions load
+   when a session starts): dispatch `general-purpose` on the model in its definition, told to read and follow that file.
+c. **Merge** when all have reported:
+   - `Git(status)` must match the note from step a; undo and report any difference.
+   - One row per root cause: same plan step and same fix, or same source location. Keep the highest severity and every ID.
+   - Verify each blocker, and each finding only one reviewer reports, with one small read before acting on it. Drop a false
+     one and say so. Two findings whose fixes contradict each other become one row; settle it from source or make it a question.
+   - Work through every `Not checked` line: check it yourself, or accept it in one phrase. It is never silently clean.
+d. **Fix** every blocker, then every major and minor, whose Decision is `none`, directly in the plan. Do not apply an
+   `owner:` finding; it becomes a numbered question (phase 3). A reviewer's `owner:` is a proposal: "Ask, or decide and
+   report?" in the question conventions decides. Record the fixes in one dated Decision entry with the finding IDs.
+e. **Rerun only the reviewers whose findings changed the plan**, in parallel, resumed with `SendMessage`: the plan diff and
+   their open IDs, each marked fixed or rejected with the reason. A step rewritten because of another reviewer's finding
+   goes to its author only. A fresh reviewer only after a structural rewrite.
+f. **At most 3 rounds.** After round 3 settle what is open yourself or make it an owner question; no 4th round.
+g. **Report once:** the merged table (ID, severity, step, outcome: fixed, rejected or question), then **one list of the
+   remaining owner questions**, numbered, each in the question format with its options and a recommendation. No questions:
+   say so. After the answers, apply them and rerun the reviewers that raised them (this counts as a round).
+h. **Clean up:** remove the probe worktree (`discardUncommittedChanges: true`) and its branch.
 
+The gate is passed when no blocker or major is open and no owner question is unanswered.
 ## 9. Finalize
 
 - **Final direction check** over the whole session, posted in the chat before the commit. Accepted drift updates the parent
   plan in the same commit. The plan is not APPROVED with unsettled drift.
-- Add a dated Decision entry `Readiness (plan-design): independent review clean at <HEAD hash>`.
+- Add a dated Decision entry `Readiness (plan-design): review panel clean at <HEAD hash>, <n> rounds`.
   `/implement-plan` reads this to skip re-settling.
 - Status line: `APPROVED <date>. <one sentence>`.
 - Source doc: Status `APPROVED <date>. Plan: plans/plan_<slug>.md` (several plans: list them).

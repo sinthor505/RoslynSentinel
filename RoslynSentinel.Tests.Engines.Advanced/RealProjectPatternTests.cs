@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
@@ -218,12 +220,9 @@ internal static class ScoringWeights
         SetSource(source, "ScoringWeights.cs");
 
         // Static class cannot have ToString() override -> engine should fail gracefully
-        var result = await _engine.GenerateToStringSafeAsync("ScoringWeights.cs", "ScoringWeights");
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.GenerateToStringSafeAsync("ScoringWeights.cs", "ScoringWeights"));
 
-        // We expect either Fail (because static class can't have instance ToString)
-        // OR the engine generates ToString for the constants -> accept either as long as no crash
-        Assert.That(result.IsError, Is.True, "Internal static class with constants must fail");
-        Assert.That(result.Error, Does.Contain("No public properties or fields found on 'ScoringWeights'"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -429,14 +428,13 @@ public class InventoryItemService
         {
             await System.IO.File.WriteAllTextAsync(tempFile, source);
 
-            var result = await _engine.ExtractConstantSafeAsync(
+            var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractConstantSafeAsync(
                 tempFile,
                 "\"inv:user:{userId}:items\"", // The literal to extract
-                "InventoryCacheKeyFmt");
+                "InventoryCacheKeyFmt"));
 
-            Assert.That(result.IsError, Is.True);
-            Assert.That(result.Error, Does.Contain("no literal expression is there"));
-            Assert.That(result.Error, Does.Contain("InterpolatedStringExpression"));
+            // The message names the node kind found at the snippet; no typed field carries it.
+            Assert.That(ex.Message, Does.Contain("InterpolatedStringExpression"));
         }
         finally { try { System.IO.File.Delete(tempFile); } catch { /* ignore */ } }
     }
@@ -664,17 +662,9 @@ public interface ILogger { }";
 
         SetSource(source, "LowStockMonitorWorker.cs");
 
-        var result = await _engine.GenerateToStringSafeAsync("LowStockMonitorWorker.cs", "LowStockMonitorWorker");
+        // BackgroundService with only private fields has no public members to include.
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.GenerateToStringSafeAsync("LowStockMonitorWorker.cs", "LowStockMonitorWorker"));
 
-        // BackgroundService with only private fields has no public members to include
-        // Engine should fail gracefully -> no crash, descriptive error
-        // Engine deterministically fails for a class with no public members
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.Error, Does.Contain("No public properties or fields found on 'LowStockMonitorWorker'"));
-        if (result.IsError)
-        {
-            Assert.That(result.Error, Is.Not.Null.And.Not.Empty,
-                "Failure must have descriptive error message");
-        }
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 }

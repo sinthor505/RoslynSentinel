@@ -42,7 +42,7 @@ section 1 that a step relies on, one row each. This is the single definition of 
 and docs point here. `scripts/Verify-PlanAnchors.ps1 -Plan <plan path>` verifies every row at HEAD through a
 private server, writes a report under the scratch root, prints MATCH / MISS / CHANGED per row (with the
 server's candidates on a miss) and exits 0 when no row is MISS or CHANGED, 1 otherwise. A row it cannot
-check (`probe`, for now) is reported SKIP; the judgement reviewer checks SKIP rows.
+check (`probe`, for now) is reported SKIP; the plan-design session settles SKIP rows.
 
 Columns: `| Kind | Target | Expect |`. No line numbers in any row.
 

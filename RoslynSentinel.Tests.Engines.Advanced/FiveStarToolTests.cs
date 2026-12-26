@@ -259,12 +259,10 @@ public class ExtractConstantSafeStrongTests
         {
             await File.WriteAllTextAsync(tempFile, "public class X { string M() => \"hi\"; }");
 
-            var result = await _engine.ExtractConstantSafeAsync(
-                tempFile, "\"hi\"", "99InvalidName");
+            var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractConstantSafeAsync(
+                tempFile, "\"hi\"", "99InvalidName"));
 
-            Assert.That(!result.IsError, Is.False);
-            Assert.That(result.Error, Does.Contain("99InvalidName").Or.Contain("identifier"),
-                "ErrorData must identify the invalid name");
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         finally { SafeDelete(tempFile); }
     }
@@ -285,20 +283,11 @@ public class ExtractConstantSafeStrongTests
                 }
                 """);
 
-            var result = await _engine.ExtractConstantSafeAsync(
-                tempFile, "$\"user:", "UserCacheKey");
+            // An interpolated string is not a literal, so the engine refuses it.
+            var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.ExtractConstantSafeAsync(
+                tempFile, "$\"user:", "UserCacheKey"));
 
-            // Interpolated strings are NOT literals -> the engine should either:
-            // (a) fail gracefully because the $ prefix makes it an interpolated expression, not a literal
-            // (b) succeed if it finds an adjacent string piece
-            // Either way: no throw, no null result, always has an error message when IsSuccess=false
-            Assert.That(result.IsError, Is.True, "Interpolated string must fail cleanly");
-            Assert.That(result.Error, Does.Contain("no literal expression is there"));
-            if (result.IsError)
-            {
-                Assert.That(result.Error, Is.Not.Null.And.Not.Empty,
-                    "Failure must include an actionable error message");
-            }
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         finally { SafeDelete(tempFile); }
     }

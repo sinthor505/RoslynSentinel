@@ -163,7 +163,6 @@ public class Person
 
         var result = await new BasicRefactoringEngine(workspace.Manager).RenameSymbolAsync(handle, symbol, newName);
 
-        Assert.That(result.IsError, Is.False);
         return (result, document.WithText(SourceText.From(result.PendingChanges.Values.Single())));
     }
 }

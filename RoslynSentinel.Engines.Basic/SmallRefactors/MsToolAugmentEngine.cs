@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Engines.Basic.SmallRefactors;
 
@@ -172,7 +173,7 @@ public class MsToolAugmentEngine : IMethodExtractor
     {
         if (!SyntaxFacts.IsValidIdentifier(newMethodName))
         {
-            return MsAugmentResult.Fail($"'{newMethodName}' is not a valid C# identifier.", FailureCode.InvalidArgument);
+            throw new InvalidArgumentException($"'{newMethodName}' is not a valid C# identifier.");
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -183,7 +184,7 @@ public class MsToolAugmentEngine : IMethodExtractor
         var sourceText = await doc.GetTextAsync(cancellationToken);
         if (root == null || model == null)
         {
-            return MsAugmentResult.Fail("Could not load semantic model.", FailureCode.Exception);
+            throw new InvalidOperationException("Could not load semantic model.");
         }
 
         BlockSyntax? block;
@@ -206,33 +207,33 @@ public class MsToolAugmentEngine : IMethodExtractor
                 var retryText = bodyNameIsSnippet
                     ? string.Concat(detail.Facts.OfType<RetryTargetHint>().Select(hint => $" Retry with {bodyNameParameter}: '{hint.CorrectedValue}'."))
                     : string.Empty;
-                return MsAugmentResult.Fail(
+                throw new NotFoundException(
                     detail.Message
                     + retryText
                     + (bodyNameIsSnippet
                         ? " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."
-                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), FailureCode.NotFound) with { Facts = detail.Facts };
+                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), MissingTargetKinds.Method, contextSnippet) { Facts = detail.Facts };
             }
 
             if (candidates.Count > 1)
             {
                 var listed = string.Join("; ", candidates.Select(m =>
                     $"{(m.Parent as TypeDeclarationSyntax)?.Identifier.Text}.{m.Identifier.Text}{m.TypeParameterList}{m.ParameterList} at line {sourceText.Lines.GetLineFromPosition(m.Identifier.SpanStart).LineNumber + 1}"));
-                return MsAugmentResult.Fail(
+                throw new AmbiguousTargetException(
                     $"'{contextSnippet}' is declared {candidates.Count} times in this file: {listed}. " +
                     (bodyNameIsSnippet
                         ? "Use contextSnippet + lineBefore/lineAfter to identify the correct overload."
-                        : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), FailureCode.Ambiguous);
+                        : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."));
             }
 
             // Exactly one candidate here: the empty and the several-match cases returned above.
             var sourceMethod = candidates[0];
             if (sourceMethod.Body == null)
             {
-                return MsAugmentResult.Fail(
+                throw new TargetIneligibleException(
                     sourceMethod.ExpressionBody != null
                         ? $"'{contextSnippet}' has an expression body (=> ...), so it has no statement block to extract."
-                        : $"'{contextSnippet}' is declared without a body, so there is nothing to extract.", FailureCode.TargetIneligible);
+                        : $"'{contextSnippet}' is declared without a body, so there is nothing to extract.");
             }
 
             block = sourceMethod.Body;
@@ -240,7 +241,7 @@ public class MsToolAugmentEngine : IMethodExtractor
 
             if (stmtsInSelection.Count == 0)
             {
-                return MsAugmentResult.Fail($"'{contextSnippet}' has an empty body; nothing to extract.", FailureCode.TargetIneligible);
+                throw new TargetIneligibleException($"'{contextSnippet}' has an empty body; nothing to extract.");
             }
         }
         else
@@ -254,8 +255,8 @@ public class MsToolAugmentEngine : IMethodExtractor
             block = node.AncestorsAndSelf().OfType<BlockSyntax>().FirstInOrderOrDefault();
             if (block == null)
             {
-                return MsAugmentResult.Fail(
-                    "Selection must be inside a method body (no enclosing block found).", FailureCode.InvalidArgument);
+                throw new InvalidArgumentException(
+                    "Selection must be inside a method body (no enclosing block found).");
             }
 
             // Find statements that overlap the Selection
@@ -273,8 +274,8 @@ public class MsToolAugmentEngine : IMethodExtractor
                 }
                 else
                 {
-                    return MsAugmentResult.Fail(
-                        SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to extract") + " Try a broader snippet.", FailureCode.InvalidArgument);
+                    throw new InvalidArgumentException(
+                        SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to extract") + " Try a broader snippet.");
                 }
             }
 
@@ -313,7 +314,7 @@ public class MsToolAugmentEngine : IMethodExtractor
                                         .Select(s => s.ToString().Trim())
                                         .Where(t => t.Length > 0)
                                         .Take(3));
-                    return MsAugmentResult.Fail(
+                    throw new InvalidArgumentException(
                         $"contextSnippet matched only one statement inside a loop body that has other " +
                         $"statement(s) ({siblingPreview}) and uses state declared outside the loop. " +
                         "Extracting just this statement would run the new method once per iteration and " +
@@ -321,7 +322,7 @@ public class MsToolAugmentEngine : IMethodExtractor
                         "loop (and anything around it), widen contextSnippet to cover that whole span " +
                         "verbatim - e.g. from the first line before the loop through the loop's closing " +
                         "brace. If you really do mean just this one statement, use lineBefore/lineAfter " +
-                        "naming its immediate neighbors to confirm the narrower selection.", FailureCode.InvalidArgument);
+                        "naming its immediate neighbors to confirm the narrower selection.");
                 }
             }
 
@@ -365,7 +366,7 @@ public class MsToolAugmentEngine : IMethodExtractor
 
                     if (loopConsumesIt)
                     {
-                        return MsAugmentResult.Fail(
+                        throw new InvalidArgumentException(
                             $"contextSnippet matched only one statement (\"{single.ToString().Trim()}\") " +
                             "in a block that later contains a loop reading or mutating the same variable " +
                             "it declares/assigns. Extracting just this statement would strand the loop, " +
@@ -374,7 +375,7 @@ public class MsToolAugmentEngine : IMethodExtractor
                             "together with the loop (and anything else around it), widen contextSnippet " +
                             "to cover that whole span verbatim. If you really do mean just this one " +
                             "statement, use lineBefore/lineAfter naming its immediate neighbors to " +
-                            "confirm the narrower selection.", FailureCode.InvalidArgument);
+                            "confirm the narrower selection.");
                     }
                 }
             }
@@ -487,8 +488,8 @@ public class MsToolAugmentEngine : IMethodExtractor
             .FirstInOrderOrDefault();
         if (containingType == null)
         {
-            return MsAugmentResult.Fail(
-                "No containing type found - cannot place extracted method.", FailureCode.TargetIneligible);
+            throw new TargetIneligibleException(
+                "No containing type found - cannot place extracted method.");
         }
 
         // Build the extracted method source text
@@ -529,7 +530,7 @@ public class MsToolAugmentEngine : IMethodExtractor
         var newMethodDecl = SyntaxFactory.ParseMemberDeclaration(sb.ToString());
         if (newMethodDecl == null)
         {
-            return MsAugmentResult.Fail("Failed to parse the generated method declaration.", FailureCode.Exception);
+            throw new InvalidOperationException("Failed to parse the generated method declaration.");
         }
 
         // Build the call-site replacement statement
@@ -568,7 +569,7 @@ public class MsToolAugmentEngine : IMethodExtractor
         int firstIdx = stmtList.IndexOf(firstStmt);
         if (firstIdx < 0)
         {
-            return MsAugmentResult.Fail("Could not locate first statement in block (internal error).", FailureCode.Exception);
+            throw new InvalidOperationException("Could not locate first statement in block (internal error).");
         }
 
         var newStmts = new List<StatementSyntax>();
@@ -588,7 +589,7 @@ public class MsToolAugmentEngine : IMethodExtractor
         // Locate the containing type in the modified tree and add the new method
         if (newRoot1.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
-            return MsAugmentResult.Fail("Could not re-locate containing type after transformation.", FailureCode.Exception);
+            throw new InvalidOperationException("Could not re-locate containing type after transformation.");
         }
 
         var methodWithTrivia = newMethodDecl

@@ -109,10 +109,9 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, externalText);
             var engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(manager);
 
-            var result = await engine.FormatDocumentSafeAsync(new FilePathWrapper(file), preview: false);
+            var ex = await Assert.ThrowsAsync<WriteRejectedException>(async () => await engine.FormatDocumentSafeAsync(new FilePathWrapper(file), preview: false));
 
-            Assert.That(result.IsError, Is.True, "a stale target must be refused");
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.Error);
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.StaleRead), "a stale target must be refused");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(externalText), "the externally written disk text must be left untouched");
         }
         finally
