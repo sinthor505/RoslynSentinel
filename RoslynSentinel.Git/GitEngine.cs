@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Utilities;
-using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git.Vocabulary;
 
 namespace RoslynSentinel.Git;
@@ -60,15 +59,13 @@ public class GitEngine : IGitOperations
     // The default-on in-process commit route (git config roslynsentinel.inProcessCommit=false turns it off; see CommitAsync and InProcessCommitRoute). Injectable so a test sees its own counters and can move the branch mid-commit; production uses the shared one.
     private readonly InProcessCommitRoute _commitRoute;
 
-    // TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)
-    public GitEngine(ISolutionProvider workspaceManager)
-        : this(workspaceManager, new NullLogger<GitEngine>(), GitReaders.Default)
+    public GitEngine()
+        : this(new NullLogger<GitEngine>(), GitReaders.Default)
     {
     }
 
-    // TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)
-    public GitEngine(ISolutionProvider workspaceManager, ILogger<GitEngine> logger)
-        : this(workspaceManager, logger, GitReaders.Default)
+    public GitEngine(ILogger<GitEngine> logger)
+        : this(logger, GitReaders.Default)
     {
     }
 
@@ -76,9 +73,7 @@ public class GitEngine : IGitOperations
     // before it re-reads the file's index entry, so a test can stage the same file as "another session" at exactly that moment.
     private readonly Action<string>? _afterHunkDiffLoaded;
 
-    // TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)
-    internal GitEngine(ISolutionProvider workspaceManager, ILogger<GitEngine> logger, IGitReader gitReader, InProcessCommitRoute? commitRoute = null,
-        Action<string>? afterHunkDiffLoaded = null)
+    internal GitEngine(ILogger<GitEngine> logger, IGitReader gitReader, InProcessCommitRoute? commitRoute = null, Action<string>? afterHunkDiffLoaded = null)
     {
         _logger = logger;
         _gitReader = gitReader;

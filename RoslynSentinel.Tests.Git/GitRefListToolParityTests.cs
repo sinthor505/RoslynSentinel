@@ -58,7 +58,7 @@ public class GitRefListToolParityTests
     // ---- helpers ----
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value);
 
@@ -514,7 +514,7 @@ public class GitRefListToolParityTests
         CommitBaseline();
 
         var before = GitReaders.Default.Libgit2Count;
-        var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).BranchAsync(_repo, null, null, false, CancellationToken.None);
+        var result = await new GitEngine().BranchAsync(_repo, null, null, false, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

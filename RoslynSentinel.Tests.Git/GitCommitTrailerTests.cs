@@ -129,7 +129,7 @@ public class GitCommitTrailerTests
             "precondition: the post-commit hook must have moved HEAD onto a foreign commit, or this test proves nothing.");
 
     private GitEngine NewGitEngine() =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") });
+        new();
 
     // ----- on / off -----
 

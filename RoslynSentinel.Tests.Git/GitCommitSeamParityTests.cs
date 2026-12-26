@@ -858,7 +858,7 @@ public class GitCommitSeamParityTests
     /// <summary>Plays one scenario against a fresh repository with <paramref name="reader"/> behind a <see cref="GitEngine"/>; returns the normalized DTO and the facts about the repository afterwards.</summary>
     private async Task<(string Json, string Facts)> RunToolScenarioAsync(string scenario, IGitReader reader)
     {
-        var impl = new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        var impl = new GitEngine(NullLogger<GitEngine>.Instance, reader);
         var name = scenario + (reader is FallbackGitReader ? "-composite" : "-cli");
         string directory;
         GitCommitResult result;
@@ -1103,8 +1103,8 @@ public class GitCommitSeamParityTests
     {
         var route = inProcessRoute ? new InProcessCommitRoute() : null;
         var impl = route is null
-            ? new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, GitReaders.Default)
-            : new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, GitReaders.Default, route);
+            ? new GitEngine(NullLogger<GitEngine>.Instance, GitReaders.Default)
+            : new GitEngine(NullLogger<GitEngine>.Instance, GitReaders.Default, route);
         var name = "spawn-" + scenario;
         string directory;
         Func<Task<GitCommitResult>> commit;

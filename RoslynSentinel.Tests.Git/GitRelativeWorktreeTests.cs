@@ -119,7 +119,7 @@ public class GitRelativeWorktreeTests
     private static string Json(object? value) => JsonSerializer.Serialize(value);
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     /// <summary>Keeps git's relative gitdir/commondir files but drops the extension flag, which makes libgit2 open both repositories.</summary>
     private void DropExtensionFlagKeepRelativePaths()

@@ -62,7 +62,7 @@ public class GitDiffShowToolParityTests
     // ---- helpers ----
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value);
 
@@ -1209,7 +1209,7 @@ public class GitDiffShowToolParityTests
         RunGit(_repo, "add", "a.txt");
 
         var before = GitReaders.Default.Libgit2Count;
-        var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).DiffAsync(_repo, "staged", null, 65536, true, false, CancellationToken.None);
+        var result = await new GitEngine().DiffAsync(_repo, "staged", null, 65536, true, false, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

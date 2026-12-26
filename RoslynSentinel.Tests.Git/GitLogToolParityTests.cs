@@ -60,7 +60,7 @@ public class GitLogToolParityTests
     // ---- helpers ----
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private static Task<GitLogResult> LogWith(IGitReader reader, string gitRoot, int count, string? refName, string? paths, string? pickaxe = null, bool pickaxeRegex = false, bool follow = false, bool nameOnly = false) =>
         EngineWith(reader).LogAsync(gitRoot, count, refName, paths, pickaxe, pickaxeRegex, follow, CancellationToken.None, nameOnly);
@@ -901,7 +901,7 @@ public class GitLogToolParityTests
         Commit(_repo, "first\n");
 
         var before = GitReaders.Default.Libgit2Count;
-        var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
+        var result = await new GitEngine().LogAsync(_repo, 20, null, null, null, false, false, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

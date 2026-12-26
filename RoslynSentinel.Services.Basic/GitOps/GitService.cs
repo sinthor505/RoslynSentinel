@@ -22,7 +22,7 @@ public class GitService
         ILogger logger,
         IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
-        _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
+        _gitOperations = new GitEngine(new NullLogger<GitEngine>());
         _gitRootLocator = new GitRootLocator(workspaceManager);
         _workspaceManager = workspaceManager;
         _editAttributionLedgerProvider = editAttributionLedgerProvider;

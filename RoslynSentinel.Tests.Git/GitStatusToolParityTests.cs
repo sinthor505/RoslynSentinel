@@ -57,7 +57,7 @@ public class GitStatusToolParityTests
     // ---- helpers ----
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private static void Write(string directory, string relativePath, string content)
     {
@@ -606,7 +606,7 @@ public class GitStatusToolParityTests
         CommitAll(_repo, "base");
 
         var before = GitReaders.Default.Libgit2Count;
-        var result = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
+        var result = await new GitEngine().StatusAsync(_repo, GitEngine.DefaultStatusMaxEntries, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

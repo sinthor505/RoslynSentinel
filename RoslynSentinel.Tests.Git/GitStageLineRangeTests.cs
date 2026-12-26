@@ -76,7 +76,7 @@ public class GitStageLineRangeTests
     }
 
     private static GitEngine NewImpl(Action<string>? afterHunkDiffLoaded = null) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, GitReaders.Default, afterHunkDiffLoaded: afterHunkDiffLoaded);
+        new(NullLogger<GitEngine>.Instance, GitReaders.Default, afterHunkDiffLoaded: afterHunkDiffLoaded);
 
     private Task<GitStageHunksResult> StageRangeAsync(GitEngine impl, string lineRange) =>
         impl.StageHunksAsync(_dir, Rel, hunkIds: null, hunkFingerprint: null, lineRange, CancellationToken.None);

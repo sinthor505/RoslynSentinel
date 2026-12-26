@@ -61,7 +61,7 @@ public class GitPathClassificationToolParityTests
     // ---- helpers ----
 
     private static GitEngine EngineWith(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private static void Write(string directory, string relativePath, string content)
     {
@@ -556,7 +556,7 @@ public class GitPathClassificationToolParityTests
         Write(_repo, "a.txt", "a\nchanged\n");
 
         var before = GitReaders.Default.Libgit2Count;
-        var hunks = await new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly)).HunksAsync(_repo, Json(["a.txt"]), 20, CancellationToken.None);
+        var hunks = await new GitEngine().HunksAsync(_repo, Json(["a.txt"]), 20, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

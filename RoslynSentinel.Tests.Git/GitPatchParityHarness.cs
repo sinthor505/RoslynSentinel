@@ -85,7 +85,6 @@ internal static class GitPatchParityHarness
     internal static async Task<(string Text, string? Warning)> CliToolTextAsync(string dir, string target)
     {
         var impl = new GitEngine(
-            new FakeWorkspaceManager(WorkspaceAccess.ReadOnly),
             NullLogger<GitEngine>.Instance,
             new CliGitReader(), // CLI-only: this side is the oracle, so it must never route through libgit2.
             new InProcessCommitRoute());

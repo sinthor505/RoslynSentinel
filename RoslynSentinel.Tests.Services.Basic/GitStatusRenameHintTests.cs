@@ -92,7 +92,7 @@ public class GitStatusRenameHintTests
     private static IGitReader ReaderFor(bool useLibgit2) => useLibgit2 ? new Libgit2GitReader() : new CliGitReader();
 
     private static GitEngine EngineFor(IGitReader reader) =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        new(NullLogger<GitEngine>.Instance, reader);
 
     private async Task<GitStatusResult> StatusAsync(IGitReader reader)
     {

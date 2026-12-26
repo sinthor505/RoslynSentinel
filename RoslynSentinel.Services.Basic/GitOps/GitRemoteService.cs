@@ -26,7 +26,7 @@ public class GitRemoteService
         ILogger logger)
     {
         _workspaceManager = workspaceManager;
-        _gitOperations = new GitEngine(workspaceManager, new NullLogger<GitEngine>());
+        _gitOperations = new GitEngine(new NullLogger<GitEngine>());
         _gitRootLocator = new GitRootLocator(workspaceManager);
     }
 

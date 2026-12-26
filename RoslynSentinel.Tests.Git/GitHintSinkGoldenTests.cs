@@ -291,7 +291,6 @@ public class GitHintSinkGoldenTests
             GitTestRepo.RunGit(root, "add", "a.txt");
         };
         var ops = new GitEngine(
-            new FakeWorkspaceManager(WorkspaceAccess.ReadOnly),
             NullLogger<GitEngine>.Instance,
             GitReaders.Default,
             afterHunkDiffLoaded: changeIndexUnderTheCall);

@@ -264,7 +264,7 @@ public class GitCommitHashRaceTests
     // ----- fallback rules (summary line unusable) -----
 
     private GitEngine NewGitEngine() =>
-        new(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly) { SolutionPath = Path.Combine(_repoDir, "Fake.sln") });
+        new();
 
     private string[] HeadWithParents() =>
         Git("rev-list", "--parents", "-n", "1", "HEAD").Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);

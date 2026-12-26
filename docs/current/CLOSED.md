@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## GitEngine's unused ISolutionProvider constructor parameter dropped - resolved (2026-12-26)
+
+Drop `GitEngine`'s unused `ISolutionProvider` constructor parameter after a server restart (batch J3 fixed the `ChangeSignature` refusals) - internal constructor first, then the two public ones (three `// TODO:` in `GitEngine.cs`); effort S - [plan](plans/closed/plan_query_kind_result_shapes.md) Step 6
+
+Evidence: three ChangeSignature calls on the restarted server; Build 0 errors, Tests.Git 1121 passed, Tests.Git.ProcessState 128 passed (full suites)
+
 ## CreateProject leaves the new project out of the loaded solution - resolved (2026-12-25)
 
 CreateProject leaves the new project out of the loaded solution (2026-12-19) - first check live that it still happens; then reload the solution at the end of `ProjectManagementService.CreateProject` and state it in the response; check: MoveFile into the new project works without LoadSolution; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

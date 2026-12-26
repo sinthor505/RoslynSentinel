@@ -526,7 +526,7 @@ public class GitCommitReadsParityTests
     /// </summary>
     private async Task<(string Json, string Facts)> RunScenarioAsync(string scenario, IGitReader reader)
     {
-        var impl = new GitEngine(new FakeWorkspaceManager(WorkspaceAccess.ReadOnly), NullLogger<GitEngine>.Instance, reader);
+        var impl = new GitEngine(NullLogger<GitEngine>.Instance, reader);
         var name = scenario + (reader is FallbackGitReader ? "-composite" : "-cli");
         var trailers = scenario.Contains("trailers", StringComparison.Ordinal);
         if (trailers)
