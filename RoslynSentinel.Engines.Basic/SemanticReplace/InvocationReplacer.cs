@@ -9,12 +9,14 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Resolution;
+using Microsoft.CodeAnalysis.FindSymbols;
 
 namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
 /// <summary>
-/// Plans the <c>replaceInvocation</c> operation of SemanticFindReplace: rewrites every call of one static method into a
-/// call of another static method with a matching parameter list, keeping the argument list text untouched.
+/// Plans the <c>replaceInvocation</c> operation of SemanticFindReplace: rewrites every call of one method into a call of
+/// another method with a matching parameter list, keeping the argument list text untouched. Both methods are static or both
+/// are instance methods; for instance methods a receiver template says what the new call is made on.
 /// </summary>
 /// <remarks>
 /// A signature that differs (parameter count, type, ref kind, params, optional default, caller-info attribute, generic
@@ -25,17 +27,33 @@ namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 /// speculatively bound at its site and must resolve to the target; every other use of the source method (method group,
 /// nameof, XML doc cref, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target
 /// method) is reported as skipped. Other calls inside the target's type are rewritten, marked for recursion review and given a TODO.
+/// Instance calls are also skipped for conditional access, <c>base.</c>, a source method that has overrides, a receiver with a
+/// call or write that the template would drop, repeat or move, a receiver that holds another call of the source, and a changed
+/// receiver when a value type is involved. Calls bound to another declaration (an override, an implementation) are not sites.
 /// </remarks>
 public static class InvocationReplacer
 {
-    private const string MethodHint = "Pass the id of a static method in the form 'M:Ns.Type.Method(System.Int32)'.";
+    private const string MethodHint = "Pass the id of an ordinary method in the form 'M:Ns.Type.Method(System.Int32)'.";
+    private const string ReceiverPlaceholder = "{receiver}";
+    private const string ReceiverToken = "__receiver__";
 
     /// <summary>Plans the rewrite. Rewritten sites have Role Invocation; skipped sites have Role Unsupported and an UnsupportedReason. A refused operation throws.</summary>
     /// <returns>Sites and a per-file full new text dictionary (empty when nothing can be rewritten).</returns>
-    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct)
+    public static Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, CancellationToken ct) =>
+        PlanAsync(solution, symbolId, factoryId, projectFilter, null, ct);
+
+    /// <summary>As <see cref="PlanAsync(Solution, string, string, string?, CancellationToken)"/>, with the receiver template for instance methods; null keeps each call's receiver.</summary>
+    public static async Task<SemanticReplaceOutcome> PlanAsync(Solution solution, string symbolId, string factoryId, string? projectFilter, string? receiver, CancellationToken ct)
     {
         var filter = CheckArguments(solution, symbolId, factoryId, projectFilter);
+        var template = ParseReceiverTemplate(receiver);
         var context = await ResolveAsync(solution, symbolId, factoryId, filter, ct);
+        if (receiver is not null && context.Source.IsStatic)
+        {
+            throw new InvalidArgumentException($"receiver is used only when symbol and factory are instance methods, and '{context.Source.ToDisplayString()}' is static. Omit receiver.");
+        }
+
+        context = context with { Receiver = template.Text, ParenthesizeReceiver = template.Parenthesize };
         var state = new InvocationScanState();
 
         var targetTypeIds = ConstructionReplacer.ContainingTypeIds(context.Target.ContainingType);
@@ -73,6 +91,30 @@ public static class InvocationReplacer
         }
 
         return filter;
+    }
+
+    /// <summary>Checks the receiver template; returns it trimmed, and whether the built receiver needs parentheses before <c>.Name</c>.</summary>
+    private static (string Text, bool Parenthesize) ParseReceiverTemplate(string? receiver)
+    {
+        if (receiver is null)
+        {
+            return (ReceiverPlaceholder, false);
+        }
+
+        var parsed = SyntaxFactory.ParseExpression(receiver.Replace(ReceiverPlaceholder, ReceiverToken, StringComparison.Ordinal), consumeFullText: true);
+        var placeholders = receiver.Split(ReceiverPlaceholder).Length - 1;
+        if (string.IsNullOrWhiteSpace(receiver)
+            || parsed.ContainsDiagnostics
+            || parsed.DescendantNodesAndSelf().Any(n => n is ConditionalAccessExpressionSyntax)
+            || parsed.DescendantTokens().Count(t => t.ValueText == ReceiverToken) != placeholders)
+        {
+            throw new InvalidArgumentException(
+                $"receiver: '{receiver}' is not a C# expression without ?. in which each {ReceiverPlaceholder} stands alone. Pass for example '{ReceiverPlaceholder}.Inner' or '_service', or omit receiver to keep each call's receiver.");
+        }
+
+        var primary = parsed is NameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax
+            or InstanceExpressionSyntax or ParenthesizedExpressionSyntax or BaseObjectCreationExpressionSyntax or LiteralExpressionSyntax;
+        return (parsed.ToString().Replace(ReceiverToken, ReceiverPlaceholder, StringComparison.Ordinal), !primary);
     }
 
     /// <summary>Phase 2: resolves source and target and runs the kind, id, eligibility, signature and return/constraint checks.</summary>
@@ -120,10 +162,17 @@ public static class InvocationReplacer
 
         foreach (var (parameter, method) in new[] { ("symbol", source), ("factory", target) })
         {
-            if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
+            if (ConstructionReplacer.IsGenericContainer(method.ContainingType))
             {
-                throw new TargetIneligibleException($"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {MethodHint}");
+                throw new TargetIneligibleException($"{parameter}: '{method.ToDisplayString()}' must be a method on a non-generic type. {MethodHint}");
             }
+        }
+
+        if (source.IsStatic != target.IsStatic)
+        {
+            var (staticName, instanceName) = source.IsStatic ? ("symbol", "factory") : ("factory", "symbol");
+            throw new TargetIneligibleException(
+                $"factory: '{target.ToDisplayString()}' and '{source.ToDisplayString()}' differ: {staticName} is static and {instanceName} is an instance method, so no call site was rewritten. Both must be static or both instance methods.");
         }
 
         // TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.
@@ -131,13 +180,21 @@ public static class InvocationReplacer
         if (difference is not null)
         {
             throw new TargetIneligibleException(
-                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
+                $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass {(source.IsStatic ? "a static" : "an instance")} method whose parameter list matches.");
         }
 
         // A return type or constraint difference also refuses, but only after every call has been sorted into the two groups.
         var returnDifference = await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
         var typeDifference = string.Join(" and ", new[] { DescribeConstraintDifference(source, target), returnDifference }.Where(d => d is not null));
-        return new InvocationContext(sourceDecl, targetDecl, source, target, sourceId, targetId, returnDifference, typeDifference);
+        // An interface method's implementations are not overrides, so retargeting an interface call stays possible.
+        string? sourceOverride = null;
+        if (!source.IsStatic && (source.IsVirtual || source.IsOverride || source.IsAbstract) && source.ContainingType.TypeKind != TypeKind.Interface)
+        {
+            var overrides = await SymbolFinder.FindOverridesAsync(source, solution, cancellationToken: ct);
+            sourceOverride = overrides.Select(o => o.ToDisplayString()).OrderBy(o => o, StringComparer.Ordinal).FirstInOrderOrDefault();
+        }
+
+        return new InvocationContext(sourceDecl, targetDecl, source, target, sourceId, targetId, returnDifference, typeDifference, sourceOverride);
     }
 
     /// <summary>Phase 3: walks every project that sees the source declaration and scans its documents.</summary>
@@ -343,6 +400,10 @@ public static class InvocationReplacer
             {
                 skipReason = "call does not bind to a single method (dynamic argument or compile error)";
             }
+            else if (!source.IsStatic)
+            {
+                skipReason = GetInstanceSkipReason(site, context, ct, out newCallee, out editSpan, out isNameEdit);
+            }
             else if (bound.MethodKind == MethodKind.ReducedExtension)
             {
                 if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
@@ -445,7 +506,7 @@ public static class InvocationReplacer
     }
 
     /// <summary>The resolved source and target and the difference text, read by the scan phases.</summary>
-    private sealed record InvocationContext(ResolvedDeclaration SourceDecl, ResolvedDeclaration TargetDecl, IMethodSymbol Source, IMethodSymbol Target, string SourceId, string TargetId, string? ReturnDifference, string TypeDifference);
+    private sealed record InvocationContext(ResolvedDeclaration SourceDecl, ResolvedDeclaration TargetDecl, IMethodSymbol Source, IMethodSymbol Target, string SourceId, string TargetId, string? ReturnDifference, string TypeDifference, string? SourceOverride, string Receiver = ReceiverPlaceholder, bool ParenthesizeReceiver = false);
 
     /// <summary>One matched name of the source method, with the syntax facts every site phase needs.</summary>
     private sealed record InvocationSite(string FilePath, string ProjectName, SimpleNameSyntax Name, SymbolInfo Info, SemanticModel Model, SourceText Text, ExpressionSyntax Callee, InvocationExpressionSyntax? Invocation, int Line, CrefSyntax? Cref, string Before, IMethodSymbol? TargetHere);
@@ -504,6 +565,121 @@ public static class InvocationReplacer
         }
 
         return WouldNotBindReason(target);
+    }
+
+    // Instance call: the receiver is rebuilt from the template and the whole call is bound speculatively. A receiver the
+    // template keeps unchanged is left in place and only the name is replaced.
+    private static string? GetInstanceSkipReason(InvocationSite site, InvocationContext context, CancellationToken ct, out string? newCallee, out TextSpan editSpan, out bool isNameEdit)
+    {
+        newCallee = null;
+        editSpan = site.Callee.Span;
+        isNameEdit = false;
+        var invocation = site.Invocation!;
+        var name = site.Name;
+        var model = site.Model;
+        var source = context.Source;
+        var target = context.Target;
+
+        if (name.Parent is MemberBindingExpressionSyntax || StartsWithConditionalBinding(invocation.Expression))
+        {
+            return "conditional access (?.) call, which is not rewritten";
+        }
+
+        var access = site.Callee as MemberAccessExpressionSyntax;
+        if (access is not null && !access.IsKind(SyntaxKind.SimpleMemberAccessExpression))
+        {
+            return "pointer member access (->), which is not rewritten";
+        }
+
+        var oldReceiver = access?.Expression;
+        if (oldReceiver is BaseExpressionSyntax)
+        {
+            return "base. call: it runs the base implementation without virtual dispatch, which a rewrite would not keep";
+        }
+
+        if (context.SourceOverride is not null)
+        {
+            return $"the source method is overridden (for example '{context.SourceOverride}'), so this call may run an override that the target would not";
+        }
+
+        var oldText = oldReceiver?.ToString() ?? "this";
+        var keeps = context.Receiver == ReceiverPlaceholder;
+        if (!keeps && oldReceiver is not null && GetReceiverLossReason(oldReceiver, context, model, ct) is { } loss)
+        {
+            return loss;
+        }
+
+        var newReceiver = context.Receiver.Replace(ReceiverPlaceholder, oldText, StringComparison.Ordinal);
+        if (context.ParenthesizeReceiver)
+        {
+            newReceiver = $"({newReceiver})";
+        }
+
+        if (newReceiver != oldText && (source.ContainingType.IsValueType || target.ContainingType.IsValueType))
+        {
+            return "a value type is involved and the receiver changes, so the call could act on a copy";
+        }
+
+        isNameEdit = keeps && access is not null;
+        var guard = GetGuardSkipReason(invocation, isNameEdit ? name : invocation.Expression, model, source, target, site.TargetHere, context.TargetId, site.ProjectName);
+        if (guard is not null)
+        {
+            return guard;
+        }
+
+        // The guards return a reason when TargetHere is null; this tells the compiler so.
+        var targetHere = site.TargetHere!;
+        var typeArguments = name is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : string.Empty;
+        var calledName = (SyntaxFacts.GetKeywordKind(targetHere.Name) == SyntaxKind.None ? targetHere.Name : "@" + targetHere.Name) + typeArguments;
+
+        // A bare call stays bare when the receiver is kept; this. covers a site where the bare name binds to something else.
+        var attempted = keeps && access is null ? calledName : newReceiver + "." + calledName;
+        string[] candidates = keeps && access is null ? [attempted, "this." + calledName] : [attempted];
+        foreach (var candidate in candidates)
+        {
+            var probe = SyntaxFactory.ParseExpression(candidate + invocation.ArgumentList.ToString());
+            if (model.GetSpeculativeSymbolInfo(invocation.SpanStart, probe, SpeculativeBindingOption.BindAsExpression).Symbol is IMethodSymbol bound
+                && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, targetHere.OriginalDefinition))
+            {
+                newCallee = isNameEdit ? calledName : candidate;
+                editSpan = isNameEdit ? name.Span : site.Callee.Span;
+                return null;
+            }
+        }
+
+        return $"'{attempted}(...)' would not bind to {target.ContainingType.Name}.{target.Name} here (the receiver is not of that type, or another overload or a conversion applies)";
+    }
+
+    // What a receiver template other than the plain placeholder would lose or break in the old receiver; null when nothing.
+    private static string? GetReceiverLossReason(ExpressionSyntax oldReceiver, InvocationContext context, SemanticModel model, CancellationToken ct)
+    {
+        // The inner call gets its own edit; replacing the receiver around it would overlap that edit.
+        var holdsSourceCall = oldReceiver.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
+            .Any(n => n.Identifier.ValueText == context.Source.Name && model.GetSymbolInfo(n, ct).Symbol is { } symbol && Matches(symbol, context.SourceId));
+        if (holdsSourceCall)
+        {
+            return "the receiver holds another use of the source method, and the two rewrites would overlap";
+        }
+
+        if (!ForwarderSiteRetargeter.HasSideEffect(model, oldReceiver, ct))
+        {
+            return null;
+        }
+
+        var uses = context.Receiver.Split(ReceiverPlaceholder).Length - 1;
+        if (uses == 0)
+        {
+            return $"the receiver '{oldReceiver}' holds a call or a write that the rewrite would drop";
+        }
+
+        if (uses > 1)
+        {
+            return $"the receiver '{oldReceiver}' holds a call or a write that the rewrite would run more than once";
+        }
+
+        return context.Receiver.TrimStart('(').StartsWith(ReceiverPlaceholder, StringComparison.Ordinal)
+            ? null
+            : $"the receiver '{oldReceiver}' holds a call or a write that the rewrite would run at another point in the evaluation order";
     }
 
     // The guards both rewrite paths share. commentScope is the node whose interior trivia a rewrite would drop: the whole callee
@@ -1011,7 +1187,7 @@ public static class InvocationReplacer
         var message = $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. "
             + $"Calls proven to compile and keep their meaning: {Group(true)}. Calls not proven: {Group(false)}. "
             + "Only discarded results and uses with a declared type are checked against a different return type, and a constraint that names a type parameter is not checked, so a call not proven may still compile. "
-            + "Pass a static method whose return type and constraints match, or rewrite the calls by hand.";
+            + $"Pass {(source.IsStatic ? "a static" : "an instance")} method whose return type and constraints match, or rewrite the calls by hand.";
         var rows = ordered.Where(c => c.Site.UnsupportedReason is null).Take(MaxRows)
             .Concat(ordered.Where(c => c.Site.UnsupportedReason is not null).Take(MaxRows))
             .Select(c => (object)c.Site).ToList();

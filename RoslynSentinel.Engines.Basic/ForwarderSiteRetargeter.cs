@@ -458,7 +458,7 @@ public static class ForwarderSiteRetargeter
     }
 
     // A method or constructor call, an await, an assignment or ++/-- anywhere inside the receiver; dropping the receiver would drop its effect.
-    private static bool HasSideEffect(SemanticModel model, ExpressionSyntax receiver, CancellationToken cancellationToken)
+    internal static bool HasSideEffect(SemanticModel model, ExpressionSyntax receiver, CancellationToken cancellationToken)
     {
         return receiver.DescendantNodesAndSelf().Any(node => node switch
         {

@@ -15,7 +15,7 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// Semantic find-replace with four operations. invertBoolean renames a bool property or field and
 /// inverts its polarity at every site. replaceConstruction rewrites object-creation expressions of a
 /// type into calls to a static factory method. removeNullForgiving deletes the redundant postfix ! on a
-/// non-nullable property or field. replaceInvocation rewrites calls of one static method into another. All resolve symbols by docCommentId and rewrite with
+/// non-nullable property or field. replaceInvocation rewrites calls of one method into another. All resolve symbols by docCommentId and rewrite with
 /// fixed rules (not free-form templates). Edits go through the compile gate before applying.
 /// Supports preview mode (list sites without writing) or apply mode (write the changes).
 /// </summary>
@@ -50,12 +50,18 @@ public class SemanticFindReplaceService
         string? factory = null,
         string? projectFilter = null,
         string? fileFilter = null,
+        string? receiver = null,
         CancellationToken cancellationToken = default)
     {
         // Validate required parameters
         if (string.IsNullOrWhiteSpace(symbol))
         {
             throw InvalidArgument("symbol cannot be empty.");
+        }
+
+        if (receiver is not null && operation != SemanticReplaceOperation.replaceInvocation)
+        {
+            throw InvalidArgument($"receiver is not accepted for operation {operation}; it is used only by replaceInvocation. Omit it.");
         }
 
         switch (operation)
@@ -70,7 +76,7 @@ public class SemanticFindReplaceService
             case SemanticReplaceOperation.replaceInvocation:
                 if (string.IsNullOrWhiteSpace(factory))
                 {
-                    throw InvalidArgument("factory cannot be empty for operation replaceInvocation. Pass the docCommentId of the static method to call instead, for example 'M:Ns.Type.Method(System.Int32)'.");
+                    throw InvalidArgument("factory cannot be empty for operation replaceInvocation. Pass the docCommentId of the method to call instead, for example 'M:Ns.Type.Method(System.Int32)'.");
                 }
 
                 break;
@@ -103,7 +109,7 @@ public class SemanticFindReplaceService
             SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
             SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
             SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
-                symbol, factory!, projectFilter, cancellationToken),
+                symbol, factory!, projectFilter, receiver, cancellationToken),
             _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
         };
 

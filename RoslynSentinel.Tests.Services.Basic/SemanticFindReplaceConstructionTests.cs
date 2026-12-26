@@ -608,6 +608,21 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(noNewName.Message, Does.Contain("newName"));
     }
 
+    [Test]
+    public async Task SemanticFindReplace_ReceiverOnAnotherOperation_ReturnsInvalidArgument()
+    {
+        CreateTool(FakeWorkspaceManager.ReadWrite());
+
+        var refused = await ServiceError.ExpectAsync(() => _tool.SemanticFindReplaceTool(
+            reason: new ToolCallReason("testing receiver on another operation"),
+            operation: SemanticReplaceOperation.replaceConstruction,
+            symbol: WidgetType,
+            mode: SemanticReplaceMode.preview,
+            factory: "M:Cf.F.Create",
+            receiver: "{receiver}"));
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+    }
+
     private static string GizmoConsumersFile(params string[] members) =>
     "namespace Cf;\r\n\r\npublic class GizmoConsumers\r\n{\r\n"
     + string.Concat(members.Select(m => "    " + m + "\r\n"))

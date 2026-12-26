@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move the Common/BuildModel family to its users - resolved (2026-12-26)
+
+Move the `Common/BuildModel` family to its users (2026-12-20) - deferred by Phase 6a (owner 6a.3 = A); rescoped 2026-12-22 (owner, 6c design): `DiagnosticReport`, `DiagnosticInfo` and `DiagnosticGroupSummary` stay in `Common` as shared DTOs (Common contracts such as `ApplyChangesResult` and `FailureDetail` use them); only `BuildResult` moves, to `Engines.BuildTest`, as the last step of the `GetDiagnostics` fold below (its only users outside the build area are the `verify` result fields) - [6a plan](plans/closed/plan_common_phase6a_independent_moves.md)
+
+Evidence: 19bdc0c61 moved BuildResult to Engines.BuildTest, the only move the 6c ruling left
+
+## SemanticFindReplace replaceInvocation retargets instance-method calls - resolved (2026-12-26)
+
+`SemanticFindReplace(replaceInvocation)` retargets instance-method calls (2026-12-10) - decided 2026-12-25 (owner): take an instance source and target plus a `receiver` template (may use `{receiver}` for the old one), same parameter list; each site is bound speculatively and skipped with a reason otherwise, also when it would drop a receiver that holds a call; `InvocationReplacer.ResolveAsync`, `SemanticFindReplaceTools.cs`; effort M - [history](proposals/closed/proposal_retarget_forwarder_callers_extension.md)
+
+Evidence: batch K3: optional receiver template, speculative binding per site, skip reasons; InvocationReplacerInstanceTests
+
 ## Fold GetDiagnostics into Build - resolved (2026-12-26)
 
 Fold `GetDiagnostics` into `Build` (2026-12-22) - quickBuild already uses the same `DiagnosticEngine`, so retire the tool (no `summarize`/`topN`), keep quickBuild unthrottled, update agent and toolset lists, move `BuildResult` to `Engines.BuildTest`; also fixes solution `summarize` grouping only the first 50 (`WorkspaceBuildTestService.cs:73,:105`) and the message naming the nonexistent `get_project_diagnostics` (`DiagnosticEngine.cs:205`); effort M - [5.5 plan, Decision 5.5.6](plans/closed/plan_services_core_tools_core_workspace.md)
