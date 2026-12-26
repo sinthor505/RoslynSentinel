@@ -420,13 +420,12 @@ public class AdvancedRefactoringService
         {
             if (string.IsNullOrEmpty(methodName))
                 throw new InvalidArgumentException("methodName is required when kind=parameter.");
-            var paramResult = await _advancedStructuralEngine.InlineParameterAsync(resolvedFilePath, methodName, targetName, cancellationToken: cancellationToken);
-            var paramChanges = new DocumentChangeSet
-            {
-                [resolvedFilePath] = paramResult.UpdatedText
-            };
-            var paramApply = await ValidateAndApplyAsync(paramChanges, $"Inline parameter '{targetName}' in '{methodName}'.", "Inline_parameter", dryRun, returnDiff, cancellationToken: cancellationToken);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: true));
+            var inlined = await _advancedStructuralEngine.InlineParameterAsync(resolvedFilePath, methodName, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            var paramApply = await ValidateAndApplyAsync(inlined.Changes, $"Inline parameter '{targetName}' in '{methodName}'.", "Inline_parameter", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var declared = inlined.LocalDeclared
+                ? $"declared it as a local = {inlined.ConstantText}{(inlined.ParameterReassigned ? " (the body writes it; the local keeps those writes)" : string.Empty)}"
+                : "declared no local, since the body did not use it";
+            return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, inlined.Changes.Keys.ToList(), $"Removed parameter '{targetName}' of '{methodName}' and its argument at {inlined.CallSiteCount} call site(s), and {declared}.", validated: true));
         }
 
         throw new InvalidArgumentException($"Unknown kind '{kind}'. Valid values: method, variable, field, parameter.");

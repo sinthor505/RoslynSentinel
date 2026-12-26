@@ -573,13 +573,14 @@ public class GranularRefactoringEngineGapTests
     }
 
     [Test]
-    public async Task InlineParameterAsync_MethodWithParam_ThrowsToolNotImplemented()
+    public async Task InlineParameterAsync_MethodWithoutCalls_IsTargetIneligible()
     {
         var source = "public class Service { public void Go(int x) { var y = x + 1; } }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
         var engine = TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-        await Assert.ThrowsAsync<OperationNotImplementedException>(() => engine.InlineParameterAsync("Service.cs", "Go", "x"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => engine.InlineParameterAsync("Service.cs", "Go", "x"));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]

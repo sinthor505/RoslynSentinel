@@ -22,7 +22,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
 /// <summary>Engine for signature changes; skeleton, members follow in later slices.</summary>
-public class ChangeSignatureEngine
+public partial class ChangeSignatureEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
 
@@ -322,7 +322,7 @@ public class ChangeSignatureEngine
         ChangeSignatureCoreAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, cancellationToken, oldSignature, containerName, signatureEntry, renamedBase, singleRemoval: false);
 
     // singleRemoval: the request is RemoveParameterAsync's, so an empty parameter list is allowed and refusals do not name ChangeSignature's parameter list.
-    private async Task<ChangeSignatureResult> ChangeSignatureCoreAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, ChangeSignatureOldSignature oldSignature, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, bool singleRemoval)
+    private async Task<ChangeSignatureResult> ChangeSignatureCoreAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, ChangeSignatureOldSignature oldSignature, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, bool singleRemoval, Func<MethodDeclarationSyntax, string, MethodDeclarationSyntax>? bodyRewrite = null)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
         // written, so a dry run and the real apply (same planning pass) report the same outcome.
@@ -336,7 +336,8 @@ public class ChangeSignatureEngine
 
         var parameterCheck = PreValidateParameters(target, methodName, parameters, singleRemoval);
 
-        var hierarchyContext = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, singleRemoval, cancellationToken);
+        // A body rewrite declares the removed parameter as a local, so its remaining uses are not an error.
+        var hierarchyContext = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, singleRemoval, cancellationToken, removedUseAllowed: bodyRewrite is not null);
         var declPath = hierarchyContext.DeclPath;
         var changedDeclarations = hierarchyContext.ChangedDeclarations;
         var rootByPath = hierarchyContext.RootByPath;
@@ -350,7 +351,7 @@ public class ChangeSignatureEngine
         var scopeCheckedDefaults = defaults.ScopeCheckedDefaults;
 
         // The request and the results of phases A-F, for the later phases.
-        var context = new ChangeContext(filePath, methodName, parameters, oldSignature, autoRequested, keepRequested, renamedBase, cancellationToken, target, parameterCheck, hierarchyContext, wrapperGate, defaults);
+        var context = new ChangeContext(filePath, methodName, parameters, oldSignature, autoRequested, keepRequested, renamedBase, cancellationToken, target, parameterCheck, hierarchyContext, wrapperGate, defaults) { BodyRewrite = bodyRewrite };
 
         // Per call site the argument list is planned twice, because the old-signature decision (wrapperMode, below) is only made once every site is planned and it changes which
         // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
@@ -383,6 +384,13 @@ public class ChangeSignatureEngine
             if (rewrite.WrapperMode && path.Equals(files.DeclPath))
             {
                 newRoot = await InsertDeprecatedWrapperAsync(ctx, files.DocumentByPath[path], newRoot, eol, rewrite, findings.Skipped, ct);
+            }
+
+            if (ctx.BodyRewrite is not null && path.Equals(files.DeclPath))
+            {
+                var declaration = newRoot.GetAnnotatedNodes(rewrite.MemberAnnotation).Select(n => n.Parent).OfType<MethodDeclarationSyntax>().ExactlyOneOrDefault()
+                    ?? throw new TargetIneligibleException($"Could not locate the rewritten declaration of '{ctx.MethodName}'. Nothing was changed.");
+                newRoot = newRoot.ReplaceNode(declaration, ctx.BodyRewrite(declaration, eol));
             }
 
             // Only the rewritten parameter list and call sites are formatted (C5c-3); the rest of the file keeps its text and
@@ -672,7 +680,7 @@ public class ChangeSignatureEngine
     }
 
     /// <summary>Phase D of ChangeSignatureAsync: find every declaration of the hierarchy and load their roots; a removed parameter a body still uses is thrown (TargetIneligible).</summary>
-    private async Task<HierarchyContext> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, bool singleRemoval, CancellationToken cancellationToken)
+    private async Task<HierarchyContext> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, bool singleRemoval, CancellationToken cancellationToken, bool removedUseAllowed = false)
     {
         // Every declaration the new parameter list is written to: the target's own, plus its overrides, base declarations, interface members and implementations.
         var hierarchy = await ChangeSignatureHierarchy.FindAsync(target.Solution, target.DeclaredSymbol, cancellationToken);
@@ -703,7 +711,10 @@ public class ChangeSignatureEngine
         }
 
         // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
-        RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, check.ExistingIndexes, methodName, renamedBase, singleRemoval, cancellationToken);
+        if (!removedUseAllowed)
+        {
+            RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, check.ExistingIndexes, methodName, renamedBase, singleRemoval, cancellationToken);
+        }
 
         return new HierarchyContext(declPath, declarations, changedDeclarations, rootByPath, documentByPath, modelByPath);
     }
@@ -1683,7 +1694,11 @@ public class ChangeSignatureEngine
     private sealed record DefaultsAnalysis(List<(int Slot, string Name, string Text, ExpressionSyntax Expression, ITypeSymbol? ParameterType, bool NeedsScopeCheck, bool IsConstant)> ScopeCheckedDefaults, HashSet<int> NonConstantDefaultSlots);
 
     /// <summary>The request and the results of phases A-F, built once after the defaults analysis and read by the later phases.</summary>
-    private sealed record ChangeContext(FilePathWrapper FilePath, string MethodName, IReadOnlyList<SignatureParameterSpec> Parameters, ChangeSignatureOldSignature OldSignature, bool AutoRequested, bool KeepRequested, RenamedSignatureRequest? RenamedBase, CancellationToken CancellationToken, TargetResolution Target, ParameterCheck Check, HierarchyContext Hierarchy, WrapperGate Gate, DefaultsAnalysis Defaults);
+    private sealed record ChangeContext(FilePathWrapper FilePath, string MethodName, IReadOnlyList<SignatureParameterSpec> Parameters, ChangeSignatureOldSignature OldSignature, bool AutoRequested, bool KeepRequested, RenamedSignatureRequest? RenamedBase, CancellationToken CancellationToken, TargetResolution Target, ParameterCheck Check, HierarchyContext Hierarchy, WrapperGate Gate, DefaultsAnalysis Defaults)
+    {
+        /// <summary>Rewrites the target declaration after its parameter list is changed (the inlined-parameter local); null for a plain signature change.</summary>
+        public Func<MethodDeclarationSyntax, string, MethodDeclarationSyntax>? BodyRewrite { get; init; }
+    }
 
     /// <summary>Phase J input: the new parameter lists keyed by the original list node, the old-signature decision, the target's declaration and the two annotations that find the new member and the wrapper again after the rewrite. MethodDecl is null for a primary constructor.</summary>
     private sealed record DeclarationRewrite(Dictionary<ParameterListSyntax, ParameterListSyntax> NewLists, bool WrapperMode, string NewSignatureText, BaseMethodDeclarationSyntax? MethodDecl, ParameterListSyntax DeclaredParameterList, IMethodSymbol DeclaredSymbol, SyntaxAnnotation WrapperAnnotation, SyntaxAnnotation MemberAnnotation);

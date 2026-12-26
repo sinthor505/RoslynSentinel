@@ -129,13 +129,16 @@ public class Calc
     // --- InlineParameter ---
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
-    public async Task InlineParameter_ValidParameter_IsRefusedAsNotImplementedAndLeavesFileUnchanged()
+    public async Task InlineParameter_SameConstantAtEveryCall_DeclaresALocalAndDropsTheArgument()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", CrlfParameterSource));
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Refactoring.AdvancedRefactoringService>(workspace.Manager);
-        var result = await ServiceError.ExpectAsync(() => tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "amount", kind: InlineKind.parameter, methodName: "Add"));
-        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented), $"error: {result?.Message}");
-        Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(CrlfParameterSource));
+        var result = await tools.InlineSymbolTool(reason: "test message", filePath: workspace.PathOf("Calc.cs"), targetName: "amount", kind: InlineKind.parameter, methodName: "Add");
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var expected = CrlfParameterSource
+            .Replace("Add(int amount)\r\n    {\r\n", "Add()\r\n    {\r\n        int amount = 2;\r\n")
+            .Replace("return Add(2);", "return Add();");
+        Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(expected));
     }
 
     // --- InlineClass ---

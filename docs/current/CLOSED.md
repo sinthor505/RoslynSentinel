@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Implement InlineParameter - resolved (2026-12-26)
+
+Implement `InlineParameter` (2026-12-23, owner) - `StructuralRefactoringEngine.InlineParameterAsync` always refuses: accept when every call passes the same constant, declare it as a local in the body and remove the parameter and call arguments through the `ChangeSignature` logic in one write (a same-named local added first is CS0136, and `ChangeSignature` refuses removing a parameter the body still uses); refuse other shapes with the reason; `ChangeSignature` is in `Engines.Basic`, so `InlineSymbol` (Advanced) reaches it through an interface in a `Core` project; effort M - [finding W20](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: batch K4: same-constant calls inline through ChangeSignature in one write, other shapes refused with the reason; InlineParameterTests
+
 ## Move the Common/BuildModel family to its users - resolved (2026-12-26)
 
 Move the `Common/BuildModel` family to its users (2026-12-20) - deferred by Phase 6a (owner 6a.3 = A); rescoped 2026-12-22 (owner, 6c design): `DiagnosticReport`, `DiagnosticInfo` and `DiagnosticGroupSummary` stay in `Common` as shared DTOs (Common contracts such as `ApplyChangesResult` and `FailureDetail` use them); only `BuildResult` moves, to `Engines.BuildTest`, as the last step of the `GetDiagnostics` fold below (its only users outside the build area are the `verify` result fields) - [6a plan](plans/closed/plan_common_phase6a_independent_moves.md)

@@ -23,9 +23,11 @@ public class StructuralRefactoringEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine? _validationEngine;
-    public StructuralRefactoringEngine(IWorkspaceManager workspaceManager, ValidationEngine? validationEngine = null)
+    private readonly IConstantParameterInliner _parameterInliner;
+    public StructuralRefactoringEngine(IWorkspaceManager workspaceManager, IConstantParameterInliner parameterInliner, ValidationEngine? validationEngine = null)
     {
         _workspaceManager = workspaceManager;
+        _parameterInliner = parameterInliner;
         _validationEngine = validationEngine;
     }
 
@@ -581,25 +583,9 @@ public class StructuralRefactoringEngine
         };
     }
 
-    public async Task<DocumentEditResult> InlineParameterAsync(FilePathWrapper filePath, string methodName, string parameterName, CancellationToken cancellationToken = default)
-    {
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.RequireDocument(solution, filePath);
-
-        var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireMethod(root, methodName, filePath, preferInterfacePair: true);
-
-        if (semanticModel == null)
-        {
-            throw new InvalidArgumentException("Source invalid.");
-        }
-
-        var parameter = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireDeclared<ParameterSyntax>(method.ParameterList, parameterName, p => p.Identifier.Text, "parameter", nameof(parameterName), filePath, MissingTargetKinds.Parameter);
-
-        // NOTE: parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument) is not implemented, so it is refused.
-        throw new OperationNotImplementedException($"Inline/parameter is not implemented: parameter '{parameterName}' of '{methodName}' was found but the tool cannot inline it yet; the file was not changed.");
-    }
+    /// <summary>Removes a parameter every call passes the same constant to, declaring it as a local; see <see cref="IConstantParameterInliner"/>.</summary>
+    public Task<InlinedParameterChange> InlineParameterAsync(FilePathWrapper filePath, string methodName, string parameterName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default) =>
+        _parameterInliner.InlineConstantParameterAsync(filePath, methodName, parameterName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     public async Task<DocumentEditResult> ConvertMethodToIndexerAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {

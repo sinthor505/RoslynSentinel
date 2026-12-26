@@ -79,6 +79,8 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<BaseTypeEditEngine>();
         services.AddSingleton<SignatureEditEngine>();
         services.AddSingleton<ChangeSignatureEngine>();
+        // Engines.Advanced reaches the signature change through this Engines.Core contract.
+        services.AddSingleton<IConstantParameterInliner>(sp => sp.GetRequiredService<ChangeSignatureEngine>());
         services.AddSingleton<MemberEditEngine>();
         services.AddSingleton<MemberMoveEngine>();
         services.AddSingleton<MemberExtractionEngine>();
