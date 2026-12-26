@@ -1,6 +1,6 @@
 # Finding: the structure now matches the target architecture; tool-shaped services and two unenforced rules remain
 
-**Status:** OPEN 2026-12-25. Gaps 3, 5 and 6 are closed; gaps 1, 2, 4 and 7 are open in part, and no plan owns the rest of gaps 1 and 2.
+**Status:** OPEN 2026-12-25. Gaps 3, 5 and 6 are closed; gaps 1, 2, 4 and 7 are open in part. Gap 2 is APPROVED 2026-12-26: [plan_failure_and_tool_name_ratchets.md](../plans/plan_failure_and_tool_name_ratchets.md).
 
 ## Context
 
@@ -103,6 +103,16 @@ These are behaviour bugs in `WriteChokepoint`, not architecture gaps. All are RE
 - `RollbackAsync` deletes a file whose pre-image is null, and `CapturePreImagesAsync` stores null for a failed read as
   well as for a missing file. A file that could not be read, was written, and is then rolled back is lost.
 - `RetryFailedChangesAsync` can overwrite newer edits and records no undo.
+
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Gap 1: tool-shaped service methods | open, design in progress | DS |
+| Gap 2: ratchets for returned failures and tool names in text ([plan](../plans/plan_failure_and_tool_name_ratchets.md)) | approved, after the overnight run of 2026-12-25 (session 17099ddd) | M |
+| Gaps 3, 5 and 6 | done | - |
+| Gap 4: half-migrations | partial | U |
+| Gap 7: doc drift | partial | U |
 
 ## Root cause
 
