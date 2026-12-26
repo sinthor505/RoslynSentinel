@@ -225,7 +225,7 @@ public static class ChangeSignatureRenameStage
     }
 
     // An element that is the only content of its "///" lines goes with those lines.
-    private static TextSpan WholeLinesWhenAlone(SourceText text, TextSpan element)
+    internal static TextSpan WholeLinesWhenAlone(SourceText text, TextSpan element)
     {
         var first = text.Lines.GetLineFromPosition(element.Start);
         var last = text.Lines.GetLineFromPosition(element.End);

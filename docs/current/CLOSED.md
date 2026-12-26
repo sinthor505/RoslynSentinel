@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeSignature ILogger<Self> constructor parameter - resolved (2026-12-25)
+
+`ChangeSignature` refuses a new constructor parameter whose type names the class (`ILogger<Self>`) as a new call site (2026-12-25) - `CallBindingCheck` counts the type argument as a call of the constructor; skip type-position names that bind to a type; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch J3; ChangeSignatureRemovalGapTests.AddConstructorParameterTypedByTheClass_IsNotCountedAsACall
+
 ## ReplaceSnippet/ReplaceRange on editorconfig and AdditionalFiles items - resolved (2026-12-25)
 
 `ReplaceSnippet`/`ReplaceRange` answer NotFound for `.editorconfig` and AdditionalFiles items (2026-12-25) - `ResolveEditTargetAsync` should treat a non-regular project item as editable text (keep `DeleteFile` as is), or refuse naming that cause; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
@@ -1972,3 +1978,4 @@ Evidence: plan_common_family_namespace_sweep: steps 1,3-15 commits 98df24d4..f2e
 - INBOX line closed: 2026-12-25 19:21 An ambiguous bare file name passed on as a string loses FilePathWrapper.Relative, so the engine can report not found instead of ambiguous (read in source, not reproduced). Evidence: AmbiguousPathHint and renderer; FileBareNameAutoResolveTests, WriteTargetResolverTests, AmbiguousPathHintRendererTests
 - INBOX line closed: 2026-12-25 19:21 ReadFile and GetFileOutline refuse an ambiguous bare filePath as NotFound with no per-candidate retry. Evidence: AmbiguousPathHint and renderer; FileBareNameAutoResolveTests, WriteTargetResolverTests, AmbiguousPathHintRendererTests
 - INBOX line closed: 2026-12-25 17:13 A CS0103 refusal for an unknown name says a using directive is required because a same-named member exists in some type; a using cannot bring a member of a class in scope, and the listed projects were not referenced. Evidence: batch J2; CompilerErrorLookupHelperTests
+- INBOX line closed: 2026-12-25 19:42 ChangeSignature and MethodSignature(remove) leave the removed parameter's <param> doc tag behind (CS1572). Evidence: batch J3; ChangeSignatureRemovalGapTests (param tag deleted, paramref rewritten)

@@ -44,7 +44,15 @@ public enum CallBindingDiscrepancyKind
 /// operation, the type name for constructor calls (captured under the name "new TypeName").</param>
 /// <param name="AddedUsingDocumentPaths">Documents where the change adds a using directive. For these every invocation is
 /// captured, because a new using can rebind a differently named extension method. Null or empty when none.</param>
-public sealed record CallBindingScope(IReadOnlyCollection<string> AffectedNames, IReadOnlyCollection<string>? AddedUsingDocumentPaths = null);
+public sealed record CallBindingScope(IReadOnlyCollection<string> AffectedNames, IReadOnlyCollection<string>? AddedUsingDocumentPaths = null)
+{
+    /// <summary>
+    /// Do not capture simple names that bind to a type. Only for an operation that cannot change what a type name resolves to
+    /// (a signature change): there a constructor operation searches for the type's name, and a newly written mention such as
+    /// ILogger&lt;Self&gt; would count as an unexplained occurrence. A move or an added member can shadow a type, so it keeps them.
+    /// </summary>
+    public bool IgnoreTypeNames { get; init; }
+}
 
 /// <summary>
 /// One captured occurrence. The site key is (ProjectName, EnclosingMemberId, Name, Occurrence): no line numbers, so it survives
@@ -199,14 +207,14 @@ public static class CallBindingCheck
             foreach (var document in project.Documents.OrderBy(d => d.FilePath ?? d.Name, StringComparer.OrdinalIgnoreCase))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await CaptureDocumentAsync(project, document, names, everyInvocationPaths, counters, observations, problems, cancellationToken);
+                await CaptureDocumentAsync(project, document, names, scope.IgnoreTypeNames, everyInvocationPaths, counters, observations, problems, cancellationToken);
             }
         }
 
         return new CallBindingSnapshot(observations, problems);
     }
 
-    private static async Task CaptureDocumentAsync(Project project, Document document, HashSet<string> names, HashSet<string> everyInvocationPaths, Dictionary<(string Project, string Member, string Name), int> counters, List<CallBindingObservation> observations, List<string> problems, CancellationToken cancellationToken)
+    private static async Task CaptureDocumentAsync(Project project, Document document, HashSet<string> names, bool ignoreTypeNames, HashSet<string> everyInvocationPaths, Dictionary<(string Project, string Member, string Name), int> counters, List<CallBindingObservation> observations, List<string> problems, CancellationToken cancellationToken)
     {
         var everyInvocation = document.FilePath != null && everyInvocationPaths.Contains(NormalizePath(document.FilePath));
 
@@ -247,6 +255,14 @@ public static class CallBindingCheck
         foreach (var (anchor, bindNode, knownName) in candidates)
         {
             var info = model.GetSymbolInfo(bindNode, cancellationToken);
+
+            // A name that binds to a type is not a call (constructor calls are captured on their creation or initializer node).
+            // A call that starts or stops binding to a type is still seen: it is captured on the other side only.
+            if (ignoreTypeNames && anchor is SimpleNameSyntax && info.Symbol is ITypeSymbol)
+            {
+                continue;
+            }
+
             var name = knownName;
             if (name is null)
             {

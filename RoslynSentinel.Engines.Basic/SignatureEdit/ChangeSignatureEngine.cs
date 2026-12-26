@@ -298,7 +298,6 @@ public class ChangeSignatureEngine
         ChangeSignatureCoreAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, cancellationToken, oldSignature, containerName, signatureEntry, renamedBase, singleRemoval: false);
 
     // singleRemoval: the request is RemoveParameterAsync's, so an empty parameter list is allowed and refusals do not name ChangeSignature's parameter list.
-    // TODO: a removed parameter's <param> doc tag is left behind (CS1572 where doc warnings are on); only the rename stage removes tags.
     private async Task<ChangeSignatureResult> ChangeSignatureCoreAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, ChangeSignatureOldSignature oldSignature, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, bool singleRemoval)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
@@ -406,8 +405,28 @@ public class ChangeSignatureEngine
             nodes.AddRange(crefListsInFile.Keys);
         }
 
-        return rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
+        // A declaration that loses a parameter loses that parameter's doc tag with it (a name the new list reuses keeps it).
+        var removedByOwner = new Dictionary<SyntaxNode, HashSet<string>>();
+        foreach (var (original, replacement) in newLists)
         {
+            if (original.SyntaxTree != rootByPath[path].SyntaxTree || original.Parent is not { } owner)
+            {
+                continue;
+            }
+
+            var removed = original.Parameters.Select(p => p.Identifier.ValueText)
+                .Except(replacement.Parameters.Select(p => p.Identifier.ValueText), StringComparer.Ordinal)
+                .ToHashSet(StringComparer.Ordinal);
+            if (removed.Count > 0)
+            {
+                removedByOwner[owner] = removed;
+                nodes.Add(owner);
+            }
+        }
+
+        return rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => removedByOwner.TryGetValue(original, out var removedNames) ? ChangeSignatureDocTags.Remove(rewritten, removedNames)
+            : leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
+            {
             ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
             InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
             BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
@@ -612,9 +631,9 @@ public class ChangeSignatureEngine
             throw new TargetIneligibleException($"'{methodName}' declares no parameters, and ChangeSignature cannot add a parameter to a parameterless method. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
 
-        if (parameters.Count == 0 && !singleRemoval)
+        if (parameters.Count == 0 && !singleRemoval && originalParams.Count > 1)
         {
-            throw new TargetIneligibleException("The parameters list is empty, and ChangeSignature does not remove every parameter in one call. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
+            throw new TargetIneligibleException("The parameters list is empty, and ChangeSignature removes every parameter in one call only from a declaration with one parameter. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
 
         // Validate: every ExistingParameterSpec.OriginalIndex must be in range and referenced at most once.
@@ -868,6 +887,7 @@ public class ChangeSignatureEngine
             return new CrefOutcome(true, null);
         }
 
+        // TODO: in a project that sees a retargeted copy of the symbol this lookup misses, so the cref keeps the old parameter list.
         var crefSymbol = site.Model.GetSymbolInfo(crefMember, ctx.CancellationToken).Symbol as IMethodSymbol;
         if (crefSymbol == null || !ctx.Hierarchy.ChangedDeclarations.TryGetValue(crefSymbol.OriginalDefinition, out var crefTarget))
         {
@@ -1575,6 +1595,8 @@ public class ChangeSignatureEngine
     {
         var seen = new HashSet<(string Path, int Start)>(alreadyFound.Select(found => (found.Document.FilePath!, found.Span.Start)));
         var calls = new List<(Document Document, Microsoft.CodeAnalysis.Text.TextSpan Span)>();
+        var target = constructor.OriginalDefinition;
+        var targetId = target.GetDocumentationCommentId();
         foreach (var document in solution.Projects.Where(project => project.Language == LanguageNames.CSharp).SelectMany(project => project.Documents))
         {
             if (document.FilePath == null || await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
@@ -1591,7 +1613,7 @@ public class ChangeSignatureEngine
             foreach (var creation in creations)
             {
                 if (model.GetSymbolInfo(creation, cancellationToken).Symbol is IMethodSymbol bound
-                    && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, constructor.OriginalDefinition)
+                    && IsTarget(bound.OriginalDefinition)
                     && seen.Add((document.FilePath, creation.NewKeyword.SpanStart)))
                 {
                     calls.Add((document, creation.NewKeyword.Span));
@@ -1600,6 +1622,11 @@ public class ChangeSignatureEngine
         }
 
         return calls;
+
+        // A referencing project that resolves another version of a shared reference sees a retargeted copy of the symbol,
+        // which is not equal to the source one (SymbolFinder handles that; this scan has to).
+        bool IsTarget(IMethodSymbol bound) => SymbolEqualityComparer.Default.Equals(bound, target)
+            || (targetId is not null && bound.ContainingAssembly?.Name == target.ContainingAssembly?.Name && bound.GetDocumentationCommentId() == targetId);
     }
 
     /// <summary>The most skipped call sites a refusal lists by file:line; the rest are counted ("... and N more.").</summary>

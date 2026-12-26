@@ -72,7 +72,7 @@ public static class ChangeSignatureCallBindingCheck
                 // Only the wrapper is generated; the new member's body is the old body, so it must pair one to one through the id map.
                 AddedMemberIds = wrapper ? idMap.Keys.ToArray() : null,
             };
-            return await CallBindingCheck.CheckAsync(original, trial, new CallBindingScope(new[] { methodName }), expectations, cancellationToken);
+            return await CallBindingCheck.CheckAsync(original, trial, new CallBindingScope(new[] { methodName }) { IgnoreTypeNames = true }, expectations, cancellationToken);
         }
         catch (OperationCanceledException)
         {

@@ -624,6 +624,25 @@ public class MoveMemberCallBindingTests
     }
 
     [Test]
+    public async Task NestedTypeMove_ExistingTypeMentionInTargetWouldBindToTheMovedType_IsRefusedAsync()
+    {
+        // No call at all: typeof(Inner) is a pure type position, and it would silently rebind to the nested type just the same.
+        var files = new (string Name, string Content)[]
+        {
+        ("Lib.cs", Lines("namespace Example.Lib;", "", "public class Inner", "{", "}")),
+        ("Source.cs", Lines("namespace Example.Src;", "", "public static class Source", "{", "    public class Inner", "    {", "    }", "}")),
+        ("Target.cs", Lines("using Example.Lib;", "", "namespace Example.Src;", "", "public class Target", "{", "    public static object Run() => typeof(Inner);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        // SIGNAL-GAP: the refused location (Target.cs, the type mention's file) is only in the message text; the refusal carries no typed location field.
+        await RefusalMessageAsync(engine, workspace, "Source.cs", "Source", new[] { "Inner" }, "Target", "Target.cs");
+
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
     public async Task MovedTypeMissingAMemberInTheTrial_FailsClosedNamingTheMemberAsync()
     {
         // The trial's copy of Inner has no Save, so MapTypeTree cannot place the moved member. The check must refuse, never pass.
