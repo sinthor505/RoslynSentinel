@@ -55,7 +55,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         /// <param name="snippetLabel">The caller's parameter name for the snippet (for example oldContent or contextSnippet), used in the wording.</param>
         /// <param name="memberNameAt">Maps a character offset to its enclosing member name, to name each candidate's member; optional.</param>
         /// <param name="selectorsSupported">True when the calling tool accepts matchLine (and withinMember); changes the advice and adds matchLine to each candidate.</param>
-        /// <param name="adjacentLinesSupported">True when the calling tool still accepts lineBefore/lineAfter; false (ReplaceSnippet) keeps them out of the advice, candidate values and tie notes.</param>
+        /// <param name="adjacentLinesSupported">True when the calling tool accepts lineBefore/lineAfter; false (a caller with no such parameters) keeps them out of the advice, candidate values and tie notes.</param>
         public static SentinelException Build(
             SnippetMatchResult result, SourceText sourceText, string snippet, string snippetLabel,
             Func<int, string?>? memberNameAt = null, bool selectorsSupported = false, bool adjacentLinesSupported = true)
@@ -372,11 +372,6 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             var sb = new StringBuilder();
             sb.Append($"{label} was found ({matches.Count} match(es)), but not next to the {supplied} you supplied; nothing was located. ");
             sb.Append("lineBefore/lineAfter must be the single real line immediately before/after the match.");
-            if (!adjacentLinesSupported)
-            {
-                sb.Append($" lineBefore/lineAfter are deprecated for this tool; matchLine or a wider {label} selects a match instead.");
-            }
-
             AppendTrail(sb, result);
             sb.Append('\n').Append(
                 $"Candidates in file order (the file's own text, with the {(adjacentLinesSupported ? "lineBefore/lineAfter values that select each" : "matchLine value that selects each")}):");

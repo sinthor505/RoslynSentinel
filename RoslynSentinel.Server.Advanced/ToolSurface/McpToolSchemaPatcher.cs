@@ -582,8 +582,6 @@ public static class McpToolSchemaPatcher
             "newContent",
             $"Replacement text, re-indented to the file. Limit: {ReplaceSnippetOptions.MaxNewContentLines} lines / {ReplaceSnippetOptions.MaxNewContentChars} chars (excluding leading indentation).");
         anyPatched |= PatchBatchLimitDescription(propertiesObj);
-        // TODO: remove ReplaceSnippet's lineBefore/lineAfter parameters and SnippetEdit.LineBefore/LineAfter once no caller sends them (hidden from the schema 2026-11-09; widen oldContent or use matchLine instead).
-        anyPatched |= RemoveAnchorProperties(schemaObj, propertiesObj);
         anyPatched |= PatchBatchEditItems(schemaObj, propertiesObj);
 
         if (anyPatched)
@@ -592,7 +590,7 @@ public static class McpToolSchemaPatcher
         }
 
         // Each batchEdits item must carry oldContent (the top-level oldContent stays optional because
-        // the batch form omits it), and its anchors get the same ReplaceSnippet-specific wording.
+        // the batch form omits it).
         static bool PatchBatchEditItems(JsonObject schemaObj, JsonObject propertiesObj)
         {
             // EditSnippets names its batch parameter 'edits' (proposal_edit_snippets_batch_only_ab_test); accept either name.
@@ -634,27 +632,7 @@ public static class McpToolSchemaPatcher
                 requiredArray.Add("oldContent");
             }
 
-            RemoveAnchorProperties(itemSchema, itemProps);
             return true;
-        }
-
-        static bool RemoveAnchorProperties(JsonObject schemaObj, JsonObject propertiesObj)
-        {
-            bool removed = propertiesObj.Remove("lineBefore");
-            removed |= propertiesObj.Remove("lineAfter");
-            if (schemaObj["required"] is JsonArray requiredArray)
-            {
-                for (int i = requiredArray.Count - 1; i >= 0; i--)
-                {
-                    if (requiredArray[i] is JsonValue v && v.TryGetValue(out string? s) && (s is "lineBefore" or "lineAfter"))
-                    {
-                        requiredArray.RemoveAt(i);
-                        removed = true;
-                    }
-                }
-            }
-
-            return removed;
         }
 
         static bool PatchDescription(JsonObject propertiesObj, string parameterName, string description)

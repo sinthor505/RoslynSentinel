@@ -301,6 +301,50 @@ public static class ToolArgumentValidator
             Values.TryGetValue(parameter, out var value) ? value : placeholder;
     }
 
+    /// <summary>What a ReplaceSnippet caller that still sends lineBefore/lineAfter is told, at the top level and inside an edit item.</summary>
+    private const string RemovedSnippetAnchorHint =
+        "ReplaceSnippet takes no lineBefore/lineAfter. Resend the call without them: to pick one of several oldContent matches pass matchLine (the match's 1-based start line) or withinMember (its enclosing member), " +
+        "or include the neighbouring line in both oldContent and newContent. A call left ambiguous is refused with the matchLine of each match.";
+
+    /// <summary>
+    /// The refusal for a ReplaceSnippet edit item that carries a removed anchor key, or null. The binder drops unknown item
+    /// properties, so without this the edit would be written at a match the caller's anchor did not choose.
+    /// </summary>
+    private static string? RejectRemovedSnippetItemKeys(
+        string? toolName,
+        System.Collections.Generic.IDictionary<string, System.Text.Json.JsonElement> arguments)
+    {
+        var batchName = toolName switch { "ReplaceSnippet" => "batchEdits", "EditSnippets" => "edits", _ => null };
+        if (batchName is null ||
+            !arguments.TryGetValue(batchName, out var items) ||
+            items.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return null;
+
+        var index = 0;
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var property in item.EnumerateObject())
+                {
+                    // A null or empty value never selected anything, so it is left to be ignored.
+                    var supplied = property.Value.ValueKind != System.Text.Json.JsonValueKind.Null &&
+                        !(property.Value.ValueKind == System.Text.Json.JsonValueKind.String && string.IsNullOrEmpty(property.Value.GetString()));
+                    if (supplied &&
+                        (property.Name.Equals("lineBefore", StringComparison.OrdinalIgnoreCase) ||
+                         property.Name.Equals("lineAfter", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return $"Unknown property '{property.Name}' in {batchName}[{index}] of tool '{toolName}'. {RemovedSnippetAnchorHint} Nothing was executed.";
+                    }
+                }
+            }
+
+            index++;
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Builds <see cref="UnknownParameterHints"/>: one short corrective sentence per (tool, unknown parameter) pair that
     /// models repeatedly supply, naming a call that exists. A function returning an empty string means "no hint for this
@@ -340,6 +384,8 @@ public static class ToolArgumentValidator
             ["Search.contextLines"] = previewsOnly,
             ["Search.type"] = previewsOnly,
             ["RunTest.timeout"] = _ => "Use timeoutSeconds (seconds, not milliseconds).",
+            ["ReplaceSnippet.lineBefore"] = _ => RemovedSnippetAnchorHint,
+            ["ReplaceSnippet.lineAfter"] = _ => RemovedSnippetAnchorHint,
             // fullBuild: true is rewritten to level: fullBuild; only false reaches here.
             ["Build.fullBuild"] = ctx => ctx.Values.TryGetValue("fullBuild", out var value) && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
                 ? "fullBuild:false matches the default level fullBuildThrowaway, which leaves the shared bin/ untouched."
@@ -1452,6 +1498,10 @@ public static class ToolArgumentValidator
                 return builder.ToString();
             }
         }
+
+        // 1b. Removed anchor keys inside ReplaceSnippet's edit items.
+        if (arguments is not null && RejectRemovedSnippetItemKeys(toolName, arguments) is { } removedItemKey)
+            return removedItemKey;
 
         // 2. Missing required arguments.
         var missing = new System.Collections.Generic.List<string>();

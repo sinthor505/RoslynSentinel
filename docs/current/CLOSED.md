@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Remove lineBefore/lineAfter from ReplaceSnippet and SnippetEdit - resolved (2026-12-25)
+
+Remove `lineBefore`/`lineAfter` from `ReplaceSnippet` and `SnippetEdit` (2026-12-25) - decided 2026-12-25 (owner): this slice only, `matchLine` and `withinMember` replace them; the other tools stay in the parked entry; includes the hiding code in `McpToolSchemaPatcher.ApplyReplaceSnippetLimits`; effort M - [issue](issues/issue_contextsnippet_anchor_parameters.md)
+
+Evidence: overnight batch I6 commit; SchemaLeanProfileTests CallPassingRemovedSnippetAnchor_IsRefused_NamingTheReplacements, ReplaceSnippetSchemaTests
+
 ## Brace fileGlob ending in ** skips files directly in that folder - resolved (2026-12-25)
 
 Brace `fileGlob` whose alternative ends in `**` skips files directly in that folder (2026-12-25) - `Search` with `{A/**,B/**}/*.cs` silently returns partial or zero hits; expand braces before `GlobToRegex` in `SearchGlob.Matches`, keeping syntax errors; check: the brace glob returns the same files as its single globs together; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

@@ -326,6 +326,49 @@ public class SchemaLeanProfileTests
         Assert.That(text, Does.Contain("Nothing was executed"), text);
     }
 
+    // ReplaceSnippet's lineBefore/lineAfter are gone. A caller that still sends one is refused before dispatch and told the
+    // replacement; the wording is asserted because the validator carries no other signal than the text.
+    [TestCase(SchemaProfile.Lean, "lineBefore", false)]
+    [TestCase(SchemaProfile.Lean, "lineAfter", false)]
+    [TestCase(SchemaProfile.Full, "lineBefore", false)]
+    [TestCase(SchemaProfile.Lean, "lineBefore", true)]
+    [TestCase(SchemaProfile.Full, "lineAfter", true)]
+    public async Task CallPassingRemovedSnippetAnchor_IsRefused_NamingTheReplacements(SchemaProfile profile, string anchor, bool inBatchItem)
+    {
+        var arguments = new Dictionary<string, object?>
+        {
+            ["reason"] = "Verify a removed anchor key is refused",
+            ["action"] = "apply",
+        };
+        var edit = new Dictionary<string, object?> { ["filePath"] = "A.cs", ["oldContent"] = "a", ["newContent"] = "b", [anchor] = "x" };
+        if (inBatchItem)
+        {
+            arguments["batchEdits"] = new[] { edit };
+        }
+        else
+        {
+            foreach (var pair in edit)
+            {
+                arguments[pair.Key] = pair.Value;
+            }
+        }
+
+        var (isError, text) = await WithClientAsync(profile, async client =>
+        {
+            var result = await client.CallToolAsync("ReplaceSnippet", arguments, cancellationToken: TestContext.CurrentContext.CancellationToken);
+            return (result.IsError, CallText(result));
+        });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(isError, Is.True, text);
+            Assert.That(text, Does.Contain($"'{anchor}'"), text);
+            Assert.That(text, Does.Contain("matchLine"), text);
+            Assert.That(text, Does.Contain("withinMember"), text);
+            Assert.That(text, Does.Contain("Nothing was executed"), text);
+        }
+    }
+
     [Test]
     public async Task Lean_CallPassingValidateOnApplyTrue_IsNotRefused()
     {

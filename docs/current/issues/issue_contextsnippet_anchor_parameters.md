@@ -30,7 +30,7 @@ Read from source 2026-12-14, nothing run.
 | `WrapRange`, `InvertAssignments` | text span | `startLine`/`endLine` | remove |
 | `Introduce`, `InterpolateStringSafe`, foreach/switch analysis | expression or statement | none | add `matchLine` first |
 | `ExtractLocalVariable`, `ExtractMethod`, `ExtractEventHandlers` | extraction range | none | add `matchLine` first, else keep |
-| `ReplaceSnippet`, `SnippetEdit` | text to replace | `matchLine`, `withinMember` | remove (already hidden) |
+| `ReplaceSnippet`, `SnippetEdit` | text to replace | `matchLine`, `withinMember` | removed 2026-12-25 |
 
 Two defects whatever is decided:
 

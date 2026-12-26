@@ -121,15 +121,13 @@ public class WorkspaceTools
         [Consumes(DataTag.SourceFilepath, required: false)][Description("File to edit. Required unless batchEdits is given; beside batchEdits it is the default for items lacking one.")] string? filePath = null,
         [ToolOption(ToolOptionTag.OldContent, required: false)][Description(ToolParams.OldContent)] string? oldContent = null,
         [ToolOption(ToolOptionTag.NewContent, required: false)][Description(ToolParams.NewContent)] string? newContent = null,
-        [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
-        [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
         [Description(ToolParams.ReplaceSnippetWithinMember)] string? withinMember = null,
         [Description(ToolParams.ReplaceSnippetMatchLine)] int? matchLine = null,
         [Description(ToolParams.SnippetEdits)] List<SnippetEdit>? batchEdits = null,
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
-        => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, lineBefore, lineAfter, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken);
+        => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken);
 
     // ReplaceSnippet takes small exact text; ReplaceRange takes only the first and last line of a block, so no transcription of the block is needed.
     [McpServerTool(Name = "ReplaceRange")]

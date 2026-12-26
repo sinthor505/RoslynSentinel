@@ -1,5 +1,5 @@
 // Guards the emitted ReplaceSnippetTool schema (blocker: replacesnippet_schema_invites_anchor_only_edits, slice 2):
-// each batchEdits item lists oldContent as required, and lineBefore/lineAfter are hidden from the emitted schema.
+// each batchEdits item lists oldContent as required, and the schema has no lineBefore/lineAfter.
 using System.Text.Json.Nodes;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -52,7 +52,7 @@ public class ReplaceSnippetSchemaTests
     }
 
     [Test]
-    public void LineBeforeAndAfter_AreHiddenFromSchema_TopLevelAndInBatchItems()
+    public void LineBeforeAndAfter_AreNotInSchema_TopLevelAndInBatchItems()
     {
         var schema = BuildSchema();
         var item = ResolveItemSchema(schema);

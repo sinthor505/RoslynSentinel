@@ -18,16 +18,6 @@ public class SnippetEdit
     {
         get; set;
     }
-    /// <summary>Optional line immediately before OldContent, for disambiguation.</summary>
-    public string? LineBefore
-    {
-        get; set;
-    }
-    /// <summary>Optional line immediately after OldContent, for disambiguation.</summary>
-    public string? LineAfter
-    {
-        get; set;
-    }
     /// <summary>Optional name of the member containing the intended OldContent match.</summary>
     [BatchItemField("Optional name of the member containing the intended OldContent match.")]
     public string? WithinMember

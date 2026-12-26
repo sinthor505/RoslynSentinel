@@ -1080,8 +1080,8 @@ public class WorkspaceFileEditService
     }
 
     private static (SnippetMatch Match, string? Note) ResolveEditMatch(
-        SourceText sourceText, Microsoft.CodeAnalysis.SyntaxNode? fileRoot, string oldContent, string? lineBefore, string? lineAfter,
-        Func<int, string?>? memberNameAt, string? withinMember, int? matchLine)
+SourceText sourceText, Microsoft.CodeAnalysis.SyntaxNode? fileRoot, string oldContent,
+Func<int, string?>? memberNameAt, string? withinMember, int? matchLine)
     {
         SnippetMatchResult ResolveWithTokenStep(SnippetSelectors selectors)
         {
@@ -1107,7 +1107,7 @@ public class WorkspaceFileEditService
             return $"oldContent matched line {first} by its C# tokens; its whitespace differs from the file's, and the file's lines {first}-{last} were replaced.";
         }
 
-        var result = ResolveWithTokenStep(new SnippetSelectors(withinMember, matchLine, lineBefore, lineAfter));
+        var result = ResolveWithTokenStep(new SnippetSelectors(withinMember, matchLine, null, null));
         if (result.Outcome == SnippetMatchOutcome.Matched)
         {
             var single = result.Matches.ExactlyOne();
@@ -1115,11 +1115,11 @@ public class WorkspaceFileEditService
         }
 
         // Batch V R8: oldContent that occurs once has a single candidate, so a wrong guessed matchLine only costs a
-        // turn. Retry without matchLine and use the match only if that retry matches; withinMember and lineBefore/lineAfter
-        // still apply. Any other retry outcome, or two or more matches, falls through to the original error below.
+        // turn. Retry without matchLine and use the match only if that retry matches; withinMember
+        // still applies. Any other retry outcome, or two or more matches, falls through to the original error below.
         if (result.Outcome == SnippetMatchOutcome.SelectorMismatch && matchLine > 0 && result.PreFilterMatches.Count == 1)
         {
-            var retry = ResolveWithTokenStep(new SnippetSelectors(withinMember, null, lineBefore, lineAfter));
+            var retry = ResolveWithTokenStep(new SnippetSelectors(withinMember, null, null, null));
             if (retry.Outcome == SnippetMatchOutcome.Matched)
             {
                 var only = retry.Matches.ExactlyOne();
@@ -1520,8 +1520,6 @@ public class WorkspaceFileEditService
         string? filePath = null,
         string? oldContent = null,
         string? newContent = null,
-        string? lineBefore = null,
-        string? lineAfter = null,
         string? withinMember = null,
         int? matchLine = null,
         List<SnippetEdit>? batchEdits = null,
@@ -1532,11 +1530,11 @@ public class WorkspaceFileEditService
         bool hasBatchEdit = batchEdits != null;
         // Beside batchEdits, a top-level filePath alone is the default file for items with a blank filePath (models repeat it).
         // A top-level oldContent/newContent beside batchEdits is appended as one more item (SnippetEdit carries every selector
-        // too, so withinMember/matchLine/lineBefore/lineAfter travel with it). The only conflict is a top-level edit that
+        // too, so withinMember/matchLine travel with it). The only conflict is a top-level edit that
         // cannot form an item: oldContent without newContent, newContent without oldContent, or a selector with neither.
         // An empty newContent with no oldContent and no selector is tolerated as unset, like the old filePath-only rule.
         bool hasTopLevelItemFields = !string.IsNullOrEmpty(oldContent) || !string.IsNullOrEmpty(newContent)
-            || withinMember is not null || matchLine is not null || lineBefore is not null || lineAfter is not null;
+            || withinMember is not null || matchLine is not null;
 
         if (hasBatchEdit && hasTopLevelItemFields)
         {
@@ -1545,8 +1543,7 @@ public class WorkspaceFileEditService
                 var given = new[]
                 {
                     (!string.IsNullOrEmpty(oldContent), "oldContent"), (!string.IsNullOrEmpty(newContent), "newContent"),
-                    (withinMember is not null, "withinMember"), (matchLine is not null, "matchLine"),
-                    (lineBefore is not null, "lineBefore"), (lineAfter is not null, "lineAfter")
+(withinMember is not null, "withinMember"), (matchLine is not null, "matchLine")
                 }.Where(p => p.Item1).Select(p => p.Item2);
                 var missing = string.IsNullOrEmpty(oldContent) ? "oldContent" : "newContent";
                 throw new InvalidArgumentException($"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
@@ -1557,10 +1554,8 @@ public class WorkspaceFileEditService
             {
                 FilePath = filePath ?? "",
                 OldContent = oldContent,
-                NewContent = newContent,
-                LineBefore = lineBefore,
-                LineAfter = lineAfter,
-                WithinMember = withinMember,
+NewContent = newContent,
+WithinMember = withinMember,
                 MatchLine = matchLine
             }];
         }
@@ -1673,7 +1668,7 @@ public class WorkspaceFileEditService
             try
             {
                 (match, selectorNote) = ResolveEditMatch(
-                    oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
+                    oldText, root, oldContent, memberNameAt: MemberNameResolverFor(root),
                     withinMember: withinMember, matchLine: matchLine);
                 match = WidenDeletionToLineStart(oldText, match, newContent);
             }
@@ -2219,7 +2214,7 @@ public class WorkspaceFileEditService
                 try
                 {
                     var (match, selectorNote) = ResolveEditMatch(
-                        originalText, fileRoot, edit.OldContent, edit.LineBefore, edit.LineAfter, memberNameAt: memberNameAt,
+                        originalText, fileRoot, edit.OldContent, memberNameAt: memberNameAt,
                         withinMember: edit.WithinMember, matchLine: edit.MatchLine);
                     if (selectorNote is not null)
                         selectorNotes.Add($"batchEdits[{index}]: {selectorNote}");

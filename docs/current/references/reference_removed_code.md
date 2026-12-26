@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ReplaceSnippet lineBefore/lineAfter anchors
+- Removed: 2026-12-25
+- Was: `lineBefore`/`lineAfter` on `WorkspaceTools.ReplaceSnippetTool`, `WorkspaceFileEditService.ReplaceSnippet` and `SnippetEdit`; the nested `RemoveAnchorProperties` helper in `McpToolSchemaPatcher.ApplyReplaceSnippetLimits` that hid them from the schema.
+- Did: filtered several `oldContent` matches by the single line just before or after. The filter itself remains in `SnippetSelectors` for the other tools.
+- Why removed: replaced by `matchLine` and `withinMember` (owner decision 2026-12-25); callers that still send them are refused by `ToolArgumentValidator`.
+- Bring back if: matches can only be told apart by a neighbouring line and widening `oldContent` is not enough.
+- Last commit containing it: ded90184d
+
 ### SignatureEditEngine.RemoveMethodParameterAsync
 - Removed: 2026-12-25
 - Was: `RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs`
