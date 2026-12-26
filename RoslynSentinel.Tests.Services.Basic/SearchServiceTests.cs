@@ -35,22 +35,21 @@ public class SearchServiceTests
     }
 
     // Each case is refused with the InvalidArgument code before any workspace access: a mode that needs a query gets
-    // none, or a parameter the mode ignores is supplied (filePath in text mode, fileGlob in references mode).
-    [TestCase(SearchMode.text, null, null, null)]
-    [TestCase(SearchMode.symbol, "  ", null, null)]
-    [TestCase(SearchMode.references, null, null, null)]
-    [TestCase(SearchMode.callers, null, null, null)]
-    [TestCase(SearchMode.implementations, null, null, null)]
-    [TestCase(SearchMode.attribute, null, null, null)]
-    [TestCase(SearchMode.text, "TODO", "Foo.cs", null)]
-    [TestCase(SearchMode.references, "Run", null, "MyProj/**/*.cs")]
-    public async Task Search_RefusesMissingQueryAndMisplacedParameters(SearchMode mode, string? query, string? filePath, string? fileGlob)
+    // none, or a parameter the mode ignores is supplied (filePath in text mode).
+    [TestCase(SearchMode.text, null, null)]
+    [TestCase(SearchMode.symbol, "  ", null)]
+    [TestCase(SearchMode.references, null, null)]
+    [TestCase(SearchMode.callers, null, null)]
+    [TestCase(SearchMode.implementations, null, null)]
+    [TestCase(SearchMode.attribute, null, null)]
+    [TestCase(SearchMode.text, "TODO", "Foo.cs")]
+    public async Task Search_RefusesMissingQueryAndMisplacedParameters(SearchMode mode, string? query, string? filePath)
     {
         using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
         var service = Build(workspaceManager);
 
         var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() => service.Search(
-            "refusal", mode, query, fileGlob, maxResults: 200, symbolKind: SymbolKindFilter.any, containerName: null, containingNamespace: null,
+            "refusal", mode, query, fileGlob: null, maxResults: 200, symbolKind: SymbolKindFilter.any, containerName: null, containingNamespace: null,
             projectName: null, exactMatch: true, filePath: filePath, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false,
             hasAttribute: null, contextLines: 0, ct: default));
 

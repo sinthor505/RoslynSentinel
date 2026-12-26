@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Brace fileGlob ending in ** skips files directly in that folder - resolved (2026-12-25)
+
+Brace `fileGlob` whose alternative ends in `**` skips files directly in that folder (2026-12-25) - `Search` with `{A/**,B/**}/*.cs` silently returns partial or zero hits; expand braces before `GlobToRegex` in `SearchGlob.Matches`, keeping syntax errors; check: the brace glob returns the same files as its single globs together; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: overnight batch I5 commit; SearchFileGlobTests
+
+## Search accepts fileGlob in references, callers, implementations and attribute modes - resolved (2026-12-25)
+
+`Search` accepts `fileGlob` in references, callers, implementations and attribute modes (2026-12-25) - decided 2026-12-25 (owner): filter the results and recompute the `ListSummary` per-file counts; drop the "To restrict by path use filePath" advice, since `filePath` pins the symbol in the usage modes; `SearchService.FindMisplacedSearchParameters`; effort M - [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)
+
+Evidence: overnight batch I5 commit; SearchFileGlobTests
+
 ## MethodSignature(remove) uses the ChangeSignature engine - resolved (2026-12-25)
 
 `MethodSignature(remove)` uses the `ChangeSignature` engine (2026-12-25) - decided 2026-12-25 (owner): route it through `ChangeSignatureEngine.ChangeSignatureAsync` with the old signature removed and delete `SignatureEditEngine.RemoveMethodParameterAsync` (one production caller), so any position and named-argument callers work; check: first a test for an extension method called as `x.Ext(a, b)`, whose call the old code appears to skip without an error (read in source, not reproduced); effort M - [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)

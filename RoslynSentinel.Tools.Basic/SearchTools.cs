@@ -30,13 +30,13 @@ public class SearchTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.DocCommentId)]
     [Produces(DataTag.ProjectName)]
-    [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and declaration-kind modes also accept fileGlob. symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
+    [Description("Search; mode picks the target. text: regex/literal scan of .cs files. fileGlob restricts results by path in every mode. symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
     public Task<object> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
     [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload. symbol and usage modes also take a docCommentId.")]
         string? query = null,
-    [Description("Path glob, e.g. 'MyProj/**/*.cs'. Modes text, symbol and declaration-kind (class, method, ...); not references, callers, implementations, attribute.")]
+    [Description("Path glob, e.g. 'MyProj/**/*.cs'.")]
         [ExternalInputRequired(DataTag.SourceFilepath)] string? fileGlob = null,
     [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
     [ExternalInputRequired(DataTag.SymbolKind)] SymbolKindFilter symbolKind = SymbolKindFilter.any,

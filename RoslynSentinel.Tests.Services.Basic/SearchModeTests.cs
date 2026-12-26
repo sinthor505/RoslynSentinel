@@ -444,24 +444,6 @@ public class SearchModeTests
     }
 
     [Test]
-    public async Task Search_ReferencesMode_WithFileGlob_IsInvalidArgumentError()
-    {
-        using var h = await CreateHarnessAsync();
-
-        var result = await ServiceError.ExpectAsync(() => h.Tools.Search.Search(
-            reason: "search references fileGlob rejection regression",
-            mode: SearchMode.references,
-            query: "SearchModeProbeImpl",
-            fileGlob: "**/*.cs", maxResults: 200, symbolKind: RoslynSentinel.Engines.Core.Vocabulary.SymbolKindFilter.any, containerName: null, containingNamespace: null, projectName: null, exactMatch: true, filePath: null, contextSnippet: null, lineBefore: null, lineAfter: null, includeTests: false, hasAttribute: null, contextLines: 0, ct: default));
-
-        // fileGlob applies to text, symbol and declaration-kind modes; usage modes still refuse it (TODO in FindMisplacedSearchParameters).
-        Assert.That(result?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result?.Message, Does.Contain("ignores"));
-        Assert.That(result?.Message, Does.Contain("fileGlob"));
-        Assert.That(result?.Message, Does.Contain("filePath"));
-    }
-
-    [Test]
     public async Task Search_ClassMode_WithMatchingFileGlob_IsNotRejectedAndListsTheClass()
     {
         using var h = await CreateHarnessAsync();

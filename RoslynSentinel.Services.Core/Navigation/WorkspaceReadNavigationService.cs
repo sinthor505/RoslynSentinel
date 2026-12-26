@@ -795,30 +795,7 @@ public class WorkspaceReadNavigationService
 
     // Expands the first {a,b} group of a glob segment (recursively) into plain alternatives: "{A,B}" gives "A" and "B".
     // A segment with no terminated '{' group comes back unchanged, so GlobToRegex still reports a malformed glob.
-    private static IEnumerable<string> ExpandBraceAlternatives(string segment)
-    {
-        int depth = 0;
-        int groupStart = -1;
-        for (int i = 0; i < segment.Length; i++)
-        {
-            if (segment[i] == '{')
-            {
-                if (depth++ == 0)
-                {
-                    groupStart = i;
-                }
-            }
-            else if (segment[i] == '}' && depth > 0 && --depth == 0)
-            {
-                var prefix = segment[..groupStart];
-                var suffix = segment[(i + 1)..];
-                return SplitTopLevelCommas(segment[(groupStart + 1)..i])
-                    .SelectMany(alternative => ExpandBraceAlternatives(prefix + alternative + suffix));
-            }
-        }
-
-        return [segment];
-    }
+    private static IEnumerable<string> ExpandBraceAlternatives(string segment) => SearchGlob.ExpandBraceAlternatives(segment);
 
     // The first path segment of each glob a brace list expands to, skipping any '/' inside {...}: "{A,B}/x.cs" gives
     // "{A,B}", "{A/x.cs,B/y.cs}" gives "A" and "B". No '/' outside a brace list, a leading '/', a segment made only of

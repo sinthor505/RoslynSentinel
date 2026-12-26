@@ -77,13 +77,13 @@ public class SearchService
             case SearchMode.symbol:
                 return _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, fileGlob: fileGlob, cancellationToken: ct);
             case SearchMode.references:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.all, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.all, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind, fileGlob: fileGlob);
             case SearchMode.callers:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.callers, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.callers, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind, fileGlob: fileGlob);
             case SearchMode.implementations:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.implementations, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.implementations, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: ct, symbolKind: symbolKind, fileGlob: fileGlob);
             case SearchMode.attribute:
-                return _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, cancellationToken: ct);
+                return _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, fileGlob: fileGlob, cancellationToken: ct);
             default:
                 return _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, fileGlob: fileGlob, cancellationToken: ct);
         }
@@ -117,7 +117,7 @@ public class SearchService
             throw RefuseSearch($"query is required for mode: {mode}. Pass the {what} in query.");
         }
 
-        var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines);
+        var misplaced = FindMisplacedSearchParameters(mode, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines);
         if (misplaced is { } refusal)
         {
             var retries = await ProbeAsync(new SearchProbeRequest(mode, query, fileGlob, projectName, containingType, filePath, refusal.Names), ct);
@@ -209,7 +209,7 @@ public class SearchService
     /// contextLines 0, symbolKind any, exactMatch true) count as "not supplied" because clients send defaults.
     /// The message states the diagnosis only; the retry is a fact the caller (Search) attaches.
     /// </summary>
-    private static (string Message, IReadOnlyList<string> Names)? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines)
+    private static (string Message, IReadOnlyList<string> Names)? FindMisplacedSearchParameters(SearchMode mode, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines)
     {
         var isUsageMode = mode is SearchMode.references or SearchMode.callers or SearchMode.implementations;
         var isDeclarationKind = mode is not (SearchMode.text or SearchMode.symbol or SearchMode.attribute) && !isUsageMode;
@@ -223,8 +223,6 @@ public class SearchService
             }
         }
 
-        // TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)
-        Check("fileGlob", !string.IsNullOrWhiteSpace(fileGlob), mode is SearchMode.text or SearchMode.symbol || isDeclarationKind, "modes text, symbol and declaration-kind only");
         // maxResults is a cap, so ignoring it outside text mode is harmless; an error only costs a weak model a turn.
         Check("contextLines", contextLines != 0, mode == SearchMode.text, "mode text only");
         Check("symbolKind", symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
@@ -244,16 +242,12 @@ public class SearchService
         }
 
         var fix = string.Empty;
-        if (!string.IsNullOrWhiteSpace(fileGlob) && (isUsageMode || mode == SearchMode.attribute))
-        {
-            fix = " To restrict by path use filePath.";
-        }
-        else if (!string.IsNullOrWhiteSpace(filePath) && mode == SearchMode.text)
+        if (!string.IsNullOrWhiteSpace(filePath) && mode == SearchMode.text)
         {
             fix = " To restrict text mode by path use fileGlob.";
         }
 
-        // Names keep the "fileGlob (mode text only)" form: SearchRetryProbe reads the parameter name before the first space.
+        // Names keep the "contextLines (mode text only)" form: SearchRetryProbe reads the parameter name before the first space.
         return ($"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix}", misplaced);
     }
 }

@@ -155,13 +155,12 @@ public sealed class SearchRetryProbe
         var noMisplaced = Array.Empty<string>();
         var hasQuery = !string.IsNullOrEmpty(request.Query);
 
-        // (A) same mode, minus every misplaced parameter ("fileGlob (mode text only)" -> "fileGlob").
+        // (A) same mode, minus every misplaced parameter ("filePath (modes ...)" -> "filePath").
         var dropped = new HashSet<string>(
             request.MisplacedParameters.Select(entry => entry.Split(' ', 2)[0]),
             StringComparer.OrdinalIgnoreCase);
         Add(request with
         {
-            FileGlob = dropped.Contains("fileGlob") ? null : request.FileGlob,
             ProjectName = dropped.Contains("projectName") ? null : request.ProjectName,
             ContainerName = dropped.Contains("containerName") ? null : request.ContainerName,
             FilePath = dropped.Contains("filePath") ? null : request.FilePath,

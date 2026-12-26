@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Services.Core.Navigation;
 
-internal static class SearchGlob
+public static class SearchGlob
 {
     // Globs without a path separator (e.g. "*.cs", "OrderService.cs") are matched against the
     // bare filename so callers can filter by name without knowing the file's directory. Globs
@@ -15,12 +15,51 @@ internal static class SearchGlob
     // the path relative to the solution root instead -> matching them against Path.GetFileName()
     // would strip the very directory segment the glob is testing for, so a glob like "**/*.cs"
     // could never match anything.
-    internal static bool Matches(FilePathWrapper filePath, string glob)
+    // Braces are expanded first and each plain glob is matched on its own: translated in place, an
+    // alternative ending in "**" ("{A/**,B/**}/*.cs") would require a folder below A.
+    public static bool Matches(FilePathWrapper filePath, string glob)
     {
         var normalizedGlob = glob.Replace('\\', '/');
-        var candidate = normalizedGlob.Contains('/') ? filePath.Relative.Replace('\\', '/') : Path.GetFileName(filePath.Absolute);
-        var regexPattern = "^" + GlobToRegex(normalizedGlob) + "$";
-        return Regex.IsMatch(candidate, regexPattern, RegexOptions.IgnoreCase);
+        EnsureValid(normalizedGlob);
+        return ExpandBraceAlternatives(normalizedGlob).Any(alternative => Regex.IsMatch(
+            alternative.Contains('/') ? filePath.Relative.Replace('\\', '/') : Path.GetFileName(filePath.Absolute),
+            "^" + GlobToRegex(alternative) + "$",
+            RegexOptions.IgnoreCase));
+    }
+
+    /// <summary>Throws GlobSyntaxException for a malformed glob, naming the glob as written.</summary>
+    public static void EnsureValid(string glob) => _ = GlobToRegex(glob.Replace('\\', '/'));
+
+    // Expands the {a,b} groups of a glob (recursively) into plain alternatives: "{A,B}/x" gives "A/x" and "B/x".
+    // A '{' inside a [...] class is literal. A glob with no terminated '{' group comes back unchanged, so
+    // GlobToRegex still reports a malformed glob.
+    internal static IEnumerable<string> ExpandBraceAlternatives(string glob)
+    {
+        int depth = 0;
+        int groupStart = -1;
+        for (int i = 0; i < glob.Length; i++)
+        {
+            if (glob[i] == '[' && glob.IndexOf(']', i + 1) is var close && close >= 0)
+            {
+                i = close;
+            }
+            else if (glob[i] == '{')
+            {
+                if (depth++ == 0)
+                {
+                    groupStart = i;
+                }
+            }
+            else if (glob[i] == '}' && depth > 0 && --depth == 0)
+            {
+                var prefix = glob[..groupStart];
+                var suffix = glob[(i + 1)..];
+                return SplitTopLevelCommas(glob[(groupStart + 1)..i])
+                    .SelectMany(alternative => ExpandBraceAlternatives(prefix + alternative + suffix));
+            }
+        }
+
+        return [glob];
     }
 
     // Translates glob syntax to a regex fragment: "**/" matches any depth (including none),

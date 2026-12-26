@@ -50,9 +50,13 @@ public class SymbolRelationshipService
     }
 
     // One query's rows and the automatic type pick behind them (null for kinds that resolve no type).
-    private sealed record RelationshipQuery(List<object> Rows, SelectionFact? Selection);
+    private sealed record RelationshipQuery(List<object> Rows, SelectionFact? Selection)
+    {
+        // "path:line" of each row dropped because fileGlob does not match its file.
+        public List<string> GlobExcluded { get; init; } = [];
+    }
 
-    private async Task<RelationshipQuery> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, string? containerName, CancellationToken cancellationToken)
+    private async Task<RelationshipQuery> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, string? containerName, string? fileGlob, CancellationToken cancellationToken)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         // attributeUsages, implementorsOf, objectCreations, extensionsFor, methodsByReturnType and typesWithAttribute with includeTests false and no project/file scope are view filters: scan every
@@ -75,9 +79,25 @@ public class SymbolRelationshipService
             FindUsagesSearchKind.methodsByReturnType => await _usageQueryEngine.FindMethodsByReturnTypeAsync(name, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(searchKind), searchKind, "Unhandled searchKind.")
         };
+        var globExcluded = new List<string>();
+        var testDocProjects = hideTestHits
+            ? await BuildTestDocumentMapAsync(filePathResolved.Absolute, cancellationToken)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // The glob runs before the test filter, so the hidden-test note counts only hits the glob keeps.
+        if (!string.IsNullOrEmpty(fileGlob))
+        {
+            result = searchKind switch
+            {
+                FindUsagesSearchKind.attributeUsages => (object)ApplyGlob((List<AttributeUsageSite>)result, fileGlob, s => s.FilePath.Absolute, s => s.Line, testDocProjects, globExcluded),
+                FindUsagesSearchKind.implementorsOf => (object)ApplyGlob((List<ImplementationInfo>)result, fileGlob, i => i.FilePath, i => i.Line, testDocProjects, globExcluded),
+                FindUsagesSearchKind.objectCreations => (object)ApplyGlob((List<ObjectCreationSite>)result, fileGlob, s => s.FilePath.Absolute, s => s.Line, testDocProjects, globExcluded),
+                FindUsagesSearchKind.extensionsFor => (object)ApplyGlob((List<ExtensionMethodInfo>)result, fileGlob, e => e.FilePath, e => e.Line, testDocProjects, globExcluded),
+                FindUsagesSearchKind.methodsByReturnType or FindUsagesSearchKind.typesWithAttribute => (object)ApplyGlob((List<SearchResult>)result, fileGlob, r => r.FilePath, r => r.Line, testDocProjects, globExcluded),
+                _ => result
+            };
+        }
         if (hideTestHits)
         {
-            var testDocProjects = await BuildTestDocumentMapAsync(filePathResolved.Absolute, cancellationToken);
             result = searchKind switch
             {
                 FindUsagesSearchKind.attributeUsages => (object)ExcludeTestHits((List<AttributeUsageSite>)result, s => s.FilePath.Absolute, testDocProjects, hiddenTestProjects),
@@ -93,11 +113,12 @@ public class SymbolRelationshipService
         // Every FindUsagesSearchKind backing method returns some IEnumerable<T> -> normalize to
         // List<object> so broaden-on-empty can report a count and label results uniformly
         // regardless of which kind produced them.
-        return new RelationshipQuery(((System.Collections.IEnumerable)result).Cast<object>().ToList(), selection);
+        return new RelationshipQuery(((System.Collections.IEnumerable)result).Cast<object>().ToList(), selection) { GlobExcluded = globExcluded };
     }
 
-    public async Task<object> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, string? containerName = null, CancellationToken cancellationToken = default)
+    public async Task<object> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, string? containerName = null, string? fileGlob = null, CancellationToken cancellationToken = default)
     {
+        EnsureValidGlob(fileGlob);
         // The two kinds that resolve a type: containerName applies to them, and they tell "not found" apart from "found, no rows".
         var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
         var hasContainer = !string.IsNullOrWhiteSpace(containerName);
@@ -128,7 +149,7 @@ public class SymbolRelationshipService
         NotFoundException? primaryMiss = null;
         try
         {
-            primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, cancellationToken);
+            primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, fileGlob, cancellationToken);
         }
         // No broaden pass under containerName: the other kinds cannot honor it, so the refusal and its retry rows stand.
         catch (NotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
@@ -141,6 +162,16 @@ public class SymbolRelationshipService
         if (results.Count > 0 || (primaryMiss is null && resolvesType))
         {
             return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection, Facts = IncludeTestsFacts(hiddenTestProjects.Count > 0) };
+        }
+
+        // Hits exist and the glob alone removed them: say so, never broaden into "nothing found".
+        if (primaryMiss is null && primary.GlobExcluded.Count > 0)
+        {
+            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
+                GlobExcludedNote(fileGlob, primary.GlobExcluded, shown: 0) + HiddenTestHitsHint(hiddenTestProjects)))
+            {
+                Facts = [.. GlobExcludedFacts(primary.GlobExcluded, shown: 0), .. IncludeTestsFacts(hiddenTestProjects.Count > 0)]
+            };
         }
 
         if (primaryMiss is null && !string.IsNullOrWhiteSpace(hasAttribute))
@@ -163,7 +194,7 @@ public class SymbolRelationshipService
         {
             try
             {
-                var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, null, cancellationToken);
+                var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, null, fileGlob, cancellationToken);
                 if (otherResults.Rows.Count > 0)
                 {
                     broadened[otherKind.ToString()] = otherResults.Rows;
@@ -187,7 +218,7 @@ public class SymbolRelationshipService
 
             // Only claim a global miss when the whole solution was searched; a narrowed scope
             // (test projects excluded, or a single project) must say what was actually covered.
-            var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
+            var scopeNote = includeTests && string.IsNullOrEmpty(projectName) && string.IsNullOrEmpty(fileGlob) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + (string.IsNullOrEmpty(fileGlob) ? string.Empty : $", files matching fileGlob '{fileGlob}'") + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
             return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
                 $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote))
             {
@@ -340,6 +371,7 @@ public class SymbolRelationshipService
         => summary.TotalCount == 0 ? target.Symbol?.GetDocumentationCommentId() : null;
 
     // Count and member names only; the call that includes them is the RetryInputsHint of HiddenFamilyFacts.
+    // TODO: the hidden-family count ignores fileGlob (and so counts call sites outside the glob).
     private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits)
         => hits.HiddenCount == 0
             ? string.Empty
@@ -351,8 +383,57 @@ public class SymbolRelationshipService
             ? []
             : [new RetryInputsHint(new Dictionary<string, string>(), [string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : SelectorParameters.ContainerName])];
 
-    public async Task<object> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
+    // Checked before the search: a search with no hits would never evaluate a malformed glob.
+    private static void EnsureValidGlob(string? fileGlob)
     {
+        if (!string.IsNullOrEmpty(fileGlob))
+        {
+            SearchGlob.EnsureValid(fileGlob);
+        }
+    }
+
+    // Keeps the hits whose file matches fileGlob (all of them without one). Each dropped hit that a search without the
+    // glob would show (not a hidden test-project hit) is recorded as "path:line".
+    private List<T> ApplyGlob<T>(List<T> items, string? fileGlob, Func<T, string?> filePathOf, Func<T, int?> lineOf, IReadOnlyDictionary<string, string> testDocProjects, List<string> globExcluded)
+    {
+        if (string.IsNullOrEmpty(fileGlob))
+        {
+            return items;
+        }
+
+        var root = _workspaceManager.GetSolutionRoot();
+        var kept = new List<T>(items.Count);
+        foreach (var item in items)
+        {
+            var absolute = AbsolutePathOrNull(filePathOf(item));
+            var file = absolute is null ? (FilePathWrapper?)null : new FilePathWrapper(absolute, root);
+            if (file is { } located && SearchGlob.Matches(located, fileGlob))
+            {
+                kept.Add(item);
+            }
+            else if (absolute is null || !testDocProjects.ContainsKey(absolute))
+            {
+                globExcluded.Add($"{(file is { } outside ? outside.Relative.Replace('\\', '/') : "(no source file)")}:{lineOf(item)}");
+            }
+        }
+
+        return kept;
+    }
+
+    // Both are empty unless the glob alone emptied the result: shown is the number of hits returned.
+    private static string GlobExcludedNote(string? fileGlob, List<string> globExcluded, int shown)
+        => shown != 0 || globExcluded.Count == 0
+            ? string.Empty
+            : $" No hit is in a file matching fileGlob '{fileGlob}'; {globExcluded.Count} hit(s) outside the glob were excluded.";
+
+    private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> GlobExcludedFacts(List<string> globExcluded, int shown)
+        => shown != 0 || globExcluded.Count == 0
+            ? []
+            : [new RetryInputsHint(new Dictionary<string, string>(), ["fileGlob"], globExcluded[0])];
+
+    public async Task<object> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any, string? fileGlob = null)
+    {
+        EnsureValidGlob(fileGlob);
         // Run(int) selects an overload: the engine gets the bare name and the entry. A name without '(' passes as written.
         // A documentation-comment ID carries its own parameter list, so it passes whole.
         var isDocCommentId = SymbolWireResolver.IsDocCommentId(symbolName);
@@ -364,34 +445,40 @@ public class SymbolRelationshipService
             ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             : await BuildTestDocumentMapAsync(filePathResolved.Absolute, cancellationToken);
         var droppedProjectNames = new List<string>();
+        var globExcluded = new List<string>();
+        // Construction-site findings keep to the same files as the hits.
+        bool IsOutOfView(string path) => testDocProjects.ContainsKey(path)
+            || (!string.IsNullOrEmpty(fileGlob) && !SearchGlob.Matches(new FilePathWrapper(path, _workspaceManager.GetSolutionRoot()), fileGlob));
         if (kind == FindReferencesKind.callers)
         {
             var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
-            var result = ExcludeTestHits(hits.Items.ToList(), c => c.FilePath, testDocProjects, droppedProjectNames);
+            var inGlob = ApplyGlob(hits.Items.ToList(), fileGlob, c => c.FilePath, c => c.Line, testDocProjects, globExcluded);
+            var result = ExcludeTestHits(inGlob, c => c.FilePath, testDocProjects, droppedProjectNames);
             var summary = SummarizeListResult.Build(result, c => c.FilePath);
             return new CallersSearchResult(result, summary)
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = [.. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
+                Facts = [.. GlobExcludedFacts(globExcluded, summary.TotalCount), .. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
                 OtherData = OtherDataItem.Merge(
-                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, GlobExcludedNote(fileGlob, globExcluded, summary.TotalCount), DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits)),
-                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, IsOutOfView))
             };
         }
 
         if (kind == FindReferencesKind.implementations)
         {
             var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
-            var result = ExcludeTestHits(hits.Items.ToList(), i => i.FilePath, testDocProjects, droppedProjectNames);
+            var inGlob = ApplyGlob(hits.Items.ToList(), fileGlob, i => i.FilePath, i => i.Line, testDocProjects, globExcluded);
+            var result = ExcludeTestHits(inGlob, i => i.FilePath, testDocProjects, droppedProjectNames);
             var summary = SummarizeListResult.Build(result, i => i.FilePath ?? "(unknown)");
             return new ImplementationsSearchResult(result, summary)
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = IncludeTestsFacts(droppedProjectNames.Count > 0),
-                OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
+                Facts = [.. GlobExcludedFacts(globExcluded, summary.TotalCount), .. IncludeTestsFacts(droppedProjectNames.Count > 0)],
+                OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, GlobExcludedNote(fileGlob, globExcluded, summary.TotalCount), DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
             };
         }
 
@@ -414,6 +501,8 @@ public class SymbolRelationshipService
                 implementationsSkipped = true;
             }
 
+            callers = ApplyGlob(callers, fileGlob, c => c.FilePath, c => c.Line, testDocProjects, globExcluded);
+            implementations = ApplyGlob(implementations, fileGlob, i => i.FilePath, i => i.Line, testDocProjects, globExcluded);
             callers = ExcludeTestHits(callers, c => c.FilePath, testDocProjects, droppedProjectNames);
             implementations = ExcludeTestHits(implementations, i => i.FilePath, testDocProjects, droppedProjectNames);
             var combinedPaths = callers.Select(c => c.FilePath).Concat(implementations.Select(i => i.FilePath ?? "(unknown)")).ToList();
@@ -422,12 +511,12 @@ public class SymbolRelationshipService
             {
                 Selection = hits.Target.Selection,
                 ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
-                Facts = [.. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
+                Facts = [.. GlobExcludedFacts(globExcluded, summary.TotalCount), .. IncludeTestsFacts(droppedProjectNames.Count > 0), .. isDocCommentId ? [] : HiddenFamilyFacts(hits, containingType, contextSnippet)],
                 OtherData = OtherDataItem.Merge(
-                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, GlobExcludedNote(fileGlob, globExcluded, summary.TotalCount), DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits),
                         implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
-                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, IsOutOfView))
             };
         }
 

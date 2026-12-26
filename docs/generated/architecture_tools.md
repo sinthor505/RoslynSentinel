@@ -97,7 +97,7 @@
 | RefactoringStructuralTools | ModifyEnum | - | Replaces an enum's complete member list in one operation. |
 | RefactoringStructuralTools | ModifyModifier | - | Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc.,... |
 | RefactoringStructuralTools | SyncTypeAndFilename | - | Synchronizes the filename to match a type declared in the file. |
-| SearchTools | Search | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and... |
+| SearchTools | Search | - | Search; mode picks the target. text: regex/literal scan of .cs files. fileGlob restricts results by path in every... |
 | SemanticFindReplaceTools | SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
 | SymbolRelationshipTools | FindReferences | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
 | SymbolRelationshipTools | GetBestInsertionPoint | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
