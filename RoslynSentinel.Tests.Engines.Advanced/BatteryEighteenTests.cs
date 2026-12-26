@@ -70,7 +70,7 @@ public class BatteryEighteenTests
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try
         {
             var result = await _msEngine.FormatDocumentSafeAsync(path);
-            Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("class"));
+            Assert.That(result.UpdatedContent, Does.Contain("class"));
         }
         finally { System.IO.File.Delete(path); }
     }
@@ -111,7 +111,7 @@ public class BatteryEighteenTests
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, src); try
         {
             var result = await _msEngine.ExtractConstantSafeAsync(path, @"""hello""", "HelloLabel");
-            Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("const string HelloLabel"));
+            Assert.That(result.UpdatedContent, Does.Contain("const string HelloLabel"));
         }
         finally { System.IO.File.Delete(path); }
     }
@@ -131,7 +131,7 @@ public class BatteryEighteenTests
     {
         SetSource(RichSource, "Test.cs");
         var result = await _msEngine.GenerateToStringSafeAsync("Test.cs", "Order");
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("override string ToString()"));
+        Assert.That(result.UpdatedContent, Does.Contain("override string ToString()"));
     }
 
     [Test]

@@ -109,7 +109,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
     private async Task<string> ExtractAsync()
     {
         var result = await _engine.ExtractMethodSafeAsync("Test.cs", "Step", "_n  =  a  +  1;");
-        Assert.That(result.IsError, Is.False, result.Error);
         return result.UpdatedContent!;
     }
 
@@ -227,7 +226,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
             "}",
             "",
         });
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.UpdatedContent, Is.EqualTo(expected));
     }
 
@@ -294,7 +292,6 @@ public class MsToolAugmentEngineFormatCharacterizationTests
 
         var result = await _engine.ExtractMethodSafeAsync("Test.cs", "Step", "_n  =  a  +  1;\n        // between   the   statements\n        _n  =  _n * 2;");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.UpdatedContent, Is.EqualTo(Src(false, new[]
         {
             "public class C",

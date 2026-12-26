@@ -143,7 +143,6 @@ public class MsToolAugmentNormalizeCharacterizationTests
 
         var result = await _engine.ExtractConstantSafeAsync(path, "\"hello\"", "Greeting");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.UpdatedContent, Is.EqualTo(Build(eol, ConstantExpected())));
     }
 
@@ -162,7 +161,6 @@ public class MsToolAugmentNormalizeCharacterizationTests
 
         var result = await _engine.GenerateToStringSafeAsync("Entity.cs", "Entity");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         Assert.That(result.UpdatedContent, Is.EqualTo(Build(eol, ToStringExpected())));
     }
 
@@ -184,7 +182,6 @@ public class MsToolAugmentNormalizeCharacterizationTests
 
         var result = await _engine.GenerateToStringSafeAsync("Entity.cs", "Entity");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var expectedLines = new[]
         {
             "public class Entity",

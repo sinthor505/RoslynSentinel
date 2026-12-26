@@ -79,7 +79,6 @@ public class Worker
 
         var result = await _engine.ExtractMethodSafeAsync("Worker.cs", "Step", "await Task.Delay(n);");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         Assert.That(content, Does.Contain("async Task Step("), "Extracted method containing await must be async Task");
         Assert.That(content, Does.Not.Contain("void Step("), "Extracted method containing await must not return void");
@@ -108,7 +107,6 @@ public class Worker
 
         var result = await _engine.ExtractMethodSafeAsync("Worker.cs", "Step", "var data = await Task.FromResult(n + 1);");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         Assert.That(content, Does.Contain("async Task<int> Step("), "Extracted method containing await must be async Task<int>");
         Assert.That(content, Does.Contain("var data = await Step(n);"), "Call site must await the extracted method's value");
@@ -136,7 +134,6 @@ public class Worker
 
         var result = await _engine.ExtractMethodSafeAsync("Worker.cs", "Step", "return await Task.FromResult(n);");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         Assert.That(content, Does.Contain("async Task<int> Step("), "Extracted method containing await must be async Task<int>");
         Assert.That(content, Does.Contain("return await Step(n);"), "Call site must return await the extracted method");
@@ -164,7 +161,6 @@ public class Worker
         var result = await _engine.ExtractMethodSafeAsync(
             "Worker.cs", "Step", "Func<Task> work = async () => { await Task.Delay(1); };");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         var header = Regex.Match(content, @"private\s+(?<header>[^(]*?)Step\(");
         Assert.That(header.Success, Is.True, "Extracted method header not found");
@@ -194,7 +190,6 @@ public class Worker
         var result = await _engine.ExtractMethodSafeAsync(
             "Worker.cs", "Step", "Func<Task> work = async delegate { await Task.Delay(1); };");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         var header = Regex.Match(content, @"private\s+(?<header>[^(]*?)Step\(");
         Assert.That(header.Success, Is.True, "Extracted method header not found");
@@ -220,7 +215,6 @@ public class Worker
 
         var result = await _engine.ExtractMethodSafeAsync("Worker.cs", "Step", snippet);
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var content = result.UpdatedContent!;
         var header = Regex.Match(content, @"private\s+(?<header>[^(]*?)Step\(");
         Assert.That(header.Success, Is.True, "Extracted method header not found");

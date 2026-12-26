@@ -8,6 +8,16 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 12-26 02:08 obsolete MsAugmentResult shim assertions - resolved (2026-12-26)
+
+Evidence: batch L1, one playbook script removed the assertions through the server tools and both shims are deleted.
+
+## Last two build warnings - resolved (2026-12-26)
+
+Fix the last two build warnings (2026-12-25) - CS8602 at `StructuralRefactoringEngine.cs:1973` (null check where `root` is loaded) and CS8620 at `CompilerErrorLookupHelper.cs:1200` (`$"{line}"` instead of `line.ToString()`), then `scripts/build.ps1 -UpdateBaseline`; check: the Solution baseline lists no warning; effort S
+
+Evidence: batch L1: CS8602 and CS8620 fixed; Solution baseline lists no warning; 111 CS0618 left
+
 ## WorkspaceReadNavigationService is over 1500 lines - resolved (2026-12-26)
 
 `WorkspaceReadNavigationService` is over 1500 lines (2026-12-23) - move the test-glob helpers to `SearchGlob` and the zero-hit recovery pass to its own static class; no plan needed; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)

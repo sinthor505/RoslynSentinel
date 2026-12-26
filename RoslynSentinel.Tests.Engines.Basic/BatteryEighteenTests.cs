@@ -48,7 +48,7 @@ public class BatteryEighteenTests
     {
         SetSource(RichSource, "Test.cs");
         var result = await _msEngine.ExtractMethodSafeAsync("Test.cs", "DoProcess", @"var result = string.Format");
-        Assert.That(result.IsError, Is.False); Assert.That(result.UpdatedContent, Does.Contain("DoProcess("));
+        Assert.That(result.UpdatedContent, Does.Contain("DoProcess("));
     }
 
     [Test]

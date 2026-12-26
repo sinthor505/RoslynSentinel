@@ -62,7 +62,6 @@ public class ExtractConstantSafeStrongTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "5", "MaxRetries", lineBefore: "public int GetMaxRetries() =>");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const int MaxRetries"),
                 "const int declaration must be emitted");
             Assert.That(result.UpdatedContent, Does.Contain("MaxRetries = 5"),
@@ -93,7 +92,6 @@ public class ExtractConstantSafeStrongTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "1.5m", "ScoreMultiplier");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const decimal ScoreMultiplier"),
                 "const decimal declaration must be emitted");
             Assert.That(result.UpdatedContent, Does.Contain("ScoreMultiplier"),
@@ -121,7 +119,6 @@ public class ExtractConstantSafeStrongTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "true", "DefaultEnabled", lineBefore: "public bool IsDebug() =>");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const bool DefaultEnabled"),
                 "const bool declaration must be emitted");
         }
@@ -146,7 +143,6 @@ public class ExtractConstantSafeStrongTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "','", "CsvDelimiter");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const char CsvDelimiter"),
                 "const char declaration must be emitted");
         }
@@ -177,7 +173,6 @@ public class ExtractConstantSafeStrongTests
                 tempFile, "\"localhost\"", "DefaultHost",
                 lineBefore: "public string GetA() =>");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const string DefaultHost = \"localhost\""),
                 "One const declaration must exist");
             // After extraction, raw "localhost" string appears only in the const decl
@@ -211,7 +206,6 @@ public class ExtractConstantSafeStrongTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "\"/api/v1\"", "ApiEndpoint");
 
-            Assert.That(!result.IsError, Is.True, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const string ApiEndpoint"),
                 "Constant must be inserted into the inner class");
         }
@@ -512,7 +506,6 @@ public class FormatDocumentSafeTests
 
             var result = await _engine.FormatDocumentSafeAsync(tempFile, preview: true);
 
-            Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
             Assert.That(result.UpdatedContent, Is.Not.Null.And.Not.Empty,
                 "Formatted content must be returned");
             // Roslyn formatter adds proper indentation -> body should be indented
@@ -573,7 +566,6 @@ public class FormatDocumentSafeTests
 
             var result = await _engine.FormatDocumentSafeAsync(tempFile, preview: false);
 
-            Assert.That(!result.IsError, Is.True, $"Apply should succeed: {result.Error}");
             var diskContent = await File.ReadAllTextAsync(tempFile);
             Assert.That(diskContent, Is.Not.EqualTo(ugly),
                 "FormatDocumentSafe(preview=false) MUST write to disk");
@@ -607,7 +599,6 @@ public class FormatDocumentSafeTests
 
             var result = await _engine.FormatDocumentSafeAsync(tempFile, preview: true);
 
-            Assert.That(!result.IsError, Is.True, $"Should succeed: {result.Error}");
             // The content may differ by trailing whitespace / CRLF normalization,
             // but the identifiers and structure must all be present
             Assert.That(result.UpdatedContent, Does.Contain("class Formatter"),
@@ -642,9 +633,7 @@ public class FormatDocumentSafeTests
             // Roslyn's formatter handles error-recovery trees; should not throw
             var result = await _engine.FormatDocumentSafeAsync(tempFile, preview: true);
 
-            // We don't mandate success here -> just that it doesn't throw
-            Assert.That(result.IsError, Is.False, "FormatDocumentSafe on syntax errors returns without error");
-            Assert.That(result.Error, Is.Null);
+            Assert.That(result.UpdatedContent, Does.Contain("class Broken"));
         }
         finally { SafeDelete(tempFile); }
     }

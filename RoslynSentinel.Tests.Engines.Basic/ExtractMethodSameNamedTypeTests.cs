@@ -70,7 +70,6 @@ public class ExtractMethodSameNamedTypeTests
 
         var result = await _engine.ExtractMethodSafeAsync("Sample.cs", "Step", "Console.WriteLine(n);");
 
-        Assert.That(result.IsError, Is.False, result.Error);
         var root = Parse(result.UpdatedContent!);
         Assert.That(DeclaresMethod(GenericBox(root), "Step"), Is.True,
             "new method must be added to the second type");

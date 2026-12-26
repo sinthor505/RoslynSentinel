@@ -1898,9 +1898,10 @@ public class StructuralRefactoringEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
-        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
+        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax
+            ?? throw new NotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
         // Only outermost anonymous objects count: one nested inside another converts with its outer one.
-        var anonTypes = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().Where(a => !a.Ancestors().OfType<AnonymousObjectCreationExpressionSyntax>().Any()).ToList() ?? new System.Collections.Generic.List<AnonymousObjectCreationExpressionSyntax>();
+        var anonTypes = root.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().Where(a => !a.Ancestors().OfType<AnonymousObjectCreationExpressionSyntax>().Any()).ToList() ?? new System.Collections.Generic.List<AnonymousObjectCreationExpressionSyntax>();
         if (anonTypes.Count > 1)
         {
             // NOTE: several anonymous objects are refused because the tool has no parameter that selects one.

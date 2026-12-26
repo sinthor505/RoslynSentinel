@@ -96,7 +96,6 @@ public class ExtractConstantMultiLiteralTests
             var result = await _engine.ExtractConstantSafeAsync(
                 tempFile, "System.Console.WriteLine(\"a\" + \"a\");", "Greeting");
 
-            Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("const string Greeting = \"a\";"));
         }
         finally { SafeDelete(tempFile); }
@@ -122,7 +121,6 @@ public class ExtractConstantMultiLiteralTests
 
             var result = await _engine.ExtractConstantSafeAsync(tempFile, "\"second\"", "SecondLabel");
 
-            Assert.That(result.IsError, Is.False, result.Error);
             var root = Parse(result.UpdatedContent!);
             Assert.That(DeclaresConst(GenericBox(root), "SecondLabel"), Is.True,
                 "const must be declared in the second type");

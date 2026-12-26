@@ -74,7 +74,6 @@ public class AuthUser
 
         var result = await _engine.GenerateToStringSafeAsync("AuthUser.cs", "AuthUser");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         // CRITICAL: literal braces must be escaped as {{ and }}
         Assert.That(result.UpdatedContent, Does.Contain("{{ "),
             "Must use {{ for the literal opening brace (CS8086 regression)");
@@ -106,8 +105,6 @@ public class MyModel
         SetSource(source, "MyModel.cs");
 
         var result = await _engine.GenerateToStringSafeAsync("MyModel.cs", "MyModel");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
 
         // Verify the generated file compiles without errors
         // Must specify DynamicallyLinkedLibrary -> the file is a class, not a console app.
@@ -142,7 +139,6 @@ public class User
         var result = await _engine.GenerateToStringSafeAsync(
             "User.cs", "User", ["Id", "Name"]);
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{Id}"),
             "Should include Id");
         Assert.That(result.UpdatedContent, Does.Contain("{Name}"),
@@ -165,7 +161,6 @@ public class Point
 
         var result = await _engine.GenerateToStringSafeAsync("Point.cs", "Point");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{X}"), "Should include field X");
         Assert.That(result.UpdatedContent, Does.Contain("{Y}"), "Should include field Y");
     }
@@ -184,7 +179,6 @@ public class Config
 
         var result = await _engine.GenerateToStringSafeAsync("Config.cs", "Config");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{Name}"),
             "Instance property Name should be included");
         Assert.That(result.UpdatedContent, Does.Not.Contain("{MaxRetry}"),
@@ -271,7 +265,6 @@ public record OrderItem
 
         var result = await _engine.GenerateToStringSafeAsync("OrderItem.cs", "OrderItem");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{{ "),
             "Must use escaped braces even for record types");
         Assert.That(result.UpdatedContent, Does.Contain("{ProductId}"));
@@ -305,10 +298,6 @@ public class WorkspaceOnlyModel
 
         var result = await _engine.GenerateToStringSafeAsync("WorkspaceOnlyModel.cs", "WorkspaceOnlyModel");
 
-        Assert.That(!result.IsError, Is.True,
-            "WORKSPACE-FIRST-READ REGRESSION: GenerateToStringSafeAsync must read from the "
-            + "Roslyn workspace when the file isn't on disk. If this fails, the engine has "
-            + "regressed to disk-only reading (File.ReadAllTextAsync without workspace fallback).");
         Assert.That(result.UpdatedContent, Does.Contain("{Id}"), "Id must appear in output");
         Assert.That(result.UpdatedContent, Does.Contain("{Tag}"), "Tag must appear in output");
     }
@@ -331,8 +320,6 @@ public class Entity
         SetSource(source, "Entity.cs");
 
         var result = await _engine.GenerateToStringSafeAsync("Entity.cs", "Entity");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
 
         var tree = CSharpSyntaxTree.ParseText(result.UpdatedContent!);
         var compilation = CSharpCompilation.Create("CS8086Test",
@@ -366,7 +353,6 @@ public struct Vector3
 
         var result = await _engine.GenerateToStringSafeAsync("Vector3.cs", "Vector3");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{{ "), "Struct must use escaped braces");
         Assert.That(result.UpdatedContent, Does.Contain("{X}"), "X must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{Y}"), "Y must appear");
@@ -391,7 +377,6 @@ namespace ExpressRecipe.Models
 
         var result = await _engine.GenerateToStringSafeAsync("Product.cs", "Product");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{ProductId}"), "ProductId must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{Name}"), "Name must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{Price}"), "Price must appear");
@@ -412,7 +397,6 @@ public class ImmutableDto
 
         var result = await _engine.GenerateToStringSafeAsync("ImmutableDto.cs", "ImmutableDto");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{Id}"), "Id must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{Name}"), "Name must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{CreatedAt}"), "CreatedAt must appear");
@@ -431,7 +415,6 @@ public class Wrapper
 
         var result = await _engine.GenerateToStringSafeAsync("Wrapper.cs", "Wrapper");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{Value}"), "Value must appear");
         Assert.That(result.UpdatedContent, Does.Contain("{{ "), "Opening escaped brace required");
         Assert.That(result.UpdatedContent, Does.Contain(" }}"), "Closing escaped brace required");
@@ -456,8 +439,6 @@ public class BigModel
         SetSource(source, "BigModel.cs");
 
         var result = await _engine.GenerateToStringSafeAsync("BigModel.cs", "BigModel");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
 
         var allMembers = new[] { "Id", "FirstName", "LastName", "Email", "Age", "IsActive", "CreatedAt" };
         foreach (var member in allMembers)

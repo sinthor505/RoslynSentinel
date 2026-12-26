@@ -1215,7 +1215,7 @@ public static class CompilerErrorLookupHelper
                 var owner = typeName is null ? "the file" : $"'{typeName}'";
                 var declares = existingLines is [var onlyLine]
                     ? $"already declares it with these parameter types at line {onlyLine}"
-                    : $"already declares that name at lines {BoundedList(existingLines.Select(line => line.ToString()))}";
+                    : $"already declares that name at lines {BoundedList(existingLines.Select(line => $"{line}"))}";
                 return $"  '{memberName}' collides with an existing declaration: {owner} {declares} of this file, so this change would declare it twice. " +
                     "If the member you wanted is already there, keep it and drop the new one; otherwise use a different name or different parameter types.";
             }

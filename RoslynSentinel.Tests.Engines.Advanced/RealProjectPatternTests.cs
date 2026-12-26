@@ -193,7 +193,6 @@ public sealed class NutritionEstimateDto
 
         var result = await _engine.GenerateToStringSafeAsync("NutritionEstimateDto.cs", "NutritionEstimateDto");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{{ "),
             "Sealed class must still use escaped braces for literal opening brace");
         Assert.That(result.UpdatedContent, Does.Contain("{Calories}"),
@@ -240,7 +239,6 @@ public class AllergenDetectionService
 
         var result = await _engine.GenerateToStringSafeAsync("AllergenDetectionService.cs", "AllergenDetectionService");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{ServiceName}"));
         Assert.That(result.UpdatedContent, Does.Contain("{DetectionCount}"));
     }
@@ -260,8 +258,6 @@ public sealed class NutritionEstimateDto
         SetSource(source, "NutritionEstimateDto.cs");
 
         var result = await _engine.GenerateToStringSafeAsync("NutritionEstimateDto.cs", "NutritionEstimateDto");
-
-        Assert.That(!result.IsError, Is.True, result.Error);
 
         var tree = CSharpSyntaxTree.ParseText(result.UpdatedContent!);
         var compilation = CSharpCompilation.Create("NutritionTest",
@@ -331,7 +327,6 @@ public class ShoppingService
                 "\"CheapestOverall\"",
                 "DefaultStrategy");
 
-            Assert.That(result.IsError, Is.False, result.Error);
             Assert.That(result.UpdatedContent, Does.Contain("DefaultStrategy = \"CheapestOverall\""),
                 "Constant declaration must be emitted");
             Assert.That(result.UpdatedContent, Does.Contain("return DefaultStrategy;"),
@@ -410,13 +405,9 @@ public partial class InventoryRepository
         var result = await _engine.GenerateToStringSafeAsync("InventoryRepository.cs", "InventoryRepository");
 
         // Partial class support: engine must generate ToString
-        Assert.That(result.IsError, Is.False, "Partial class must generate ToString");
         Assert.That(result.UpdatedContent, Does.Contain("public override string ToString()"));
-        if (!result.IsError)
-        {
-            Assert.That(result.UpdatedContent, Does.Contain("{{ "),
-                "Partial class output must still use escaped braces");
-        }
+        Assert.That(result.UpdatedContent, Does.Contain("{{ "),
+            "Partial class output must still use escaped braces");
     }
 
     [Test]
@@ -437,7 +428,6 @@ public class MealSuggestionService
 
         var result = await _engine.GenerateToStringSafeAsync("MealSuggestionService.cs", "MealSuggestionService");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{ServiceName}"),
             "ServiceName must appear in outer class ToString");
         // The engine returns the full file content (nested records declarations remain).
@@ -475,7 +465,6 @@ public class ShoppingOptimizationService : IShoppingOptimizationService
         var result = await _engine.GenerateToStringSafeAsync(
             "ShoppingOptimizationService.cs", "ShoppingOptimizationService");
 
-        Assert.That(!result.IsError, Is.True, result.Error);
         Assert.That(result.UpdatedContent, Does.Contain("{Strategy}"),
             "Strategy must appear - correct class was targeted");
         Assert.That(result.UpdatedContent, Does.Contain("{MinSavings}"),
