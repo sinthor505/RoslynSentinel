@@ -996,8 +996,9 @@ public class WorkspaceFileEditService
     /// lookup missed with NotFound and the path is an existing plain-text file under the solution root that no project owns
     /// (<see cref="NonProjectFile.Classify"/>, the rule DeleteFile shares), its disk text comes back as <c>NonProjectText</c> and
     /// the caller edits it as plain text: no syntax tree, no member names, no re-indentation, and no compile gate (the write chokepoint's
-    /// validation skips a path no project contains and warns for .cs/.csx). A .cs file in a project folder that is not one of its
-    /// documents is refused here with that cause. Every other miss (missing file, outside the root, ambiguous bare name, binary)
+    /// validation skips a path no project contains and warns for .cs/.csx). A path a project lists only as AdditionalFiles or
+    /// .editorconfig is edited the same way (<see cref="NonProjectFile.ClassifyNonSourceItem"/> names the ones refused). A .cs file
+    /// in a project folder that is not one of its documents is refused here with that cause. Every other miss (missing file, outside the root, ambiguous bare name, binary)
     /// leaves both null, so <c>Lookup</c> carries the unchanged NotFound or Ambiguous text.
     /// </summary>
     private async Task<(Microsoft.CodeAnalysis.Document? Document, SourceText? NonProjectText, DocumentLookupResult Lookup)> ResolveEditTargetAsync(
@@ -1034,6 +1035,23 @@ public class WorkspaceFileEditService
             {
                 Facts = [new WorkspaceReloadHint(solution.FilePath ?? _workspaceManager.SolutionPath)]
             };
+        }
+
+        // The file exists but a project lists it: it has no source document when it is an AdditionalFiles or .editorconfig item.
+        if (status == NonProjectFileStatus.ProjectDocument)
+        {
+            status = NonProjectFile.ClassifyNonSourceItem(solution, _workspaceManager.GetSolutionRoot(), path);
+            var cause = status switch
+            {
+                NonProjectFileStatus.ExcludedFromProject => "is a .cs file that a project lists only as a non-compile item (for example AdditionalFiles). The server would compile an edit of it as source, so it is not edited as text",
+                NonProjectFileStatus.OutsideSolutionRoot => "is an AdditionalFiles or .editorconfig item outside the loaded solution's directory, which the text edit tools do not write",
+                NonProjectFileStatus.NotPlainText => "is a project item whose content is not plain text",
+                _ => null
+            };
+            if (cause != null)
+            {
+                throw new TargetIneligibleException($"'{DisplayPath(path)}' {cause}. Nothing was written.");
+            }
         }
 
         if (status != NonProjectFileStatus.EligibleText)

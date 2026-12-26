@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Core;
 
@@ -454,6 +455,53 @@ public class CompilerErrorLookupHelperTests
         var fact = result.Facts.OfType<MissingMethodHint>().Single();
         Assert.That(fact.Name, Is.EqualTo("ComputeTotal"));
         Assert.That(fact.ContainerName, Does.EndWith("Calc"));
+    }
+
+    // SIGNAL-GAP: the CS0103 advice is free text, so these tests assert the suggested directive or its absence.
+    [Test]
+    public async Task DescribeAsync_Cs0103NewFileNotInSolution_ListsTheCandidateUsingAsync()
+    {
+        var report = await CompileAndGetErrorsAsync(
+            ("Widget.cs", "namespace Other; public class Widget { public static int Make() => 1; }"),
+            ("Calc.cs", "namespace TestProj; public class Calc { public int Run() => Widget.Make(); }"));
+        var cs0103 = report.Diagnostics.Single(d => d.Id == "CS0103");
+        var fromNewFile = new DiagnosticReport(true, [cs0103 with { FilePath = new FilePathWrapper("NotYetCreated.cs") }]);
+
+        var description = await DescribeTextAsync(fromNewFile, _symbolNavigationEngine);
+
+        Assert.That(description, Does.Contain("using Other;"));
+        Assert.That(description, Does.Not.Contain("a `using` directive does not"));
+    }
+
+    [Test]
+    public async Task DescribeAsync_Cs0103NameOnlyAMemberOfAnotherType_SuggestsNoUsingAsync()
+    {
+        var report = await CompileAndGetErrorsAsync(
+            ("Holder.cs", "namespace Other; public class Holder { public static int MissingName = 1; }"),
+            ("Calc.cs", "namespace TestProj; public class Calc { public int Run() => MissingName; }"));
+
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
+
+        Assert.That(description, Does.Contain("Holder.MissingName"));
+        Assert.That(description, Does.Not.Contain("using Other;"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DescribeAsync_Cs0103TypeInAnotherProject_SuggestsTheUsingOnlyWhenReferencedAsync(bool referenced)
+    {
+        var solution = TestSolutionBuilder.CreateSolution(
+            Path.Combine(Path.GetTempPath(), "Cs0103Visibility"),
+            new TestProjectSpec("Lib", [], [new TestSourceFile("Widget.cs", "namespace Lib; public class Widget { public static int Make() => 1; }")]),
+            new TestProjectSpec("App", referenced ? ["Lib"] : [], [new TestSourceFile("Calc.cs", "namespace App; public class Calc { public int Run() => Widget.Make(); }")]));
+        _workspaceManager.SetTestSolution(solution);
+        var compilation = await solution.Projects.Single(p => p.Name == "App").GetCompilationAsync();
+        var report = new DiagnosticReport(true, compilation!.GetDiagnostics().Where(d => d.Id == "CS0103").Select(d => d.ToInfo()).ToList());
+
+        var description = await DescribeTextAsync(report, _symbolNavigationEngine);
+
+        Assert.That(description, Does.Contain("Widget"));
+        Assert.That(description.Contains("using Lib;"), Is.EqualTo(referenced));
     }
 
     /// <summary>

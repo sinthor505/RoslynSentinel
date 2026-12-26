@@ -38,6 +38,51 @@ public static class LinkedDocuments
         return new LinkedDocumentUpdate(updated, ProjectIdsOf(documentIds));
     }
 
+    /// <summary>
+    /// The document that holds <paramref name="filePath"/>'s text, of any kind: a source document when there is one, else an
+    /// AdditionalFiles or analyzer config (.editorconfig) item; null when no project has the path.
+    /// </summary>
+    public static TextDocument? FindTextDocument(Solution solution, string filePath)
+    {
+        TextDocument? nonSource = null;
+        foreach (var id in solution.GetDocumentIdsWithFilePath(filePath))
+        {
+            if (solution.GetDocument(id) is { } document)
+            {
+                return document;
+            }
+
+            nonSource ??= (TextDocument?)solution.GetAdditionalDocument(id) ?? solution.GetAnalyzerConfigDocument(id);
+        }
+
+        return nonSource;
+    }
+
+    /// <summary>
+    /// Sets the text of every AdditionalFiles and analyzer config item at <paramref name="filePath"/> (a null
+    /// <paramref name="text"/> removes them). When there is none, the solution is returned unchanged with no project ids.
+    /// </summary>
+    public static LinkedDocumentUpdate WithNonSourceText(Solution solution, string filePath, SourceText? text)
+    {
+        var updated = solution;
+        var changed = new List<DocumentId>();
+        foreach (var id in solution.GetDocumentIdsWithFilePath(filePath))
+        {
+            if (solution.GetAdditionalDocument(id) != null)
+            {
+                updated = text is null ? updated.RemoveAdditionalDocument(id) : updated.WithAdditionalDocumentText(id, text);
+                changed.Add(id);
+            }
+            else if (solution.GetAnalyzerConfigDocument(id) != null)
+            {
+                updated = text is null ? updated.RemoveAnalyzerConfigDocument(id) : updated.WithAnalyzerConfigDocumentText(id, text);
+                changed.Add(id);
+            }
+        }
+
+        return new LinkedDocumentUpdate(updated, ProjectIdsOf([.. changed]));
+    }
+
     // GetDocumentIdsWithFilePath also returns additional and analyzer config documents, which take no source text.
     private static ImmutableArray<DocumentId> FindDocumentIds(Solution solution, string filePath) =>
         solution.GetDocumentIdsWithFilePath(filePath).Where(id => solution.GetDocument(id) != null).ToImmutableArray();

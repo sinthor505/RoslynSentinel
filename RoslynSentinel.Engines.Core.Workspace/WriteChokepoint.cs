@@ -25,6 +25,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.OperationLedger;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Core.Workspace;
 
@@ -398,13 +399,13 @@ internal sealed class WriteChokepoint(
         foreach (var target in targets.Distinct())
         {
             var solution = _kernel.Solution;
-            var documentId = solution?.GetDocumentIdsWithFilePath(target).FirstOrDefault();
-            if (solution is null || documentId is null || !preImages.TryGetValue(target, out var diskText) || diskText is null)
+            var tracked = solution is null ? null : LinkedDocuments.FindTextDocument(solution, target);
+            if (tracked is null || !preImages.TryGetValue(target, out var diskText) || diskText is null)
             {
                 continue;
             }
 
-            var memoryText = (await solution.GetDocument(documentId)!.GetTextAsync(cancellationToken)).ToString();
+            var memoryText = (await tracked.GetTextAsync(cancellationToken)).ToString();
             var fileName = Path.GetFileName((string)target);
             switch (FoldComparison.Compare(diskText, memoryText))
             {
@@ -450,13 +451,13 @@ internal sealed class WriteChokepoint(
         {
             refused[target] = WriteRefusalText.FoldPendingReason;
             var solution = _kernel.Solution;
-            var documentId = solution?.GetDocumentIdsWithFilePath(target).FirstOrDefault();
-            if (solution is null || documentId is null || !preImages.TryGetValue(target, out var diskText) || diskText is null)
+            var tracked = solution is null ? null : LinkedDocuments.FindTextDocument(solution, target);
+            if (tracked is null || !preImages.TryGetValue(target, out var diskText) || diskText is null)
             {
                 continue;
             }
 
-            var memoryText = (await solution.GetDocument(documentId)!.GetTextAsync(cancellationToken)).ToString();
+            var memoryText = (await tracked.GetTextAsync(cancellationToken)).ToString();
             if (FoldComparison.Compare(diskText, memoryText) == FoldComparisonOutcome.Mismatch)
             {
                 _loadTracker.MarkFoldRefused(target);
@@ -1033,11 +1034,11 @@ internal sealed class WriteChokepoint(
         }
 
         var diskMatches = diskText is not null && ContentFingerprint.Compute(diskText) == observedHash;
-        var memoryDocumentId = _kernel.Solution!.GetDocumentIdsWithFilePath(target).FirstOrDefault();
+        var tracked = LinkedDocuments.FindTextDocument(_kernel.Solution!, target);
         var memoryMatches = true;
-        if (memoryDocumentId is not null)
+        if (tracked is not null)
         {
-            var memoryText = (await _kernel.Solution.GetDocument(memoryDocumentId)!.GetTextAsync(cancellationToken)).ToString();
+            var memoryText = (await tracked.GetTextAsync(cancellationToken)).ToString();
             memoryMatches = ContentFingerprint.Compute(memoryText) == observedHash;
         }
 

@@ -1085,6 +1085,30 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
+    /// Returns a test for "the declaring file of a candidate belongs to the project of <paramref name="filePath"/> or to one it
+    /// references (transitively)", or null when no loaded project holds or contains the path. A file that is not a document yet
+    /// (a new file) counts for the project whose folder contains it.
+    /// </summary>
+    internal async Task<Func<string?, bool>?> GetVisibleDeclarationFilterAsync(
+        FilePathWrapper filePath, CancellationToken cancellationToken = default)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var project = DocumentLookup.FindDocumentOrNull(solution, filePath)?.Project
+            ?? SolutionProjectLocator.FindContainingProject(solution, filePath);
+        if (project == null)
+        {
+            return null;
+        }
+
+        var visible = solution.GetProjectDependencyGraph()
+            .GetProjectsThatThisProjectTransitivelyDependsOn(project.Id)
+            .Append(project.Id)
+            .ToHashSet();
+        return declaringFile => declaringFile != null
+            && solution.GetDocumentIdsWithFilePath(declaringFile).Any(id => visible.Contains(id.ProjectId));
+    }
+
+    /// <summary>
     /// Returns the simple name of the type declaration enclosing the given source position, or
     /// null if the position isn't inside any type (e.g. top-level statements) or the document
     /// can't be found. Intended for CS0122 triage: naming the caller's enclosing type turns

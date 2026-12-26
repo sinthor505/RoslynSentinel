@@ -48,8 +48,8 @@ internal sealed class DocumentFolder(
                     return;
                 }
 
-                var documentId = solution.GetDocumentIdsWithFilePath(path).FirstOrDefault();
-                if (documentId is null)
+                var tracked = LinkedDocuments.FindTextDocument(solution, path);
+                if (tracked is null)
                 {
                     return;
                 }
@@ -60,7 +60,7 @@ internal sealed class DocumentFolder(
                     return;
                 }
 
-                var memoryText = (await solution.GetDocument(documentId)!.GetTextAsync(ct)).ToString();
+                var memoryText = (await tracked.GetTextAsync(ct)).ToString();
                 if (string.Equals(memoryText, diskText, StringComparison.Ordinal))
                 {
                     return;
@@ -217,6 +217,41 @@ internal sealed class DocumentFolder(
     private void RecordFoldedDocumentBaseline(string filePath, string content)
         => fileBaseline.RecordHash(new FilePathWrapper(filePath), WorkspaceFileContent.ComputeContentHash(content));
 
+    // The non-.cs half of ApplyInMemoryDocumentUpdatesAsync: only a path some project lists as AdditionalFiles or analyzer config does anything.
+    private async Task FoldNonSourceItemAsync(WorkspaceWriteScope scope, string filePath, CancellationToken cancellationToken)
+    {
+        if (LinkedDocuments.FindTextDocument(kernel.Solution!, filePath) is null or Document)
+        {
+            return;
+        }
+
+        string? content = null;
+        if (kernel.FileSystem.FileExists(filePath))
+        {
+            try
+            {
+                content = await kernel.FileSystem.ReadAllTextAsync(filePath, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                loadTracker.RecordUnfoldedFile(filePath, ex);
+                return;
+            }
+        }
+
+        loadTracker.NoteFileFolded(filePath);
+        var updated = LinkedDocuments.WithNonSourceText(kernel.Solution!, filePath, content is null ? null : SourceText.From(content, Encoding.UTF8));
+        kernel.Publish(scope, updated.Solution);
+        if (content is null)
+        {
+            fileBaseline.RemoveHash(new FilePathWrapper(filePath));
+        }
+        else
+        {
+            RecordFoldedDocumentBaseline(filePath, content);
+        }
+    }
+
     // Fast in-memory path -> O(files), no MSBuild, no I/O beyond reading .cs file content.
     // Returns true when a structural file (.csproj / .sln / .props / .targets) was among the affected files and a
     // full MSBuild reload is needed; the caller fires that reload after releasing the lock.
@@ -243,6 +278,8 @@ internal sealed class DocumentFolder(
 
             if (ext != ".cs")
             {
+                // AdditionalFiles and .editorconfig items hold text too; left stale, the next write to one is refused FoldPending.
+                await FoldNonSourceItemAsync(scope, filePath, cancellationToken);
                 continue;
             }
 

@@ -747,44 +747,62 @@ public static class CompilerErrorLookupHelper
             return $"  No symbol named '{name}' was found anywhere in the solution. This is likely a typo, or the member genuinely doesn't exist yet and needs to be added." + closestNameSentence;
         }
 
+        // Null for a file that is not in the loaded solution yet (a new file): its usings are then unknown.
         FileUsingContext? usingContext = null;
+        // Null when no project holds the path: every candidate then counts as visible.
+        Func<string?, bool>? isVisible = null;
         try
         {
             usingContext = await symbolNavigationEngine.GetFileUsingContextAsync(diagnostic.FilePath, cancellationToken);
+            isVisible = await symbolNavigationEngine.GetVisibleDeclarationFilterAsync(diagnostic.FilePath, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Fall through without namespace triage below -> the plain candidate list still helps.
+            // Fall through without triage below -> the plain candidate list still helps.
         }
 
-        var missingUsingCandidates = usingContext != null
-            ? candidates.Where(c => !usingContext.IsNamespaceInScope(c.ContainingNamespace)).ToList()
-            : [];
+        bool Visible(SymbolLocation c) => isVisible == null || isVisible(c.FilePath);
 
-        var suggestions = candidates
+        var suggestions = string.Join("\n", candidates
+            .OrderByDescending(Visible)
             .Take(5)
-            .Select(c => c.ContainingType != null
-                ? $"    - {c.ContainingType}.{c.SymbolName} ({c.Signature}) - {c.FilePath}:{c.Line}"
-                : $"    - {c.SymbolName} ({c.Signature}) - {c.FilePath}:{c.Line}");
+            .Select(c => (c.ContainingType != null
+                    ? $"    - {c.ContainingType}.{c.SymbolName} ({c.Signature}) - {c.FilePath}:{c.Line}"
+                    : $"    - {c.SymbolName} ({c.Signature}) - {c.FilePath}:{c.Line}")
+                + (Visible(c) ? string.Empty : $" [in project {c.ProjectName}, which this file's project does not reference]")));
 
-        if (usingContext != null && missingUsingCandidates.Count > 0)
+        var visibleCandidates = candidates.Where(Visible).ToList();
+        if (visibleCandidates.Count == 0)
         {
-            var missingNamespaces = missingUsingCandidates
-                .Select(c => c.ContainingNamespace)
-                .Where(ns => ns != null)
-                .Distinct()
-                .Select(ns => $"using {ns};");
+            return $"  '{name}' is declared only in projects this file's project does not reference, so neither a `using` directive nor a qualified name resolves it without a project reference. Candidates found:\n"
+                + suggestions;
+        }
 
-            return $"  '{name}' is not accessible because its namespace is not imported here; one of the " +
-                "following `using` directives is required:\n"
-                + string.Join("\n", missingNamespaces.Select(u => "    " + u))
-                + "\n  Candidates found:\n"
-                + string.Join("\n", suggestions);
+        // A `using` brings in a namespace's types only; a member of a type (or a nested type) stays behind its containing type.
+        var missingUsings = visibleCandidates
+            .Where(c => c.ContainingType == null && !string.IsNullOrEmpty(c.ContainingNamespace) && c.ContainingNamespace != "<global namespace>")
+            .Where(c => usingContext == null || !usingContext.IsNamespaceInScope(c.ContainingNamespace))
+            .Select(c => $"    using {c.ContainingNamespace};")
+            .Distinct()
+            .ToList();
+
+        if (missingUsings.Count > 0)
+        {
+            var lead = usingContext != null
+                ? $"  '{name}' is not accessible because its namespace is not imported here; one of the following `using` directives is required:\n"
+                : $"  '{name}' is a type in another namespace, and this file's current `using` directives could not be read (it is not in the loaded solution yet). If the file lacks it, one of these brings the type into scope:\n";
+            return lead + string.Join("\n", missingUsings) + "\n  Candidates found:\n" + suggestions;
+        }
+
+        if (visibleCandidates.All(c => c.ContainingType != null))
+        {
+            return $"  '{name}' exists only as a member of another type, which a `using` directive does not bring into scope. Qualify it as ContainingType.{name} (a static member) or use it through an instance of that type. Candidates found:\n"
+                + suggestions;
         }
 
         return $"  '{name}' is not accessible unqualified from this file; the fully qualified name shown " +
-            "below (ContainingType.MemberName) resolves it, and a `using` directive does not. Candidates found:\n"
-            + string.Join("\n", suggestions);
+            "below resolves it, and a `using` directive does not. Candidates found:\n"
+            + suggestions;
     }
 
     private static async Task<string> DescribeMissingMemberAsync(

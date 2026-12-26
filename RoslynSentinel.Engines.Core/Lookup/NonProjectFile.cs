@@ -80,6 +80,34 @@ public static class NonProjectFile
         return LooksBinary(path.Absolute) ? NonProjectFileStatus.NotPlainText : NonProjectFileStatus.EligibleText;
     }
 
+    /// <summary>
+    /// For a <see cref="NonProjectFileStatus.ProjectDocument"/> path: whether the text edit tools may edit it as plain text because
+    /// every project lists it only as a non-source item (AdditionalFiles, .editorconfig). <see cref="NonProjectFileStatus.ProjectDocument"/>
+    /// means a source document holds the path (the document lookup serves it). The other results are the reasons it is not edited as
+    /// text: <see cref="NonProjectFileStatus.ExcludedFromProject"/> for a .cs item (the write chokepoint would compile it),
+    /// <see cref="NonProjectFileStatus.OutsideSolutionRoot"/> and <see cref="NonProjectFileStatus.NotPlainText"/>.
+    /// </summary>
+    public static NonProjectFileStatus ClassifyNonSourceItem(Solution solution, string? solutionRoot, FilePathWrapper path)
+    {
+        var ids = solution.GetDocumentIdsWithFilePath(path.Absolute);
+        if (ids.IsEmpty || ids.Any(id => solution.GetDocument(id) != null))
+        {
+            return NonProjectFileStatus.ProjectDocument;
+        }
+
+        if (!IsUnderRoot(path.Absolute, solutionRoot))
+        {
+            return NonProjectFileStatus.OutsideSolutionRoot;
+        }
+
+        if (string.Equals(Path.GetExtension(path.Absolute), ".cs", PathComparison.Comparison))
+        {
+            return NonProjectFileStatus.ExcludedFromProject;
+        }
+
+        return LooksBinary(path.Absolute) ? NonProjectFileStatus.NotPlainText : NonProjectFileStatus.EligibleText;
+    }
+
     private static bool IsUnderRoot(string absolutePath, string? solutionRoot)
     {
         if (string.IsNullOrWhiteSpace(solutionRoot))

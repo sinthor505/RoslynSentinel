@@ -241,4 +241,55 @@ public class ReplaceSnippetNonProjectFileTests
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "nothing is created");
     }
+
+    private static void AddAdditionalFile(TestSolutionFixture fixture, string fileName, string content)
+    {
+        var projectFolder = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core");
+        var project = Path.Combine(projectFolder, "ContosoOrders.Core.csproj");
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", $"<ItemGroup><Compile Remove=\"{fileName}\" /><AdditionalFiles Include=\"{fileName}\" /></ItemGroup></Project>"));
+        File.WriteAllText(Path.Combine(projectFolder, fileName), content);
+    }
+
+    // The second edit of the same file proves the in-memory item was folded after the first write (else FoldPending).
+    [TestCase(".editorconfig")]
+    [TestCase("AdditionalFiles")]
+    public async Task ReplaceSnippet_ProjectNonSourceItem_AppliesTwiceAsync(string kind)
+    {
+        var isEditorConfig = kind == ".editorconfig";
+        using var h = await CreateHarnessAsync("notes\n", fixture =>
+        {
+            if (isEditorConfig)
+            {
+                WriteUnderRoot(fixture, ".editorconfig", "root = true\n# alpha\n");
+            }
+            else
+            {
+                AddAdditionalFile(fixture, "banned.txt", "# alpha\n");
+            }
+        });
+        var path = isEditorConfig
+            ? Path.Combine(h.Fixture.SolutionDirectory, ".editorconfig")
+            : Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Core", "banned.txt");
+        var solution = await h.Manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        Assert.That(solution.GetDocumentIdsWithFilePath(path), Is.Not.Empty, "precondition: a project lists the file");
+
+        var first = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a project item", action: ProposedChangeAction.apply, filePath: path, oldContent: "# alpha", newContent: "# beta");
+        var second = await h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit the project item again", action: ProposedChangeAction.apply, filePath: path, oldContent: "# beta", newContent: "# gamma");
+
+        Assert.That(ServiceError.IsError(first), Is.False);
+        Assert.That(ServiceError.IsError(second), Is.False);
+        Assert.That(await File.ReadAllTextAsync(path), Does.Contain("# gamma"));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_CsListedOnlyAsAdditionalFile_IsRefusedAsync()
+    {
+        using var h = await CreateHarnessAsync("notes\n", fixture => AddAdditionalFile(fixture, "Template.cs", CodeText));
+        var path = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Core", "Template.cs");
+
+        var result = await ServiceError.ExpectAsync(() => h.Tools.WorkspaceFileEdit.ReplaceSnippet(reason: "edit a cs additional file", action: ProposedChangeAction.apply, filePath: path, oldContent: "=> 1", newContent: "=> 2"));
+
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(CodeText));
+    }
 }

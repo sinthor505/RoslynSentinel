@@ -255,6 +255,10 @@ reporting of the shared path; `BareFileWriteRatchetTests` fails a new bare `File
 
 ## Gotchas
 
+- AdditionalFiles and `.editorconfig` items are `TextDocument`s, not `Document`s: `Solution.GetDocument` returns null for their ids. Code that
+  reads the in-memory text of a write target uses `LinkedDocuments.FindTextDocument`, and `DocumentFolder` folds these items too.
+  `ReplaceSnippet`/`ReplaceRange` edit them as plain text with no compile gate (refused: a `.cs` item, one outside the solution
+  root, a binary one: `NonProjectFile.ClassifyNonSourceItem`).
 - Drift no longer halts the session. A write can now be refused per call with `StaleRead` (the writer read or wrote a file that
   changed since) or `FoldPending` (the workspace text lags disk; retry once); both are non-latching and the message names the
   files. Only the unrecoverable breaker still halts every write.
