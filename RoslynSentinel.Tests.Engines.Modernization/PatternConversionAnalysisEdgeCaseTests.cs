@@ -3,29 +3,29 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Core;
 
-namespace RoslynSentinel.Tests.Battery.Advanced;
+namespace RoslynSentinel.Tests.Engines.Modernization;
 
 // ════════════════════════════════════════════════════════════════════════════════
 // B. AnalyzeForeachForLinqConversion -> advanced edge cases
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
 [Category("ForeachLinqAnalysis")] // sentinel:auto-category
-[Category("MsToolAugmentEngine")] // sentinel:auto-category
+[Category("PatternConversionAnalysisEngine")] // sentinel:auto-category
 public class AnalyzeForeachAdvancedTests
 {
     private IWorkspaceManager _workspaceManager;
-    private CodeAugmentEngine _engine;
+    private PatternConversionAnalysisEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
+        _engine = Support.Basic.TestTools.Create<PatternConversionAnalysisEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -149,19 +149,18 @@ public class AnalyzeForeachAdvancedTests
 // C. SwitchConversionAdvanced -> AnalyzeSwitchForPatternConversion
 // ════════════════════════════════════════════════════════════════════════════════
 [TestFixture]
-[Category("MsAugmentResult")] // sentinel:auto-category
-[Category("MsToolAugmentEngine")] // sentinel:auto-category
+[Category("PatternConversionAnalysisEngine")] // sentinel:auto-category
 [Category("SwitchConversionAnalysis")] // sentinel:auto-category
 public class SwitchConversionAdvancedTests
 {
     private IWorkspaceManager _workspaceManager;
-    private CodeAugmentEngine _engine;
+    private PatternConversionAnalysisEngine _engine;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Advanced.TestEnginesAdvanced.CodeAugmentEngine(_workspaceManager);
+        _engine = Support.Basic.TestTools.Create<PatternConversionAnalysisEngine>(_workspaceManager);
     }
 
     [TearDown]

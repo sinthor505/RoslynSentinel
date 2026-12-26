@@ -27,5 +27,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RoslynSentinel.Engines.Analysis\RoslynSentinel.Engines.Analysis.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Engines.Modernization\RoslynSentinel.Engines.Modernization.csproj" />
   </ItemGroup>
 </Project>

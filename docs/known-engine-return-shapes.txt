@@ -4,7 +4,7 @@
 # A new line is added by editing this file.
 # Line format: <Type>.<Method> | <class>. Overloads repeat the line. Lines are grouped by assembly.
 # Counts: total 155; collection 109, named-no-root 38, primitive 2, tuple 6
-# -- Engines.Advanced (140: collection 101, named-no-root 31, primitive 2, tuple 6)
+# -- Engines.Advanced (138: collection 101, named-no-root 29, primitive 2, tuple 6)
 AntiPatternEngine.AnalyzeExceptionHandlingAsync | collection
 AntiPatternEngine.AnalyzeSemaphoreUsageAsync | collection
 AntiPatternEngine.CheckForEmptyCatchBlocksAsync | collection
@@ -66,8 +66,6 @@ AsyncOptimizationEngine.PropagateCancellationTokenInFileAsync | tuple
 AsyncOptimizationEngine.PropagateCancellationTokenInSourceAsync | tuple
 AsyncOptimizationEngine.RemoveMigrationCandidatesAsync | named-no-root
 CloneDetectionEngine.FindDuplicateBlocksInClassAsync | collection
-CodeAugmentEngine.AnalyzeForeachForLinqConversionAsync | named-no-root
-CodeAugmentEngine.AnalyzeSwitchForPatternConversionAsync | named-no-root
 CodeAugmentEngine.PreviewAddMissingUsingsAsync | named-no-root
 CodeAugmentEngine.SortAndDeduplicateUsingsAsync | named-no-root
 CodeGenerationEngine.GenerateClassesFromJson | named-no-root
@@ -161,3 +159,6 @@ UsageQueryEngine.FindObjectCreationSitesAsync | collection
 UsageQueryEngine.FindTypesByAttributeAsync | collection
 UsageQueryEngine.ScanThrowSitesAsync | collection
 UsageQueryEngine.ScanTodoCommentsAsync | collection
+# -- Engines.Modernization (2: named-no-root 2)
+PatternConversionAnalysisEngine.AnalyzeForeachForLinqConversionAsync | named-no-root
+PatternConversionAnalysisEngine.AnalyzeSwitchForPatternConversionAsync | named-no-root

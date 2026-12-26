@@ -31,6 +31,8 @@ public static class ToolServiceCollectionExtensionsAdvanced
     {
         // ScanTools takes the flow and coverage engines.
         services.AddRoslynSentinelEnginesAnalysis();
+        // QualityService takes the pattern-conversion analysis engine.
+        services.AddRoslynSentinelEnginesModernization();
 
         // Factories: each service takes a plain ILogger and logs under the tool class's category.
         AddToolService<AdvancedRefactoringService, AdvancedRefactoringTools>(services);

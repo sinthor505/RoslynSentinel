@@ -41,22 +41,6 @@ public class BatteryEighteenTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    [Test]
-    public async Task AnalyzeSwitchForPatternConversion_WithSwitchStatement_ReturnsAnalysis()
-    {
-        SetSource(RichSource, "Test.cs");
-        var result = await _msEngine.AnalyzeSwitchForPatternConversionAsync("Test.cs", "switch (status)");
-        Assert.That(result.TotalCases, Is.GreaterThan(0));
-    }
-
-    [Test]
-    public async Task AnalyzeSwitchForPatternConversion_NonExistentFile_ThrowsNotFound()
-    {
-        SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.AnalyzeSwitchForPatternConversionAsync("NonExistent.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
     // --- SortAndDeduplicateUsings ---
 
     [Test]
@@ -96,28 +80,6 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.FormatDocumentSafeAsync("NonExistent.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-    }
-
-    // --- AnalyzeForeachForLinqConversion ---
-
-    [Test]
-    public async Task AnalyzeForeachForLinqConversion_WithForeach_ReturnsAnalysis()
-    {
-        SetSource(RichSource, "Test.cs");
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".cs"); System.IO.File.WriteAllText(path, RichSource); try
-        {
-            var result = await _msEngine.AnalyzeForeachForLinqConversionAsync(path, "foreach (var i in");
-            Assert.That(result.BlockingReason ?? "", Does.Not.Contain("Could not read file")); Assert.That(result.CollectionVariableName, Is.EqualTo("items"), "the foreach was found and analyzed");
-        }
-        finally { System.IO.File.Delete(path); }
-    }
-
-    [Test]
-    public async Task AnalyzeForeachForLinqConversion_NonExistentFile_ThrowsNotFound()
-    {
-        SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.AnalyzeForeachForLinqConversionAsync("NonExistent.cs", "foreach"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

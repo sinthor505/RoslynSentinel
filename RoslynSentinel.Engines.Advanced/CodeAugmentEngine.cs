@@ -23,22 +23,6 @@ using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Advanced;
 
-public record SwitchCaseInfo(
-    string CaseLabel,
-    List<string> AssignedVariables,
-    bool HasMultipleAssignments);
-
-public record SwitchConversionAnalysis(
-    bool IsSafeToConvert,
-    int TotalCases,
-    List<SwitchCaseInfo> Cases,
-    string? BlockingReason) : IHasFacts
-{
-    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-}
-
 public record UsingsCleanupResult(
     int OriginalCount,
     int RemovedDuplicates,
@@ -56,21 +40,6 @@ public record UsingsCleanupResult(
 }
 
 // -- Result types for the MS bug-fix augmented tools --
-
-/// <summary>
-/// Safety analysis result for <see cref="CodeAugmentEngine.AnalyzeForeachForLinqConversionAsync"/>.
-/// Reports whether the standard convert_foreach_linq tool is safe to use.
-/// </summary>
-public record ForeachLinqAnalysis(
-    bool IsSafeToConvert,
-    string CollectionVariableName,
-    int StatementsBeforeForeach,  // # statements between collection decl and foreach that reference the collection
-    string? BlockingReason) : IHasFacts
-{
-    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
-}
 
 /// <summary>
 /// Preview result from <see cref="CodeAugmentEngine.PreviewAddMissingUsingsAsync"/>.
@@ -91,7 +60,6 @@ public record AddUsingsPreview(
 /// Augments / fixes known bugs in the standard Microsoft roslyn-mcp server tools.
 /// Each method documents which MS tool it replaces and why.
 /// </summary>
-// TODO: grab-bag, the SwitchToPattern and ForeachToLinq analyses belong in Modernization
 public class CodeAugmentEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
@@ -99,72 +67,6 @@ public class CodeAugmentEngine
     public CodeAugmentEngine(IWorkspaceManager workspaceManager)
     {
         _workspaceManager = workspaceManager;
-    }
-
-    // ── 2. AnalyzeSwitchForPatternConversion ─────────────────────────────────
-    // MS Bug: convert_to_pattern_matching silently drops variable assignments when
-    // a switch case assigns to multiple variables. This pre-flight returns a full
-    // analysis so callers can decide whether to proceed.
-
-    /// <summary>
-    /// Analyzes a switch statement to determine whether it is safe for pattern-matching
-    /// conversion. Use this before calling the standard <c>convert_to_pattern_matching</c>
-    /// tool to avoid silent data loss.
-    /// </summary>
-    public async Task<SwitchConversionAnalysis> AnalyzeSwitchForPatternConversionAsync(
-        FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
-    {
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var doc = DocumentLookup.RequireDocument(solution, filePath);
-
-        var root = await doc.GetSyntaxRootAsync(cancellationToken);
-        var text = await doc.GetTextAsync(cancellationToken);
-        if (root == null)
-        {
-            return new SwitchConversionAnalysis(false, 0, [], "Could not parse syntax tree.");
-        }
-
-        SwitchStatementSyntax? sw = null;
-        SnippetMatch? snippetMatch = null;
-        try
-        {
-            snippetMatch = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
-            var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length));
-            sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
-        }
-        catch (SentinelException ex)
-        {
-            return new SwitchConversionAnalysis(false, 0, [], ex.Message) { Facts = ex.Facts };
-        }
-
-        if (sw == null)
-        {
-            return new SwitchConversionAnalysis(false, 0, [], SnippetNodeKindError.Describe(text, root, snippetMatch!, "switch statement", "starts at the switch keyword"));
-        }
-
-        var caseInfos = new List<SwitchCaseInfo>();
-        foreach (var section in sw.Sections)
-        {
-            var label = section.Labels.FirstOrDefault()?.ToString() ?? "default";
-            var assignments = section.Statements
-                .OfType<ExpressionStatementSyntax>()
-                .Select(e => e.Expression)
-                .OfType<AssignmentExpressionSyntax>()
-                .Select(a => a.Left.ToString())
-                .Distinct()
-                .ToList();
-
-            caseInfos.Add(new SwitchCaseInfo(label, assignments, assignments.Count > 1));
-        }
-
-        var multiAssignCases = caseInfos.Where(c => c.HasMultipleAssignments).ToList();
-        bool safe = multiAssignCases.Count == 0;
-        string? blockingReason = safe ? null
-            : $"Cannot safely convert: {multiAssignCases.Count} case(s) assign to multiple variables. " +
-              string.Join("; ", multiAssignCases.Select(c => $"'{c.CaseLabel}' assigns [{string.Join(", ", c.AssignedVariables)}]")) +
-              ". The standard tool will silently drop all but the last assignment. Refactor to a single assignment or helper method first.";
-
-        return new SwitchConversionAnalysis(safe, caseInfos.Count, caseInfos, blockingReason);
     }
 
     // ── 5. SortAndDeduplicateUsings ───────────────────────────────────────────
@@ -329,7 +231,7 @@ public class CodeAugmentEngine
     public async Task<MsAugmentResult> FormatDocumentSafeAsync(
         FilePathWrapper filePath, bool preview = true, CancellationToken cancellationToken = default)
     {
-        var source = await ReadSourceAsync(filePath, cancellationToken);
+        var source = await WorkspaceSourceReader.ReadAsync(_workspaceManager, filePath, cancellationToken);
 
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
         var root = await tree.GetRootAsync(cancellationToken);
@@ -378,132 +280,6 @@ public class CodeAugmentEngine
         }
 
         return MsAugmentResult.Ok(formatted);
-    }
-
-    // ── 7. AnalyzeForeachForLinqConversion ────────────────────────────────────
-    // MS Bug: roslyn-convert_foreach_linq silently overwrites the collection variable
-    // with `new List<T>()`, discarding any elements added before the foreach.
-    // Example: results.Add("header"); foreach (...) { results.Add(...); }
-    //          -> standard tool drops "header" entirely, silently producing wrong code.
-    // Fix: Pre-flight analysis that detects unsafe modifications before the foreach.
-
-    /// <summary>
-    /// Pre-flight safety analysis for the standard <c>convert_foreach_linq</c> tool.
-    /// Detects the case where the collection is modified before the foreach -> which the
-    /// standard tool silently destroys by re-initializing the collection variable.
-    /// </summary>
-    public async Task<ForeachLinqAnalysis> AnalyzeForeachForLinqConversionAsync(
-        FilePathWrapper filePath, string contextSnippet,
-        string? lineBefore = null, string? lineAfter = null,
-        CancellationToken cancellationToken = default)
-    {
-        var source = await ReadSourceAsync(filePath, cancellationToken);
-
-        var sourceText = SourceText.From(source);
-        var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
-        var root = await tree.GetRootAsync(cancellationToken);
-
-        SnippetMatch snippetMatch;
-        try { snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter); }
-        catch (SentinelException ex)
-        {
-            return new ForeachLinqAnalysis(false, "", 0, ex.Message) { Facts = ex.Facts };
-        }
-
-        var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
-        var forEach = node.AncestorsAndSelf().OfType<ForEachStatementSyntax>().FirstInOrderOrDefault();
-
-        if (forEach == null)
-        {
-            return new ForeachLinqAnalysis(false, "", 0,
-                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "foreach statement", "starts at the foreach keyword"));
-        }
-
-        // Find List.Add() calls in the foreach body to determine the collection variable
-        var addCalls = forEach.Statement.DescendantNodesAndSelf()
-            .OfType<InvocationExpressionSyntax>()
-            .Where(inv => inv.Expression is MemberAccessExpressionSyntax mae
-                          && mae.Name.Identifier.Text == "Add")
-            .ToList();
-
-        if (addCalls.Count == 0)
-        {
-            return new ForeachLinqAnalysis(false, "", 0,
-                "No .Add() calls found in foreach body - not a LINQ Select/ToList() candidate.");
-        }
-
-        // All Add() calls must target the same collection
-        var collectionNames = addCalls
-            .Select(c => ((MemberAccessExpressionSyntax)c.Expression).Expression.ToString())
-            .Distinct()
-            .ToList();
-
-        if (collectionNames.Count > 1)
-        {
-            return new ForeachLinqAnalysis(false, collectionNames[0], 0,
-                $"Multiple collections targeted by Add(): {string.Join(", ", collectionNames)}. " +
-                "Cannot determine a single conversion target.");
-        }
-
-        var collectionName = collectionNames[0];
-
-        // Find the containing block to inspect statements between declaration and foreach
-        if (forEach.Parent is not BlockSyntax containingBlock)
-        {
-            return new ForeachLinqAnalysis(true, collectionName, 0,
-                "The foreach has no containing block, so the statements before it were not analyzed.");
-        }
-
-        var stmtList = containingBlock.Statements.ToList();
-        var foreachIndex = stmtList.IndexOf(forEach);
-
-        // Locate the collection's declaration in the same block
-        int declIndex = -1;
-        for (int i = 0; i < foreachIndex; i++)
-        {
-            if (stmtList[i] is LocalDeclarationStatementSyntax localDecl &&
-                localDecl.Declaration.Variables.Any(v => v.Identifier.Text == collectionName))
-            {
-                declIndex = i;
-                break;
-            }
-        }
-
-        if (declIndex < 0)
-        {
-            return new ForeachLinqAnalysis(true, collectionName, 0,
-                $"Collection '{collectionName}' is not a local variable in this block, so the preceding code was not checked.");
-        }
-
-        // Count statements between declaration and foreach that reference the collection
-        var statementsBetween = stmtList
-            .Skip(declIndex + 1)
-            .Take(foreachIndex - declIndex - 1)
-            .Where(s => s.ToString().Contains(collectionName, StringComparison.Ordinal))
-            .ToList();
-
-        if (statementsBetween.Count > 0)
-        {
-            var examples = statementsBetween
-                .Select(s => s.ToString().Trim())
-                .Take(3)
-                .ToList();
-            return new ForeachLinqAnalysis(
-                IsSafeToConvert: false,
-                CollectionVariableName: collectionName,
-                StatementsBeforeForeach: statementsBetween.Count,
-                BlockingReason:
-                    $"Collection '{collectionName}' is modified {statementsBetween.Count} time(s) before the foreach: " +
-                    string.Join("; ", examples) +
-                    ". The standard convert_foreach_linq tool would silently discard these modifications " +
-                    "by re-initializing the variable with 'new List<T>()'.");
-        }
-
-        return new ForeachLinqAnalysis(
-            IsSafeToConvert: true,
-            CollectionVariableName: collectionName,
-            StatementsBeforeForeach: 0,
-            BlockingReason: null);
     }
 
     // ── 9. PreviewAddMissingUsings ────────────────────────────────────────────
@@ -678,7 +454,7 @@ public class CodeAugmentEngine
             throw new InvalidArgumentException($"'{constantName}' is not a valid C# identifier.");
         }
 
-        var source = await ReadSourceAsync(filePath, cancellationToken);
+        var source = await WorkspaceSourceReader.ReadAsync(_workspaceManager, filePath, cancellationToken);
 
         var sourceText = SourceText.From(source);
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
@@ -852,7 +628,7 @@ public class CodeAugmentEngine
         FilePathWrapper filePath, string typeName, IList<string>? members = null,
         CancellationToken cancellationToken = default)
     {
-        var source = await ReadSourceAsync(filePath, cancellationToken);
+        var source = await WorkspaceSourceReader.ReadAsync(_workspaceManager, filePath, cancellationToken);
 
         var tree = CSharpSyntaxTree.ParseText(source, cancellationToken: cancellationToken);
         var root = await tree.GetRootAsync(cancellationToken);
@@ -952,39 +728,5 @@ public class CodeAugmentEngine
         var newTypeDecl = typeDecl.AddMembers(method);
         var newRoot = root.ReplaceNode(typeDecl, newTypeDecl);
         return MsAugmentResult.Ok(await RoslynFormattingHelper.FormatAnnotatedTextAsync(SourceText.From(source), newRoot, _workspaceManager.ResolveEol(filePath, source), cancellationToken));
-    }
-
-    /// <summary>
-    /// Reads the source text for a file: the loaded workspace document first (in sync with the
-    /// workspace and works for in-memory documents), then disk for files not loaded in the solution.
-    /// Throws NotFoundException when the file is neither loaded in the solution nor on disk; other IO errors propagate.
-    /// </summary>
-    private async Task<string> ReadSourceAsync(
-        FilePathWrapper filePath, CancellationToken cancellationToken)
-    {
-        Solution? currentSolution;
-        currentSolution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
-
-        var wsDoc = currentSolution?.GetDocumentIdsWithFilePath(filePath)
-            .Select(currentSolution.GetDocument)
-            .FirstInOrderOrDefault();
-
-        if (wsDoc != null)
-        {
-            var wsText = await wsDoc.GetTextAsync(cancellationToken);
-            return wsText.ToString();
-        }
-
-        if (!File.Exists(filePath))
-        {
-            // Not a document and not on disk: the shared text (a directory fact, same-name and similar files as candidates, or the no-similar-name fact).
-            // With no solution loaded nothing is searched, so the text states 0 projects.
-            var candidates = currentSolution is null ? [] : DocumentLookup.FindFileCandidates(currentSolution, filePath.Absolute);
-            var declaring = currentSolution is null ? null : DocumentLookup.FindDeclaringTypeFiles(currentSolution, filePath.Absolute);
-            var text = FileNotFoundMessage.Compose(filePath.Absolute, candidates, currentSolution?.Projects.Count() ?? 0, DeclaringTypeFile.From(declaring));
-            throw new NotFoundException(text.Message, MissingTargetKinds.File) { Facts = text.Facts };
-        }
-
-        return await File.ReadAllTextAsync(filePath, cancellationToken);
     }
 }
