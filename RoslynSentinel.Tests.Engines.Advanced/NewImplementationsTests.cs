@@ -453,9 +453,9 @@ public class Math
     public int Double(int x) => Add(x, x);
 }", "Math.cs");
         var tree = await _antiPatternEngine.GenerateCallTreeAsync("Math.cs", "Double");
-        Assert.That(tree.UpdatedText, Is.Not.Empty);
-        Assert.That(tree.UpdatedText, Does.Contain("Double"), "Root method must appear in call tree.");
-        Assert.That(tree.UpdatedText, Does.Contain("Add"), "Direct callee Add must appear in call tree.");
+        Assert.That(tree.Tree, Is.Not.Empty);
+        Assert.That(tree.Tree, Does.Contain("Double"), "Root method must appear in call tree.");
+        Assert.That(tree.Tree, Does.Contain("Add"), "Direct callee Add must appear in call tree.");
     }
 
     [Test]
@@ -481,8 +481,8 @@ public class Chain
 }", "Chain.cs");
         // depth 2 should not include D (A -> B -> C is depth 2, D would be depth 3)
         var tree = await _antiPatternEngine.GenerateCallTreeAsync("Chain.cs", "A", depth: 2);
-        Assert.That(tree.UpdatedText, Does.Contain("A"));
-        Assert.That(tree.UpdatedText, Does.Contain("B"));
+        Assert.That(tree.Tree, Does.Contain("A"));
+        Assert.That(tree.Tree, Does.Contain("B"));
     }
 
     // ══════════════════════════════════════════════════════════════

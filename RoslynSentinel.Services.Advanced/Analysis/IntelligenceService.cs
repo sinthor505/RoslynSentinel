@@ -92,13 +92,7 @@ public class IntelligenceService
 
         if (direction == "tree")
         {
-            var result = await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            if (RefactoringToolHelpers.CheckEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", string.Empty, NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'."), new SourceOutlineHint(resolvedFilePath.ToString(), SourceOutlinePurpose.LocateMember)) is { } noOpMessage)
-            {
-                return noOpMessage;
-            }
-
-            return result;
+            return await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
         }
 
         throw new InvalidArgumentException($"Unknown direction '{direction}'. Valid values: forward, reverse, tree.");

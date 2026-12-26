@@ -1209,15 +1209,10 @@ public class CodeTransformTools
                         }
 
                         var r = await _testingEngine.AddBenchmarkStubAsync(resolvedFilePath, className, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "add_benchmark_stub", $"'{className}.{methodName}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"add_benchmark_stub failed for '{className}.{methodName}' in '{resolvedFilePath}': file not found, class not found, or method not found."), resolvedFilePath) is { } outcomeGuard)
-                        {
-                            return outcomeGuard;
-                        }
-
                         return new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = new SourceTransformResult(r.UpdatedText, false, false, resolvedFilePath)
+                            SuccessData = new SourceTransformResult(r.StubSource, false, false, resolvedFilePath)
                         };
                     }
 
