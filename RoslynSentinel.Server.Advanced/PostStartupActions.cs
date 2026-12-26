@@ -66,7 +66,7 @@ public static class PostStartupActions
 
     private static async Task RestoreAfterAsync(Task started, SolutionRestoreAdvisor advisor, string solutionPath, string? baseRepoDirectory, ILogger? logger)
     {
-        // TODO: after a failed restore, reference searches and ChangeSignature can still miss call sites without any warning.
+        // TODO: after a failed restore, reference searches can still miss uses without any warning (ChangeSignature and RenameSymbol refuse).
         await started.ConfigureAwait(false);
         var outcome = await advisor.RestoreBeforeLoadAsync(solutionPath, baseRepoDirectory, forceReload: false, CancellationToken.None).ConfigureAwait(false);
         if (outcome.Note.Length > 0)

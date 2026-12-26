@@ -29,6 +29,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -166,6 +167,16 @@ public class RefactoringSignatureService
             {
                 throw new InvalidArgumentException($"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace.");
             }
+        }
+
+        // A local, label, range variable, type parameter or a parameter of a lambda or local function is used only inside its declaring code.
+        // Any other parameter is also named by named arguments, which can be in other projects.
+        var usedOnlyInDeclaringCode = symbol is Microsoft.CodeAnalysis.ILocalSymbol or Microsoft.CodeAnalysis.ILabelSymbol
+            or Microsoft.CodeAnalysis.IRangeVariableSymbol or Microsoft.CodeAnalysis.ITypeParameterSymbol
+            or Microsoft.CodeAnalysis.IParameterSymbol { ContainingSymbol: Microsoft.CodeAnalysis.IMethodSymbol { MethodKind: Microsoft.CodeAnalysis.MethodKind.AnonymousFunction or Microsoft.CodeAnalysis.MethodKind.LocalFunction } };
+        if (!usedOnlyInDeclaringCode)
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         }
 
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
@@ -449,6 +460,12 @@ public class RefactoringSignatureService
             throw new InvalidArgumentException(argumentError);
         }
 
+        // Removing a parameter rewrites the call sites found; removing 'params' relies on finding none that pass expanded arguments.
+        if (operation is MethodParameterAction.remove or MethodParameterAction.removeParams)
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        }
+
         DocumentChangeSet changes;
         string description;
         if (togglesParams)
@@ -579,6 +596,12 @@ public class RefactoringSignatureService
         if (nullDefault && operation != AddRemoveViewAction.add)
         {
             throw new InvalidArgumentException($"nullDefault is only valid for operation 'add', not '{operation}'.");
+        }
+
+        // A removal relies on finding no other use; callSiteFixups rewrite the call sites found.
+        if (operation == AddRemoveViewAction.remove || callSiteFixups is { Count: > 0 })
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         }
 
         DocumentEditResult updated;

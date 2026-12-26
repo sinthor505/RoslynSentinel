@@ -1,4 +1,5 @@
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Fakes;
 
@@ -34,6 +35,10 @@ public sealed class SeededContosoOrders : IDisposable
             seeded.Write(path, content);
         }
 
+        foreach (var project in new[] { ContosoOrdersInMemory.CoreProject, ContosoOrdersInMemory.TestsProject })
+        {
+            RecordedRestore.ForAsync(seeded.PathOf(project + "/" + project + ".csproj")).GetAwaiter().GetResult();
+        }
         return seeded;
     }
 

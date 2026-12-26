@@ -15,6 +15,8 @@ using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -38,6 +40,7 @@ public sealed class MoveFileSetTests
             await fixture.AddFileToSolution(manager, relativePath, content, reloadSolution: false);
         }
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        await RecordedRestore.ForAsync(fixture.SolutionPath);
         return manager;
     }
 

@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Core.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Core.WorkspaceManagement;
 
@@ -456,12 +457,16 @@ public sealed class SolutionRestoreAdvisor
             var result = await restore(path, RestoreBeforeLoadTimeout, cancellationToken);
             _logger.LogInformation("Restore of {Target} '{Path}' finished: started {Started}, succeeded {Succeeded}, timed out {TimedOut}, {DurationSeconds:0.0} s",
                 target, path, result.Started, result.Succeeded, result.TimedOut, result.Duration.TotalSeconds);
-            return new RestoreRunOutcome(DescribeRestoreResult(result, RestoreBeforeLoadTimeout, unrestoredCount, target), result.Started && result.TimedOut);
+            var note = DescribeRestoreResult(result, RestoreBeforeLoadTimeout, unrestoredCount, target);
+            RecordRestoreOutcome(path, result.Started && result.Succeeded && !result.TimedOut, note);
+            return new RestoreRunOutcome(note, result.Started && result.TimedOut);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Restore of {Target} '{Path}' failed unexpectedly", target, path);
-            return new RestoreRunOutcome($" Restore of {target} could not run (unexpected error, details in the server log); the existing restore state was kept.", false);
+            var note = $" Restore of {target} could not run (unexpected error, details in the server log); the existing restore state was kept.";
+            RecordRestoreOutcome(path, false, note);
+            return new RestoreRunOutcome(note, false);
         }
     }
 
@@ -521,5 +526,52 @@ public sealed class SolutionRestoreAdvisor
         return count == 0
             ? null
             : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored.") { Fact = new WorkspaceReloadHint(solutionPath) }];
+    }
+
+    // Projects a successful restore left flagged (csproj path -> state): another restore cannot clear them, so writes are not refused for them.
+    private static readonly ConcurrentDictionary<string, string> FlaggedAfterSuccessfulRestore = new(StringComparer.OrdinalIgnoreCase);
+
+    // Why the last restore of a solution or project file did not succeed (full path -> the DescribeRestoreResult sentence).
+    private static readonly ConcurrentDictionary<string, string> LastRestoreFailures = new(StringComparer.OrdinalIgnoreCase);
+
+    private static void RecordRestoreOutcome(string path, bool succeeded, string note)
+    {
+        var key = Path.GetFullPath(path);
+        if (!succeeded)
+        {
+            LastRestoreFailures[key] = note.Trim();
+            return;
+        }
+
+        LastRestoreFailures.TryRemove(key, out _);
+        foreach (var project in AnalyzeRestoreState(SolutionProjectPaths.Read(key)))
+        {
+            FlaggedAfterSuccessfulRestore[project.Path] = project.State;
+        }
+    }
+
+    /// <summary>
+    /// Refuses a write that depends on a reference search while a project of the loaded solution is unrestored. A project without a
+    /// file on disk, and one that a successful restore left flagged, do not count.
+    /// </summary>
+    // TODO: judged from the files on disk; a restore run outside the server after the load clears the flag although the loaded solution still lacks the references.
+    public static async Task RequireRestoredAsync(IWorkspaceManager workspaceManager, CancellationToken cancellationToken)
+    {
+        var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var unrestored = AnalyzeRestoreState(solution.Projects.Select(p => p.FilePath).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+            .Where(f => !FlaggedAfterSuccessfulRestore.TryGetValue(f.Path, out var state) || state != f.State)
+            .ToList();
+        if (unrestored.Count == 0)
+        {
+            return;
+        }
+
+        var solutionPath = solution.FilePath ?? workspaceManager.SolutionPath;
+        var failure = solutionPath is not null && LastRestoreFailures.TryGetValue(Path.GetFullPath(solutionPath), out var note) ? " " + note : "";
+        throw new PreconditionNotMetException(
+            $"{BuildUnrestoredHint(unrestored.Select(f => f.Name).ToList())} Nothing was written: the loaded solution can lack their references, so uses in other projects would be missed.{failure}")
+        {
+            Facts = [new WorkspaceReloadHint(solutionPath)]
+        };
     }
 }

@@ -8,6 +8,9 @@ using RoslynSentinel.Tools.Basic;
 using System.Text.Json;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -34,6 +37,7 @@ public sealed class ChangeNamespaceToolTests
         await fixture.AddFileToSolution(manager, WidgetRelative, WidgetText, reloadSolution: false);
         await fixture.AddFileToSolution(manager, ConsumerRelative, ConsumerText, reloadSolution: false);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        await RecordedRestore.ForAsync(fixture.SolutionPath);
         manager.Drift.ClearExternalFileChanges();
         return manager;
     }

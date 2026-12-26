@@ -28,6 +28,7 @@ using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -156,6 +157,7 @@ public class RefactoringStructuralService
             return null;
         }
 
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var findings = conversion.Notes.Select(n => new OtherDataItem("ModifyModifier", n, FindingSeverity.Caution)).ToList();
         if (!autoStage)
         {
@@ -292,6 +294,11 @@ public class RefactoringStructuralService
         if (staticRequests.Count > 0)
         {
             var conversion = await _staticConversionEngine.ConvertMembersToStaticAsync(staticRequests, cancellationToken);
+            if (conversion.HandledIndexes.Count > 0)
+            {
+                await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+            }
+
             handledByStaticConversion = conversion.HandledIndexes;
             staticNotes = conversion.Notes;
             foreach (var change in conversion.Changes)
@@ -844,6 +851,12 @@ public class RefactoringStructuralService
         // A local function is covered by the engine's semantic usage check (SymbolFinder over the solution). The name-based
         // caller/implementation precheck below could match a same-named member elsewhere, so it is skipped for a local function.
         var isLocalFunctionTarget = removalNode is LocalFunctionStatementSyntax;
+        // A local function cannot be used outside its method; any other removal trusts that no project uses the member.
+        if (!isLocalFunctionTarget)
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        }
+        
         // A constructor is covered by the engine's semantic usage check too. With no removal target there is nothing to
         // check, and the engine's removal below reports the miss.
         if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not (null or ConstructorDeclarationSyntax))
@@ -942,6 +955,7 @@ public class RefactoringStructuralService
     bool returnDiff,
     CancellationToken cancellationToken)
     {
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var names = memberNames.Distinct(StringComparer.Ordinal).ToList();
         var result = await _memberEditEngine.RemoveMemberSetAsync(
             filePathResolved, names, containerName,

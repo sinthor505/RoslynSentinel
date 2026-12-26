@@ -20,6 +20,9 @@ using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -42,6 +45,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     {
         var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        await RecordedRestore.ForAsync(fixture.SolutionPath);
         return manager;
     }
 
@@ -82,6 +86,7 @@ public sealed class MoveFileCopyAndObsoleteTests
         }
 
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
+        await RecordedRestore.ForAsync(fixture.SolutionPath);
         manager.Drift.ClearExternalFileChanges();
     }
 

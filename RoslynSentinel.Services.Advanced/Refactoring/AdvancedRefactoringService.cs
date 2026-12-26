@@ -23,6 +23,7 @@ using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Advanced.Refactoring;
 
@@ -98,6 +99,7 @@ public class AdvancedRefactoringService
         FilePathWrapper sourceFilePath = sourceWriteTarget.Path;
         var targetWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawTargetFilePath, cancellationToken);
         FilePathWrapper targetFilePath = targetWriteTarget.Path;
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var changes = await _advancedStructuralEngine.InlineClassAsync(sourceFilePath, targetFilePath, className, cancellationToken: cancellationToken, targetClassName: targetClassName);
         var removedEffect = dryRun || changes.Count == 0 ? null : await EditEffectEmitters.RemovedAsync(_workspaceManager, sourceFilePath, className, null, null, null, null, cancellationToken, PreferredTarget.@class);
         var apply = await ValidateAndApplyAsync(changes, $"Inline class '{className}' into target.", "InlineClass", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: removedEffect);
@@ -159,6 +161,7 @@ public class AdvancedRefactoringService
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
         await RequireFileInSolutionAsync(resolvedFilePath, cancellationToken);
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var result = await _parameterObjectEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         // Not wired into MemberChangedContentResult: the generated record's text isn't caller-
         // supplied or separately exposed -> IntroduceParameterObjectAsync only returns the whole-file
@@ -381,6 +384,13 @@ public class AdvancedRefactoringService
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
+        // Method, field and parameter inlining rewrite the uses found; a local variable has none outside its method.
+        if (kind != InlineKind.variable)
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        }
+        
+
         if (kind == InlineKind.method)
         {
             var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -639,6 +649,7 @@ public class AdvancedRefactoringService
 
         if (destination == "outerScope")
         {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
             var outerResult = await _advancedStructuralEngine.MoveTypeToOuterScopeAsync(resolvedFilePath, typeName, allowWidenToInternal, cancellationToken: cancellationToken);
             if (!autoStage)
             {

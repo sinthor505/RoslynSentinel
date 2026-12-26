@@ -39,6 +39,7 @@ using RoslynSentinel.Services.Basic.Snippets;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -1190,6 +1191,10 @@ Func<int, string?>? memberNameAt, string? withinMember, int? matchLine)
             // caller keeps the ordinary rejection and prefixes this note. No note when the diff held nothing rename-shaped (refusal is null then).
             return refusal is null ? null : new RenameLiftOutcome(null, null, null, $"Not auto-applied as RenameSymbol: {refusal}.", null, null, null);
         }
+
+        // Only an edit about to be applied as a rename is refused; an ordinary edit never reaches this.
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        
 
         // H3: the old and new text of the lines the rename rewrote in files the model did not edit, for RewrittenLineMemory. Read from the committed solution
         // BEFORE the apply replaces it; kept only when the lift applied (the caller remembers them after its own forget of the written files).

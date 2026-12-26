@@ -22,6 +22,9 @@ using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -483,6 +486,7 @@ public class EditEffectSeedAtLoadTests
     [Test]
     public async Task RenameThenUndo_WritesAnUndoMarker_AndAFreshIndexIsNotSeededFromTheUndoneChange()
     {
+        await RecordedRestore.ForAsync(_fixture!.SolutionPath);
         await _fixture!.AddFileToSolution(_workspaceManager, WidgetsPath, WidgetsSource, reloadSolution: true);
         var context = new OperationContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignOperationId("a76e9f1c");

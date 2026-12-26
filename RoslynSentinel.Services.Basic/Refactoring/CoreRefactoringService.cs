@@ -32,6 +32,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -379,6 +380,8 @@ public class CoreRefactoringService
         bool autoStage = true;
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
+        // Refused for a dry run too: its result also claims that every caller was migrated.
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var signatureEntry = SignatureEntries.TrySplitSignature(methodName, out var bareName);
         methodName = bareName;
         var specs = new List<SignatureParameterSpec>();
@@ -623,6 +626,7 @@ public class CoreRefactoringService
             throw new SolutionNotLoadedException("No solution is loaded, so the files could not be resolved and nothing was changed.");
         }
 
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         var plan = plannedMappings is not null
             ? await ChangeNamespaceEngine.PlanAsync(plannedMappings, committed, cancellationToken)
             : await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath!), newNamespace, matchFolder, committed, cancellationToken);
@@ -746,6 +750,14 @@ public class CoreRefactoringService
         {
             throw new InvalidArgumentException("memberNames is required and must be non-empty.");
         }
+
+        // A move that removes the member rewrites the callers it finds. A move between parts of one partial type rewrites none.
+        // TODO: equal simple names are taken for parts of one type; same-named types in two namespaces are not refused.
+        if (oldMember == MoveMemberOldMember.remove && !string.Equals(sourceClassName, targetClassName, StringComparison.Ordinal))
+        {
+            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        }
+        
 
         // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
         var targetWriteTarget = string.IsNullOrEmpty(targetFilePath) ? null : await WriteTargetResolver.ResolveAsync(_workspaceManager, targetFilePath, cancellationToken);
@@ -880,6 +892,10 @@ public class CoreRefactoringService
                 Facts = [SetInput("autoResolveCallSites", "true"), new RetryInputsHint(new Dictionary<string, string> { ["unresolvedSites"] = nameof(UnresolvedSitesMode.refuse) }, ["forwarderReceiver"])]
             };
         }
+
+        // Phase 2 rewrites the callers found, so the refusal comes before phase 1 writes anything.
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
+        
 
         // TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.
         // TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.
@@ -1036,6 +1052,7 @@ public class CoreRefactoringService
     public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, bool deriveInitializers = false, bool offerDeriveRetry = true, Dictionary<string, string>? propertyAccessors = null, Func<ForwarderRetargetResult, Action>? effectsOf = null, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
         var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, deriveInitializers: deriveInitializers, propertyAccessors: propertyAccessors, cancellationToken: cancellationToken);
         var changes = result.Changes;
@@ -1134,6 +1151,7 @@ public class CoreRefactoringService
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
+        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
         async Task<object> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
         {
             var changes = new DocumentChangeSet

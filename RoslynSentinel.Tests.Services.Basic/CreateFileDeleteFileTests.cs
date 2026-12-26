@@ -24,6 +24,7 @@ using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -1128,6 +1129,7 @@ public class CreateFileDeleteFileTests
         var sourceFile = Path.Combine(existingProjectDir, "EolDeleteUnusedFindingSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n    private int DeadHelper() { return 1; }\n}\r\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        await RecordedRestore.ForAsync(fixture.SolutionPath);
         var workspaceTools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
 
         var result = await workspaceTools.CoreRefactoring.DeleteUnusedSymbol(reason: "test message", filePath: sourceFile, symbolName: "DeadHelper");

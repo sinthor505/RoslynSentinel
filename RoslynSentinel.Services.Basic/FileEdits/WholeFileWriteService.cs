@@ -31,6 +31,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -354,6 +355,7 @@ public class WholeFileWriteService
                     throw await RefusalAsync(NotCSharp(only.Source.Absolute));
                 }
 
+                await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
                 return new NamespaceChangeView(await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], WithKeep, cancellationToken, _validateAndApply));
             }
@@ -387,6 +389,8 @@ public class WholeFileWriteService
             IReadOnlyList<QualifiedNameChange> staleNames = [];
             if (namespaceHandling == MoveFileNamespaceHandling.update)
             {
+                // The namespace update rewrites the references found; a plain move (keep) rewrites none.
+                await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
                 var composed = await ComposeNamespaceUpdateAsync(plan, solution, gateEdges, addProjectReferences, addInternalsVisibleTo, (changed, names) => (renamed, staleNames) = (changed, names), cancellationToken);
                 if (composed.Plan is not { } updatedPlan)
                 {

@@ -15,6 +15,9 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
@@ -183,6 +186,7 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
         if (loadSolution)
         {
             await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, cancellationToken);
+            await RecordedRestore.ForAsync(_fixture.SolutionPath);
         }
 
         if (afterLoad is not null)

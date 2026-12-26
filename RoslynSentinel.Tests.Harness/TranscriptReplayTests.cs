@@ -15,6 +15,9 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness.Fixtures;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Harness;
 
@@ -97,6 +100,7 @@ public class TranscriptReplayTests
 
         var workspaceManager = _host.Services.GetRequiredService<IWorkspaceManager>();
         await workspaceManager.LoadSolutionAsync(_fixture.SolutionPath, TestContext.CurrentContext.CancellationToken);
+        await RecordedRestore.ForAsync(_fixture.SolutionPath);
 
         await _fixture.AddFileToSolution(
             workspaceManager,
