@@ -60,14 +60,16 @@ public sealed class WriteTargetResolverTests
     }
 
     [Test]
-    public async Task BareNameMatchingTwoFiles_ReturnsRequestedPathUnchanged()
+    public async Task BareNameMatchingTwoFiles_IsRefusedWithBothCandidatesAsync()
     {
         LoadFiles(["A", "Dup.cs"], ["B", "Dup.cs"]);
 
-        var result = await WriteTargetResolver.ResolveAsync(_workspaceManager, "Dup.cs", CancellationToken.None);
+        var refused = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.AmbiguousTargetException>(
+            async () => await WriteTargetResolver.ResolveAsync(_workspaceManager, "Dup.cs", CancellationToken.None));
 
-        Assert.That(result.Path.Absolute, Is.EqualTo(Abs("Dup.cs")));
-        Assert.That(result.Finding, Is.Null);
+        var fact = refused!.Facts.OfType<RoslynSentinel.Common.EngineHints.AmbiguousPathHint>().Single();
+        Assert.That(fact.RequestedName, Is.EqualTo("Dup.cs"));
+        Assert.That(fact.CandidatePaths, Is.EquivalentTo(new[] { Abs("A", "Dup.cs"), Abs("B", "Dup.cs") }));
     }
 
     [Test]

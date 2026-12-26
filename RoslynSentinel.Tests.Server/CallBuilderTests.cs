@@ -6,6 +6,9 @@ using RoslynSentinel.Tools.Core.Hints;
 namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
+// On the fixture, not the one method that needs it: with ParallelScope.Fixtures a method-level marker does not stop the method
+// running beside other fixtures, and they then read the overridden catalog.
+[NonParallelizable] // sets the process-wide ToolCallHint.Current
 public class CallBuilderTests
 {
     private sealed class ProjectDocArgs : IToolCallArgs
@@ -82,7 +85,6 @@ public class CallBuilderTests
     // The argument validator refuses validateOnApply:false where the parameter is hidden, so no such call is offered there.
     [TestCase(true)]
     [TestCase(false)]
-    [NonParallelizable] // sets the process-wide ToolCallHint.Current
     public void SameCall_ValidateOnApplyFalse_OfferedOnlyWhereTheParameterIsNotHidden(bool hidden)
     {
         using var schema = JsonDocument.Parse(hidden

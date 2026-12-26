@@ -59,7 +59,7 @@ public class WorkspaceBuildTestService
             // wire form (solution-root-relative '/' or absolute) here, and reuse it for the quickBuild
             // file scope below so both agree on the file.
             var file = _workspaceManager.ResolveFromWire(scopeName);
-            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), file, nameof(scopeName));
+            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), file);
             scopeName = file.Absolute;
             summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
@@ -378,7 +378,7 @@ public class WorkspaceBuildTestService
                 var file = _workspaceManager.ResolveFromWire(scopeName);
                 if (await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken) is { } loaded)
                 {
-                    DocumentLookup.RequireUnambiguous(loaded, file, nameof(scopeName));
+                    DocumentLookup.RequireUnambiguous(loaded, file);
                 }
 
                 scopeName = file.Absolute;

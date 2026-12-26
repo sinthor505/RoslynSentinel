@@ -82,8 +82,6 @@ public class NamedArgumentsService
         if (scope == NamedArgumentsScope.file)
         {
             writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!, cancellationToken);
-            // Checked here, not in the engine: only this wrapper still knows that the caller passed a bare name.
-            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.IncludeStaged, cancellationToken), writeTarget.Path, nameof(scopeName));
             resolvedScopeName = writeTarget.Path;
         }
 

@@ -35,9 +35,10 @@ public sealed class AmbiguousScopeNameRetryTests
     private static List<string> ScopeNameRetries(ResultError refused)
     {
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), refused.Message);
-        var retries = refused.Facts.OfType<RetryInputsHint>().Select(h => h.Set["scopeName"]).ToList();
-        Assert.That(retries, Has.Count.EqualTo(2));
-        return retries;
+        var fact = refused.Facts.OfType<AmbiguousPathHint>().Single();
+        Assert.That(fact.RequestedName, Is.EqualTo(BareName));
+        Assert.That(fact.CandidatePaths, Has.Count.EqualTo(2));
+        return [.. fact.CandidatePaths];
     }
 
     [Test]

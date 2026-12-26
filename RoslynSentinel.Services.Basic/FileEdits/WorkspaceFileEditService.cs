@@ -851,6 +851,7 @@ public class WorkspaceFileEditService
                 var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
                 if (bare is null)
                 {
+                    DocumentLookup.RequireUnambiguous(solution, filePathResolved);
                     throw BuildFileNotFoundError(solution, normalizedPath);
                 }
 

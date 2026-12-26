@@ -178,6 +178,8 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 Navigation services report typed facts and never write a next step: `RetryTargetHint` (the caller's own call with the target corrected),
 `SymbolListHint`, `ReadTargetHint` and `RetryInputsHint` (the caller's own call with some inputs set or removed). `Rendering` turns them into
 `hints`, using `RenderContext.CallArguments` (the caller's original arguments) for the repeated call. Services no longer name tools;
+An ambiguous bare file name is `Ambiguous` with an `AmbiguousPathHint` (name plus candidate paths, no input name):
+its renderer repeats the call once per candidate, setting whichever argument (also inside a batch item) held the name.
 `ServiceToolNameRatchetTests` keeps `ToolCallHint` and `ActiveToolSurface` uses in `Services.*` shrink-only (`docs/known-service-tool-names.txt`,
 regenerated with `ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1`).
 

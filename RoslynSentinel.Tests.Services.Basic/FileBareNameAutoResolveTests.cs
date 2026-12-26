@@ -9,8 +9,8 @@ namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// A bare file name (no directory part) that matches exactly one loaded document continues with that document in
-/// ReadFile and GetFileOutline and carries a FileResolved finding. Two loaded files with that name keep the
-/// FileNotFound error, which lists both paths. Every test calls the real tool entry point.
+/// ReadFile and GetFileOutline and carries a FileResolved finding. Two loaded files with that name are refused
+/// as Ambiguous with both paths, and each path succeeds. Every test calls the real tool entry point.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -74,22 +74,47 @@ public class FileBareNameAutoResolveTests
     }
 
     [Test]
-    public async Task ReadFile_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
+    public async Task ReadFile_AmbiguousBareName_EachCandidateSucceedsAsync()
     {
-        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: "Dup.cs"));
-
-        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
-        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
+        await AssertEachCandidateSucceedsAsync(filePath => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath));
     }
 
     [Test]
-    public async Task GetFileOutline_AmbiguousBareName_ReturnsFileNotFoundListingBothPaths()
+    public async Task GetFileOutline_AmbiguousBareName_EachCandidateSucceedsAsync()
     {
-        var result = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: "Dup.cs", containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all));
+        await AssertEachCandidateSucceedsAsync(async filePath => await _tools.WorkspaceReadNavigation.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: RoslynSentinel.Engines.Core.Vocabulary.ListAllKind.all));
+    }
 
-        Assert.That(result.ErrorCode, Is.EqualTo("NotFound"));
-        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
-        Assert.That(result.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
+    [Test]
+    public async Task ReadFileMember_AmbiguousBareName_EachCandidateSucceedsAsync()
+    {
+        await AssertEachCandidateSucceedsAsync(filePath => _tools.WorkspaceFileEdit.ReadFile(reason: "test message", filePath: filePath, memberName: "Dup"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_AmbiguousBareName_RefusesWithBothCandidatesAsync()
+    {
+        var refused = await ServiceError.ExpectAsync(() => _tools.WorkspaceReadNavigation.GetMethodSource(reason: "test message", filePath: "Dup.cs", methodName: "Value"));
+
+        AssertCandidates(refused);
+    }
+
+    private IReadOnlyList<string> AssertCandidates(ResultError refused)
+    {
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), refused.Message);
+        var fact = refused.Facts.OfType<RoslynSentinel.Common.EngineHints.AmbiguousPathHint>().Single();
+        Assert.That(fact.RequestedName, Is.EqualTo("Dup.cs"));
+        Assert.That(fact.CandidatePaths, Is.EquivalentTo(new[] { Path.Combine(_root, "Helpers", "Dup.cs"), Path.Combine(_root, "Other", "Dup.cs") }));
+        return fact.CandidatePaths;
+    }
+
+    private async Task AssertEachCandidateSucceedsAsync(Func<string, Task<object>> callAsync)
+    {
+        var refused = await ServiceError.ExpectAsync(() => callAsync("Dup.cs"));
+
+        foreach (var candidate in AssertCandidates(refused))
+        {
+            Assert.That(ServiceError.IsError(await callAsync(candidate)), Is.False);
+        }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -13,8 +14,9 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// The typed facts of the file-not-found builders (<see cref="FileNotFoundMessage.Compose"/>, <see cref="DocumentLookupResult.DescribeWithFacts"/>,
-/// <see cref="DocumentLookup.RequireDocument"/>): each situation carries a <see cref="FileNotFoundHint"/> with its key and path, and the
-/// branches that name no next step carry none. Assertions are on keys and paths, never on the sentence wording.
+/// <see cref="DocumentLookup.RequireDocument"/>): each situation carries a <see cref="FileNotFoundHint"/> with its key and path, an
+/// ambiguous bare name carries an <see cref="AmbiguousPathHint"/>, and the branches that name no next step carry none. Assertions are
+/// on keys and paths, never on the sentence wording.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -191,11 +193,15 @@ public class FileNotFoundFactTests
     }
 
     [Test]
-    public void DescribeWithFacts_Ambiguous_NoFacts()
+    public void DescribeWithFacts_Ambiguous_CarriesNameAndCandidatePaths()
     {
-        var lookup = DocumentLookup.TryGetDocument(BuildSolution(@"C:\repo\A\Thing.cs", @"C:\repo\B\Thing.cs"), new FilePathWrapper("Thing.cs"));
+        var first = @"C:\repo\A\Thing.cs";
+        var second = @"C:\repo\B\Thing.cs";
+        var lookup = DocumentLookup.TryGetDocument(BuildSolution(first, second), new FilePathWrapper("Thing.cs"));
 
         Assert.That(lookup.Status, Is.EqualTo(DocumentLookupStatus.Ambiguous));
-        Assert.That(lookup.DescribeWithFacts().Facts, Is.Empty);
+        var hint = lookup.DescribeWithFacts().Facts.OfType<AmbiguousPathHint>().Single();
+        Assert.That(hint.RequestedName, Is.EqualTo("Thing.cs"));
+        Assert.That(hint.CandidatePaths, Is.EquivalentTo(new[] { first, second }));
     }
 }

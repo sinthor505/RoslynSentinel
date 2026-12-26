@@ -101,7 +101,9 @@ public sealed class MoveAllTypesToFilesTests
         var refused = await ServiceError.ExpectAsync(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.file, target: "Order.cs"));
 
         Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        var retries = refused.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Select(h => h.Set["target"]).ToList();
+        var fact = refused.Facts.OfType<RoslynSentinel.Common.EngineHints.AmbiguousPathHint>().Single();
+        Assert.That(fact.RequestedName, Is.EqualTo("Order.cs"));
+        var retries = fact.CandidatePaths;
         Assert.That(retries, Has.Count.EqualTo(2));
 
         foreach (var target in retries)

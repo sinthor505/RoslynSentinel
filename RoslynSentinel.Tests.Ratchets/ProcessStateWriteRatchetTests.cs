@@ -25,6 +25,8 @@ internal sealed record AllowedWrite(string File, string Member, string Write, st
 // under [NonParallelizable] or [Parallelizable(ParallelScope.None)]: on the class, an outer class or a base class of the same
 // assembly, or, for a write inside a test method, on that method. The scan is syntactic: it does not see writes made through
 // shared helpers or by production code during a test. There is no baseline file; deliberate exceptions are in Allowlist.
+// TODO: a method-level [NonParallelizable] is accepted, but under ParallelScope.Fixtures it does not keep the method from
+// running beside other fixtures (seen on CallBuilderTests); require the marker on the class.
 [TestFixture]
 [Category("Ratchet")]
 public class ProcessStateWriteRatchetTests

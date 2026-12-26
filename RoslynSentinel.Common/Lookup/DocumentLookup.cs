@@ -86,7 +86,6 @@ public sealed record DocumentLookupResult(
         var text = DescribeWithFacts();
         if (Status == DocumentLookupStatus.Ambiguous)
         {
-            // TODO: no per-candidate retry facts here, the path input's name is unknown; callers that know it use RequireUnambiguous first
             throw new AmbiguousTargetException(text.Message) { Facts = text.Facts };
         }
 
@@ -100,7 +99,7 @@ public sealed record DocumentLookupResult(
     /// </summary>
     public string Describe() => DescribeWithFacts().Message;
 
-    /// <summary>The ambiguous-match text: names the candidate paths and asks for the full path. It names no tool, so it carries no facts.</summary>
+    /// <summary>The ambiguous-match text: names the candidate paths and asks for the full path. It names no tool; the retry is the fact.</summary>
     private string AmbiguousText()
     {
         var list = string.Join("\n", CandidatePaths.Select(c => $"  - {c}"));
@@ -110,7 +109,7 @@ public sealed record DocumentLookupResult(
 
     /// <summary>
     /// Typed-fact twin of <see cref="Describe"/>: the same diagnosis as a <see cref="FileNotFoundText"/>, with the facts that carry the next
-    /// steps. Found gives empty text; ambiguous names no tool and carries no facts; otherwise the text and facts come from
+    /// steps. Found gives empty text; ambiguous carries an <see cref="AmbiguousPathHint"/>; otherwise the text and facts come from
     /// <see cref="FileNotFoundMessage.Compose"/>.
     /// </summary>
     public FileNotFoundText DescribeWithFacts()
@@ -122,7 +121,7 @@ public sealed record DocumentLookupResult(
 
         if (Status == DocumentLookupStatus.Ambiguous)
         {
-            return new FileNotFoundText(AmbiguousText(), []);
+            return new FileNotFoundText(AmbiguousText(), [new AmbiguousPathHint(RequestedPath, CandidatePaths)]);
         }
 
         return FileNotFoundMessage.Compose(RequestedPath, FileCandidates ?? CandidatePaths.Select(p => new FileCandidate(p, 0, true)).ToList(), SearchedProjectCount, DeclaringTypeFile.From(DeclaringTypeFiles), MovedTo?.NewPath, MovedTo?.ToolName, FolderFileNames);
@@ -300,22 +299,16 @@ public static class DocumentLookup
     }
 
     /// <summary>
-    /// Throws <see cref="AmbiguousTargetException"/> when <paramref name="path"/> is a bare name matching several files, with one
-    /// <see cref="RetryInputsHint"/> per candidate that sets <paramref name="inputName"/> (the caller's name for the path input) to
-    /// that file's full path. Every other outcome returns, so the caller keeps its own handling of a miss.
+    /// Throws <see cref="AmbiguousTargetException"/>, carrying an <see cref="AmbiguousPathHint"/>, when <paramref name="path"/> is a bare
+    /// name matching several files. Every other outcome returns, so the caller keeps its own handling of a miss.
     /// </summary>
-    public static void RequireUnambiguous(Solution solution, FilePathWrapper path, string inputName)
+    public static void RequireUnambiguous(Solution solution, FilePathWrapper path)
     {
         var result = TryGetDocument(solution, path);
-        if (result.Status != DocumentLookupStatus.Ambiguous)
+        if (result.Status == DocumentLookupStatus.Ambiguous)
         {
-            return;
+            result.GetDocumentOrThrow();
         }
-
-        throw new AmbiguousTargetException(result.Describe())
-        {
-            Facts = [.. result.CandidatePaths.Select(candidate => (IEngineHint)new RetryInputsHint(new Dictionary<string, string> { [inputName] = candidate }, []))]
-        };
     }
 
     /// <summary>
@@ -543,6 +536,7 @@ public static class DocumentLookup
     // A bare file name is either a rootless wrapper with no directory part (the implicit string
     // conversion, or ResolveFromWire with no solution root), or a path ResolveFromWire resolved to a single
     // segment under the solution root (Relative has no separator).
+    // TODO: a read path passed on as a string (no resolver) loses Relative, so an ambiguous bare name can still report NotFound; not audited per tool
     private static string? GetBareFileName(FilePathWrapper path)
     {
         var absolute = path.Absolute;
@@ -566,7 +560,6 @@ public static class DocumentLookup
     /// has a directory part, when no loaded document has that file name, or when two or more distinct
     /// paths do.
     /// </summary>
-    // TODO: the filePath read tools (ReadFile, GetFileOutline) refuse an ambiguous bare name as NotFound with no per-candidate retry
     public static FileCandidate? TryResolveUniqueBareName(Solution solution, string requestedPath)
     {
         if (string.IsNullOrEmpty(requestedPath) || requestedPath.Contains('/') || requestedPath.Contains('\\'))

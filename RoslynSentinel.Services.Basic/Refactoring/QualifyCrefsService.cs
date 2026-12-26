@@ -76,11 +76,6 @@ public class QualifyCrefsService
         var writeTarget = scope == ScopeLevel.file
             ? await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!.Trim(), cancellationToken)
             : null;
-        if (writeTarget is not null)
-        {
-            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), writeTarget.Path, nameof(scopeName));
-        }
-
         var documentScope = scope switch
         {
             ScopeLevel.file => DocumentScope.ForFile(writeTarget!.Path),

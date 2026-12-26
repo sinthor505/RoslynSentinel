@@ -22,8 +22,9 @@ public sealed record WriteTargetPath(FilePathWrapper Path, OtherDataItem? Findin
 
 /// <summary>
 /// Resolves the wire path of a write target the way the read tools do: a bare file name that is the only loaded
-/// file with that name continues with that file, and says so in a finding. Every other case returns the path
-/// exactly as <c>ResolveFromWire</c> built it, so the engines keep reporting their own errors.
+/// file with that name continues with that file, and says so in a finding; a bare name matching several files
+/// throws <c>AmbiguousTargetException</c>. Every other case returns the path exactly as <c>ResolveFromWire</c>
+/// built it, so the engines keep reporting their own errors.
 /// </summary>
 public static class WriteTargetResolver
 {
@@ -41,12 +42,17 @@ public static class WriteTargetResolver
             return new WriteTargetPath(requested, null);
         }
 
-        // TODO: an ambiguous bare name passed on as a string loses Relative, so the engine reports NotFound, not Ambiguous
-        // Ambiguous means the name matches several files (the engine reports that itself). Found at the requested
-        // path itself is an exact hit. Found at another path is the lookup's own bare-name rule: ResolveFromWire
+        // Ambiguous means the name matches several files. It is refused here: a path passed on as a string loses
+        // Relative, so the engine would report NotFound. A file that exists at the requested path (not a loaded
+        // document) is what the caller named, so it passes through. Found at the requested path itself is an exact hit. Found at another path is the lookup's own bare-name rule: ResolveFromWire
         // puts a bare name directly under the solution root, so the lookup reports the unique real file as Found
         // while the requested path does not exist. That case and NotFound both continue to the bare-name check.
         var lookup = await workspace.GetDocumentAsync(requested, ReadSource.Committed, ct);
+        if (lookup.Status == DocumentLookupStatus.Ambiguous && !File.Exists(requested.Absolute))
+        {
+            lookup.GetDocumentOrThrow();
+        }
+
         if (lookup.Status == DocumentLookupStatus.Ambiguous
             || (lookup.Status == DocumentLookupStatus.Found
                 && PathComparison.Comparer.Equals(lookup.Document?.FilePath, requested.Absolute)))
