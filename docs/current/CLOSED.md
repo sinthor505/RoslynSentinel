@@ -8,6 +8,10 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 12-26 03:26 flaky drifted-read delete test - resolved (2026-12-26)
+
+Evidence: batch L2, the test wrote the drift while the watcher ran; an unreadable fold made the workspace stale (WorkspaceStale before StaleRead, inferred). Drift is now made in the observed-content ledger; no product race, Services.Basic 2475 passed.
+
 ## INBOX 12-26 02:08 obsolete MsAugmentResult shim assertions - resolved (2026-12-26)
 
 Evidence: batch L1, one playbook script removed the assertions through the server tools and both shims are deleted.

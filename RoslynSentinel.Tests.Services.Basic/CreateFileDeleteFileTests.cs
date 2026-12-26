@@ -416,15 +416,18 @@ public class CreateFileDeleteFileTests
         OperationContext.Set(new OperationContext("agentA", null, "DeleteFile", null, 0));
         try
         {
-            // The agent reads the file (recorded in the observed-content ledger), then the file changes on disk and is flagged.
-            var observedText = await File.ReadAllTextAsync(targetFile);
-            workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(targetFile), observedText);
-            await fixture.ModifyFileInSolution(workspaceManager, Path.GetRelativePath(fixture.SolutionDirectory, targetFile), observedText + "\n// drift\n", reloadSolution: false);
+            // The agent's last read (observed-content ledger) is an older text than the one on disk, and the file is flagged.
+            // The drift is made in the ledger, not by writing after the load: such a write wakes the live watcher, whose debounce
+            // fold can open the file while the writer still holds it (starved thread pool on a full run), record it as unfolded,
+            // and turn the expected StaleRead into WorkspaceStale.
+            var olderText = await File.ReadAllTextAsync(targetFile) + "\n// read before the drift\n";
+            workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(targetFile), olderText);
             workspaceManager.AddExternalChangeForTest(targetFile);
 
             var result = await ServiceError.ExpectAsync(() => wholeFileWriteTools.DeleteFileTool(reason: "test message", filePath: targetFile));
 
-            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
+            // The message names the reload trigger and cause if the workspace is stale instead.
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.Message);
             Assert.That(File.Exists(targetFile), Is.True);
                     }
         finally
