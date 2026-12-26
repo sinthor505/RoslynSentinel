@@ -17,10 +17,10 @@ public class AdminTools
 {
     private readonly ExternalFileDriftService _externalFileDrift;
 
-    /// <param name="externalFileDrift">Runs the ExternalFileDrift operations; null (tests) builds one over <paramref name="workspaceManager"/>.</param>
-    public AdminTools(IWorkspaceManager workspaceManager, ExternalFileDriftService? externalFileDrift = null)
+    /// <param name="externalFileDrift">Runs the ExternalFileDrift operations.</param>
+    public AdminTools(ExternalFileDriftService externalFileDrift)
     {
-        _externalFileDrift = externalFileDrift ?? new ExternalFileDriftService(workspaceManager);
+        _externalFileDrift = externalFileDrift;
     }
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]

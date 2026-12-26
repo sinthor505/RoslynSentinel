@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ControlFlowEngine.AnalyzeMethodControlFlowAsync and AnalyzeMethodDataFlowAsync
+- Removed: 2026-12-26
+- Was: `RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs` (both methods and their records `ControlFlowAnalysisResult`, `DataFlowAnalysisResult`).
+- Did: control-flow and data-flow analysis of a method body chosen by name plus an optional `disambiguateLine`, reporting failures in an `Error` string (data flow also listed `DataFlowsIn`/`Out`, `VariablesDeclared`, `AlwaysAssigned`).
+- Why removed: `[Obsolete]` with no production caller; duplicated `AnalyzeControlFlowAsync`/`AnalyzeDataFlowAsync`, which resolve the target through the shared helpers and throw typed failures.
+- Bring back if: a tool needs `DataFlowsIn`/`Out` or `AlwaysAssigned`; add those to `DataFlowSummary` instead of restoring the methods.
+- Last commit containing it: 0255ebf1d.
+
 ### GetDiagnostics tool (folded into Build)
 - Removed: 2026-12-26
 - Was: `WorkspaceTools.GetDiagnosticsTool`; `WorkspaceBuildTestService.GetDiagnostics`, `RunVerificationBuildAsync`, `VerificationBuildLevel`; `DiagnosticsSummaryResult`; `DiagnosticSummary.BuildVerification` and `.ErrorFilePaths`.

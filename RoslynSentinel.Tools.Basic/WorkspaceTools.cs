@@ -47,17 +47,6 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class WorkspaceTools
 {
-    private readonly SymbolNavigationEngine _symbolNavigationEngine;    // Added by AddConstructorParameter
-    private readonly BuildEngine _buildEngine;
-    private readonly TestRunEngine _testRunEngine;
-    private readonly IWorkspaceManager _workspaceManager;
-    private readonly ValidationEngine _validationEngine;
-    private readonly DiagnosticEngine _diagnosticEngine;
-    private readonly StructuralRefinementEngine _structuralRefinementEngine;
-    private readonly SentinelConfiguration _config;
-    private readonly ILogger<WorkspaceTools> _logger;
-    private readonly WorkspaceReadNavigationService _readNav;
-
     private readonly ProjectManagementService _projectManagementService;
 
     private readonly WorkspaceBuildTestService _buildTest;
@@ -68,31 +57,12 @@ public class WorkspaceTools
 
         private readonly SearchTools _searchTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
+    public WorkspaceTools(ProjectManagementService projectManagementService, WorkspaceBuildTestService buildTest, WorkspaceFileEditService fileEdit, SearchService search, WorkspaceReadNavigationService readNav, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
-        _workspaceManager = workspaceManager;
-        _validationEngine = validationEngine;
-        _diagnosticEngine = diagnosticEngine;
-        _structuralRefinementEngine = structuralRefinementEngine;
-        _config = config;
-        _logger = logger;
-        _buildEngine = buildEngine;
-        _symbolNavigationEngine = symbolNavigationEngine;
-        _testRunEngine = testRunEngine;
-        _readNav = readNav;
-
-        // The Service classes carry the tool bodies; the tool methods below call them directly. Built here
-        // (not taken as ctor params) so the many `new WorkspaceTools(...)` call sites need no update.
-        _projectManagementService = new ProjectManagementService(workspaceManager, logger, new ProjectSetupEngine(workspaceManager));
-        _buildTest = new WorkspaceBuildTestService(workspaceManager, diagnosticEngine, buildEngine, testRunEngine, logger, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
-
-        // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
-        // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite
-        // don't all need updating for a dependency only Search uses.
-        _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger);
-        _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), new UsageQueryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
-        var search = new SearchService(readNav, _symbolNavigation, _symbolRelationship, new SearchRetryProbe(readNav, _symbolNavigation, workspaceManager));
+        // The Service classes carry the tool bodies; the tool methods below call them directly.
+        _projectManagementService = projectManagementService;
+        _buildTest = buildTest;
+        _fileEdit = fileEdit;
         _searchTools = new SearchTools(search);
         _readNavTools = new WorkspaceReadNavigationTools(readNav, readNavLogger);
     }
@@ -282,8 +252,4 @@ public class WorkspaceTools
         [Consumes(DataTag.OperationId, required: true)] string changeId,
         CancellationToken cancellationToken = default)
         => _fileEdit.UndoChange(reason, changeId, cancellationToken);
-
-    private readonly SymbolNavigationService _symbolNavigation;
-
-    private readonly SymbolRelationshipService _symbolRelationship;
 }

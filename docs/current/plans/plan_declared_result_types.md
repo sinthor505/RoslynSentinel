@@ -1,6 +1,6 @@
 # Plan: service methods of the Core and Basic projects declare their result type instead of `object`
 
-**Status:** APPROVED 2026-12-25. The 47 `object` service methods of the Core and Basic projects get declared result types, mostly by one method per operation; start after overnight session 17099ddd is done.
+**Status:** APPROVED 2026-12-25, amended 2026-12-26. The 46 `object` service methods of the Core and Basic projects get declared result types, mostly by one method per operation; start after overnight session 17099ddd is done.
 
 **Part of:** [design_result_taxonomy](../design/design_result_taxonomy.md), stage 5 (declared types in place of `object`).
 
@@ -14,7 +14,7 @@ Rule 2 of the result taxonomy says a public operation returns a named record tha
 
 Confirmed by the owner 2026-12-25.
 
-- Goal: the 47 service methods get a declared result type, and the tool methods that pass the results on get one too.
+- Goal: the 47 service methods (46 since 19bdc0c61) get a declared result type, and the tool methods that pass the results on get one too.
 - Hard requirements: each method gets the type that fits it, with no wrapper added just to satisfy the ratchet; no information
   leaves a tool response without being listed.
 - Non-goals: the `object` methods of `Services.Advanced` and their tools; `DocumentEditResult` (stage 6).
@@ -116,14 +116,21 @@ Confirmed by the owner 2026-12-25.
   - `GitResult`, `ProjectEditResult` and `DiagnosticReport` on `IOperationResult`, and `ApplyChangesResult` as a service result, are interim. Stage 6 settles
     `ApplyChangesResult`; Step 18 adds one TODO.md line for the other three.
 - 2026-12-25, Readiness (plan-design): independent review clean at d7ecf8853 (three reviewers, three rounds; anchors verified).
+- 2026-12-26, owner (question 3 of [plan_service_api_library_shape](plan_service_api_library_shape.md), which runs after this plan): the split methods are created without a
+  `ToolCallReason` parameter and without `Tool` in the name, so their test calls are converted once. Methods that are not split keep `reason` and their names here.
+- 2026-12-26, decided and reported (what follows from it, and from 19bdc0c61, which folded `GetDiagnostics` into `Build`):
+  - `GetDiagnostics` is out: 46 methods, 16 of them split. `Build` still returns one type, `BuildResult`. The entries of 2026-12-25 about `GetDiagnostics` and `DiagnosticsSummaryResult` no longer apply.
+  - The emitter is the extended copy at `<scratch root>\plan_design_service_api_library_shape\emit`. It drops `reason` whatever its value (`"drop": {"reason": "*"}`) and lists
+    `autoStage: false` as hand work, which the first version silently dropped. Probe on 443d30814: 36 of 38 test calls converted, builds 0 errors, 161 tests pass.
+  - A split service method that calls a method that still has `reason` passes a literal text; `plan_service_api_library_shape` removes it.
 
 ## Current design
 
 - **Exact type, no split (28):** the 23 one-type methods, `AnalyzerRules`, the two git methods, `SemanticFindReplaceTool`, `ListSolutionItems`.
 - **One merged record (1):** `FindReferences`: `ReferencesSearchResult` with nullable `Callers` and `Implementations` replaces three records.
-- **Split (17):** `MethodSignature`, `ConstructorParameter`, `ParameterEdit`, `Member`, `UsingDirective`, `SummaryComment`, `ApplyDiffTool`,
+- **Split (16), without `reason` and without `Tool`:** `MethodSignature`, `ConstructorParameter`, `ParameterEdit`, `Member`, `UsingDirective`, `SummaryComment`, `ApplyDiffTool`,
   `ApplyUnifiedDiffTool`, `MoveAllTypesToFilesTool`, `TagAsync`, `ProjectDocCore`, `ProjectDocTool`, `Search`, `ReadFile`, `GetTypeInfo`,
-  `InspectSymbol`, `GetDiagnostics`.
+  `InspectSymbol`.
 - **Generic (1):** `AddZeroHitEvidence<T>`.
 - **Tools:** a tool whose service method has one type declares that type; a tool over several split methods declares `Task<IOperationSuccess>` (question 3), or their shared base record when they have one (`MoveAllTypesToFiles`).
 - **Output changes:** `ListSolutionItems` and `AnalyzerRules` return an object that holds the lists; `ApplyDiff` and `ApplyUnifiedDiff` with `returnDiff` or with hunk
@@ -177,7 +184,6 @@ No out-of-process test is added.
 | snippet | `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs`: `public async Task<object> ApplyUnifiedDiffTool(` | 1 match |
 | snippet | `RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs`: `private sealed record DiffApplyResponse(` | 1 match |
 | snippet | `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`: `public async Task<object> ReadFile(` | 1 match |
-| snippet | `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs`: `public async Task<object> GetDiagnostics(` | 1 match |
 | snippet | `RoslynSentinel.Services.Basic/Docs/DocumentationService.cs`: `public object ProjectDocCore(` | 1 match |
 | snippet | `RoslynSentinel.Services.Basic/Docs/DocumentationService.cs`: `public object ProjectDocTool(` | 1 match |
 | snippet | `RoslynSentinel.Services.Basic/Navigation/SearchService.cs`: `public async Task<object> Search(` | 1 match |
@@ -210,10 +216,10 @@ Run mode: Batched - 18 steps over six production projects, most for the senior l
   `ToolReturnShapeRatchetTests.Scan_MatchesBaseline` with `ROSLYNSENTINEL_UPDATE_TOOL_RETURN_BASELINE=1` (project `RoslynSentinel.Tests.Server`), checks that the
   diff removes exactly the step's lines, and commits the files with the step.
 - "**Convert the calls**" (split steps), in this order: add the new methods beside the old one (`Member(addMember)`); `Build` the test projects; write a
-  `map.json` (old method, selector parameter, constant -> new method, `drop: autoStage=true`; `false` is hand work); run the emitter
-  (`<scratch root>\plan_design_taxonomy_stage5\emit`); apply its edits with `ReplaceSnippet(batchEdits)`, 20 per call, through the playbook library
+  `map.json` (old method, selector parameter, constant -> new method, `"drop": {"reason": "*"}` and `autoStage=true`; `false` is hand work); `Build(level: "fullBuild")`, because the
+  emitter reads `bin/`; run the emitter (`<scratch root>\plan_design_service_api_library_shape\emit`); apply its edits with `ReplaceSnippet(batchEdits)`, 20 per call, through the playbook library
   (driver: `pilot\pilot.ps1`); convert the calls it lists as manual by hand; switch the tool method; delete the old method. If the scratch folder is gone, write
-  the emitter again from the probe record: bind each call, pick the new method by the constant, drop null, false (not `autoStage: false`) and mapped arguments, name an argument
+  the emitter again from the probe record: bind each call, pick the new method by the constant, drop `reason`, null, false (not `autoStage: false`) and mapped arguments, name an argument
   whose position changed.
 - An expression-bodied test helper typed `Task<object>` over a changed method changes its own return type in the same step (40 contexts, see the probe record).
 - A tool method that declares `Task<IOperationSuccess>` carries `// TODO: declare a union of its result types once the solution targets C# 15`.
@@ -230,7 +236,7 @@ Run mode: Batched - 18 steps over six production projects, most for the senior l
 | 3 to 6 | helpers only | implementer-senior | M each |
 | 7 | 19 (5) | implementer-senior | M |
 | 8 | 17 (6) | implementer-senior | S |
-| 9 | 51 (10) | implementer-senior | M |
+| 9 | 42 (9), casts only | implementer-senior | S |
 | 10 | 66 (6) | implementer-senior | M |
 | 11 | 168 (32) | implementer-senior | L |
 | 12 | 24 (9) | implementer-senior | M |
@@ -300,16 +306,15 @@ Run mode: Batched - 18 steps over six production projects, most for the senior l
 - Change: new `SemanticFindReplaceResult` in `Services.Basic/Refactoring`, names pinned to today's wire names: `Mode`, `ChangeId?`, `Rewritten?`, `Skipped?`, `SkippedSitesNotListed?`, `FilesChanged?`, `Sites`; each arm sets the fields it writes today.
 - Done when: `Build` 0 errors; its tests pass; baselines rewritten. Defaults: null parts are omitted. Effort: S
 
-### Step 9 - `FindReferences`, `GetDiagnostics`
+### Step 9 - `FindReferences` returns one record
 - Depends on: Step 1. Effect: text-neutral.
-- Change: `ReferencesSearchResult` with nullable lists replaces the callers and implementations records;
-  `GetDiagnostics` splits off `SummarizeDiagnostics(scope, scopeName, maxDetails, topN, verify)` (`maxDetails` changes the grouped counts too), sharing one private method for scope, build and findings.
+- Change: `ReferencesSearchResult` with nullable lists replaces the callers and implementations records. The method keeps its name and its `reason`.
 - Done when: `Build` 0 errors; test row 4 and `SearchRelationshipResultsWireTests` pass; baselines rewritten.
-- Defaults: field order on the wire stays. Effort: M
+- Defaults: field order on the wire stays. Effort: S
 
 ### Step 10 - Split the signature methods
 - Methods: `MethodSignature`, `ConstructorParameter`, `ParameterEdit`. Depends on: Step 2. Effect: text-neutral.
-- Change: convert the calls. `pilot\new_methods.txt` holds the compiled methods for `MethodSignature`. The pilot dropped the "paramName is required" and "paramType is required" checks: put them back in the new methods. Checks by the rule in the Decision log.
+- Change: convert the calls. `<scratch root>\plan_design_taxonomy_stage5\pilot\new_methods.txt` holds the compiled methods for `MethodSignature`; leave out their `ToolCallReason` parameters. The pilot dropped the "paramName is required" and "paramType is required" checks: put them back in the new methods. Checks by the rule in the Decision log.
 - Done when: `Build` 0 errors; test rows 4, 5 and 13 pass; baselines rewritten.
 - Defaults: a check for a parameter the tool never passes is deleted. Effort: M
 
@@ -356,7 +361,7 @@ Run mode: Batched - 18 steps over six production projects, most for the senior l
 ### Step 16 - Split the documentation service
 - Depends on: Step 1. Effect: behaviour-changing: no inner `isError`.
 - Methods: `ScanTrailers()`, `ValidateTrailerId(string? id)`, `CloseDocument(string? id, string? statusText)`, `ListDocuments()`, `ReadDocument(DocType, string? name)`,
-  `WriteDocument(DocType, string? name, string? content, bool append)`, each with `ToolCallReason` and `CancellationToken` as today. All checks stay in the service, in today's order; the tool only dispatches.
+  `WriteDocument(DocType, string? name, string? content, bool append)`, each with a `CancellationToken` as today and without `ToolCallReason`. All checks stay in the service, in today's order; the tool only dispatches.
 - Change: six methods over one private prelude (rate limit, docs root, testing mode, and the catch-all that renames an unexpected exception); each failure throws the exception that `ToException` maps today; `Fold`, `ToException` and the error members go; the read, write and list records move to `IOperationSuccess`; `Found` stays on the wire. The forwarder `DocumentationTools.ProjectDocCore` goes; its test calls use the service. The `Fold` tests (`DocumentationResultMappingTests`, `DocumentationWireShapeTests`) become asserts on the thrown exception; one that only tests `Fold` itself is deleted.
 - Done when: `Build` 0 errors; test rows 3 and 8 pass; baselines rewritten. Defaults: code, message and facts of every failure stay. Effort: M
 

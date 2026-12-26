@@ -54,15 +54,4 @@ public class Simple {
         var report = await _engine.AnalyzePathCoverageAsync("Simple.cs", "Add");
         Assert.That(report.BranchesToTest, Is.Empty, "Method with no conditionals has no branches to cover");
     }
-
-    [Test]
-    [Category("ControlFlowAnalysisResult")] // sentinel:auto-category
-    public async Task AnalyzeMethodControlFlow_UnknownFile_ReturnsErrorResult()
-    {
-        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Simple.cs", "public class Simple { }")]);
-        _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.AnalyzeMethodControlFlowAsync("DoesNotExist.cs", "SomeMethod");
-        Assert.That(result.Error, Is.Not.Null.And.Not.Empty, "Unknown file should produce an error result");
-        Assert.That(result.Error, Does.Contain("not found"), "ErrorDetails should mention file not found");
-    }
 }

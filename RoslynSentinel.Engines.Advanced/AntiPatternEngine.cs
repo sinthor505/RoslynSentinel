@@ -2781,7 +2781,7 @@ public class AntiPatternEngine
         return false;
     }
 
-    public async Task<DocumentEditResult> GenerateCallTreeAsync(FilePathWrapper filePath, string methodName, int depth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<CallTreeResult> GenerateCallTreeAsync(FilePathWrapper filePath, string methodName, int depth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -2860,12 +2860,7 @@ public class AntiPatternEngine
 
         var sb = new StringBuilder();
         await BuildCallTree(methodSymbol, 0, depth, sb, new HashSet<ISymbol>(SymbolEqualityComparer.Default), cancellationToken);
-        return new DocumentEditResult
-        {
-            Outcome = EditOutcome.Modified,
-            UpdatedText = sb.ToString(),
-            FilePath = filePath
-        };
+        return new CallTreeResult(filePath, sb.ToString());
     }
 
     private async Task BuildCallTree(IMethodSymbol symbol, int currentDepth, int maxDepth, StringBuilder sb, HashSet<ISymbol> visited, CancellationToken cancellationToken = default)

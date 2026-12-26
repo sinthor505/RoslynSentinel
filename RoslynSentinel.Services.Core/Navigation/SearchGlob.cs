@@ -211,4 +211,109 @@ public static class SearchGlob
         parts.Add(inner[start..]);
         return parts;
     }
+
+    // A '/'-containing fileGlob whose first path segment matches a test project's name (for example
+    // "MyProj.Tests/**/*.cs") is an explicit request for that project, so includeTests is implied
+    // (same rule as naming a test project in projectName/filePath). A wildcard segment counts only when it
+    // selects test projects exclusively ("*.Tests/**"); one that also matches a non-test project
+    // ("MyProj.*/**/*.cs", "*Proj/**") is a wildcard over the solution and never counts, so such a glob
+    // hides test hits like a plain "**/*.cs" does. A segment made only of '*' ("**/*.cs", "*/Foo.cs") names
+    // nothing. Brace alternatives inside the segment are judged one by one. Malformed globs still raise
+    // GlobSyntaxException from GlobToRegex.
+    // The same rule applies to a test project's folder: a leading run of glob segments that matches the project
+    // directory relative to the solution root ("tests/Foo/**/*.cs"), whatever the project is called.
+    internal static bool GlobNamesTestProject(string? fileGlob, IEnumerable<(string Name, string Directory, bool IsTest)> projects)
+    {
+        if (string.IsNullOrEmpty(fileGlob))
+        {
+            return false;
+        }
+
+        var glob = fileGlob.Replace('\\', '/');
+        var projectList = projects.ToList();
+
+        bool SelectsOnlyTests(string globPart, Func<(string Name, string Directory, bool IsTest), string> key)
+        {
+            var partRegex = "^" + GlobToRegex(globPart) + "$";
+            var matched = projectList.Where(p => Regex.IsMatch(key(p), partRegex, RegexOptions.IgnoreCase)).ToList();
+            return matched.Count > 0 && matched.All(p => p.IsTest);
+        }
+
+        return FirstGlobSegments(glob)
+                .SelectMany(ExpandBraceAlternatives)
+                .Any(alternative => SelectsOnlyTests(alternative, p => p.Name))
+            || ExpandBraceAlternatives(glob)
+                .SelectMany(DirectoryPrefixes)
+                .Any(prefix => SelectsOnlyTests(prefix, p => p.Directory));
+    }
+
+    // The leading directory parts of a brace-expanded glob: "a/b/*.cs" gives "a" and "a/b". Stops at "**" (any depth names
+    // no folder) and at a leftover '{' (unterminated; GlobToRegex reports it on the full glob). A part made only of '*'
+    // and '/' names nothing.
+    private static IEnumerable<string> DirectoryPrefixes(string glob)
+    {
+        var segments = glob.Split('/');
+        for (int count = 1; count < segments.Length; count++)
+        {
+            var segment = segments[count - 1];
+            if (segment == "**" || segment.Contains('{'))
+            {
+                yield break;
+            }
+
+            var prefix = string.Join('/', segments, 0, count);
+            if (prefix.Any(c => c != '*' && c != '/'))
+            {
+                yield return prefix;
+            }
+        }
+    }
+
+    // The first path segment of each glob a brace list expands to, skipping any '/' inside {...}: "{A,B}/x.cs" gives
+    // "{A,B}", "{A/x.cs,B/y.cs}" gives "A" and "B". No '/' outside a brace list, a leading '/', a segment made only of
+    // '*', and an unterminated '{' give nothing; GlobToRegex still reports a malformed glob when the full glob is matched.
+    private static IEnumerable<string> FirstGlobSegments(string glob)
+    {
+        if (!glob.Contains('/'))
+        {
+            return [];
+        }
+
+        int depth = 0;
+        int groupStart = -1;
+        int groupEnd = -1;
+        for (int i = 0; i < glob.Length; i++)
+        {
+            switch (glob[i])
+            {
+                case '{':
+                    if (depth++ == 0 && groupStart < 0)
+                    {
+                        groupStart = i;
+                    }
+
+                    break;
+                case '}' when depth > 0:
+                    if (--depth == 0 && groupEnd < 0)
+                    {
+                        groupEnd = i;
+                    }
+
+                    break;
+                case '/' when depth == 0:
+                    var segment = glob[..i];
+                    return segment.Length == 0 || segment.All(c => c == '*') ? [] : [segment];
+            }
+        }
+
+        if (groupEnd < 0)
+        {
+            return [];
+        }
+
+        var prefix = glob[..groupStart];
+        var suffix = glob[(groupEnd + 1)..];
+        return SplitTopLevelCommas(glob[(groupStart + 1)..groupEnd])
+            .SelectMany(alternative => FirstGlobSegments(prefix + alternative + suffix));
+    }
 }

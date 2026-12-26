@@ -2,6 +2,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.EditApplication;
+using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core.Vocabulary;
 using RoslynSentinel.Tests.Fakes;
@@ -110,7 +111,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "tree", contextSnippet: "public int Run(string s)");
         Assert.That(ServiceError.IsError(result), Is.False);
-        var tree = (result as DocumentEditResult)?.UpdatedText ?? string.Empty;
+        var tree = (result as CallTreeResult)?.Tree ?? string.Empty;
         Assert.That(tree, Does.Contain("Measure"), "The selected overload's callee belongs in the tree.");
         Assert.That(tree, Does.Not.Contain("AddOne"), "The other overload's callee must not appear.");
     }
@@ -171,7 +172,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = RoslynSentinel.Tests.Support.Advanced.TestServicesAdvanced.Create<RoslynSentinel.Services.Advanced.Analysis.IntelligenceService>(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", filePath: workspace.PathOf("Refactor.cs"), methodName: "Run", direction: "tree");
         Assert.That(ServiceError.IsError(result), Is.False);
-        Assert.That((result as DocumentEditResult)?.UpdatedText, Does.Contain("AddOne"));
+        Assert.That((result as CallTreeResult)?.Tree, Does.Contain("AddOne"));
     }
 
     [Test]

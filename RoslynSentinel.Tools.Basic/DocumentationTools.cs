@@ -18,13 +18,10 @@ namespace RoslynSentinel.Tools.Basic;
 public class DocumentationTools
 {
 
-    public DocumentationTools(
-        IWorkspaceManager workspaceManager,
-        SentinelHostOptions hostOptions,
-        ILogger<DocumentationTools> logger)
+    public DocumentationTools(DocumentationService documentationService, ILogger<DocumentationTools> logger)
     {
         _logger = logger;
-        _documentationService = new DocumentationService(workspaceManager, hostOptions, logger);
+        _documentationService = documentationService;
     }
     private readonly DocumentationService _documentationService;
     private readonly ILogger<DocumentationTools> _logger;

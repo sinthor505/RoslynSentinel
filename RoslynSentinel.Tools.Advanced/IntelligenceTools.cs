@@ -22,12 +22,12 @@ public class IntelligenceTools
     private readonly ISolutionProvider _solutionProvider;
     private readonly IntelligenceService _intelligenceService;
     private readonly ILogger<IntelligenceTools> _logger;
-    public IntelligenceTools(MetricsEngine metricsEngine, InventoryEngine inventoryEngine, DeadCodeEngine deadCodeEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, AsyncAnalysisEngine asyncSafetyEngine, HealthOrchestrationEngine healthOrchestrationEngine, SymbolNavigationEngine symbolNavigationEngine, DependencyInjectionEngine dependencyInjectionEngine, ISolutionProvider workspaceManager, AntiPatternEngine antiPatternEngine, SentinelConfiguration config, ILogger<IntelligenceTools> logger)
+    public IntelligenceTools(IntelligenceService intelligenceService, AsyncAnalysisEngine asyncSafetyEngine, ISolutionProvider workspaceManager, ILogger<IntelligenceTools> logger)
     {
         _asyncSafetyEngine = asyncSafetyEngine;
         _solutionProvider = workspaceManager;
         _logger = logger;
-        _intelligenceService = new IntelligenceService(metricsEngine, inventoryEngine, deadCodeEngine, documentationEngine, solutionStructureEngine, asyncSafetyEngine, healthOrchestrationEngine, symbolNavigationEngine, dependencyInjectionEngine, workspaceManager, antiPatternEngine, config, logger);
+        _intelligenceService = intelligenceService;
     }
 
     [McpServerTool(Name = "GetComprehensiveHealthReport", ReadOnly = true)]

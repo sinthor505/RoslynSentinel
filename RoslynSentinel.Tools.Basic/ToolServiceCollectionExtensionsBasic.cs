@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Services.Basic.BuildTest;
+using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.FileEdits;
+using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
@@ -62,8 +64,22 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<ExternalFileDriftService>();
         services.TryAddSingleton<RefactoringExtractionDocsService>();
 
+        // Services with one tool class each. Factories: each takes a plain ILogger and logs under that class's category.
+        AddToolService<CoreRefactoringService, CoreRefactoringTools>(services);
+        AddToolService<DocumentationService, DocumentationTools>(services);
+        AddToolService<GitRemoteService, GitRemoteTools>(services);
+        AddToolService<GitService, GitTools>(services);
+        AddToolService<NamedArgumentsService, NamedArgumentsTools>(services);
+        AddToolService<SemanticFindReplaceService, SemanticFindReplaceTools>(services);
+        AddToolService<WholeFileWriteService, WholeFileWriteTools>(services);
+
         return services;
     }
+
+    // Transient: one service per tool instance, as when the tool constructors built them.
+    private static void AddToolService<TService, TTool>(IServiceCollection services)
+        where TService : class =>
+        services.TryAddTransient(sp => ActivatorUtilities.CreateInstance<TService>(sp, sp.GetRequiredService<ILogger<TTool>>()));
 
     /// <summary>
     /// Registers every <c>[McpServerToolType]</c> class in Tools.Basic (one <c>TryAddSingleton</c> each), with

@@ -326,7 +326,7 @@ public class TestingEngine
         return $"_mock{withoutI}";
     }
 
-    public async Task<DocumentEditResult> AddBenchmarkStubAsync(FilePathWrapper filePath, string className, string methodName, CancellationToken cancellationToken = default)
+    public async Task<BenchmarkStubResult> AddBenchmarkStubAsync(FilePathWrapper filePath, string className, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -359,12 +359,6 @@ public class TestingEngine
         }
         sb.AppendLine("}");
 
-        return new DocumentEditResult
-        {
-            Outcome = EditOutcome.Modified,
-            FilePath = filePath,
-            Message = $"// Benchmark stub generated for {className}.{methodName}.",
-            UpdatedText = sb.ToString()
-        };
+        return new BenchmarkStubResult(filePath, sb.ToString());
     }
 }

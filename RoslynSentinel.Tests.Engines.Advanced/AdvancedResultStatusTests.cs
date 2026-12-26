@@ -14,43 +14,6 @@ namespace RoslynSentinel.Tests.Engines.Advanced;
 [TestFixture]
 public class AdvancedResultStatusTests
 {
-    [Test]
-    public void ControlFlowAnalysisResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
-    {
-        IOperationResult ok = new ControlFlowAnalysisResult("m", true, [], [], [], [], null);
-        IOperationResult bad = new ControlFlowAnalysisResult("m", true, [], [], [], [], "boom");
-
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ControlFlowAnalysisResult)bad));
-        string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.That(rootProperties, Does.Not.Contain("IsError"));
-        Assert.That(rootProperties, Does.Not.Contain("Status"));
-        Assert.That(rootProperties, Does.Not.Contain("Code"));
-        Assert.That(rootProperties, Does.Not.Contain("Message"));
-    }
-
-    [Test]
-    public void DataFlowAnalysisResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
-    {
-        IOperationResult ok = new DataFlowAnalysisResult("m", [], [], [], [], [], [], null);
-        IOperationResult bad = new DataFlowAnalysisResult("m", [], [], [], [], [], [], "boom");
-
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((DataFlowAnalysisResult)bad));
-        string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.That(rootProperties, Does.Not.Contain("IsError"));
-        Assert.That(rootProperties, Does.Not.Contain("Status"));
-        Assert.That(rootProperties, Does.Not.Contain("Code"));
-        Assert.That(rootProperties, Does.Not.Contain("Message"));
-    }
 
     [Test]
     public void TestScaffoldResult_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()

@@ -174,6 +174,8 @@ public class RealWorkspaceManagerRatchetTests
             "RoslynSentinel.Tests.Services.Basic/LoadSolutionForceReloadRestoreTests.cs",
             "RoslynSentinel.Tests.Services.Basic/LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs",
             "RoslynSentinel.Tests.Services.Basic/LoadSolutionWaitTests.cs",
+            "RoslynSentinel.Tests.Services.Advanced/UnrestoredAdvancedWriteRefusalTests.cs",
+            "RoslynSentinel.Tests.Services.Basic/UnrestoredWriteRefusalTests.cs",
             "RoslynSentinel.Tests/SolutionLoadStatusTests.cs",
             "RoslynSentinel.Tests.Server/WorkspaceBrokenProjectReloadTests.cs",
             "RoslynSentinel.Tests.Server/WorkspaceReloadFailureStatusTests.cs",

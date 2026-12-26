@@ -11,6 +11,7 @@ public static class EngineServiceCollectionExtensionsModernization
     {
         services.AddSingleton<SyntaxUpgradeEngine>();
         services.AddSingleton<BackgroundServiceModernizationEngine>();
+        services.AddSingleton<PatternConversionAnalysisEngine>();
         return services;
     }
 }

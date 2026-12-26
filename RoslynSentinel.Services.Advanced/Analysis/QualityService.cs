@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Analysis;
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Advanced.Analysis;
@@ -12,20 +13,20 @@ public class QualityService
 {
     private readonly TestingEngine _testingEngine;
     private readonly ControlFlowEngine _controlFlowEngine;
-    private readonly CodeAugmentEngine _msToolAugmentEngine;
+    private readonly PatternConversionAnalysisEngine _patternConversionEngine;
     private readonly ISolutionProvider _workspaceManager;
     private readonly ILogger _logger;
 
     public QualityService(
         TestingEngine testingEngine,
         ControlFlowEngine controlFlowEngine,
-        CodeAugmentEngine toolAugmentEngine,
+        PatternConversionAnalysisEngine patternConversionEngine,
         ISolutionProvider workspaceManager,
         ILogger logger)
     {
         _testingEngine = testingEngine;
         _controlFlowEngine = controlFlowEngine;
-        _msToolAugmentEngine = toolAugmentEngine;
+        _patternConversionEngine = patternConversionEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
     }
@@ -71,7 +72,7 @@ public class QualityService
         {
             _logger.LogInformation("AnalyzeForeachForLinqConversion: {File}", resolvedFilePath);
         }
-        var result = await _msToolAugmentEngine.AnalyzeForeachForLinqConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var result = await _patternConversionEngine.AnalyzeForeachForLinqConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return result;
     }
 
@@ -92,7 +93,7 @@ public class QualityService
         {
             _logger.LogInformation("AnalyzeSwitchForPatternConversion in {File}", resolvedFilePath);
         }
-        var result = await _msToolAugmentEngine.AnalyzeSwitchForPatternConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var result = await _patternConversionEngine.AnalyzeSwitchForPatternConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return result;
     }
 }

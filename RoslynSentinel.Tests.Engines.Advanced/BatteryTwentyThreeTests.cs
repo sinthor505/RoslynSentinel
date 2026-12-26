@@ -171,7 +171,7 @@ public class QualityClass
     {
         SetSource(QualitySource, "Quality.cs");
         var result = await _testingEngine.AddBenchmarkStubAsync("Quality.cs", "QualityClass", "Process");
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified)); Assert.That(result.UpdatedText, Does.Contain("[Benchmark]"));
+        Assert.That(result.StubSource, Does.Contain("[Benchmark]"));
     }
 
     [Test]

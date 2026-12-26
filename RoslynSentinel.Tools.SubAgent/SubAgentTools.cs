@@ -21,6 +21,7 @@ public class SubAgentTools
     public SubAgentTools(IWorkspaceManager workspaceManager, ILogger<SubAgentTools> logger, IBackgroundReloadSource? backgroundReloadSource = null)
     {
         _logger = logger;
+        // TODO: SubAgentTools and SubAgentEvalTools still build their *Service here; register and inject them like the Basic/Advanced tool classes
         _service = new SubAgentService(workspaceManager, new AgentLoopSubAgentHarness(logger), logger, backgroundReloadSource);
     }
 

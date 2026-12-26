@@ -425,8 +425,8 @@ public class Processor : IProcessor
         var result = await _antiPatternEngine.GenerateCallTreeAsync("Processor.cs", "Processor.Process");
         Assert.That(result, Is.Not.Null, "Should generate call tree");
         // Should show Processor.Helper(), not IProcessor
-        Assert.That(result.UpdatedText, Does.Contain("Processor") | Does.Contain("Helper"), "Should show concrete implementation type");
-        Assert.That(result.UpdatedText, Does.Not.Contain("IProcessor.Helper"), "Should not show interface in call chain");
+        Assert.That(result.Tree, Does.Contain("Processor") | Does.Contain("Helper"), "Should show concrete implementation type");
+        Assert.That(result.Tree, Does.Not.Contain("IProcessor.Helper"), "Should not show interface in call chain");
     }
 
     // ── Bug 51: UseTimeProvider -> Updates Constructor and Assignments ──────────────
@@ -791,7 +791,7 @@ public class Calculator
 }";
         SetSource(code, "Calculator.cs");
         var result = await _antiPatternEngine.GenerateCallTreeAsync("Calculator.cs", "TestMethod", depth: 2);
-        Assert.That(result.UpdatedText, Does.Contain("Add").And.Contain("Multiply"), "Call tree should name Add and Multiply");
+        Assert.That(result.Tree, Does.Contain("Add").And.Contain("Multiply"), "Call tree should name Add and Multiply");
     }
 
     [Test]

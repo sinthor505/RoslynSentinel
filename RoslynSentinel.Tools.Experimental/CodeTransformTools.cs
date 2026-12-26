@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Services.Core.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Tools.Core.Envelope;
@@ -601,6 +602,7 @@ public class CodeTransformTools
                 // Unlike the other transforms this one writes: it rewrites call sites across files, so returning one file's text is not enough.
                 case "convert_method_to_property":
                     {
+                        await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
                         var r = await _memberTransformEngine.ConvertMethodToPropertyAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                         if (r.Changes is not { Count: > 0 } changes)
                         {
@@ -636,6 +638,8 @@ public class CodeTransformTools
                     {
                         try
                         {
+                            // The returned changes also claim to cover every call site.
+                            await SolutionRestoreAdvisor.RequireRestoredAsync(_workspaceManager, cancellationToken);
                             var result = await _outParamRefactoringEngine.ConvertOutParamsToValueTupleAsync(resolvedFilePath, methodName, cancellationToken);
                             if (result is null || result.IsError || result.Changes is not { Count: > 0 })
                             {
@@ -1209,15 +1213,10 @@ public class CodeTransformTools
                         }
 
                         var r = await _testingEngine.AddBenchmarkStubAsync(resolvedFilePath, className, methodName, cancellationToken);
-                        if (EngineResultGuards.GuardEngineResult(r, "add_benchmark_stub", $"'{className}.{methodName}' in '{resolvedFilePath}'", "Ensure the solution is loaded.", NoOpHandling.ErrorUnlessText($"add_benchmark_stub failed for '{className}.{methodName}' in '{resolvedFilePath}': file not found, class not found, or method not found."), resolvedFilePath) is { } outcomeGuard)
-                        {
-                            return outcomeGuard;
-                        }
-
                         return new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = new SourceTransformResult(r.UpdatedText, false, false, resolvedFilePath)
+                            SuccessData = new SourceTransformResult(r.StubSource, false, false, resolvedFilePath)
                         };
                     }
 

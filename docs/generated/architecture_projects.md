@@ -18,7 +18,7 @@
 | RoslynSentinel.Git | RoslynSentinel.Common |
 | RoslynSentinel.Rendering | RoslynSentinel.Engines.BuildTest, RoslynSentinel.Services.SubAgent, RoslynSentinel.Tools.Advanced, RoslynSentinel.Tools.Basic |
 | RoslynSentinel.Server.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Git, RoslynSentinel.Rendering, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Advanced, RoslynSentinel.Tools.Basic, RoslynSentinel.Tools.Core, RoslynSentinel.Tools.Experimental, RoslynSentinel.Tools.SubAgent |
-| RoslynSentinel.Services.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Analysis, RoslynSentinel.Engines.Core, RoslynSentinel.Git, RoslynSentinel.Services.Core |
+| RoslynSentinel.Services.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Analysis, RoslynSentinel.Engines.Core, RoslynSentinel.Engines.Modernization, RoslynSentinel.Git, RoslynSentinel.Services.Core |
 | RoslynSentinel.Services.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Analysis, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Engines.Core, RoslynSentinel.Git, RoslynSentinel.Services.Core |
 | RoslynSentinel.Services.Core | RoslynSentinel.Common, RoslynSentinel.Engines.Core |
 | RoslynSentinel.Services.SubAgent | RoslynSentinel.Common |

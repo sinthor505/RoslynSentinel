@@ -26,11 +26,11 @@ public class WholeFileWriteTools
     private readonly WholeFileWriteService _wholeFileWriteService;
     private readonly ILogger<WholeFileWriteTools> _logger;
 
-    public WholeFileWriteTools(IWorkspaceManager workspaceManager, WorkspaceTools workspaceTools, ValidationEngine validationEngine, DiffEngine diffEngine, ILogger<WholeFileWriteTools> logger, SymbolNavigationEngine symbolNavigationEngine, ValidateAndApplyService validateAndApply, IEdgeGateLeaseSource? edgeGateLeaseSource = null)
+    public WholeFileWriteTools(WholeFileWriteService wholeFileWriteService, WorkspaceTools workspaceTools, ILogger<WholeFileWriteTools> logger)
     {
         _workspaceTools = workspaceTools;
         _logger = logger;
-        _wholeFileWriteService = new WholeFileWriteService(workspaceManager, validationEngine, diffEngine, logger, symbolNavigationEngine, validateAndApply, edgeGateLeaseSource: edgeGateLeaseSource);
+        _wholeFileWriteService = wholeFileWriteService;
     }
 
     [McpServerTool(Name = "WriteFile")]

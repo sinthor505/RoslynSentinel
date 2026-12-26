@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Engines.Core.NotFound;
@@ -51,6 +52,36 @@ public class CodeTransformToolsOutcomeTests
         var path = Path.Combine(Path.GetTempPath(), "TestProj", fileName);
         _workspace.SetTestSolution(RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(path, source)]));
         return path;
+    }
+
+    // Both transforms rewrite the call sites a reference search finds, so they refuse while a project is unrestored.
+    [TestCase("convert_method_to_property", "GetCount")]
+    [TestCase("convert_out_params_to_value_tuple", "Split")]
+    public async Task CallSiteRewritingTransform_UnrestoredProject_IsRefused(string transform, string methodName)
+    {
+        var directory = Directory.CreateTempSubdirectory("rs-unrestored-").FullName;
+        try
+        {
+            var projectPath = Path.Combine(directory, "TestProj.csproj");
+            await File.WriteAllTextAsync(projectPath, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            var path = Path.Combine(directory, "Counter.cs");
+            var solution = RoslynSentinel.Tests.TestSolutionBuilder.CreateSolutionWithProject("TestProj",
+                [(path, "public class Counter { public int GetCount() => 1; public void Split(out int a, out int b) { a = 1; b = 2; } }")]);
+            _workspace.SetTestSolution(solution.WithProjectFilePath(solution.ProjectIds[0], projectPath));
+
+            var result = await _tools.ApplyMethodCodeTransform("outcome test", path, methodName, transform);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsError, Is.True);
+                Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
+                Assert.That(result.ErrorData?.Facts, Has.Some.TypeOf<WorkspaceReloadHint>());
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private const string CounterWithoutTargetMethod = @"

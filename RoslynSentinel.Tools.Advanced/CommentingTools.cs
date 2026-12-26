@@ -26,13 +26,10 @@ public class CommentingTools
     private readonly CommentingService _commentingService;
     private readonly ILogger<CommentingTools> _logger;
 
-    public CommentingTools(
-        CommentingEngine commentingEngine,
-        IWorkspaceManager workspaceManager,
-        ILogger<CommentingTools> logger)
+    public CommentingTools(CommentingService commentingService, ILogger<CommentingTools> logger)
     {
         _logger = logger;
-        _commentingService = new CommentingService(commentingEngine, workspaceManager, logger);
+        _commentingService = commentingService;
     }
 
     [McpServerTool(Name = "BulkComment")]

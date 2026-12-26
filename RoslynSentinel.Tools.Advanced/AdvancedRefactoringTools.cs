@@ -31,13 +31,13 @@ public class AdvancedRefactoringTools
     private readonly IWorkspaceManager _workspaceManager;
    private readonly AdvancedRefactoringService _advancedRefactoringService;
    private readonly ILogger<AdvancedRefactoringTools> _logger;
-   public AdvancedRefactoringTools(TypeStructureEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, ParameterObjectEngine parameterObjectEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, CodeAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply)
-    {
-        _logger = logger;
+   public AdvancedRefactoringTools(AdvancedRefactoringService advancedRefactoringService, IWorkspaceManager workspaceManager, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger)
+   {
+      _logger = logger;
       _config = config;
-        _workspaceManager = workspaceManager;
-      _advancedRefactoringService = new AdvancedRefactoringService(refactoringEngine, advancedRefactoringEngine, advancedStructuralEngine, parameterObjectEngine, semanticRefactoringEngine, mappingEngine, modernizationEngine, augmentEngine, codeGenerationEngine, symbolNavigationEngine, workspaceManager, validationEngine, config, logger, validateAndApply);
-    }
+      _workspaceManager = workspaceManager;
+      _advancedRefactoringService = advancedRefactoringService;
+   }
 
     [McpServerTool(Name = "ConvertAnonymousToNamed")]
     [Produces(DataTag.ChangeId)]
