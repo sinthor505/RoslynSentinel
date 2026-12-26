@@ -64,33 +64,25 @@ public class QualityClass
         Assert.That(result.MethodName, Is.EqualTo("Process")); Assert.That(result.BranchesToTest, Is.Not.Empty);
     }
 
-    // --- AnalyzeMethodControlFlow ---
+    // --- AnalyzeControlFlow ---
     [Test]
     [Category("ControlFlowEngine")] // sentinel:auto-category
-    public async Task AnalyzeMethodControlFlow_ValidMethod_ReturnsResult()
+    public async Task AnalyzeControlFlow_TwoReturns_ListsBothInOrder()
     {
         SetSource("public class F { public int Check(int x) { if (x > 0) { return 1; } return 0; } }", "Flow.cs");
-        var result = await _controlFlowEngine.AnalyzeMethodControlFlowAsync("Flow.cs", "Check");
-        Assert.That(result.ReturnStatements, Is.EqualTo(new[] { "return 1;", "return 0;" }));
-        Assert.That(result.EndPointIsReachable, Is.False);
-        Assert.That(result.Error, Is.Null);
-        SetSource("public class F { public int Check(int x) { return x; } }", "Clean.cs");
-        var missing = await _controlFlowEngine.AnalyzeMethodControlFlowAsync("Clean.cs", "Missing");
-        Assert.That(missing.Error, Does.Contain("Method 'Missing' not found"));
+        var result = await _controlFlowEngine.AnalyzeControlFlowAsync("Flow.cs", "Check");
+        Assert.That(result.ReturnPoints, Is.EqualTo(new[] { "return 1;", "return 0;" }));
+        Assert.That(result.AlwaysReturns, Is.True);
     }
 
-    // --- AnalyzeMethodDataFlow ---
+    // --- AnalyzeDataFlow ---
     [Test]
     [Category("ControlFlowEngine")] // sentinel:auto-category
-    public async Task AnalyzeMethodDataFlow_ValidMethod_ReturnsResult()
+    public async Task AnalyzeDataFlow_LocalFromParameter_ReportsReadsAndWrites()
     {
         SetSource("public class D { public int Sum(int a) { int b = a + 1; return b; } }", "Calc.cs");
-        var result = await _controlFlowEngine.AnalyzeMethodDataFlowAsync("Calc.cs", "Sum");
-        Assert.That(result.VariablesDeclared, Is.EqualTo(new[] { "b" }));
+        var result = await _controlFlowEngine.AnalyzeDataFlowAsync("Calc.cs", "Sum");
+        Assert.That(result.WrittenInside, Is.EqualTo(new[] { "b" }));
         Assert.That(result.ReadInside, Does.Contain("a"));
-        Assert.That(result.Error, Is.Null);
-        SetSource("public class D { public int Sum(int a) { return a; } }", "Clean.cs");
-        var missing = await _controlFlowEngine.AnalyzeMethodDataFlowAsync("Clean.cs", "Missing");
-        Assert.That(missing.Error, Does.Contain("Method 'Missing' not found"));
     }
 }

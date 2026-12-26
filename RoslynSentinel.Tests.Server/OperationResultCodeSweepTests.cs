@@ -16,7 +16,7 @@ public class OperationResultCodeSweepTests
     private const int MinimumImplementers = 40;
 
     // Types still to move from IOperationResult to IOperationSuccess. Exact, so a new implementer fails; a step that moves types lowers it.
-    private const int RemainingOperationResultTypes = 53;
+    private const int RemainingOperationResultTypes = 51;
 
     private static readonly string[] RootAssemblyNames =
     {
