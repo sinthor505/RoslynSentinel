@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 2026-12-25 05:52 MoveAllTypesToFiles solution-relative target NotFound - resolved (2026-12-25)
+
+2026-12-25 05:52 MoveAllTypesToFiles refuses a solution-relative `target` as NotFound while its message suggests that same path; the absolute path works - scope `file`, target RoslynSentinel.Common/ToolEnums.cs, Phase 6e probe (journal 2026-12-25_831d7a04, 04:35) - no code spot
+
+Evidence: overnight batch H4 commit; same issue as the repo-relative file target entry; MoveAllTypesToFilesTests
+
+## MoveAllTypesToFiles refuses a repo-relative file target - resolved (2026-12-25)
+
+MoveAllTypesToFiles refuses a repo-relative file target (2026-12-21) - resolve `target` with `ResolveFromWire` for scope=file (`CoreRefactoringService.MoveAllTypesToFilesTool`); effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: overnight batch H4 commit; MoveAllTypesToFilesTests relative-target cases
+
 ## MoveMember misses usings for the source namespace and breaks private pull-ups - resolved (2026-12-25)
 
 `MoveMember` misses usings for the source's own namespace and breaks private pull-ups (2026-12-23) - add the source's enclosing namespace when the target cannot see it; pull up an explicit or implicit private member of any kind as `protected`, not `virtual`; check: two tests that apply through the compile gate; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
