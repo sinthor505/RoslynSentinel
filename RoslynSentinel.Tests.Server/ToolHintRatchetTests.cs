@@ -44,40 +44,34 @@ public class ToolHintRatchetTests
         var baselinePath = Path.Combine(repoRoot, BaselineRelativePath);
         var found = ScanRepo(repoRoot, toolNames);
 
+        // One line per hit: the shared baseline file compares lines as a multiset.
+        var current = found.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .SelectMany(pair => Enumerable.Repeat(pair.Key, pair.Value))
+            .ToList();
+
         if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
         {
-            WriteBaseline(baselinePath, found);
             var perTool = found.GroupBy(pair => ToolOf(pair.Key))
                 .Select(group => new { Tool = group.Key, Hits = group.Sum(pair => pair.Value) })
                 .OrderByDescending(row => row.Hits)
                 .ThenBy(row => row.Tool, StringComparer.Ordinal)
                 .Take(8)
                 .Select(row => $"{row.Tool}={row.Hits}");
-            TestContext.Out.WriteLine($"baseline lines: {found.Count}; total hits: {found.Values.Sum()}; top tools: {string.Join(", ", perTool)}");
+            TestContext.Out.WriteLine($"total hits: {current.Count}; top tools: {string.Join(", ", perTool)}");
+
+            var refusal = RatchetBaselineFile.TryRewrite(baselinePath, BaselineFileLines(current));
+            Assert.That(refusal, Is.Null, refusal);
             return;
         }
 
-        var baseline = LoadBaseline(baselinePath);
-        var problems = new List<string>();
-        foreach (var (key, count) in found.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-        {
-            var allowed = baseline.GetValueOrDefault(key);
-            if (count > allowed)
-            {
-                problems.Add($"NEW hint: {key} | found {count}, baseline {allowed}. Build the hint with ToolCallHint.Call/Next (RoslynSentinel.Common) or add a `// hint-ok: reason` comment.");
-            }
-        }
-
-        foreach (var (key, allowed) in baseline.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-        {
-            var count = found.GetValueOrDefault(key);
-            if (count < allowed)
-            {
-                problems.Add($"STALE baseline: {key} | baseline {allowed}, found {count}. Lower or remove this line (the ratchet only tightens).");
-            }
-        }
-
-        Assert.That(problems, Is.Empty, string.Join(Environment.NewLine, problems));
+        var drift = RatchetBaselineFile.Compare(current, RatchetBaselineFile.Load(baselinePath));
+        var wording = new BaselineWording(
+            "NEW hint: ",
+            "STALE baseline (remove it): ",
+            "Build the hint with ToolCallHint.Call/Next (RoslynSentinel.Tools.Core.Hints) or add a `// hint-ok: reason` comment.",
+            $"Those hints are gone, so their lines leave {BaselineRelativePath}.",
+            $"To remove stale lines: set {UpdateEnvVar}=1 and run ToolHintRatchetTests.{nameof(Scan_MatchesBaseline)}. The rewrite refuses to add a line.");
+        Assert.That(drift.IsEmpty, Is.True, RatchetBaselineFile.Describe(drift, wording));
     }
 
     [Test]
@@ -394,47 +388,18 @@ public class ToolHintRatchetTests
 
     private static string FindRepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
 
-    private static Dictionary<string, int> LoadBaseline(string path)
-    {
-        var result = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (!File.Exists(path))
-        {
-            return result;
-        }
-
-        foreach (var raw in File.ReadAllLines(path))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
-            {
-                continue;
-            }
-
-            var split = line.LastIndexOf(" | ", StringComparison.Ordinal);
-            if (split < 0 || !int.TryParse(line[(split + 3)..], out var count))
-            {
-                throw new InvalidDataException("Malformed hint baseline line: " + line);
-            }
-
-            result[line[..split]] = count;
-        }
-
-        return result;
-    }
-
-    // TODO: use RatchetBaselineFile for load, compare and rewrite
-    private static void WriteBaseline(string path, Dictionary<string, int> hits)
+    private static List<string> BaselineFileLines(IReadOnlyList<string> entries)
     {
         var lines = new List<string>
-        {
-            "# Known hand-written tool-call hints: ratchet baseline for ToolHintRatchetTests.",
-            "# New hints must be built with ToolCallHint.Call/Next (RoslynSentinel.Common), or carry a",
-            "# `// hint-ok: <reason>` comment on their statement. This file may only shrink.",
-            "# Refresh after removing hints: set ROSLYNSENTINEL_UPDATE_HINT_BASELINE=1 and run",
-            "# ToolHintRatchetTests.Scan_MatchesBaseline. Line format: <path> | <member> | <tool> | <count>",
-        };
-        lines.AddRange(hits.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key} | {pair.Value}"));
-        File.WriteAllLines(path, lines);
+    {
+        "# Known hand-written tool-call hints: ratchet baseline for ToolHintRatchetTests.",
+        "# New hints must be built with ToolCallHint.Call/Next (RoslynSentinel.Tools.Core.Hints), or carry a",
+        "# `// hint-ok: <reason>` comment on their statement. This file may only shrink.",
+        "# Refresh after removing hints: set ROSLYNSENTINEL_UPDATE_HINT_BASELINE=1 and run",
+        "# ToolHintRatchetTests.Scan_MatchesBaseline. Line format, one per hit: <path> | <member> | <tool>",
+    };
+        lines.AddRange(entries);
+        return lines;
     }
 
     [Test]

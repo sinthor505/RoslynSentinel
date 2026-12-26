@@ -2,4 +2,4 @@
 # New hints must be built with ToolCallHint.Call/Next (RoslynSentinel.Tools.Core.Hints), or carry a
 # `// hint-ok: <reason>` comment on their statement. This file may only shrink.
 # Refresh after removing hints: set ROSLYNSENTINEL_UPDATE_HINT_BASELINE=1 and run
-# ToolHintRatchetTests.Scan_MatchesBaseline. Line format: <path> | <member> | <tool> | <count>
+# ToolHintRatchetTests.Scan_MatchesBaseline. Line format, one per hit: <path> | <member> | <tool>

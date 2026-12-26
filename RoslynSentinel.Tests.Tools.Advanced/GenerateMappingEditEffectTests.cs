@@ -30,7 +30,7 @@ public sealed class GenerateMappingEditEffectTests
     public async Task GenerateMapping_Apply_RecordsAnAddedEffectForTheMapperClassInTheNewFile()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", MappingSource));
-        // TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).
+        // NOTE: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).
         var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
         var context = StartCall();
 

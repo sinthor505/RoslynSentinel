@@ -72,5 +72,14 @@ public sealed class InMemoryWorkspace : IDisposable
         return solution.GetDocument(documentId)!.GetTextAsync().GetAwaiter().GetResult().ToString();
     }
 
-    public void Dispose() => Manager.Dispose();
+    public void Dispose()
+    {
+        Manager.Dispose();
+
+        // Documents are virtual, but a tool under test can write beside them (server state folders).
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
 }

@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## One hash for error texts - resolved (2026-12-26)
+
+One hash for error texts: `ErrorPolicyDocument.ContentHash` and `ErrorVariantLoader.HashOf` use the same normalization (CRLF, end trimmed, no BOM), so checkouts with different line endings give the same hash (marker at `ErrorVariantLoader.cs:77`) (2026-12-07); effort S
+
+Evidence: batch L4: ErrorPolicyDocument.HashText
+
+## Tool-test retarget leftovers - resolved (2026-12-26)
+
+Tool-test retarget leftovers (2026-12-21) - turn the four "no service method" TODOs in `RoslynSentinel.Tests.Tools.Advanced` into NOTEs (`DescribeAdvancedToolOptionsToolTests.cs:15`, `GenerateMappingBareFileNameTests.cs:20`, `GenerateMappingEditEffectTests.cs:33`, `GenerateMappingToolTests.cs:41`); effort S - [plan](plans/closed/plan_tool_tests_codemod_retarget.md)
+
+Evidence: batch L4: the four TODOs are NOTEs
+
+## Health-report timeout tests check message text - resolved (2026-12-26)
+
+Two health-report timeout tests check message text (2026-12-25) - drop the SIGNAL-GAP markers and the "timed out" text asserts (`OrchestrationTests.cs:80-81`, `SolutionWideFunctionalTests.cs:74-75`); the assert on the message source stays, no production code reads a typed field; effort S
+
+Evidence: batch L4: stale, no SIGNAL-GAP marker or timed out assert left in either file (Search)
+
+## Test hygiene leftovers - resolved (2026-12-26)
+
+Test hygiene leftovers (2026-12-25) - restore `System.Data` in the fixtures that say `System.SuccessData` (13 matches, 3 files); delete the temp root in `InMemoryWorkspace.Dispose`; move `ToolHintRatchetTests` to `RatchetBaselineFile`; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch L4
+
 ## Refusal retry-or-block-reason ratchet - resolved (2026-12-26)
 
 Ratchet: every refusal names a verified retry or a block reason (2026-12-16) - per-file count baseline of sentinel throw sites with neither marker, plus the missing `BlockReasonRenderer` unit test; the typed `BlockReason` fact is built; effort M - [proposal](proposals/proposal_refusal_retry_ratchet.md)

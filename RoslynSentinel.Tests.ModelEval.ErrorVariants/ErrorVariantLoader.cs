@@ -75,12 +75,8 @@ public static class ErrorVariantLoader
     // Deliberate copy of the error-policy hash idea: ModelEval's/Common's ErrorPolicyDocument hashes raw
     // bytes; this one normalizes line endings first so CRLF and LF checkouts agree.
     // TODO: unify with ErrorPolicyDocument.ContentHash
-    public static string HashOf(string markdown)
-    {
-        var normalized = NormalizeLineEndings(markdown).TrimEnd();
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
-        return Convert.ToHexString(hash).ToLowerInvariant()[..12];
-    }
+    /// <summary>Same hash as the error policy document's, so CRLF and LF checkouts agree.</summary>
+    public static string HashOf(string markdown) => RoslynSentinel.Common.ErrorPolicy.ErrorPolicyDocument.HashText(markdown);
 
     public static ErrorVariant LoadFile(string path)
     {

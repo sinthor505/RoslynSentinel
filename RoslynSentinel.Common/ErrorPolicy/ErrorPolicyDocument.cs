@@ -42,21 +42,19 @@ public sealed class ErrorPolicyDocument
     /// <summary>Keys from <see cref="ErrorPolicyKeys.All"/> that have no section, in All order.</summary>
     public IReadOnlyList<ErrorPolicyKey> MissingKeys { get; }
 
-    /// <summary>First <see cref="ShortHashLength"/> lowercase hex characters of the SHA-256 of the exact file bytes.</summary>
+    /// <summary><see cref="HashText"/> of the file text.</summary>
     public string ContentHash { get; }
 
-    /// <summary>Parses Markdown text. The hash is computed over the UTF-8 bytes of <paramref name="markdown"/>.</summary>
+    /// <summary>Parses Markdown text. The hash is <see cref="HashText"/> of <paramref name="markdown"/>.</summary>
     /// <exception cref="FormatException">A heading is unknown, duplicated, or has an empty body.</exception>
     public static ErrorPolicyDocument Parse(string markdown)
     {
         ArgumentNullException.ThrowIfNull(markdown);
-        byte[] bytes = Encoding.UTF8.GetBytes(markdown);
-        return Build(markdown, HashBytes(bytes));
+        return Build(markdown, HashText(markdown));
     }
 
     /// <summary>
-    /// Decodes UTF-8 bytes and parses them. A leading BOM is stripped for parsing only; the hash is
-    /// computed over the original bytes, BOM included.
+    /// Decodes UTF-8 bytes and parses them. A leading BOM is stripped and does not change the hash.
     /// </summary>
     /// <exception cref="FormatException">A heading is unknown, duplicated, or has an empty body.</exception>
     public static ErrorPolicyDocument ParseBytes(byte[] bytes)
@@ -68,7 +66,7 @@ public sealed class ErrorPolicyDocument
             && bytes[2] == Utf8Bom[2];
         int offset = hasBom ? Utf8Bom.Length : 0;
         string text = Encoding.UTF8.GetString(bytes, offset, bytes.Length - offset);
-        return Build(text, HashBytes(bytes));
+        return Build(text, HashText(text));
     }
 
     /// <summary>Reads the file at <paramref name="path"/> and parses its bytes. IO exceptions propagate.</summary>
@@ -85,9 +83,16 @@ public sealed class ErrorPolicyDocument
     /// </summary>
     public static string RenderedHeading(ErrorPolicyKey key) => HeadingPrefix + ErrorPolicyKeys.ToWireName(key);
 
-    private static string HashBytes(byte[] bytes)
+    /// <summary>
+    /// The one hash for error texts: first <see cref="ShortHashLength"/> lowercase hex characters of the SHA-256 of the
+    /// UTF-8 text with line breaks as \n, a leading BOM dropped and the end trimmed, so checkouts with different line
+    /// endings give the same hash.
+    /// </summary>
+    public static string HashText(string text)
     {
-        byte[] digest = SHA256.HashData(bytes);
+        ArgumentNullException.ThrowIfNull(text);
+        string normalised = text.TrimStart('\uFEFF').Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd();
+        byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(normalised));
         return Convert.ToHexString(digest).ToLowerInvariant()[..ShortHashLength];
     }
 

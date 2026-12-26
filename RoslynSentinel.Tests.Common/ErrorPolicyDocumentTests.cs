@@ -126,11 +126,21 @@ public class ErrorPolicyDocumentTests
     [Test]
     public void ContentHash_IsSha256OfExactBytes()
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(FourSections);
-        string expected = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()[..12];
+        // Line breaks as \n and the end trimmed, so the hash does not depend on the checkout.
+        string normalised = FourSections.Replace("\r\n", "\n").TrimEnd();
+        string expected = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalised))).ToLowerInvariant()[..12];
 
-        Assert.That(ErrorPolicyDocument.ParseBytes(bytes).ContentHash, Is.EqualTo(expected));
+        Assert.That(ErrorPolicyDocument.ParseBytes(Encoding.UTF8.GetBytes(FourSections)).ContentHash, Is.EqualTo(expected));
         Assert.That(ErrorPolicyDocument.Parse(FourSections).ContentHash, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ContentHash_SameForCrlfAndLf()
+    {
+        string lf = FourSections.Replace("\r\n", "\n");
+
+        Assert.That(ErrorPolicyDocument.Parse(lf.Replace("\n", "\r\n")).ContentHash,
+            Is.EqualTo(ErrorPolicyDocument.Parse(lf).ContentHash));
     }
 
     [Test]
@@ -153,7 +163,7 @@ public class ErrorPolicyDocumentTests
     }
 
     [Test]
-    public void ParseBytes_WithBom_StripsBomForParsingAndHashesOriginalBytes()
+    public void ParseBytes_WithBom_StripsBomForParsingAndHashing()
     {
         byte[] utf8 = Encoding.UTF8.GetBytes(FourSections);
         byte[] withBom = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(utf8).ToArray();
@@ -164,7 +174,7 @@ public class ErrorPolicyDocumentTests
         // Without stripping, the BOM would glue onto the first heading and it would be ignored as preamble.
         Assert.That(bomDoc.Entries.Count, Is.EqualTo(4));
         Assert.That(bomDoc.Entries[ErrorPolicyKey.FileNotFoundLookup], Is.EqualTo("Lookup body."));
-        Assert.That(bomDoc.ContentHash, Is.Not.EqualTo(plainDoc.ContentHash));
+        Assert.That(bomDoc.ContentHash, Is.EqualTo(plainDoc.ContentHash));
     }
 
     [Test]

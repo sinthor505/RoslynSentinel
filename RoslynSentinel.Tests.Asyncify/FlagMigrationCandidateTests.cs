@@ -70,13 +70,12 @@ public class FlagMigrationCandidateTests
     [Test, CancelAfter(5000)]
     public async Task FlagMigrationCandidate_AttributeClassAbsent_InjectsAttributeFile()
     {
-        // TODO: fixture sources in this project say "System.SuccessData" (likely a text rename of System.Data); restore System.Data
         SetSource(@"
 namespace Avaal.Service
 {
     public class TripService
     {
-        public System.SuccessData.DataTable GetTrips(int id) => null;
+        public System.Data.DataTable GetTrips(int id) => null;
     }
 }", "TripService.cs");
 
