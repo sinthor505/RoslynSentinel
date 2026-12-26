@@ -215,7 +215,26 @@ public class ForwarderRetargetSiteTests
         var result = await RetargetOldAsync(workspace, ShapesFileName, fixups);
 
         Assert.That(result.Retargeted, Is.Empty);
-        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.ReceiverNeedsFixup));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    // A parameter of the old type is a second holder, as much as a field is.
+    [Test]
+    public async Task OldFieldAndOldParameter_LoneCandidate_SiteUnresolved()
+    {
+        var source = ShapesSource(
+            "private readonly Target _current = new Target();",
+            "public void Run(Old other) { other.M(1); }");
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, source));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.Ambiguous));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { "_current" }));
         Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
     }
 
@@ -412,7 +431,7 @@ public class ForwarderRetargetSiteTests
 
         Assert.That(result.Retargeted, Is.Empty);
         var unresolved = result.Unresolved.Single();
-        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverNeedsFixup));
         Assert.That(unresolved.IgnoredFixupKey, Is.Null);
         Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
     }
@@ -463,6 +482,7 @@ public class ForwarderRetargetSiteTests
         {
             private readonly Old _old = new Old();
             private readonly Old[] _many = new Old[1];
+            private int _next;
 
             public async Task Run()
             {
@@ -499,7 +519,7 @@ public class ForwarderRetargetSiteTests
 
         Assert.That(result.Retargeted, Is.Empty);
         var unresolved = result.Unresolved.Single();
-        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverContainsCall));
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverHasSideEffect));
         Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { receiver }));
         Assert.That(unresolved.Line, Is.EqualTo(LineOf(StaticTargetSource(receiver), ".M(1);")));
         Assert.That(unresolved.FilePath, Is.EqualTo(workspace.PathOf(ShapesFileName)));
@@ -538,6 +558,58 @@ public class ForwarderRetargetSiteTests
 
         Assert.That(result.Retargeted, Is.Empty);
         Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.NonSimpleReceiver));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    // Two holders of the old class (_old and _b) and one member of the new type: nothing says which holder _current belongs to.
+    private static string TwoOldHoldersSource() => ShapesSource(
+        "private readonly Old _b = new Old();\n            private readonly Target _current = new Target();\n            private readonly Unrelated _bService = new Unrelated();",
+        // Both holders stay referenced after the rewrite, so the cleanup removes neither holder field.
+        "public void Run() { _b.M(1); } public Old Expose() => _old; public Old ExposeOther() => _b;");
+
+    [Test]
+    public async Task TwoOldHolders_LoneCandidate_SiteUnresolvedAndUntouched()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, TwoOldHoldersSource()));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.Ambiguous));
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
+    }
+
+    [Test]
+    public async Task TwoOldHolders_LoneCandidate_FixupResolvesSite()
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, TwoOldHoldersSource()));
+        var original = workspace.ReadText(ShapesFileName);
+        var fixups = new Dictionary<string, string> { ["*"] = "_bService" };
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, fixups);
+
+        Assert.That(result.Unresolved, Is.Empty);
+        Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original.Replace("_b.M(1);", "_bService.M(1);")));
+    }
+
+    // Replacing the receiver with the target type would silently drop the write.
+    [TestCase("_many[_next++]")]
+    [TestCase("_many[--_next]")]
+    [TestCase("_many[_next += 1]")]
+    [TestCase("(_old.Child = _old)")]
+    public async Task StaticTarget_ReceiverContainsWrite_RefusedAndUntouched(string receiver)
+    {
+        using var workspace = InMemoryWorkspace.Create((ShapesFileName, StaticTargetSource(receiver)));
+        var original = workspace.ReadText(ShapesFileName);
+
+        var result = await RetargetOldAsync(workspace, ShapesFileName, null);
+
+        Assert.That(result.Retargeted, Is.Empty);
+        var unresolved = result.Unresolved.Single();
+        Assert.That(unresolved.Reason, Is.EqualTo(RetargetRefusalReason.ReceiverHasSideEffect));
+        Assert.That(unresolved.RelatedNames, Is.EqualTo(new[] { receiver }));
         Assert.That(ChangedTextOf(result, ShapesFileName, workspace), Is.EqualTo(original));
     }
 

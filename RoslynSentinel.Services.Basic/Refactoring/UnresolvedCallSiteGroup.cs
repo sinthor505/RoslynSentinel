@@ -7,8 +7,9 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// <summary>
 /// One file's unresolved call sites in a MoveMember refuse or retarget report: how many there are, why they were not retargeted,
 /// the lines they sit on, the candidate receivers found in that file and the fix the caller should apply.
+/// FixupLines are the lines holding a site a callSiteFixups entry can resolve; null means all Lines when any reason takes a fixup.
 /// </summary>
-public sealed record UnresolvedCallSiteGroup(string FilePath, int SiteCount, IReadOnlyList<UnresolvedReasonCount> Reasons, IReadOnlyList<int> Lines, IReadOnlyList<string> Candidates, string SuggestedFix);
+public sealed record UnresolvedCallSiteGroup(string FilePath, int SiteCount, IReadOnlyList<UnresolvedReasonCount> Reasons, IReadOnlyList<int> Lines, IReadOnlyList<string> Candidates, string SuggestedFix, IReadOnlyList<int>? FixupLines = null);
 
 /// <summary>A count of unresolved call sites that share one reason.</summary>
 public sealed record UnresolvedReasonCount(string Reason, int Count);
@@ -53,8 +54,9 @@ public static class UnresolvedCallSiteGroups
                     .Select(r => new UnresolvedReasonCount(r.Key, r.Count()))
                     .ToList(),
                 g.Select(s => s.Line).Distinct().OrderBy(l => l).ToList(),
-                Array.Empty<string>(),
-                suggestedFix))
+                g.Where(s => s.Reason == RetargetRefusalReason.Ambiguous).SelectMany(s => s.RelatedNames).Distinct(StringComparer.Ordinal).OrderBy(c => c, StringComparer.Ordinal).ToList(),
+                suggestedFix,
+                g.Where(s => TakesFixup(s.Reason.ToString())).Select(s => s.Line).Distinct().OrderBy(l => l).ToList()))
             .ToList();
     }
 
@@ -84,19 +86,53 @@ public static class UnresolvedCallSiteGroups
     public static string FormatLine(UnresolvedCallSiteGroup group)
     {
         var reasons = string.Join(", ", group.Reasons.Select(r => r.Reason + "=" + r.Count.ToString()));
-        // TODO: callSiteFixups keys are listed for every reason, also ones a fixup cannot resolve (ReceiverContainsCall, MethodGroup, ...).
-        var keys = string.Join(", ", group.Lines.Select(l => group.FilePath + ":" + l.ToString()));
-        var head = group.FilePath + ": " + group.SiteCount.ToString() + " site(s) (" + reasons + "); ";
-        var receiverContainsCall = nameof(RetargetRefusalReason.ReceiverContainsCall);
-        if (group.Reasons.Count > 0 && group.Reasons.All(r => r.Reason == receiverContainsCall))
+        var fixupLines = group.FixupLines ?? (group.Reasons.Any(r => TakesFixup(r.Reason)) ? group.Lines : []);
+        string Keys(IEnumerable<int> lines) => string.Join(", ", lines.Select(l => group.FilePath + ":" + l.ToString()));
+
+        var line = group.FilePath + ": " + group.SiteCount.ToString() + " site(s) (" + reasons + "); ";
+        if (fixupLines.Count == 0)
         {
-            return head + "sites: " + keys + "; a call in the receiver would be lost, the site needs a hand edit";
+            line += "sites: " + Keys(group.Lines);
         }
-        var line = head + "callSiteFixups keys: " + keys;
-        if (group.Reasons.Any(r => r.Reason == receiverContainsCall))
+        else
         {
-            line += "; ReceiverContainsCall sites take no fixup: a call in the receiver would be lost, the site needs a hand edit";
+            line += "callSiteFixups keys: " + Keys(fixupLines);
+            var otherLines = group.Lines.Except(fixupLines).ToList();
+            if (otherLines.Count > 0)
+            {
+                line += "; other sites: " + Keys(otherLines);
+            }
+
+            if (group.Candidates.Count > 0)
+            {
+                line += "; candidate receivers: " + string.Join(", ", group.Candidates);
+            }
         }
+
+        foreach (var reason in group.Reasons.Select(r => r.Reason).Where(r => !TakesFixup(r)))
+        {
+            line += "; " + reason + " sites take no fixup: " + reason switch
+            {
+                nameof(RetargetRefusalReason.ReceiverHasSideEffect) => "a call or write in the receiver would be lost, the site needs a hand edit",
+                nameof(RetargetRefusalReason.MissingAccessor) => "the property needs a propertyAccessors entry",
+                nameof(RetargetRefusalReason.OverlappingEdit) => "the site overlaps another edit of the same change",
+                _ => "the site needs a hand edit",
+            };
+        }
+
         return line;
     }
+
+    // The reasons the retargeter raises without applying any callSiteFixups entry (ForwarderSiteRetargeter); every other reason takes one.
+    private static bool TakesFixup(string reason) => reason is not (
+        nameof(RetargetRefusalReason.NonSimpleReceiver)
+        or nameof(RetargetRefusalReason.MethodGroup)
+        or nameof(RetargetRefusalReason.NameOfUse)
+        or nameof(RetargetRefusalReason.ConditionalAccess)
+        or nameof(RetargetRefusalReason.DocCommentReference)
+        or nameof(RetargetRefusalReason.InsideOldClass)
+        or nameof(RetargetRefusalReason.ReceiverNotOldClass)
+        or nameof(RetargetRefusalReason.ReceiverHasSideEffect)
+        or nameof(RetargetRefusalReason.MissingAccessor)
+        or nameof(RetargetRefusalReason.OverlappingEdit));
 }

@@ -81,7 +81,7 @@ public class UnresolvedCallSiteGroupsTests
             new[] { (nameof(RetargetRefusalReason.NoCandidateIntroducible), 1) },
         }));
         Assert.That(groups.Select(g => g.Lines.ToArray()).ToArray(), Is.EqualTo(new[] { new[] { 12 }, new[] { 10, 30 }, new[] { 3 } }));
-        Assert.That(groups.Select(g => g.Candidates.Count).ToArray(), Is.EqualTo(new[] { 0, 0, 0 }));
+        Assert.That(groups.Select(g => g.Candidates.ToArray()).ToArray(), Is.EqualTo(new[] { Array.Empty<string>(), new[] { "alpha" }, Array.Empty<string>() }));
         Assert.That(groups.Select(g => g.SuggestedFix).ToArray(), Is.EqualTo(new[] { Fix, Fix, Fix }));
     }
 
@@ -134,7 +134,7 @@ public class UnresolvedCallSiteGroupsTests
         var group = new UnresolvedCallSiteGroup(
             "src/A.cs",
             2,
-            new[] { new UnresolvedReasonCount(nameof(RetargetRefusalReason.ReceiverContainsCall), 2) },
+            new[] { new UnresolvedReasonCount(nameof(RetargetRefusalReason.ReceiverHasSideEffect), 2) },
             new[] { 4, 12 },
             Array.Empty<string>(),
             Fix);
@@ -160,5 +160,56 @@ public class UnresolvedCallSiteGroupsTests
         var line = UnresolvedCallSiteGroups.FormatLine(group);
 
         Assert.That(line, Does.Contain("callSiteFixups keys:"));
+    }
+
+    // No callSiteFixups entry is applied to a site refused for one of these reasons.
+    [TestCase(RetargetRefusalReason.MethodGroup)]
+    [TestCase(RetargetRefusalReason.NameOfUse)]
+    [TestCase(RetargetRefusalReason.ConditionalAccess)]
+    [TestCase(RetargetRefusalReason.DocCommentReference)]
+    [TestCase(RetargetRefusalReason.InsideOldClass)]
+    [TestCase(RetargetRefusalReason.ReceiverNotOldClass)]
+    [TestCase(RetargetRefusalReason.MissingAccessor)]
+    public void FormatLine_UnfixableReason_NamesSitesWithoutCallSiteFixups(RetargetRefusalReason reason)
+    {
+        var sites = new List<UnresolvedSite> { new("src/A.cs", 4, "a.Run", reason, Array.Empty<string>()) };
+
+        var line = UnresolvedCallSiteGroups.FormatLine(UnresolvedCallSiteGroups.FromRetarget(sites, Fix).Single());
+
+        Assert.That(line, Does.Not.Contain("callSiteFixups keys"));
+        Assert.That(line, Does.Contain("src/A.cs:4"));
+    }
+
+    [TestCase(RetargetRefusalReason.NoCandidateIntroducible)]
+    [TestCase(RetargetRefusalReason.Ambiguous)]
+    [TestCase(RetargetRefusalReason.HolderNotSupported)]
+    [TestCase(RetargetRefusalReason.MissingInitializerTemplate)]
+    [TestCase(RetargetRefusalReason.InitializerNotDerivable)]
+    public void FormatLine_FixableReason_ListsCallSiteFixupKey(RetargetRefusalReason reason)
+    {
+        var sites = new List<UnresolvedSite> { new("src/A.cs", 4, "a.Run()", reason, Array.Empty<string>()) };
+
+        var line = UnresolvedCallSiteGroups.FormatLine(UnresolvedCallSiteGroups.FromRetarget(sites, Fix).Single());
+
+        Assert.That(line, Does.Contain("callSiteFixups keys: src/A.cs:4"));
+    }
+
+    [Test]
+    public void FormatLine_MixedReasons_ListsFixupKeysOnlyForFixableSites()
+    {
+        var sites = new List<UnresolvedSite>
+        {
+            new("src/A.cs", 4, "a.Run()", RetargetRefusalReason.Ambiguous, Array.Empty<string>()),
+            new("src/A.cs", 12, "a.Run", RetargetRefusalReason.MethodGroup, Array.Empty<string>()),
+        };
+
+        var line = UnresolvedCallSiteGroups.FormatLine(UnresolvedCallSiteGroups.FromRetarget(sites, Fix).Single());
+
+        const string marker = "callSiteFixups keys: ";
+        Assert.That(line, Does.Contain(marker));
+        var keys = line.Substring(line.IndexOf(marker, StringComparison.Ordinal) + marker.Length).Split(';')[0];
+        Assert.That(keys, Does.Contain("src/A.cs:4"));
+        Assert.That(keys, Does.Not.Contain("src/A.cs:12"));
+        Assert.That(line, Does.Contain("src/A.cs:12"), "the site that takes no fixup is still named");
     }
 }

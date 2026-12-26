@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RetargetForwarderCallers refuses a dropped write and offers only fixups that can work - resolved (2026-12-25)
+
+RetargetForwarderCallers drops a write in a replaced receiver and offers fixups that cannot work (2026-12-25) - refuse when a replaced receiver holds an assignment or `++`/`--` (`ForwarderSiteRetargeter.RetargetSiteAsync`); list `callSiteFixups` keys only for reasons a fixup can resolve (`UnresolvedCallSiteGroup.FormatLine`); take it together with the lone-candidate entry; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: overnight batch H1 commit; ForwarderRetargetSiteTests, UnresolvedCallSiteGroupsTests (reproduced first)
+
+## Forwarder retarget refuses a lone candidate with two or more old holders - resolved (2026-12-25)
+
+Forwarder retarget refuses a lone candidate when the type has two or more old holders (2026-12-25) - decided 2026-12-25 (owner), replaces D3 of the linked plan, because the rewrite compiles against the wrong object; the site goes to `unresolved` and `callSiteFixups` can resolve it, one old holder behaves as before; `ForwarderSiteRetargeter.ResolveInstanceReceiver`; check: first reproduce with `Old _a; Old _b; New _aNew;` and `_b.Run()`; effort S - [plan](plans/closed/plan_retarget_forwarder_callers_holder_identity_fix.md)
+
+Evidence: overnight batch H1 commit; ForwarderRetargetSiteTests (reproduced first)
+
 ## RemoveFolders deletes through IFileSystem - resolved (2026-12-25)
 
 2026-12-25 08:42 Leftover of the same step: `Directory.Delete` in RemoveFolders also bypasses IFileSystem and has no TODO - plan_pwm_test_double_real_hub batch report - RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs:565

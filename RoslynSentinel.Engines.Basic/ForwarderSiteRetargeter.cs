@@ -147,11 +147,10 @@ public static class ForwarderSiteRetargeter
         if (forwarder.ReceiverKind == ForwarderReceiverKind.StaticType)
         {
             // A static forwarder needs no receiver: only the qualifier (or a bare name) is re-pointed at the target type.
-            // An instance forwarder over a static target replaces the whole receiver, so a call inside it would be lost.
-            // TODO: an assignment or ++/-- inside such a receiver is still dropped here; only calls are refused.
-            if (!forwarder.Symbol.IsStatic && memberAccess is not null && ReceiverContainsCall(model, memberAccess.Expression, cancellationToken))
+            // An instance forwarder over a static target replaces the whole receiver, so a call or a write inside it would be lost.
+            if (!forwarder.Symbol.IsStatic && memberAccess is not null && HasSideEffect(model, memberAccess.Expression, cancellationToken))
             {
-                Refuse(RetargetRefusalReason.ReceiverContainsCall, new[] { memberAccess.Expression.ToString() });
+                Refuse(RetargetRefusalReason.ReceiverHasSideEffect, new[] { memberAccess.Expression.ToString() });
                 return;
             }
 
@@ -179,7 +178,7 @@ public static class ForwarderSiteRetargeter
         string? newReceiver;
         if (IsSimpleReceiver(receiverExpression))
         {
-            newReceiver = ResolveInstanceReceiver(model, name, memberAccess, forwarder, plannedIntroductions, fixups, filePath, line, cancellationToken, out var refusal, out var relatedNames);
+            newReceiver = ResolveInstanceReceiver(model, name, memberAccess, forwarder, oldClass, plannedIntroductions, fixups, filePath, line, cancellationToken, out var refusal, out var relatedNames);
             if (newReceiver is null)
             {
                 Refuse(refusal, relatedNames);
@@ -189,9 +188,15 @@ public static class ForwarderSiteRetargeter
         else
         {
             // A cast, 'as', parentheses or '!' around a simple receiver has no side effect to lose, so a fixup may replace it; no candidate is chosen automatically.
-            if (!IsSimpleReceiver(UnwrapReceiver(receiverExpression)) || fixups.Match(filePath, line) is not { } wrappedFixup || wrappedFixup.Value == CallSiteFixupMap.NewKeyword)
+            if (!IsSimpleReceiver(UnwrapReceiver(receiverExpression)))
             {
                 Refuse(RetargetRefusalReason.NonSimpleReceiver);
+                return;
+            }
+
+            if (fixups.Match(filePath, line) is not { } wrappedFixup || wrappedFixup.Value == CallSiteFixupMap.NewKeyword)
+            {
+                Refuse(RetargetRefusalReason.ReceiverNeedsFixup);
                 return;
             }
 
@@ -329,15 +334,15 @@ public static class ForwarderSiteRetargeter
         return false;
     }
 
-    private static string? ResolveInstanceReceiver(SemanticModel model, SimpleNameSyntax name, MemberAccessExpressionSyntax memberAccess, ForwarderMethod forwarder, IReadOnlyList<IntroductionPlan> plannedIntroductions, CallSiteFixupMap fixups, string filePath, int line, CancellationToken cancellationToken, out RetargetRefusalReason refusal, out IReadOnlyList<string> relatedNames)
+    private static string? ResolveInstanceReceiver(SemanticModel model, SimpleNameSyntax name, MemberAccessExpressionSyntax memberAccess, ForwarderMethod forwarder, INamedTypeSymbol oldClass, IReadOnlyList<IntroductionPlan> plannedIntroductions, CallSiteFixupMap fixups, string filePath, int line, CancellationToken cancellationToken, out RetargetRefusalReason refusal, out IReadOnlyList<string> relatedNames)
     {
         refusal = RetargetRefusalReason.NoCandidateIntroducible;
         relatedNames = Array.Empty<string>();
 
         // The lookup position is the receiver's SpanStart, not the member name's (see the comment on lookupPosition in MemberMoveEngine.PreviewInstanceMoveCallSitesAsync).
         var candidates = ReceiverCandidateLookup.FindCandidates(model, memberAccess.Expression.SpanStart, forwarder.TargetType, cancellationToken).Select(s => s.Name).Distinct(StringComparer.Ordinal).ToList();
-        // TODO: uses the lone candidate without comparing it to the old receiver; with two old holders and one service member in the type a call is rewritten to the wrong one (plan_retarget_forwarder_callers_holder_identity_fix.md, D3).
-        if (candidates is [var onlyCandidate])
+        // A lone candidate is taken only while at most one holder of the old class is in scope; with two, nothing says which holder it belongs to.
+        if (candidates is [var onlyCandidate] && ReceiverCandidateLookup.FindCandidates(model, memberAccess.Expression.SpanStart, oldClass, cancellationToken).Count < 2)
         {
             return onlyCandidate;
         }
@@ -358,7 +363,7 @@ public static class ForwarderSiteRetargeter
             if (fixup.Value == CallSiteFixupMap.NewKeyword)
             {
                 // A "new" receiver would construct a throwaway instance per call; it is not a receiver the retarget can name.
-                refusal = RetargetRefusalReason.NonSimpleReceiver;
+                refusal = RetargetRefusalReason.ReceiverNeedsFixup;
                 return null;
             }
 
@@ -452,13 +457,15 @@ public static class ForwarderSiteRetargeter
         return invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" } && model.GetSymbolInfo(invocation, cancellationToken).Symbol is null;
     }
 
-    // A method or constructor call, or an await, anywhere inside the receiver; dropping the receiver would drop its effect.
-    private static bool ReceiverContainsCall(SemanticModel model, ExpressionSyntax receiver, CancellationToken cancellationToken)
+    // A method or constructor call, an await, an assignment or ++/-- anywhere inside the receiver; dropping the receiver would drop its effect.
+    private static bool HasSideEffect(SemanticModel model, ExpressionSyntax receiver, CancellationToken cancellationToken)
     {
         return receiver.DescendantNodesAndSelf().Any(node => node switch
         {
             InvocationExpressionSyntax invocation => !IsNameOfInvocation(model, invocation, cancellationToken),
-            BaseObjectCreationExpressionSyntax or AnonymousObjectCreationExpressionSyntax or AwaitExpressionSyntax => true,
+            BaseObjectCreationExpressionSyntax or AnonymousObjectCreationExpressionSyntax or AwaitExpressionSyntax or AssignmentExpressionSyntax => true,
+            PrefixUnaryExpressionSyntax prefix => prefix.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PreIncrementExpression) || prefix.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PreDecrementExpression),
+            PostfixUnaryExpressionSyntax postfix => postfix.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PostIncrementExpression) || postfix.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PostDecrementExpression),
             _ => false,
         });
     }
