@@ -1585,6 +1585,119 @@ public static class DataHelper
         Assert.That(_workspaceManager.Breakers.Manual.IsTripped(), Is.False);
     }
 
+    // The propagate record must carry the pre-image: without it UndoChange refuses this change, and the record then
+    // counts as a newer writer that blocks undoing the earlier change to the same file.
+    [Test, CancelAfter(60000)]
+    public async Task PropagateCt_UndoChange_RestoresFile_AndTheEarlierChangeCanThenBeUndone()
+    {
+        UseRealManager();
+        var source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+
+        public class Svc
+        {
+            public async Task RunAsync(CancellationToken cancellationToken)
+            {
+                await SaveAsync();
+            }
+
+            public async Task OtherAsync()
+            {
+                await Task.CompletedTask;
+            }
+
+            private Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        }
+        """;
+        SetSource(source, "Svc.cs");
+        var path = PathOf("Svc.cs");
+
+        // The earlier change targets another method: adding a token to RunAsync would also forward it to SaveAsync,
+        // leaving the propagation nothing to write and so nothing to undo.
+        var earlier = await _asyncifyService.AddCancellationTokenTool(
+            reason: "test message", targets: [new BatchTarget { FilePath = path, MethodNames = ["OtherAsync"] }], dryRun: false);
+        Assert.That(earlier.Succeeded, Is.EqualTo(1));
+        var afterEarlier = File.ReadAllText(path);
+        Assert.That(afterEarlier, Does.Not.Contain("SaveAsync(cancellationToken)"), "The propagation must have something left to forward.");
+
+        var propagated = await _asyncifyService.PropagateCancellationTokenTool(
+            reason: "test message", targets: [new BatchTarget { FilePath = path }]);
+        Assert.That(propagated.Succeeded, Is.EqualTo(1));
+        Assert.That(File.ReadAllText(path), Does.Contain("SaveAsync(cancellationToken)"), "The propagation must have written the file.");
+
+        await UndoAsync(propagated.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(afterEarlier));
+
+        await UndoAsync(earlier.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
+
+    // Two targets naming one file are two writes, so two record items with different written texts.
+    [Test, CancelAfter(60000)]
+    public async Task PropagateCt_TwoWritesToOneFile_UndoChangeRestoresTheOriginal()
+    {
+        UseRealManager();
+        var source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+
+        public class Svc
+        {
+            public async Task RunAsync(CancellationToken cancellationToken)
+            {
+                await SaveAsync();
+            }
+
+            public async Task RunOtherAsync(CancellationToken cancellationToken)
+            {
+                await LoadAsync();
+            }
+
+            private Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+            private Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        }
+        """;
+        SetSource(source, "Svc.cs");
+        var path = PathOf("Svc.cs");
+
+        var propagated = await _asyncifyService.PropagateCancellationTokenTool(
+            reason: "test message",
+            targets:
+            [
+                new BatchTarget { FilePath = path, MethodNames = ["RunAsync"] },
+            new BatchTarget { FilePath = path, MethodNames = ["RunOtherAsync"] },
+            ]);
+
+        Assert.That(propagated.Succeeded, Is.EqualTo(2));
+        Assert.That(File.ReadAllText(path), Does.Contain("SaveAsync(cancellationToken)").And.Contain("LoadAsync(cancellationToken)"));
+
+        await UndoAsync(propagated.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
+
+    [Test, CancelAfter(60000)]
+    public async Task ClearAsyncMigrationCandidateFlags_UndoChange_RestoresTheFlags()
+    {
+        UseRealManager();
+        SetSource(LoadListFlaggedSource);
+        var path = PathOf("RegionForm.cs");
+
+        var result = await _asyncifyService.ClearAsyncMigrationCandidateFlagsTool(reason: "test message");
+        Assert.That(File.ReadAllText(path), Does.Not.Contain("[MigrationCandidate"));
+
+        await UndoAsync(result.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(LoadListFlaggedSource));
+    }
+
+    private async Task UndoAsync(string changeId)
+    {
+        var edit = Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(_workspaceManager);
+        var undo = await edit.UndoChange(new RoslynSentinel.Common.CallContext.ToolCallReason("undo the recorded change"), changeId);
+        Assert.That(ServiceError.IsError(undo), Is.False);
+    }
+
     [Test, CancelAfter(60000)]
     public async Task Asyncify_ClientCancelAfterWrites_ReturnsSummary()
     {

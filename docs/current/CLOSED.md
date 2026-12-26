@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## PropagateCancellationToken cannot be undone - resolved (2026-12-25)
+
+PropagateCancellationToken cannot be undone (2026-12-24) - its operation record drops the pre-image the engine captured, so UndoChange refuses it and also blocks undo of earlier changes to the same files; record BeforeSource/AfterSource; `AsyncifyService.PropagateCancellationTokenCore`; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: overnight batch I2 commit; AsyncifyToolsTests PropagateCt_*Undo*, ClearAsyncMigrationCandidateFlags_UndoChange_RestoresTheFlags. Also fixed: sibling Asyncify records and the UndoChange drift check over two writes to one file
+
 ## INBOX 2026-12-25 16:02 RetryFailedChanges does not report introduced errors - resolved (2026-12-25)
 
 2026-12-25 16:02 RetryFailedChanges does not compile-check or report introduced errors, though other files may have changed since the failure; recommended: report mode (writes and lists errors), owner decision - noticed during "RetryFailedChanges can overwrite newer edits" - RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs RetryFailedChangesAsync (TODO:)

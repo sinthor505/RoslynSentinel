@@ -347,6 +347,7 @@ public class CommentingService
 
                 string? beforeSource = null;
                 applyResult.PreImages?.TryGetValue(currentFilePath, out beforeSource);
+                // TODO: these items record no AfterSource, so UndoChange cannot detect a later change to the file (no drift check).
                 foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
                 {
                     items.Add(new OperationItemRecord

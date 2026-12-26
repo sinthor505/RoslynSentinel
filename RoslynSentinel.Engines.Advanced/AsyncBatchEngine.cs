@@ -382,6 +382,14 @@ public class PropagateCtFileResult : IOperationResult
     {
         get; set;
     }
+    /// <summary>
+    /// Text the write stored for this file, copied to <c>OperationItemRecord.AfterSource</c>. Null on a dry run or a
+    /// no-op write.
+    /// </summary>
+    public string? AfterSource
+    {
+        get; set;
+    }
 }
 
 /// <summary>Specifies a file (with optional method filter) for batch CT propagation.</summary>
@@ -2315,9 +2323,11 @@ public class AsyncBatchEngine
 
                 try
                 {
-                    wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(
+                    var applied = await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { target.FilePath, updatedSource } },
-                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
+                        cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                    wrote |= WroteFiles(applied);
+                    fileResult.AfterSource = applied.WrittenTextFor(target.FilePath);
                 }
                 catch (Exception writeEx) when (writeEx is IWriteFailure)
                 {

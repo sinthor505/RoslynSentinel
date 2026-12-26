@@ -630,10 +630,14 @@ public class WorkspaceFileEditService
         try
         {
             var drifted = new List<(string Path, bool Missing)>();
-            foreach (var item in items)
+            // Items are in write order: only a file's last written text can be expected on disk.
+            var lastWrites = items
+                .Where(i => i.AfterSource is not null)
+                .GroupBy(i => i.FilePath, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.LastInOrder());
+            foreach (var item in lastWrites)
             {
-                if (item.AfterSource is null
-                    || (solutionRoot != null && !item.FilePath.StartsWith(solutionRoot, StringComparison.OrdinalIgnoreCase)))
+                if (solutionRoot != null && !item.FilePath.StartsWith(solutionRoot, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -652,7 +656,7 @@ public class WorkspaceFileEditService
 
                 if (!string.Equals(
                         NormalizeForUndoCompare(_fileSystem.ReadAllTextShared(absolute)),
-                        NormalizeForUndoCompare(item.AfterSource),
+                        NormalizeForUndoCompare(item.AfterSource!),
                         StringComparison.Ordinal))
                 {
                     drifted.Add((item.FilePath, false));

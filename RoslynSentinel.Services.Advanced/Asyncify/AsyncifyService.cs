@@ -307,11 +307,12 @@ public class AsyncifyService
             dryRun: dryRun,
             cancellationToken: cancellationToken);
 
+        ApplyChangesResult? applyResult = null;
         if (!dryRun && engineResult.Changes.Count > 0)
         {
             try
             {
-                await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -329,6 +330,8 @@ public class AsyncifyService
             Outcome = dryRun ? ItemRecordOutcome.Skipped : ItemRecordOutcome.Succeeded,
             Reason = dryRun ? $"dry_run - would remove [{r.RemovedPattern}]"
                             : $"removed [{r.RemovedPattern}]",
+            BeforeSource = applyResult?.PreImages?.GetValueOrDefault(r.FilePath),
+            AfterSource = applyResult?.WrittenTextFor(r.FilePath),
         }).ToList();
 
         _workspaceManager.Breakers.Manual.RecordBatchOutcome(
@@ -771,6 +774,7 @@ public class AsyncifyService
             throw;
         }
 
+        // TODO: a file with nothing to forward counts as Succeeded here but is a Skipped record item, so UndoChange on that changeId refuses as "a gap in what was recorded" instead of saying nothing was written.
         int succeeded = result.Applied.Count;
         int failed = result.Failed.Count;
         int skipped = result.RemainingFiles;
@@ -784,8 +788,11 @@ public class AsyncifyService
             items.Add(new OperationItemRecord
             {
                 FilePath = a.FilePath,
-                Outcome = a.TotalForwarded > 0 ? ItemRecordOutcome.Succeeded : ItemRecordOutcome.Skipped,
-                Reason = a.TotalForwarded == 0 ? "no eligible call sites" : null,
+                // A dry run wrote nothing: a Succeeded item would block undoing earlier changes to this file.
+                Outcome = !input.DryRun && a.TotalForwarded > 0 ? ItemRecordOutcome.Succeeded : ItemRecordOutcome.Skipped,
+                Reason = a.TotalForwarded == 0 ? "no eligible call sites" : input.DryRun ? "dry_run" : null,
+                BeforeSource = a.BeforeSource,
+                AfterSource = a.AfterSource,
             });
         }
         foreach (var f in result.Failed)
@@ -2092,9 +2099,10 @@ public class AsyncifyService
                     continue;
                 }
 
+                ApplyChangesResult applyResult;
                 try
                 {
-                    await _workspaceManager.ApplyProposedChangesAsync(
+                    applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                         new DocumentChangeSet { { candidate.FilePath, extractResult.UpdatedContent! } },
                         validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 }
@@ -2115,6 +2123,8 @@ public class AsyncifyService
                     MethodName = candidate.MethodName,
                     Outcome = ItemRecordOutcome.Succeeded,
                     Reason = $"phase:handler_extract -> '{newMethodName}'",
+                    BeforeSource = applyResult.PreImages?.GetValueOrDefault(candidate.FilePath),
+                    AfterSource = applyResult.WrittenTextFor(candidate.FilePath),
                 });
                 state.P0Succeeded++; state.Succeeded++;
             }
@@ -2680,7 +2690,7 @@ public class AsyncifyService
                     updatedSource = propagatedSource;
                 }
 
-                await _workspaceManager.ApplyProposedChangesAsync(
+                var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { candidate.FilePath, updatedSource } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 state.HandlerBridgedFiles.Add(candidate.FilePath);
@@ -2691,6 +2701,8 @@ public class AsyncifyService
                     MethodName = candidate.MethodName,
                     Outcome = ItemRecordOutcome.Succeeded,
                     Reason = "phase:handler_to_async",
+                    BeforeSource = applyResult.PreImages?.GetValueOrDefault(candidate.FilePath),
+                    AfterSource = applyResult.WrittenTextFor(candidate.FilePath),
                 });
                 state.P3aSucceeded++; state.Succeeded++;
             }
@@ -2796,7 +2808,7 @@ public class AsyncifyService
                     .ConvertEventHandlerCallerToAsyncVoidAsync(
                         handler.FilePath, handler.MethodName, cancellationToken: state.InnerToken);
 
-                await _workspaceManager.ApplyProposedChangesAsync(
+                var applyResult = await _workspaceManager.ApplyProposedChangesAsync(
                     new DocumentChangeSet { { handler.FilePath, handlerResult.UpdatedText } },
                     validateChanges: true, cancellationToken: state.InnerToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
                 state.HandlerConvertedFiles.Add(handler.FilePath);
@@ -2807,6 +2819,8 @@ public class AsyncifyService
                     MethodName = handler.MethodName,
                     Outcome = ItemRecordOutcome.Succeeded,
                     Reason = "phase:handler",
+                    BeforeSource = applyResult.PreImages?.GetValueOrDefault(handler.FilePath),
+                    AfterSource = applyResult.WrittenTextFor(handler.FilePath),
                 });
                 state.P3bSucceeded++; state.Succeeded++;
             }
@@ -2816,6 +2830,7 @@ public class AsyncifyService
                 _logger.LogInformation(
                     "AsyncifyCore Phase 3b: '{Method}' already async - stripping stale flag", handler.MethodName);
                 bool stripped = false;
+                // TODO: the flag-cleanup writes of this phase (and the engine's NeedsManualReview flag writes) put no pre-image in the operation record, so UndoChange cannot revert them and may refuse on drift.
                 try
                 {
                     var removeResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
@@ -3028,6 +3043,8 @@ public class AsyncifyService
                 FilePath = a.FilePath,
                 Outcome = ItemRecordOutcome.Succeeded,
                 Reason = $"phase:propagate_ct - {a.TotalForwarded} call sites forwarded",
+                BeforeSource = a.BeforeSource,
+                AfterSource = a.AfterSource,
             });
             state.P4Succeeded++; state.Succeeded++;
         }
