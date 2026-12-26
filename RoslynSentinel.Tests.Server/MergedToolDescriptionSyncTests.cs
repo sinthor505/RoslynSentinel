@@ -103,7 +103,7 @@ public class MergedToolDescriptionSyncTests
         var clauses = new (Slot Merged, Slot Source, string Name, string Value)[]
         {
             // ParameterEditTool <-> MethodSignatureTool
-            (Param(Pe, "ParameterEditTool", "operation"), Param(Sig, "MethodSignatureTool", "operation"), nameof(ToolParams.RemoveLastParameter), ToolParams.RemoveLastParameter),
+            (Param(Pe, "ParameterEditTool", "operation"), Param(Sig, "MethodSignatureTool", "operation"), nameof(ToolParams.RemoveNamedParameter), ToolParams.RemoveNamedParameter),
             (Param(Pe, "ParameterEditTool", "defaultValue"), Param(Sig, "MethodSignatureTool", "defaultValue"), nameof(ToolParams.DefaultValueLead), ToolParams.DefaultValueLead),
             (Param(Pe, "ParameterEditTool", "defaultValue"), Param(Sig, "MethodSignatureTool", "defaultValue"), nameof(ToolParams.DefaultValueTail), ToolParams.DefaultValueTail),
             (Param(Pe, "ParameterEditTool", "nullDefault"), Param(Sig, "MethodSignatureTool", "nullDefault"), nameof(ToolParams.NullDefaultLead), ToolParams.NullDefaultLead),

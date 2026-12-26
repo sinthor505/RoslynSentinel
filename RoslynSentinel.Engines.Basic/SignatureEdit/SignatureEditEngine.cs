@@ -591,7 +591,7 @@ public class SignatureEditEngine
     /// <summary>
     /// Appends a parameter to a method's parameter list. The new parameter always goes last ->
     /// this keeps every existing positional call site valid without rewriting it, so unlike
-    /// RemoveMethodParameterAsync there is no call-site safety analysis to do: an added parameter
+    /// ChangeSignatureEngine.RemoveParameterAsync there is no call-site safety analysis to do: an added parameter
     /// with no default is required at every call site (an intentional break the caller opted
     /// into, same as ConstructorParameter's add), while an added parameter with a default is
     /// backward-compatible with zero call-site changes.
@@ -658,154 +658,6 @@ public class SignatureEditEngine
             FilePath = filePath,
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, methodDecl, newMethodDecl, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken),
             Message = $"// paramName='{paramName}'"
-        };
-    }
-
-    /// <summary>
-    /// Removes a method's last parameter and drops the matching trailing argument from every
-    /// simple-positional call site so ValidateAndApplyAsync compiles the real post-removal state
-    /// (a declaration-only edit would let a still-passing caller slip past validation, since
-    /// validation only recompiles files present in the changeset). Restricted to the last
-    /// parameter deliberately: removing any other position would require reordering every
-    /// remaining positional argument at every call site, which reintroduces the same
-    /// named-argument/params-expansion ambiguity ChangeSignatureAsync already has to skip around ->
-    /// here a skip can't be tolerated (see above), so those cases are refused outright instead of
-    /// silently left broken.
-    /// </summary>
-    public async Task<DocumentEditResult> RemoveMethodParameterAsync(FilePathWrapper filePath, string methodName, string paramName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
-    {
-        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = DocumentLookup.RequireDocument(solution, filePath);
-
-        var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var sourceText = await document.GetTextAsync(cancellationToken);
-        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        if (root == null || sourceText == null || semanticModel == null)
-        {
-            throw new InvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
-        }
-
-        MemberDeclarationSyntax? memberNode;
-        var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
-            .Where(c => c.Kind == CandidateKind.Method).ToList();
-        memberNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
-
-        if (memberNode is not MethodDeclarationSyntax methodDecl)
-        {
-            throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
-        }
-
-        var parameters = methodDecl.ParameterList.Parameters;
-        if (parameters.Count == 0)
-        {
-            throw new NotFoundException($"Cannot edit: '{methodName}' has no parameters.", MissingTargetKinds.Parameter, paramName);
-        }
-
-        var lastParam = parameters[^1];
-        if (lastParam.Identifier.Text != paramName)
-        {
-            throw new TargetIneligibleException($"Cannot remove '{paramName}': only the last parameter of a method can be removed this way (currently '{lastParam.Identifier.Text}') - removing an earlier parameter would require reordering every call site's remaining positional arguments, which cannot always be done safely.");
-        }
-
-        var targetParamCount = parameters.Count;
-
-        // Single pass: every edit in a file (the declaration and all call sites) is collected from ONE root per file
-        // path and applied with one ReplaceNodes, so no edit can shift the span of another (the old code re-parsed the
-        // half-edited text and looked call sites up by their ORIGINAL span, which missed after the first edit).
-        // The declaration's file is keyed by the document's own FilePath (not the caller-supplied filePath, which may be
-        // a bare file name) so call sites in the same file land on the same entry.
-        FilePathWrapper declPath = document.FilePath ?? filePath;
-        var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
-        var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
-        var editNodesByPath = new Dictionary<FilePathWrapper, List<SyntaxNode>> { [declPath] = [methodDecl] };
-
-        var symbol = semanticModel.GetDeclaredSymbol(methodDecl, cancellationToken) as IMethodSymbol;
-        if (symbol != null)
-        {
-            var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
-            foreach (var reference in references)
-            {
-                foreach (var location in reference.Locations)
-                {
-                    if (location.IsImplicit || location.Document?.FilePath == null)
-                    {
-                        continue;
-                    }
-
-                    var refDoc = location.Document;
-                    FilePathWrapper refPath = refDoc.FilePath!;
-                    if (!rootByPath.TryGetValue(refPath, out var refRoot))
-                    {
-                        var loaded = await refDoc.GetSyntaxRootAsync(cancellationToken);
-                        if (loaded == null)
-                        {
-                            continue;
-                        }
-
-                        refRoot = loaded;
-                        rootByPath[refPath] = refRoot;
-                        documentByPath[refPath] = refDoc;
-                        editNodesByPath[refPath] = [];
-                    }
-
-                    var span = location.Location.SourceSpan;
-                    var refLineNumber = refRoot.SyntaxTree.GetLineSpan(span, cancellationToken: cancellationToken).StartLinePosition.Line + 1;
-                    var token = refRoot.FindToken(span.Start);
-                    // The reference must lie inside the invocation's callee expression; otherwise `Wrap(Compute)` (a method
-                    // group argument) would match the enclosing Wrap(...) call and silently drop ITS last argument.
-                    var invocation = token.Parent?.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault(i => i.Expression.Span.Contains(span));
-                    if (invocation == null)
-                    {
-                        throw new TargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} is not a simple invocation expression (e.g. method group or delegate conversion) - cannot safely update it.");
-                    }
-
-                    var args = invocation.ArgumentList.Arguments;
-                    if (args.Any(a => a.NameColon != null))
-                    {
-                        throw new TargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} uses named arguments - cannot safely update it.");
-                    }
-
-                    if (args.Count != targetParamCount)
-                    {
-                        // Caller already omits this parameter (relying on its default) or the
-                        // invocation doesn't reach it (e.g. params expansion) -> either way there's
-                        // no trailing argument here that corresponds to the removed parameter, so
-                        // this call site needs no edit and stays valid as-is.
-                        continue;
-                    }
-
-                    if (!editNodesByPath[refPath].Contains(invocation))
-                    {
-                        editNodesByPath[refPath].Add(invocation);
-                    }
-                }
-            }
-        }
-
-        var result = new DocumentChangeSet();
-        foreach (var (path, nodes) in editNodesByPath)
-        {
-            var fileDocument = documentByPath[path];
-            var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => (rewritten switch
-            {
-                MethodDeclarationSyntax m => (SyntaxNode)m.WithParameterList(m.ParameterList.WithParameters(SyntaxFactory.SeparatedList(m.ParameterList.Parameters.Take(targetParamCount - 1))).WithAdditionalAnnotations(Formatter.Annotation)),
-                InvocationExpressionSyntax i => i.WithArgumentList(i.ArgumentList.WithArguments(SyntaxFactory.SeparatedList(i.ArgumentList.Arguments.Take(targetParamCount - 1))).WithAdditionalAnnotations(Formatter.Annotation)),
-                _ => rewritten
-            }));
-            // Span-scoped format + line-level EOL restore: untouched lines keep their own terminator, changed lines take the dominant EOL.
-            var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(fileDocument, newRoot, await _workspaceManager.ResolveEolAsync(fileDocument, cancellationToken), cancellationToken);
-            var updatedText = (await formatted.GetTextAsync(cancellationToken)).ToString();
-            result[path.Equals(declPath) ? filePath : path] = updatedText;
-        }
-
-        return new DocumentEditResult
-        {
-            Outcome = EditOutcome.Modified,
-            FilePath = filePath,
-            UpdatedText = result[filePath],
-            Changes = result,
-            Message = $"// paramName='{paramName}', callSitesUpdated='{result.Count - 1}'"
         };
     }
 
@@ -1205,7 +1057,7 @@ public class SignatureEditEngine
     }
 
     /// <summary>The same check over explicit scopes (a primary constructor's parameters are in scope in the whole type declaration). No scopes means no uses. A use <paramref name="isDropped"/> accepts is not counted.</summary>
-    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken, Func<SyntaxNode, bool>? isDropped = null)
+    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken, Func<SyntaxNode, bool>? isDropped = null, bool singleRemoval = false)
     {
         if (scopes.Count == 0)
         {
@@ -1253,7 +1105,10 @@ public class SignatureEditEngine
 
             var shown = string.Join(", ", lines.Take(10).Select(line => $"{fileName}:{line}"));
             var more = lines.Count > 10 ? $" and {lines.Count - 10} more" : string.Empty;
-            messages.Add($"Cannot remove parameter '{name}' (originalIndex {index}): the body still uses it at {shown}{more}. Options: keep it by listing {{originalIndex: {index}}} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first.");
+            var options = singleRemoval
+                ? "keep the parameter, or remove its uses from the body first."
+                : $"keep it by listing {{originalIndex: {index}}} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first.";
+            messages.Add($"Cannot remove parameter '{name}' (originalIndex {index}): the body still uses it at {shown}{more}. Options: {options}");
         }
 
         return messages.Count == 0 ? null : string.Join(" ", messages);

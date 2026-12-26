@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.Vocabulary;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
@@ -254,8 +255,51 @@ public class ChangeSignatureEngine
         return (null, primaryType);
     }
 
-    // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
-    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null, RenamedSignatureRequest? renamedBase = null)
+    /// <summary>
+    /// Removes one parameter of a method, by name, at any position: ChangeSignatureAsync with the old signature removed and every
+    /// other parameter kept in order. Unlike ChangeSignatureAsync it may remove the only parameter. Methods only, not constructors.
+    /// </summary>
+    public async Task<ChangeSignatureResult> RemoveParameterAsync(FilePathWrapper filePath, string methodName, string paramName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    {
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root)
+        {
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
+        }
+
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
+            .Where(c => c.Kind == CandidateKind.Method).ToList();
+        var node = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (all, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(all, matches, failureMode), filePath: filePath.ToString())?.Node;
+        if (node is not MethodDeclarationSyntax methodDecl)
+        {
+            throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
+        }
+
+        var names = methodDecl.ParameterList.Parameters.Select(p => p.Identifier.ValueText).ToList();
+        if (names.Count == 0)
+        {
+            throw new NotFoundException($"Cannot remove '{paramName}': '{methodName}' declares no parameters. Nothing was changed.", MissingTargetKinds.Parameter, paramName);
+        }
+
+        var index = names.IndexOf(paramName.TrimStart('@'));
+        if (index < 0)
+        {
+            throw DeclarationNotFound.NotFound($"'{methodName}' declares no parameter named '{paramName}' (declared: {string.Join(", ", names)}). Nothing was changed.", "parameter", nameof(paramName), paramName, names, filePath.ToString(), MissingTargetKinds.Parameter, paramName, includeOutlineCall: false);
+        }
+
+        var kept = Enumerable.Range(0, names.Count).Where(i => i != index).Select(i => (SignatureParameterSpec)new ExistingParameterSpec(i)).ToList();
+        return await ChangeSignatureCoreAsync(filePath, methodName, kept, contextSnippet, lineBefore, lineAfter, cancellationToken, ChangeSignatureOldSignature.remove, null, null, null, singleRemoval: true);
+    }
+
+    public Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null, RenamedSignatureRequest? renamedBase = null) =>
+        ChangeSignatureCoreAsync(filePath, methodName, parameters, contextSnippet, lineBefore, lineAfter, cancellationToken, oldSignature, containerName, signatureEntry, renamedBase, singleRemoval: false);
+
+    // singleRemoval: the request is RemoveParameterAsync's, so an empty parameter list is allowed and refusals do not name ChangeSignature's parameter list.
+    // TODO: a removed parameter's <param> doc tag is left behind (CS1572 where doc warnings are on); only the rename stage removes tags.
+    private async Task<ChangeSignatureResult> ChangeSignatureCoreAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, ChangeSignatureOldSignature oldSignature, string? containerName, string? signatureEntry, RenamedSignatureRequest? renamedBase, bool singleRemoval)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
         // written, so a dry run and the real apply (same planning pass) report the same outcome.
@@ -267,9 +311,9 @@ public class ChangeSignatureEngine
         var declaredParameterList = target.DeclaredParameterList;
         var declaredSymbol = target.DeclaredSymbol;
 
-        var parameterCheck = PreValidateParameters(target, methodName, parameters);
+        var parameterCheck = PreValidateParameters(target, methodName, parameters, singleRemoval);
 
-        var hierarchyContext = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, cancellationToken);
+        var hierarchyContext = await ResolveHierarchyAsync(target, parameterCheck, filePath, methodName, renamedBase, singleRemoval, cancellationToken);
         var declPath = hierarchyContext.DeclPath;
         var changedDeclarations = hierarchyContext.ChangedDeclarations;
         var rootByPath = hierarchyContext.RootByPath;
@@ -554,7 +598,7 @@ public class ChangeSignatureEngine
     }
 
     /// <summary>Phase C of ChangeSignatureAsync: pre-validate the request against the target's parameters; a refusal is thrown (TargetIneligible).</summary>
-    private static ParameterCheck PreValidateParameters(TargetResolution target, string methodName, IReadOnlyList<SignatureParameterSpec> parameters)
+    private static ParameterCheck PreValidateParameters(TargetResolution target, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, bool singleRemoval)
     {
         var originalParams = target.DeclaredParameterList.Parameters.ToList();
         if (target.MethodDecl is ConstructorDeclarationSyntax staticConstructor && staticConstructor.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -568,7 +612,7 @@ public class ChangeSignatureEngine
             throw new TargetIneligibleException($"'{methodName}' declares no parameters, and ChangeSignature cannot add a parameter to a parameterless method. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
 
-        if (parameters.Count == 0)
+        if (parameters.Count == 0 && !singleRemoval)
         {
             throw new TargetIneligibleException("The parameters list is empty, and ChangeSignature does not remove every parameter in one call. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
@@ -584,7 +628,7 @@ public class ChangeSignatureEngine
     }
 
     /// <summary>Phase D of ChangeSignatureAsync: find every declaration of the hierarchy and load their roots; a removed parameter a body still uses is thrown (TargetIneligible).</summary>
-    private async Task<HierarchyContext> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
+    private async Task<HierarchyContext> ResolveHierarchyAsync(TargetResolution target, ParameterCheck check, FilePathWrapper filePath, string methodName, RenamedSignatureRequest? renamedBase, bool singleRemoval, CancellationToken cancellationToken)
     {
         // Every declaration the new parameter list is written to: the target's own, plus its overrides, base declarations, interface members and implementations.
         var hierarchy = await ChangeSignatureHierarchy.FindAsync(target.Solution, target.DeclaredSymbol, cancellationToken);
@@ -615,7 +659,7 @@ public class ChangeSignatureEngine
         }
 
         // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
-        RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, check.ExistingIndexes, methodName, renamedBase, cancellationToken);
+        RequireRemovedParametersUnused(declarations, modelByPath, changedDeclarations, check.ExistingIndexes, methodName, renamedBase, singleRemoval, cancellationToken);
 
         return new HierarchyContext(declPath, declarations, changedDeclarations, rootByPath, documentByPath, modelByPath);
     }
@@ -1704,12 +1748,12 @@ public class ChangeSignatureEngine
         return string.Join("; ", lines);
     }
 
-    private static void RequireRemovedParametersUnused(IReadOnlyList<HierarchyDeclaration> declarations, IReadOnlyDictionary<FilePathWrapper, SemanticModel> modelByPath, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changedDeclarations, IReadOnlyCollection<int> existingIndexes, string methodName, RenamedSignatureRequest? renamedBase, CancellationToken cancellationToken)
+    private static void RequireRemovedParametersUnused(IReadOnlyList<HierarchyDeclaration> declarations, IReadOnlyDictionary<FilePathWrapper, SemanticModel> modelByPath, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changedDeclarations, IReadOnlyCollection<int> existingIndexes, string methodName, RenamedSignatureRequest? renamedBase, bool singleRemoval, CancellationToken cancellationToken)
     {
         foreach (var declaration in declarations)
         {
             var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
-            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
+            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken, singleRemoval) is { } removedParameterStillUsed)
             {
                 throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
             }

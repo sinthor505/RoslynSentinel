@@ -42,7 +42,7 @@ public class ParameterEditTools
     public Task<object> ParameterEditTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Required params per operation. " +
-            "method: filePath+methodName+action; remove " + ToolParams.RemoveLastParameter + " it refuse. " +
+            "method: filePath+methodName+action; remove " + ToolParams.RemoveNamedParameter + " it refuse. " +
             "constructor: filePath+className+action; add creates a private readonly field, parameter and body assignment (and the constructor if none exists); " +
             "remove deletes the parameter and its assignment, and the backing field only if nothing else in the class uses it; fieldName and callSiteFixups are constructor-only.")]
         [Consumes(DataTag.Action, required: true)] ParameterEditOperation operation,

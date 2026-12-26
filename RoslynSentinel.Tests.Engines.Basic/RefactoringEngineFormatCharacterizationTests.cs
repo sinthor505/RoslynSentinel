@@ -19,7 +19,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// Byte-exact pins for span-scoped <c>Formatter.FormatAsync(doc, annotation)</c> sites routed onto
 /// <c>RoslynFormattingHelper.FormatAnnotatedSpansAsync</c>:
 /// <c>ConstructorCallSiteFinder.ApplyAsync</c> (driven through <c>MemberRefactoringEngine.AddConstructorParameterWithCallSitesAsync</c>),
-/// <c>MemberRefactoringEngine.RemoveMethodParameterAsync</c> (the InlineVariable usage-replacement site is pinned in
+/// <c>ChangeSignatureEngine.RemoveParameterAsync</c> (the InlineVariable usage-replacement site is pinned in
 /// Tests.Engines.Advanced, InlineVariableFormatCharacterizationTests). The source carries irregular spacing, comments and blank lines
 /// in code the engine does not touch, so a regression that formats the whole document shows up as a diff. Written
 /// against the unmodified calls (plain <c>Formatter.FormatAsync(doc, annotation)</c>). The CRLF tests are
@@ -197,7 +197,16 @@ public class RefactoringEngineFormatCharacterizationTests
 
     // Mixed-EOL cascade tests live at the end of the file (C5c-2).
 
-    // ================================================================ MemberRefactoringEngine.RemoveMethodParameterAsync
+    // ================================================================ ChangeSignatureEngine.RemoveParameterAsync
+
+    // Removes 'b' from Compute in Test.cs and returns the one changed file's text.
+    private async Task<string> RemoveParameterBAsync()
+    {
+        var engine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<ChangeSignatureEngine>(_workspaceManager);
+        var result = await engine.RemoveParameterAsync("Test.cs", "Compute", "b");
+        Assert.That(result.Changes, Has.Count.EqualTo(1));
+        return result.Changes.Values.Single();
+    }
 
     private static string[] RemoveParamInput() =>
     [
@@ -247,10 +256,9 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(crlf, RemoveParamInput())));
 
-        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var updated = await RemoveParameterBAsync();
 
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Is.EqualTo(Src(crlf, RemoveParamExpected())));
+        Assert.That(updated, Is.EqualTo(Src(crlf, RemoveParamExpected())));
     }
 
     [Test]
@@ -258,9 +266,9 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(false, RemoveParamInput())));
 
-        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var updated = await RemoveParameterBAsync();
 
-        Assert.That(result.UpdatedText, Does.Not.Contain("\r"));
+        Assert.That(updated, Does.Not.Contain("\r"));
     }
 
     [Test]
@@ -268,9 +276,9 @@ public class RefactoringEngineFormatCharacterizationTests
     {
         SetFiles(("Test.cs", Src(true, RemoveParamInput())));
 
-        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var updated = await RemoveParameterBAsync();
 
-        Assert.That(result.UpdatedText.Replace("\r\n", ""), Does.Not.Contain("\n"));
+        Assert.That(updated.Replace("\r\n", ""), Does.Not.Contain("\n"));
     }
 
     // Stray CRLF on: the field line right before the rewritten method (formatter-owned line break), a line in the
@@ -284,9 +292,9 @@ public class RefactoringEngineFormatCharacterizationTests
         _workspaceManager.EolModeOverride = EolMode.Lf;
         SetFiles(("Test.cs", WithStrayCrlf(Src(false, RemoveParamInput()), anchor)));
 
-        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var updated = await RemoveParameterBAsync();
 
-        Assert.That(result.UpdatedText, Is.EqualTo(WithStrayCrlf(Src(false, RemoveParamExpected()), anchor)));
+        Assert.That(updated, Is.EqualTo(WithStrayCrlf(Src(false, RemoveParamExpected()), anchor)));
     }
 
     // The mirror shape: a CRLF document with one bare-LF terminator. The LF sits on an UNCHANGED line (the blank line
@@ -308,10 +316,9 @@ public class RefactoringEngineFormatCharacterizationTests
         static string WithBareLfAtEnd(string anchor) => anchor.Substring(0, anchor.Length - 2) + "\n";
         SetFiles(("Test.cs", input.Replace(inputAnchor, WithBareLfAtEnd(inputAnchor))));
 
-        var result = await _signatureEditEngine.RemoveMethodParameterAsync("Test.cs", "Compute", "b");
+        var updated = await RemoveParameterBAsync();
 
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Is.EqualTo(expected.Replace(expectedAnchor, WithBareLfAtEnd(expectedAnchor))));
+        Assert.That(updated, Is.EqualTo(expected.Replace(expectedAnchor, WithBareLfAtEnd(expectedAnchor))));
     }
 
     // ================================================================ C5c-2: constructor cascade mixed EOL

@@ -3752,7 +3752,8 @@ public class Calc
 
         var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
-            await _signatureEditEngine.RemoveMethodParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
+            var engine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<global::RoslynSentinel.Engines.Basic.SignatureEdit.ChangeSignatureEngine>(_workspaceManager);
+            await engine.RemoveParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));

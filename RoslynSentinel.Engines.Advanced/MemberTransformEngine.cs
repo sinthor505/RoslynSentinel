@@ -122,7 +122,7 @@ public class MemberTransformEngine
         RequirePropertyShape(methodNode, symbol);
         await RequireNoDependentDeclarationsAsync(symbol, solution, cancellationToken);
 
-        // Same single-pass shape as SignatureEditEngine.RemoveMethodParameterAsync: all edits of a file are collected
+        // Same single-pass shape as ChangeSignatureEngine: all edits of a file are collected
         // against one root and applied by one ReplaceNodes, so no edit shifts another's span.
         FilePathWrapper declPath = document.FilePath ?? filePath;
         var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root! };

@@ -178,8 +178,8 @@ public static class ToolParams
         "Overrides the derived field name (_camelCase); paramName and its underscore-prefixed form both resolve to '_paramName'.";
 
     // operation: the remove clause, followed by " the operation refuse." (MethodSignature) or " it refuse." (ParameterEdit).
-    public const string RemoveLastParameter =
-        "removes only the LAST parameter, so paramName must match it; positional call sites are updated, but named-argument call sites make";
+    public const string RemoveNamedParameter =
+        "removes the parameter paramName at any position, with its argument at every call site (overrides and interface members change together); a call that cannot be rewritten (method group) or a body still using it makes";
 
     // operation/action: the two params-modifier values of MethodSignature and ParameterEdit.
     public const string ParamsModifierActions =

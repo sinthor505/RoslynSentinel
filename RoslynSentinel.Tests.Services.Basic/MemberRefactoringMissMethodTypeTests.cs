@@ -101,7 +101,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That((read.StartLine, read.EndLine), Is.EqualTo(((int?)5, (int?)5)));
     }
 
-    // ---- MethodSignature add / remove: AddMethodParameterAsync, RemoveMethodParameterAsync ----
+    // ---- MethodSignature add / remove: AddMethodParameterAsync, RemoveParameterAsync ----
 
     [Test]
     [Category("RefactoringSignatureTools")]

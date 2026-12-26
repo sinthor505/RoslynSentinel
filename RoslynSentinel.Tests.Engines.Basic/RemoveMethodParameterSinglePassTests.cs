@@ -6,13 +6,14 @@ using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// MemberRefactoringEngine.RemoveMethodParameterAsync used to edit the declaration first and then re-locate each call
-// site in the half-edited text by its ORIGINAL span, which missed after any earlier edit to the same file. It now
-// collects every edit (declaration + call sites) from one root per file and applies them with one ReplaceNodes. These
-// tests drive the engine directly (no tool layer) and assert on DocumentEditResult.Changes.
+// A remove once edited the declaration first and then re-located each call site in the half-edited text by its ORIGINAL
+// span, which missed after any earlier edit to the same file. ChangeSignatureEngine.RemoveParameterAsync collects every
+// edit (declaration + call sites) from one root per file and applies them with one ReplaceNodes. These tests drive the
+// engine directly (no tool layer) and assert on ChangeSignatureResult.Changes.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("RefactoringSignatureTools")]
@@ -21,21 +22,21 @@ public class RemoveMethodParameterSinglePassTests
     private const string TargetPath = "N/Target.cs";
     private const string CallerPath = "N/Caller.cs";
 
-    private static SignatureEditEngine BuildEngine(IWorkspaceManager workspaceManager)
+    private static ChangeSignatureEngine BuildEngine(IWorkspaceManager workspaceManager)
     {
-        return TestTools.Create<SignatureEditEngine>(workspaceManager);
+        return TestTools.Create<ChangeSignatureEngine>(workspaceManager);
     }
 
-    private static async Task<(DocumentEditResult Result, InMemoryWorkspace Workspace)> RemoveAsync(params (string RelativePath, string Content)[] files)
+    private static async Task<(ChangeSignatureResult Result, InMemoryWorkspace Workspace)> RemoveAsync(params (string RelativePath, string Content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
         var engine = BuildEngine(workspace.Manager);
         var path = workspace.Manager.ResolveFromWire(workspace.PathOf(TargetPath));
-        var result = await engine.RemoveMethodParameterAsync(path, "Compute", "second");
+        var result = await engine.RemoveParameterAsync(path, "Compute", "second");
         return (result, workspace);
     }
 
-    private static string TextOf(DocumentEditResult result, InMemoryWorkspace workspace, string relativePath)
+    private static string TextOf(ChangeSignatureResult result, InMemoryWorkspace workspace, string relativePath)
         => result.Changes[workspace.Manager.ResolveFromWire(workspace.PathOf(relativePath))];
 
     [Test]
@@ -55,7 +56,7 @@ public class RemoveMethodParameterSinglePassTests
         var (result, workspace) = await RemoveAsync((TargetPath, source));
         using (workspace)
         {
-            Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
+            Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(result.Changes, Has.Count.EqualTo(1));
             var text = TextOf(result, workspace, TargetPath);
             Assert.That(text, Does.Contain("Compute(int first)"));
@@ -83,7 +84,7 @@ public class RemoveMethodParameterSinglePassTests
         var (result, workspace) = await RemoveAsync((TargetPath, source));
         using (workspace)
         {
-            Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
+            Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(result.Changes, Has.Count.EqualTo(1));
             var text = TextOf(result, workspace, TargetPath);
             Assert.That(text, Does.Contain("Compute(int first)"));
@@ -119,7 +120,7 @@ public class RemoveMethodParameterSinglePassTests
         var (result, workspace) = await RemoveAsync((TargetPath, target), (CallerPath, caller));
         using (workspace)
         {
-            Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
+            Assert.That(result.SkippedCallSites, Is.Empty);
             Assert.That(result.Changes, Has.Count.EqualTo(2));
             Assert.That(TextOf(result, workspace, TargetPath), Does.Contain("Compute(int first)"));
             var callerText = TextOf(result, workspace, CallerPath);
@@ -148,7 +149,7 @@ public class RemoveMethodParameterSinglePassTests
         var (result, workspace) = await RemoveAsync((TargetPath, source));
         using (workspace)
         {
-            Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
+            Assert.That(result.SkippedCallSites, Is.Empty);
             var text = TextOf(result, workspace, TargetPath);
             Assert.That(text, Does.Contain("Compute(int first)"));
             Assert.That(text, Does.Contain("Compute(first - 1)"));
@@ -179,10 +180,10 @@ public class RemoveMethodParameterSinglePassTests
 
         var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
-            await engine.RemoveMethodParameterAsync(path, "Compute", "second");
+            await engine.RemoveParameterAsync(path, "Compute", "second");
         });
-        Assert.That(ex.Message, Does.Contain("Cannot remove 'second': call site at"));
-        Assert.That(ex.Message, Does.Contain("is not a simple invocation expression"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(ex.StructuredDetail, Is.Not.Null, "the skipped method-group site is reported");
         Assert.That(workspace.ReadText(TargetPath), Is.EqualTo(before), "a refused removal must not write");
     }
 
@@ -209,7 +210,7 @@ public class RemoveMethodParameterSinglePassTests
         var (result, workspace) = await RemoveAsync((TargetPath, target), (CallerPath, caller));
         using (workspace)
         {
-            Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), result.Message);
+            Assert.That(result.SkippedCallSites, Is.Empty);
             var callerText = TextOf(result, workspace, CallerPath);
             Assert.That(callerText, Does.Contain("t.Compute(1)"));
             Assert.That(callerText, Does.Not.Contain("\r"), "an LF call-site file must stay LF (Formatter output is platform EOL)");

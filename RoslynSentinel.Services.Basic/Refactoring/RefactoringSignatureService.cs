@@ -47,6 +47,7 @@ public class RefactoringSignatureService
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
+    private readonly ChangeSignatureEngine _changeSignatureEngine;
 
     public RefactoringSignatureService(
         BasicRefactoringEngine refactoringEngine,
@@ -55,8 +56,10 @@ public class RefactoringSignatureService
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
         ILogger logger,
-        ValidateAndApplyService validateAndApply)
+        ValidateAndApplyService validateAndApply,
+        ChangeSignatureEngine? changeSignatureEngine = null)
     {
+        _changeSignatureEngine = changeSignatureEngine ?? new ChangeSignatureEngine(workspaceManager);
         _refactoringEngine = refactoringEngine;
         _signatureEditEngine = signatureEditEngine;
         _workspaceManager = workspaceManager;
@@ -467,21 +470,20 @@ public class RefactoringSignatureService
         }
         else
         {
-            DocumentEditResult updated;
             if (operation == MethodParameterAction.add)
             {
-                updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName!, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
+                var updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName!, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
                 changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             }
             else
             {
-                updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName!, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                changes = updated.Changes;
+                var removed = await _changeSignatureEngine.RemoveParameterAsync(filePathResolved, methodName, paramName!, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                changes = removed.Changes;
             }
 
             description = operation == MethodParameterAction.add
                 ? $"Added parameter '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' to '{methodName}' in {Path.GetFileName(filePathResolved)}."
-                : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, updating {changes.Count - 1} call site(s).";
+                : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, changing {changes.Count - 1} other file(s).";
             if (!autoStage)
             {
                 return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false));

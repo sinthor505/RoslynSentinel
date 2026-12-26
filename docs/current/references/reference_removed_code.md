@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SignatureEditEngine.RemoveMethodParameterAsync
+- Removed: 2026-12-25
+- Was: `RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs`
+- Did: removed only the last parameter of one method declaration and the trailing argument of simple positional calls; refused named-argument and method-group sites.
+- Why removed: `ChangeSignatureEngine.RemoveParameterAsync` (ChangeSignature with the old signature removed) handles any position, named and reduced extension calls, and hierarchies.
+- Bring back if: a removal must edit the one declaration without following overrides and interface members.
+- Last commit containing it: 901af792b
+
 ### ValidateAndApplyService tryAutoCorrect hook
 - Removed: 2026-12-25
 - Was: `RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs` (parameter `tryAutoCorrect` and private `TryAutoCorrectAsync`)

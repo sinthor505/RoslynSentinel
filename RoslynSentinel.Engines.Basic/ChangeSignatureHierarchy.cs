@@ -146,7 +146,7 @@ internal static class ChangeSignatureHierarchy
     /// The removed-parameter-still-used refusal for one declaration (its body, expression body and constructor initializer; the whole
     /// type for a primary constructor). A use inside an argument that this change drops from a call to a changed declaration does not count.
     /// </summary>
-    internal static string? RemovedParameterUseRefusal(HierarchyDeclaration declaration, SemanticModel model, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
+    internal static string? RemovedParameterUseRefusal(HierarchyDeclaration declaration, SemanticModel model, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken, bool singleRemoval = false)
     {
         var scopes = new List<SyntaxNode>();
         switch (declaration.ParameterList.Parent)
@@ -174,7 +174,7 @@ internal static class ChangeSignatureHierarchy
         }
 
         return SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed(model, scopes, declaration.ParameterList.Parameters.ToList(), keptIndexes, methodName, cancellationToken,
-            use => IsInDroppedArgument(use, model, changed, keptIndexes, cancellationToken));
+            use => IsInDroppedArgument(use, model, changed, keptIndexes, cancellationToken), singleRemoval);
     }
 
     private static bool IsInDroppedArgument(SyntaxNode use, SemanticModel model, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyCollection<int> keptIndexes, CancellationToken cancellationToken)

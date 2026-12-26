@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MethodSignature(remove) uses the ChangeSignature engine - resolved (2026-12-25)
+
+`MethodSignature(remove)` uses the `ChangeSignature` engine (2026-12-25) - decided 2026-12-25 (owner): route it through `ChangeSignatureEngine.ChangeSignatureAsync` with the old signature removed and delete `SignatureEditEngine.RemoveMethodParameterAsync` (one production caller), so any position and named-argument callers work; check: first a test for an extension method called as `x.Ext(a, b)`, whose call the old code appears to skip without an error (read in source, not reproduced); effort M - [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)
+
+Evidence: overnight batch I4 commit; MethodSignatureCallSiteTests. The extension call was skipped as described, but the compile gate refused with CS1501, so it was not silent
+
 ## INBOX 2026-12-25 17:49 MoveAllTypesToFiles ambiguous retry names filePath - resolved (2026-12-25)
 
 2026-12-25 17:49 MoveAllTypesToFiles ambiguous bare-name refusal says "as filePath" but the parameter is target - noticed during batch H4 - RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs MoveAllTypesToFilesTool (TODO:), text in DocumentLookup
