@@ -904,7 +904,7 @@ public class WholeFileWriteService
                 return impact;
             }
 
-            // Facts and options only: each group names the file its errors bind to; the outside group is one v1 bucket.
+            // Facts and options only. A file already in moves is never offered for adding: its first error is the block reason.
             var builder = new System.Text.StringBuilder(impact.Text ?? string.Empty);
             foreach (var group in setGroups)
             {
@@ -913,8 +913,25 @@ public class WholeFileWriteService
                     builder.Append(' ');
                 }
 
-                var scope = group.OutsideSet ? "outside the move set" : "in the move set";
-                builder.Append($"Compile errors ({group.Diagnostics.Count}) bind to {EditEffectNames.DisplayPath(group.FilePath, solutionRoot)} ({scope}). Option: include these files in moves.");
+                if (!group.OutsideSet)
+                {
+                    builder.Append($"Compile errors ({group.Diagnostics.Count}) bind to {EditEffectNames.DisplayPath(group.FilePath, solutionRoot)} (in the move set, already in moves), first: {group.Diagnostics[0].TrimEnd('.')}.");
+                    continue;
+                }
+
+                var outside = report.Diagnostics
+                    .Where(d => d.Severity == "Error" && !plan.Moves.Any(m => PathComparison.Comparer.Equals(m.Destination.Absolute, d.FilePath.Absolute) || PathComparison.Comparer.Equals(m.Source.Absolute, d.FilePath.Absolute)))
+                    .Select(d => EditEffectNames.DisplayPath(d.FilePath.Absolute, solutionRoot))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (outside.Count == 0)
+                {
+                    builder.Append($"Compile errors ({group.Diagnostics.Count}) bind to files already in moves, first: {group.Diagnostics[0].TrimEnd('.')}.");
+                    continue;
+                }
+
+                var listed = string.Join(", ", outside.Take(10).Select(f => $"'{f}'")) + (outside.Count > 10 ? $" and {outside.Count - 10} more" : string.Empty);
+                builder.Append($"Compile errors ({group.Diagnostics.Count}) bind to {outside.Count} file(s) outside the move set: {listed}, first: {group.Diagnostics[0].TrimEnd('.')}. Option: add them to moves.");
             }
 
             var items = new List<object>(impact.StructuredDetail ?? Array.Empty<object>()) { setGroups };

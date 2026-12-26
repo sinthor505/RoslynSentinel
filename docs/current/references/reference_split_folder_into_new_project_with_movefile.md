@@ -30,6 +30,10 @@ MoveFile is on the default surface.
 
 Recommended order: call with `dryRun: true`, read the facts, then make the real call.
 
+**What the edge analysis sees.** Types the moved files use and types they declare; internal members and constructors; extension methods of moved classes (a call that never names the class still needs the reference). A needed file that the destination already compiles through a linked `<Compile Include>` counts as part of the destination: no reference, no grant. Not seen (the build check refuses): internal property accessors, C# 14 extension block members, protected internal members.
+
+A compile refusal names files already in `moves` with their first error, and offers adding to `moves` only for files outside it.
+
 **Facts returned as findings, and what to do with each:**
 
 | Fact | Meaning | Action |

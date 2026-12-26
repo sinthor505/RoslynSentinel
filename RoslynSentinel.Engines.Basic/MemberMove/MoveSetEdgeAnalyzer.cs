@@ -197,7 +197,8 @@ public static class MoveSetEdgeAnalyzer
 
         // Reference rows (M.1): one per reference location, deduped by referring document, position and type.
         var referenceSeen = new HashSet<(DocumentId From, int Start, string Type)>();
-        void AddReference(Document from, TextSpan span, Document to, INamedTypeSymbol type, bool fromRequested, bool toRequested)
+        // internalOnly: of the symbol the location uses, which for a member row can be internal while its type is not.
+        void AddReference(Document from, TextSpan span, Document to, INamedTypeSymbol type, bool fromRequested, bool toRequested, bool internalOnly)
         {
             if (from.FilePath is not { } fromFile || to.FilePath is not { } toFile)
             {
@@ -211,7 +212,7 @@ public static class MoveSetEdgeAnalyzer
             }
 
             var line = from.GetTextAsync(cancellationToken).GetAwaiter().GetResult().Lines.GetLineFromPosition(span.Start).LineNumber + 1;
-            references.Add(new MoveSetReference(fromFile, from.Project.Name, fromRequested, toFile, to.Project.Name, toRequested, typeName, IsInternalOnly(type), line));
+            references.Add(new MoveSetReference(fromFile, from.Project.Name, fromRequested, toFile, to.Project.Name, toRequested, typeName, internalOnly, line));
         }
 
         // (b) + (d): every symbol a moved file references whose home project differs from the destination needs a reference from the destination,
@@ -228,7 +229,9 @@ public static class MoveSetEdgeAnalyzer
 
             var destinationNames = await ReferencedNamesAsync(destination);
             var seenSymbols = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-            foreach (var name in root.DescendantNodes().OfType<SimpleNameSyntax>())
+            // Creations and constructor initializers bind a constructor, which the type name alone does not show (it can be internal on a public type).
+            // TODO: an internal property accessor (set; on a public property) used by a moved file, or by a stayer on a moved type, gets no grant; the compile gate refuses.
+            foreach (var name in root.DescendantNodes().Where(n => n is SimpleNameSyntax or BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var info = model.GetSymbolInfo(name, cancellationToken);
@@ -243,9 +246,10 @@ public static class MoveSetEdgeAnalyzer
                 // Row (ii): a type name in the requested file that resolves to a type declared in a non-requested document (before the per-symbol dedupe).
                 if (symbol is INamedTypeSymbol referencedType
                     && DeclaringDocument(committed, referencedType) is { } declaringDocument
-                    && !movedDestination.ContainsKey(declaringDocument.Id))
+                    && !movedDestination.ContainsKey(declaringDocument.Id)
+                    && !CompilesFileOf(destination, referencedType))
                 {
-                    AddReference(document, name.Span, declaringDocument, referencedType, fromRequested: true, toRequested: false);
+                    AddReference(document, name.Span, declaringDocument, referencedType, fromRequested: true, toRequested: false, IsInternalOnly(referencedType));
                 }
 
                 if (!seenSymbols.Add(symbol)
@@ -271,7 +275,8 @@ public static class MoveSetEdgeAnalyzer
                     continue;
                 }
 
-                if (string.Equals(homeName, destinationName, StringComparison.Ordinal))
+                // A file the destination already compiles (linked <Compile Include>) is at home there: no reference and no grant.
+                if (string.Equals(homeName, destinationName, StringComparison.Ordinal) || CompilesFileOf(destination, symbol))
                 {
                     continue;
                 }
@@ -307,39 +312,60 @@ public static class MoveSetEdgeAnalyzer
                     continue;
                 }
 
-                var internalOnly = IsInternalOnly(type);
-                var siteProjects = new Dictionary<ProjectId, Project>();
-                foreach (var referenced in await SymbolFinder.FindReferencesAsync(type, committed, cancellationToken))
+                // The type, then the members a site can use without naming the type (extension methods) or needs a grant for (internal ones).
+                var targets = new List<ISymbol> { type };
+                targets.AddRange(type.GetMembers().Where(NeedsOwnReferenceSearch));
+                var typeIsInternal = IsInternalOnly(type);
+                var namingDocuments = new HashSet<DocumentId>();
+                foreach (var target in targets)
                 {
-                    foreach (var location in referenced.Locations)
+                    var isType = ReferenceEquals(target, type);
+                    var internalOnly = IsInternalOnly(target);
+                    var siteProjects = new Dictionary<ProjectId, Project>();
+                    foreach (var referenced in await SymbolFinder.FindReferencesAsync(target, committed, cancellationToken))
                     {
-                        if (location.IsCandidateLocation)
+                        foreach (var location in referenced.Locations)
+                        {
+                            if (location.IsCandidateLocation)
+                            {
+                                continue;
+                            }
+
+                            // Row (i): before the moved-document skip, so a reference from another requested document is recorded too.
+                            // A member row only where the type's rows say less: the file never names the type, or only the member is internal.
+                            var fromRequested = movedDestination.ContainsKey(location.Document.Id);
+                            if (isType)
+                            {
+                                namingDocuments.Add(location.Document.Id);
+                            }
+
+                            if (isType
+                                || (location.Document.Id != document.Id
+                                    && (!namingDocuments.Contains(location.Document.Id) || (internalOnly && !typeIsInternal))))
+                            {
+                                AddReference(location.Document, location.Location.SourceSpan, document, type, fromRequested, toRequested: true, internalOnly);
+                            }
+
+                            if (isCross && !fromRequested)
+                            {
+                                siteProjects.TryAdd(location.Document.Project.Id, location.Document.Project);
+                            }
+                        }
+                    }
+
+                    foreach (var site in siteProjects.Values)
+                    {
+                        if (site.Id == destination!.Id)
                         {
                             continue;
                         }
 
-                        // Row (i): before the moved-document skip, so a reference from another requested document is recorded too.
-                        var fromRequested = movedDestination.ContainsKey(location.Document.Id);
-                        AddReference(location.Document, location.Location.SourceSpan, document, type, fromRequested, toRequested: true);
-                        if (isCross && !fromRequested)
+                        var reason = $"project '{site.Name}' references '{target.ToDisplayString()}', moved by '{move.Source.Absolute}' into project '{destinationName}'.";
+                        AddCandidate(ProjectEdgeKind.ProjectReference, site.Name, destinationName!, reason);
+                        if (internalOnly && !await GrantsAccessAsync(destination, site))
                         {
-                            siteProjects.TryAdd(location.Document.Project.Id, location.Document.Project);
+                            AddCandidate(ProjectEdgeKind.InternalsVisibleTo, destinationName!, site.Name, reason + " It is internal.");
                         }
-                    }
-                }
-
-                foreach (var site in siteProjects.Values)
-                {
-                    if (site.Id == destination!.Id)
-                    {
-                        continue;
-                    }
-
-                    var reason = $"project '{site.Name}' references '{type.ToDisplayString()}', moved by '{move.Source.Absolute}' into project '{destinationName}'.";
-                    AddCandidate(ProjectEdgeKind.ProjectReference, site.Name, destinationName!, reason);
-                    if (internalOnly && !await GrantsAccessAsync(destination, site))
-                    {
-                        AddCandidate(ProjectEdgeKind.InternalsVisibleTo, destinationName!, site.Name, reason + " It is internal.");
                     }
                 }
             }
@@ -466,6 +492,19 @@ public static class MoveSetEdgeAnalyzer
 
         return false;
     }
+
+    // Members whose uses the type search does not cover. Nested types are their own declarations in the caller's loop.
+    // TODO: C# 14 extension block members and protected internal members get no search of their own; the compile gate refuses when one matters.
+    private static bool NeedsOwnReferenceSearch(ISymbol member)
+        => !member.IsImplicitlyDeclared
+            && member is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.Constructor } or IPropertySymbol or IFieldSymbol or IEventSymbol
+            && (member.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedAndInternal
+                || (member is IMethodSymbol { IsExtensionMethod: true } && member.DeclaredAccessibility != Accessibility.Private));
+
+    // True when the project compiles the file that declares the symbol (its own file or a linked <Compile Include>).
+    private static bool CompilesFileOf(Project project, ISymbol symbol)
+        => symbol.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree?.FilePath is { Length: > 0 } path
+            && project.Solution.GetDocumentIdsWithFilePath(path).Any(id => id.ProjectId == project.Id);
 
     // True when target is reachable from start over the "depends on" edges.
     private static bool Reaches(Dictionary<ProjectId, HashSet<ProjectId>> dependencies, ProjectId start, ProjectId target)

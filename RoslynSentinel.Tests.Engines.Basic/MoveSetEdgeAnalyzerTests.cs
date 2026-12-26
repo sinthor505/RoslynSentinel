@@ -184,6 +184,80 @@ public sealed class MoveSetEdgeAnalyzerTests
     }
 
     [Test]
+    public async Task Analyze_StayerCallsExtensionMethodOfMovedPublicType_ProjectReferenceEdge()
+    {
+        // Pins: an extension call never names the declaring class, and still gives the stayer's project a ProjectReference to the destination.
+        var solution = BuildSolution(
+            new SolutionProject("A", [], [
+                new SourceFile("Ext.cs", "namespace A { public static class Ext { public static int Twice(this int value) => value * 2; } }"),
+                new SourceFile("Remaining.cs", "namespace A { public class Remaining { public int Run() => 1.Twice(); } }"),
+            ]),
+            new SolutionProject("B", [], [new SourceFile("Placeholder.cs", "namespace B { public class Placeholder { } }")]));
+
+        var all = await MoveSetEdgeAnalyzer.AnalyzeAllAsync(PlanOf(Move("A", "Ext.cs", "B")), solution, CancellationToken.None);
+
+        Assert.That(Shape(all.Accepted), Is.EquivalentTo(new[] { (ProjectEdgeKind.ProjectReference, "A", "B") }));
+        Assert.That(all.References.Any(r => !r.FromRequested && r.ToRequested && !r.TypeIsInternal), Is.True, "the extension call is a reference row");
+    }
+
+    [Test]
+    public async Task Analyze_StayerUsesInternalMemberOfMovedPublicType_DestinationGrantsSource()
+    {
+        // Pins: the type is public but the member used is internal, so the destination grants the stayer's project and the row says internal.
+        var solution = BuildSolution(
+            new SolutionProject("A", [], [
+                new SourceFile("Shared.cs", "namespace A { public class Shared { internal static int Value() => 1; } }"),
+                new SourceFile("Remaining.cs", "namespace A { public class Remaining { public int Run() => Shared.Value(); } }"),
+            ]),
+            new SolutionProject("B", [], [new SourceFile("Placeholder.cs", "namespace B { public class Placeholder { } }")]));
+
+        var all = await MoveSetEdgeAnalyzer.AnalyzeAllAsync(PlanOf(Move("A", "Shared.cs", "B")), solution, CancellationToken.None);
+
+        Assert.That(Shape(all.Accepted), Is.EquivalentTo(new[]
+        {
+            (ProjectEdgeKind.InternalsVisibleTo, "B", "A"),
+            (ProjectEdgeKind.ProjectReference, "A", "B"),
+        }));
+        Assert.That(all.References.Any(r => r.TypeIsInternal), Is.True);
+    }
+
+    [Test]
+    public async Task Analyze_MovedFileCallsInternalConstructorOfPublicType_HomeGrantsDestination()
+    {
+        // Pins: "new Thing()" names a public type but binds an internal constructor.
+        var solution = BuildSolution(
+            new SolutionProject("Home", [], [new SourceFile("Thing.cs", "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Src\")]\nnamespace Home { public class Thing { internal Thing() { } } }")]),
+            new SolutionProject("Src", ["Home"], [new SourceFile("Mover.cs", "namespace Src { public class Mover { public object Run() => new Home.Thing(); } }")]),
+            new SolutionProject("Dest", [], [new SourceFile("Placeholder.cs", "namespace Dest { public class Placeholder { } }")]));
+
+        var edges = await MoveSetEdgeAnalyzer.AnalyzeAsync(PlanOf(Move("Src", "Mover.cs", "Dest")), solution, CancellationToken.None);
+
+        Assert.That(Shape(edges), Is.EquivalentTo(new[]
+        {
+            (ProjectEdgeKind.ProjectReference, "Dest", "Home"),
+            (ProjectEdgeKind.InternalsVisibleTo, "Home", "Dest"),
+        }));
+    }
+
+    [Test]
+    public async Task Analyze_DestinationLinksTheNeededFile_NoEdges()
+    {
+        // Pins: a destination that already compiles the declaring file (linked Compile Include) needs neither a ProjectReference nor a grant.
+        const string helper = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Src\")]\nnamespace Home { internal static class Helper { public static int Value() => 1; } }";
+        var solution = BuildSolution(
+            new SolutionProject("Home", [], [new SourceFile("Helpers.cs", helper)]),
+            new SolutionProject("Src", ["Home"], [new SourceFile("Mover.cs", "namespace Src { public class Mover { public int Run() => Home.Helper.Value(); } }")]),
+            new SolutionProject("Dest", [], [new SourceFile("Placeholder.cs", "namespace Dest { public class Placeholder { } }")]));
+        var destination = solution.Projects.Single(p => p.Name == "Dest");
+        solution = solution.AddDocument(DocumentId.CreateNewId(destination.Id), "Helpers.cs", SourceText.From(helper), filePath: Path.Combine(Root, "Home", "Helpers.cs"));
+
+        var all = await MoveSetEdgeAnalyzer.AnalyzeAllAsync(PlanOf(Move("Src", "Mover.cs", "Dest")), solution, CancellationToken.None);
+
+        Assert.That(all.Accepted, Is.Empty);
+        Assert.That(all.References, Is.Empty, "a linked file is not a file the moved one needs from another project");
+    }
+
+    [Test]
     public async Task AnalyzeAll_CycleFixture_MatchesTheThreeSingleOutputMethods()
     {
         // Pins: one AnalyzeAllAsync pass returns the same accepted edges, cyclic edges and package facts as AnalyzeAsync, FindCycleEdgesAsync and FindMissingPackageFactsAsync.

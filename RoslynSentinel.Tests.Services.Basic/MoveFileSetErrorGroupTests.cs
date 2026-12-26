@@ -63,7 +63,9 @@ public sealed class MoveFileSetErrorGroupTests
         return lists[0];
     }
 
+    // MessageTextSubject: the wording is under test - a file already in moves is never offered for adding.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task GateRefusal_GroupsErrorsBySetFile_Async()
     {
         using var seeded = SeededContosoOrders.Create(
@@ -83,10 +85,14 @@ public sealed class MoveFileSetErrorGroupTests
         Assert.That(destinationGroup, Is.Not.Null, "The errors bind to the destination of GroupA.cs, inside the set.");
         Assert.That(destinationGroup!.Diagnostics, Is.Not.Empty, "The set file's group lists its compile errors.");
         Assert.That(PathComparison.Comparer.Equals(destinationGroup.SourcePath, aSource), Is.True, "The group names the original source path.");
+        // SIGNAL-GAP: the offered next step has no typed field. Every error is in a file already in moves, so adding files must not be offered.
+        Assert.That(result.Message, Does.Not.Contain("add them to moves"));
         Assert.That(manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
+    // MessageTextSubject: the wording is under test - the refusal names the files to add to moves.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task GateRefusal_ErrorOutsideSet_GoesToOutsideGroupAsync()
     {
         using var seeded = SeededContosoOrders.Create(
@@ -106,5 +112,7 @@ public sealed class MoveFileSetErrorGroupTests
         Assert.That(outsideGroup, Is.Not.Null, "The break in a non-set file is reported in the outside group.");
         Assert.That(outsideGroup!.Diagnostics, Is.Not.Empty, "The outside group lists its compile errors.");
         Assert.That(outsideGroup.SourcePath, Is.Null, "The outside group has no source path.");
+        // SIGNAL-GAP: the files offered for moves have no typed field.
+        Assert.That(result.Message, Does.Contain("GroupUser.cs"));
     }
 }
