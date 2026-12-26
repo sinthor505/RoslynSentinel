@@ -5,6 +5,7 @@ using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.EditApplication;
 
 namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 
@@ -15,6 +16,9 @@ namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 public class ProjectManagementService
 {
     private readonly IWorkspaceManager _workspaceManager;
+
+    private readonly ILogger _logger;
+
     private readonly ProjectSetupEngine _projectSetupEngine;
     private readonly SolutionRestoreAdvisor _restoreAdvisor;
 
@@ -23,6 +27,7 @@ public class ProjectManagementService
         Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>>? restoreSolution = null)
     {
         _workspaceManager = workspaceManager;
+        _logger = logger;
         _projectSetupEngine = projectSetupEngine;
         _restoreAdvisor = new SolutionRestoreAdvisor(logger, restoreSolution);
     }
@@ -44,9 +49,45 @@ public class ProjectManagementService
             {
                 result = result with { Facts = [.. result.Facts, new WorkspaceReloadHint(_workspaceManager.SolutionPath!)] };
             }
+
+            result = await ReloadWithNewProjectAsync(result, projectName, csprojPath, cancellationToken);
         }
 
         return result;
+    }
+
+    // The files were written by child processes and registered as own writes, so the watcher does not reliably reload for
+    // them: without this the new project is missing from the loaded solution. The creation is already on disk, so a reload
+    // problem is stated on the result and never thrown.
+    private async Task<ProjectEditResult> ReloadWithNewProjectAsync(ProjectEditResult result, string projectName, string csprojPath,
+        CancellationToken cancellationToken)
+    {
+        var slnPath = _workspaceManager.SolutionPath!;
+        string? problem;
+        try
+        {
+            await _workspaceManager.LoadSolutionAsync(slnPath, cancellationToken);
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var loaded = solution.Projects.Any(p => string.Equals(p.FilePath, csprojPath, StringComparison.OrdinalIgnoreCase));
+            problem = loaded ? null : "The solution was reloaded, but the loaded solution has no such project.";
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Solution reload after creating project {ProjectName} failed.", projectName);
+            problem = $"The solution reload failed: {WorkspaceReloadCause.Sanitize(ex)}";
+        }
+
+        if (problem is null)
+        {
+            return result with { Message = result.Message + $" The solution was reloaded and includes project '{projectName}'." };
+        }
+
+        IEnumerable<WorkspaceReloadHint> hint = result.Facts.OfType<WorkspaceReloadHint>().Any() ? [] : [new WorkspaceReloadHint(slnPath)];
+        return result with
+        {
+            Message = result.Message + $" Project '{projectName}' is on disk but not in the loaded solution. {problem}",
+            Facts = [.. result.Facts, .. hint]
+        };
     }
 
     public async Task<object> SplitProjectByFolder(ToolCallReason reason, string sourceProjectName, string folderName,

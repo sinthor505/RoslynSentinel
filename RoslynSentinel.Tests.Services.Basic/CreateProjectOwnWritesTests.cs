@@ -232,4 +232,43 @@ public class CreateProjectOwnWritesTests
         var edit = (ProjectEditResult)result;
         Assert.That(edit.Message, Does.Contain("could not run"), "the message should carry the could-not-run note");
     }
+
+    [Test]
+    public async Task CreateProject_NewProjectIsInLoadedSolutionWhenTheCallReturnsAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
+        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
+        var impl = new ProjectManagementService(
+            workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
+            (_, _, _) => Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1))));
+
+        var result = (ProjectEditResult)await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+
+        // No wait and no LoadSolution: the very next call must already see the project and its template file.
+        var solution = await workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var templateClass = Path.Combine(fixture.SolutionDirectory, "Extra", "Class1.cs");
+        Assert.That(solution.Projects.Select(p => p.Name), Does.Contain("Extra"));
+        Assert.That(solution.GetDocumentIdsWithFilePath(templateClass), Is.Not.Empty);
+        Assert.That(result.Facts.OfType<WorkspaceReloadHint>(), Is.Empty);
+    }
+
+    [Test]
+    public async Task CreateProject_FailedReload_KeepsTheFilesAndReportsAReloadFactAsync()
+    {
+        using var fixture = new TestSolutionFixture();
+        // The fake has no disk load: loading an existing solution throws, which stands in for a failed reload.
+        using var workspaceManager = FakeFor(fixture);
+        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
+        var impl = new ProjectManagementService(
+            workspaceManager, NullLogger<ProjectManagementService>.Instance, provider.GetRequiredService<ProjectSetupEngine>(),
+            (_, _, _) => Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1))));
+
+        var result = (ProjectEditResult)await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+
+        Assert.That(File.Exists(Path.Combine(fixture.SolutionDirectory, "Extra", "Extra.csproj")), Is.True);
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.Facts.OfType<WorkspaceReloadHint>().Select(h => h.SolutionPath), Is.EqualTo(new[] { fixture.SolutionPath }));
+    }
 }

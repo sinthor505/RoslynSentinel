@@ -16,7 +16,7 @@ The procedure for moving a folder of .cs files out of one project into a new pro
 
 MoveFile is on the default surface.
 
-**Step 1 - create the project.** `CreateProject(projectName, projectType)` creates a new project and adds it to the loaded solution. Put the destination folder inside that project's directory.
+**Step 1 - create the project.** `CreateProject(projectName, projectType)` creates a new project, adds it to the solution file and reloads the solution, so the next call (MoveFile, a write) sees the project; the response says so, or states that the reload failed and carries a reload hint (the created files stay). Put the destination folder inside that project's directory.
 
 **Step 2 - move the files.** `MoveFile(moves: [{sourcePath, destinationPath}], namespaceHandling: keep, addProjectReferences, addInternalsVisibleTo, dryRun)`
 
@@ -47,7 +47,7 @@ A compile refusal names files already in `moves` with their first error, and off
 | CsprojEdgeAdded | "added a ProjectReference to 'B' to the project file of 'A'" (dryRun: "would add") | None. |
 | ReloadPending | "the project file was written; a background reload of the workspace follows, and the next call waits for it." | None. A very long reload makes the next call fail with a load-timeout error that names the background reload; a retry works. |
 | EdgeWouldCloseCycle (refusal) | "a ProjectReference from 'A' to 'B' would close a project cycle, because 'B' already depends on 'A'" | Move the files that use each other into one project, or move a different set. |
-| Destination in no loaded project (refusal, InvalidArgument) | "the destination '<path>' is inside no loaded project" with the option "LoadSolution with forceReload after adding a project that covers the destination folder" | Run `LoadSolution(forceReload: true)` (for example after CreateProject, or after a hand-written csproj plus `dotnet sln add`), then repeat the MoveFile call. |
+| Destination in no loaded project (refusal, InvalidArgument) | "the destination '<path>' is inside no loaded project" with the option "LoadSolution with forceReload after adding a project that covers the destination folder" | Run `LoadSolution(forceReload: true)` (for example after a hand-written csproj plus `dotnet sln add`; `CreateProject` reloads by itself), then repeat the MoveFile call. |
 | WorkspaceChangedDuringGate | "the workspace changed during the call; the check ran without the added references; a retry recomputes them." | The call refused safely. Repeat it. |
 
 Toggle-off edge facts: with `addProjectReferences` or `addInternalsVisibleTo` false, the MissingProjectReference and MissingInternalsVisibleTo facts name the parameter that adds the edge.

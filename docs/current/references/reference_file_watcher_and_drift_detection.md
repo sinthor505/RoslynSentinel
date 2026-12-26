@@ -141,7 +141,9 @@ does NOT touch the `DriftList`.
   the response halt stamp.
 - `RegisterOwnWrites(paths)` (caller: `ProjectSetupEngine.CreateProjectAsync`, for files the `CreateProject` child process wrote)
   stays a PWM orchestration of two helpers: it records each existing file's hash (and, for `.cs`, BOM) in `FileBaseline`, then removes
-  the paths from the `DriftList`; the pending-fold queue is left alone so the debounced reload still picks the files up.
+  the paths from the `DriftList`; the pending-fold queue is left alone. A debounced reload is not guaranteed to follow (a new
+  project stayed out of the loaded solution for 20 s), so `ProjectManagementService.CreateProject` reloads the solution itself
+  (`LoadSolutionAsync`, which also clears the drift list) and states a failed reload on the result.
 - `LoadSolutionAsync` (forced reload) clears the drift list and replaces the `FileBaseline` hashes (in `TrySwapInLocked`,
   `explicitLoad: true`), so a reload empties the list. The two automatic reloads keep it.
 - `GetContentExternalFileChangesAsync` (in-memory vs disk comparison) feeds only the post-call log line

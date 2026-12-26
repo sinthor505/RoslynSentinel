@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## CreateProject leaves the new project out of the loaded solution - resolved (2026-12-25)
+
+CreateProject leaves the new project out of the loaded solution (2026-12-19) - first check live that it still happens; then reload the solution at the end of `ProjectManagementService.CreateProject` and state it in the response; check: MoveFile into the new project works without LoadSolution; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch J7: reproduced after fadeaecc; CreateProject now reloads and states the result; CreateProjectOwnWritesTests
+
 ## NamedArguments scopeName description - resolved (2026-12-25)
 
 `NamedArguments` `scopeName` description lacks "required for scope project or file" (2026-12-23) - `Tools.Basic/NamedArgumentsTools.cs:54`; `minParameters` is optional as described; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
