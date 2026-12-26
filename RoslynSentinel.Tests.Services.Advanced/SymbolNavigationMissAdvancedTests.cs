@@ -104,7 +104,10 @@ public sealed class SymbolNavigationMissAdvancedTests
         var line = LineOf("var subtotal");
         var result = await RunMissResultAsync((t, w) => t.TraceVariableLifetimeTool(reason: "test message", filePath: w.PathOf(FileName), variableName: "subtotl", lineNumber: line));
         var message = result.Message ?? string.Empty;
-        Assert.That(message, Does.Contain($"Did you mean 'subtotal'? Retry with variableName: 'subtotal'. It is declared at line {line}; lineNumber: {line} selects it."));
+
+        var retry = result.Facts.OfType<RetryInputsHint>().Single();
+        Assert.That(retry.Set["variableName"], Is.EqualTo("subtotal"));
+        Assert.That(retry.Set["lineNumber"], Is.EqualTo(line.ToString()));
         Assert.That(message, Does.Contain("searched variable declarations and parameters on that line"));
         Assert.That(result.Facts.OfType<SourceOutlineHint>().Count(), Is.EqualTo(1), "The tool adds its outline fact to a NotFound result.");
         AssertFactsAndOptionsOnly(message);

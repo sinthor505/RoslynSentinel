@@ -759,4 +759,20 @@ public class SyntaxTargetResolverTests
         var strict = SyntaxTargetResolver.FilterByContainingTypeStrict(candidates, "Box");
         Assert.That(strict, Is.Empty);
     }
+
+    [Test]
+    public async Task RequireNoContainerConflict_PrefixContradictsContainer_CarriesOneRetryPerDeclaringTypeAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("A.cs", "public class Alpha { public void Run() { } }\npublic class Beta { public void Stop() { } }")]);
+        var document = solution.Projects.First().Documents.First();
+        var root = (await document.GetSyntaxRootAsync())!;
+        var sourceText = await document.GetTextAsync();
+
+        var thrown = Assert.Throws<NotFoundException>(() => SyntaxTargetResolver.RequireNoContainerConflict(root, sourceText, "Alpha.Run", "Beta"));
+
+        var retry = thrown!.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["memberName"], Is.EqualTo("Run"));
+        Assert.That(retry.Set["containerName"], Is.EqualTo("Alpha"));
+        Assert.DoesNotThrow(() => SyntaxTargetResolver.RequireNoContainerConflict(root, sourceText, "Alpha.Run", "Alpha"));
+    }
 }

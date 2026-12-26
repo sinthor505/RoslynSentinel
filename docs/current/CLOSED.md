@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## NamedArguments scopeName description - resolved (2026-12-25)
+
+`NamedArguments` `scopeName` description lacks "required for scope project or file" (2026-12-23) - `Tools.Basic/NamedArgumentsTools.cs:54`; `minParameters` is optional as described; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: batch J4; tool surface goldens regenerated
+
+## FixtureFieldIntroducer block reasons - resolved (2026-12-25)
+
+`FixtureFieldIntroducer` refusals give no block reason (2026-12-23) - the four `HolderNotSupported` rows (`FixtureFieldIntroducer.cs:114,:127,:137,:172`) carry no names or reason; split into a typed reason per holder shape; check: one test per reason; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: batch J4; typed reasons; ForwarderIntroduceTests, ForwarderDeriveInitializerTests
+
+## EditImpactAnalyzer next-step prose - resolved (2026-12-25)
+
+`EditImpactAnalyzer` next-step prose names `ReplaceSnippet` parameters (2026-12-23) - reword `NextStepOf`/`NextStepFor` to tool-neutral words ("your replaced text", "the new text", "one call"); the calls already come from the `EditNextStep` fact; check: no `oldContent`, `newContent` or `batchEdits` in the strings of `Engines.Core/EditValidation`; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: stale: the only oldContent/newContent/batchEdits hits in Engines.Core/EditValidation are two doc comments (batch J4)
+
+## Refusal and hint leftovers - resolved (2026-12-25)
+
+Refusal and hint leftovers, one slice (2026-12-25) - `run_scan_detector` accepts `filePath` for scope=file; a `Member` `Type.Member` vs `containerName` conflict names both and the retry; a declaration-kind container miss keeps the hidden-test note; a cut Git status after stage/unstage/reset/abort says that `status` reads `maxEntries`; the `TagTestCategories` dry-run `next` becomes a fact; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
+
+Evidence: batch J4; MemberAddManyGuardTests, TestCategoryTaggingToolTests, ScanDetector tests
+
 ## ChangeSignature ILogger<Self> constructor parameter - resolved (2026-12-25)
 
 `ChangeSignature` refuses a new constructor parameter whose type names the class (`ILogger<Self>`) as a new call site (2026-12-25) - `CallBindingCheck` counts the type argument as a call of the constructor; skip type-position names that bind to a type; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)
@@ -1979,3 +2003,7 @@ Evidence: plan_common_family_namespace_sweep: steps 1,3-15 commits 98df24d4..f2e
 - INBOX line closed: 2026-12-25 19:21 ReadFile and GetFileOutline refuse an ambiguous bare filePath as NotFound with no per-candidate retry. Evidence: AmbiguousPathHint and renderer; FileBareNameAutoResolveTests, WriteTargetResolverTests, AmbiguousPathHintRendererTests
 - INBOX line closed: 2026-12-25 17:13 A CS0103 refusal for an unknown name says a using directive is required because a same-named member exists in some type; a using cannot bring a member of a class in scope, and the listed projects were not referenced. Evidence: batch J2; CompilerErrorLookupHelperTests
 - INBOX line closed: 2026-12-25 19:42 ChangeSignature and MethodSignature(remove) leave the removed parameter's <param> doc tag behind (CS1572). Evidence: batch J3; ChangeSignatureRemovalGapTests (param tag deleted, paramref rewritten)
+- INBOX line closed: 2026-12-25 06:55 The snippet ambiguity tie note still orders the caller ("Use matchLine ...", "Widen ... or use a different tool"). Evidence: batch J4
+- INBOX line closed: 2026-12-25 07:19 The insert anchor miss and the variable miss still say "Retry with" and report no retry fact. Evidence: batch J4
+- INBOX line closed: 2026-12-25 07:19 ReplaceSnippet already-applied texts still order the caller ("Do not send it again", "send the batch again without batchEdits[i]") and the file-not-found directory branch says "Pass the path of a source file inside it". Evidence: batch J4
+- INBOX line closed: 2026-12-25 19:59 Search references/callers hidden-family call-site count ignores fileGlob. Evidence: batch J4

@@ -106,12 +106,22 @@ public static class FixtureFieldIntroducer
                 }
 
                 // The holder: a field of the old class's type, declared on the type that contains the site.
-                if (semanticModel.GetSymbolInfo(receiverName, cancellationToken).Symbol is not IFieldSymbol oldField
-                    || !SameType(oldField.Type, oldClass)
-                    || !SameType(EnclosingType(semanticModel, memberAccess.SpanStart, cancellationToken), oldField.ContainingType))
+                // NOTE: a site in a nested or derived type of the holder, or reached through a local/parameter/property/helper return, is refused; support those holders if a use case appears.
+                if (semanticModel.GetSymbolInfo(receiverName, cancellationToken).Symbol is not IFieldSymbol oldField)
                 {
-                    // NOTE: a site in a nested or derived type of the holder, or reached through a local/parameter/property/helper return, is refused; support those holders if a use case appears.
-                    Refuse(RetargetRefusalReason.HolderNotSupported);
+                    Refuse(RetargetRefusalReason.HolderNotAField, receiverName.Identifier.Text);
+                    continue;
+                }
+
+                if (!SameType(oldField.Type, oldClass))
+                {
+                    Refuse(RetargetRefusalReason.HolderFieldTypeNotOldClass, oldField.Name);
+                    continue;
+                }
+
+                if (!SameType(EnclosingType(semanticModel, memberAccess.SpanStart, cancellationToken), oldField.ContainingType))
+                {
+                    Refuse(RetargetRefusalReason.HolderFieldDeclaredElsewhere, oldField.Name);
                     continue;
                 }
 
@@ -124,7 +134,7 @@ public static class FixtureFieldIntroducer
 
                 if (source is null)
                 {
-                    Refuse(RetargetRefusalReason.HolderNotSupported);
+                    Refuse(RetargetRefusalReason.HolderInitializationNotSupported, oldField.Name);
                     continue;
                 }
 
@@ -134,7 +144,7 @@ public static class FixtureFieldIntroducer
                     if (plannedOldField.Name != oldField.Name)
                     {
                         // NOTE: one plan per (holder, engine type): a second field of the old class's type on the same holder is refused; the retargeter matches a plan by its old field (IntroductionPlan.OldField), not by (HolderType, NewEngineType) alone.
-                        Refuse(RetargetRefusalReason.HolderNotSupported);
+                        Refuse(RetargetRefusalReason.HolderNotSupported, plannedOldField.Name);
                     }
 
                     continue;
@@ -169,7 +179,7 @@ public static class FixtureFieldIntroducer
                 var fieldName = await TryAddPlanAsync(solution, solutionRoot, holder, oldField, source, forwarder, template, templateIsDerived, holderNames, editsByDocument, introduced, cancellationToken);
                 if (fieldName is null)
                 {
-                    Refuse(RetargetRefusalReason.HolderNotSupported);
+                    Refuse(RetargetRefusalReason.HolderLineShared, oldField.Name);
                     continue;
                 }
 

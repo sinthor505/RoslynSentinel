@@ -161,6 +161,16 @@ namespace Fixtures
     }
 
     [Test]
+    public async Task DryRun_Summary_ReportsTheReportProjectRetryAsAFactAsync()
+    {
+        var result = await CallAsync();
+
+        var retry = ((RoslynSentinel.Common.EngineHints.IHasFacts)result).Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+        Assert.That(retry.Set["reportProject"], Is.EqualTo("Fixtures"));
+        Assert.That(ToJson(result).TryGetProperty("next", out _), Is.False);
+    }
+
+    [Test]
     [Description("reportProject returns that project's fixtures, uncategorized test names, stale attributes and planned edits")]
     public async Task ReportProject_ReturnsProjectDetail()
     {

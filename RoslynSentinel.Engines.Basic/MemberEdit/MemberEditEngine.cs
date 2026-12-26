@@ -328,9 +328,13 @@ public class MemberEditEngine
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var sourceText = await document.GetTextAsync(cancellationToken);
-        return root == null || sourceText == null
-            ? unchanged
-            : SyntaxTargetResolver.SplitQualifiedMemberName(root, sourceText, memberName, containerName, cancellationToken);
+        if (root == null || sourceText == null)
+        {
+            return unchanged;
+        }
+
+        SyntaxTargetResolver.RequireNoContainerConflict(root, sourceText, memberName, containerName, cancellationToken);
+        return SyntaxTargetResolver.SplitQualifiedMemberName(root, sourceText, memberName, containerName, cancellationToken);
     }
 
     public async Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)

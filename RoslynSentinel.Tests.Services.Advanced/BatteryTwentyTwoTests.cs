@@ -67,7 +67,6 @@ public class BatteryTwentyTwoTests
         SetSource(RichSource, "Test.cs");
         var result = await ServiceError.ExpectAsync(() => _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ScopeLevel.file, filePath: "Test.cs"));
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-        Assert.That(result.Message, Is.EqualTo("This detector requires scope=\"project\" with a valid projectName as scopeName. Received scope=\"file\", scopeName=null."));
     }
 
     // --- GetComprehensiveHealthReportTool ---

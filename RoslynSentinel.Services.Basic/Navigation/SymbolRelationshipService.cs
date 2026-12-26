@@ -371,7 +371,6 @@ public class SymbolRelationshipService
         => summary.TotalCount == 0 ? target.Symbol?.GetDocumentationCommentId() : null;
 
     // Count and member names only; the call that includes them is the RetryInputsHint of HiddenFamilyFacts.
-    // TODO: the hidden-family count ignores fileGlob (and so counts call sites outside the glob).
     private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits)
         => hits.HiddenCount == 0
             ? string.Empty
@@ -449,9 +448,12 @@ public class SymbolRelationshipService
         // Construction-site findings keep to the same files as the hits.
         bool IsOutOfView(string path) => testDocProjects.ContainsKey(path)
             || (!string.IsNullOrEmpty(fileGlob) && !SearchGlob.Matches(new FilePathWrapper(path, _workspaceManager.GetSolutionRoot()), fileGlob));
+        // The hidden-family call-site count keeps to fileGlob too (the engine already applies includeTests to it).
+        bool IsInGlob(string path) => string.IsNullOrEmpty(fileGlob)
+            || SearchGlob.Matches(new FilePathWrapper(path, _workspaceManager.GetSolutionRoot()), fileGlob);
         if (kind == FindReferencesKind.callers)
         {
-            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
+            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind, hiddenSiteFilter: IsInGlob);
             var inGlob = ApplyGlob(hits.Items.ToList(), fileGlob, c => c.FilePath, c => c.Line, testDocProjects, globExcluded);
             var result = ExcludeTestHits(inGlob, c => c.FilePath, testDocProjects, droppedProjectNames);
             var summary = SummarizeListResult.Build(result, c => c.FilePath);
@@ -484,7 +486,7 @@ public class SymbolRelationshipService
 
         if (kind == FindReferencesKind.all)
         {
-            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
+            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind, hiddenSiteFilter: IsInGlob);
             var callers = hits.Items.ToList();
             // The implementations half is structurally inapplicable for a concrete target (sealed type,
             // struct, non-virtual member): that is "nothing to implement", not a failure of the whole

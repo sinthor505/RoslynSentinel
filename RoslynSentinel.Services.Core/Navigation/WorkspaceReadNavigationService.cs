@@ -714,11 +714,10 @@ public class WorkspaceReadNavigationService
             ? [new NameSearchHint(SearchMode.symbol, soleName)]
             : [];
 
-        // TODO: a container miss drops the hidden-test note and retry, so matches only in test projects go unreported.
         if (totalMatches == 0 && !string.IsNullOrEmpty(containingType))
         {
             var lookupAdvice = symbolSearchFacts.Count > 0 ? "." : "; use mode: symbol with containerName to look up a member by name.";
-            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'){lookupAdvice}", FindingSeverity.Info) })) { Facts = symbolSearchFacts };
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'){lookupAdvice}" + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })) { Facts = [.. hiddenTestFacts, .. symbolSearchFacts] };
         }
 
         if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))

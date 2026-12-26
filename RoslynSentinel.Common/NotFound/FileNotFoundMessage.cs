@@ -85,7 +85,7 @@ public static class FileNotFoundMessage
         if (SafeDirectoryExists(requestedPath))
         {
             return new FileNotFoundText(
-                $"'{requestedPath}' is a directory, not a file. Pass the path of a source file inside it.",
+                $"'{requestedPath}' is a directory, not a file. This tool takes the path of a source file, such as one inside that directory.",
                 [new FileNotFoundHint(FileNotFoundHintKey.IsDirectory)]);
         }
 

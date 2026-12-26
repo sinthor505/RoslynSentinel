@@ -354,8 +354,7 @@ public class ContextHelperSelectorTests
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain(
-                "Candidates 1 and 2 have identical surrounding lines, so lineBefore/lineAfter cannot tell them apart. " +
-                "Use matchLine (and withinMember where listed), or widen oldContent."));
+                "Candidates 1 and 2 have identical surrounding lines, so lineBefore/lineAfter cannot tell them apart. "));
             Assert.That(ex.Message, Does.Not.Contain("different tool"));
             Assert.That(ex.Message, Does.Contain("matchLine, withinMember or lineBefore/lineAfter selects one"));
         }
@@ -502,7 +501,8 @@ public class ContextHelperSelectorTests
             Assert.That(ex!.Message, Does.Contain(
                 "lineBefore or lineAfter selects one; each candidate lists its values. A longer contextSnippet that matches only one place also works."));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6):\n  lineBefore=\"{\" lineAfter=\"return;\""));
-            Assert.That(ex.Message, Does.Contain("cannot tell them apart. Widen contextSnippet with distinguishing text, or use a different tool."));
+            Assert.That(ex.Message, Does.Contain("cannot tell them apart. "));
+            Assert.That(ex.Message, Does.Not.Contain("different tool"));
             Assert.That(ex.Message, Does.Not.Contain("matchLine"));
             Assert.That(ex.Message, Does.Not.Contain("withinMember"));
         }

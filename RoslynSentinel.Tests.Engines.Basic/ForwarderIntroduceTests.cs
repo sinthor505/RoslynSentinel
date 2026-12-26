@@ -160,6 +160,52 @@ public class ForwarderIntroduceTests
         }
         """;
 
+    private const string SubclassFieldCaller = """
+        public class Derived : Old
+        {
+            public Derived() : base(1, 2)
+            {
+            }
+        }
+
+        public class Caller
+        {
+            private readonly Derived _old = new Derived();
+
+            public void Run()
+            {
+                _old.M(1);
+            }
+        }
+        """;
+
+    private const string InheritedFieldCaller = """
+        public class CallerBase
+        {
+            protected readonly Old _old = new Old(1, 2);
+        }
+
+        public class Caller : CallerBase
+        {
+            public void Run()
+            {
+                _old.M(1);
+            }
+        }
+        """;
+
+    private const string SharedLineCaller = """
+        public class Caller
+        {
+            private readonly Old _old = new Old(1, 2); private int _count;
+
+            public void Run()
+            {
+                _old.M(1);
+            }
+        }
+        """;
+
     // A second holder of the old class, reached through a local. Only _old is planned; the local must not be rewritten.
     private const string SecondHolderLocalCaller = """
         public class Caller
@@ -255,6 +301,9 @@ public class ForwarderIntroduceTests
         "LocalVariable" => LocalVariableCaller,
         "AssignedInTwoPlaces" => TwoAssignmentsCaller,
         "NoInvocationInitializer" => NoAssignmentCaller,
+        "SubclassField" => SubclassFieldCaller,
+        "InheritedField" => InheritedFieldCaller,
+        "SharedLine" => SharedLineCaller,
         _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown holder shape."),
     };
 
@@ -367,16 +416,19 @@ public class ForwarderIntroduceTests
         await Assert.ThrowsAsync<InvalidArgumentException>(async () => await RetargetAsync(workspace, templates));
     }
 
-    [TestCase("LocalVariable")]
-    [TestCase("AssignedInTwoPlaces")]
-    [TestCase("NoInvocationInitializer")]
-    public async Task NonFieldOrMultiAssignedHolder_RefusedHolderNotSupported(string shape)
+    [TestCase("LocalVariable", RetargetRefusalReason.HolderNotAField)]
+    [TestCase("SubclassField", RetargetRefusalReason.HolderFieldTypeNotOldClass)]
+    [TestCase("InheritedField", RetargetRefusalReason.HolderFieldDeclaredElsewhere)]
+    [TestCase("AssignedInTwoPlaces", RetargetRefusalReason.HolderInitializationNotSupported)]
+    [TestCase("NoInvocationInitializer", RetargetRefusalReason.HolderInitializationNotSupported)]
+    [TestCase("SharedLine", RetargetRefusalReason.HolderLineShared)]
+    public async Task UnsupportedHolder_IsRefusedWithItsShape(string shape, RetargetRefusalReason expected)
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, Program(HolderCaller(shape))));
 
         var result = await RetargetAsync(workspace, Templates());
 
-        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(expected));
         Assert.That(result.IntroducedFields, Is.Empty);
     }
 

@@ -152,6 +152,14 @@ public class ScanDetectorRuleNoteToolLevelTests
     }
 
     [Test]
+    public async Task FileOnlyDetector_AcceptsFilePathWithoutScopeNameAsync()
+    {
+        var result = await RunFileScan(DetectorId.async_over_sync);
+
+        Assert.That(ServiceError.IsError(result), Is.False);
+    }
+
+    [Test]
     public async Task MultiRuleDetector_NoteNamesOnlyTheDisabledRules()
     {
         _config.SetRuleStatus("MultiTypeFile", false);

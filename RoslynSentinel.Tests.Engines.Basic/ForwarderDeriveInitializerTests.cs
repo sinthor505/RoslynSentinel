@@ -231,13 +231,13 @@ public class ForwarderDeriveInitializerTests
     }
 
     [Test]
-    public async Task CoalesceCtorInjectedHolder_IsRefusedHolderNotSupported()
+    public async Task CoalesceCtorInjectedHolder_IsRefusedHolderInitializationNotSupported()
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, Program(CoalesceCaller)));
 
         var result = await DeriveAsync(workspace, null);
 
-        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.HolderNotSupported));
+        Assert.That(result.Unresolved.Single().Reason, Is.EqualTo(RetargetRefusalReason.HolderInitializationNotSupported));
     }
 
     [Test]

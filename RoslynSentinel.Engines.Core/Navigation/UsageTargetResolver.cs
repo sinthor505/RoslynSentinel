@@ -1262,10 +1262,10 @@ internal class UsageTargetResolver
     /// <summary>
     /// For an explicitly selected target, keeps only the reference groups that are the target's own; a group of another
     /// family member (the search cascades over the whole family) is dropped and counted. includeTests false leaves
-    /// test-project locations out of the count.
+    /// test-project locations out of the count, and countsSite (given a file path) every file it rejects.
     /// </summary>
     public static (List<ReferencedSymbol> Kept, int HiddenCount, IReadOnlyList<string> HiddenMembers) FilterToTarget(
-        IEnumerable<ReferencedSymbol> references, ISymbol target, bool includeTests)
+        IEnumerable<ReferencedSymbol> references, ISymbol target, bool includeTests, Func<string, bool>? countsSite = null)
     {
         static ISymbol Owner(ISymbol definition)
             => definition is IMethodSymbol { AssociatedSymbol: { } associated } ? associated : definition;
@@ -1290,6 +1290,7 @@ internal class UsageTargetResolver
         {
             var lines = group.Locations
                 .Where(l => l.Location.IsInSource && (includeTests || !TestProjectCheck.IsTestProject(l.Document.Project)))
+                .Where(l => countsSite is null || countsSite(l.Location.SourceTree!.FilePath))
                 .Select(l => LineKey(l.Location))
                 .Where(key => !shown.Contains(key))
                 .ToList();

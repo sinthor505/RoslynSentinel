@@ -27,6 +27,8 @@ public enum RetargetRefusalReason
     ConditionalAccess,
     DocCommentReference,
     InsideOldClass,
+
+    /// <summary>The site's receiver is a second holder of the old class beside the planned one; RelatedNames holds the planned old field's name.</summary>
     HolderNotSupported,
     MissingInitializerTemplate,
     OverlappingEdit,
@@ -53,6 +55,24 @@ public enum RetargetRefusalReason
     /// unresolved site whose fixup value was 'new'. NonSimpleReceiver sites, in contrast, take no fixup.
     /// </summary>
     ReceiverNeedsFixup,
+
+    /// <summary>No field can be introduced: the receiver is not a field (a local, parameter, property or call result). RelatedNames holds the receiver's text.</summary>
+    HolderNotAField,
+
+    /// <summary>No field can be introduced: the receiver field's type is not the old class itself (a subclass). RelatedNames holds the field's name.</summary>
+    HolderFieldTypeNotOldClass,
+
+    /// <summary>No field can be introduced: the receiver field is declared on another type than the one containing the site. RelatedNames holds the field's name.</summary>
+    HolderFieldDeclaredElsewhere,
+
+    /// <summary>
+    /// No field can be introduced: the receiver field is not initialized by exactly one constructor call or factory invocation, either in its
+    /// declaration or in one assignment statement. RelatedNames holds the field's name.
+    /// </summary>
+    HolderInitializationNotSupported,
+
+    /// <summary>No field can be introduced: the old field's declaration or assignment shares its lines with other code. RelatedNames holds the field's name.</summary>
+    HolderLineShared,
 }
 
 public enum ForwarderDispositionKind

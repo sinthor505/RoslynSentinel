@@ -183,6 +183,7 @@ public class MemberAddManyGuardTests
             Assert.That(result?.Message, Does.Contain("Anchors available:"));
             Assert.That(result?.Message, Does.Contain("Alpha").And.Contains("Beta"));
             Assert.That(result?.Message, Does.Contain($"'{anchorName}' is declared in newMemberSource"));
+            Assert.That(result?.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Any(h => h.Remove.Contains(anchorParam)), Is.True, "one retry appends without the anchor");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a refused add must not write");
     }

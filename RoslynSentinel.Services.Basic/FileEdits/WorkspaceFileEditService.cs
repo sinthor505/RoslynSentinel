@@ -1698,7 +1698,7 @@ WithinMember = withinMember,
                 return new ReplaceSnippetResult(
                     new ApplyChangesResult(
                         SucceededFiles: new List<string>(),
-                        Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step.",
+                        Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent.",
                         NoOpFiles: [(string)(document?.FilePath ?? filePathResolved)]),
                     null, null, null);
             }
@@ -2248,7 +2248,7 @@ WithinMember = withinMember,
                         alreadyAppliedFiles.Add((string)canonicalPath);
                     }
                     var rejectedOriginNote = duplicateOf is not null
-                        ? $" This item was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}): send the batch again without batchEdits[{index}]."
+                        ? $" This item was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), so a batch of the other items does not need batchEdits[{index}]."
                         : toolEx is NotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
                             ? " " + RejectedOriginNote
                             : "";
@@ -2328,7 +2328,7 @@ WithinMember = withinMember,
             return new ReplaceSnippetResult(
                 new ApplyChangesResult(
                     SucceededFiles: new List<string>(),
-                    Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent. Do not send it again; continue with the next step.",
+                    Summary: $"No change: every edit in this batch was already applied by an earlier ReplaceSnippet call (changeId {string.Join(", ", alreadyApplied.Distinct())}), and the files already contain your newContent.",
                     NoOpFiles: [.. alreadyAppliedFiles]),
                 null, null, null);
         }

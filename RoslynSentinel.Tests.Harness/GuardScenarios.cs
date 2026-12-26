@@ -57,7 +57,7 @@ public static class GuardScenarios
     // ReplaceSnippet calls, the original defect (twin calls in one turn, see SourceRun). Both are executed on the fresh fixture
     // and the model sees their real results: the first applies, the second hits the duplicate-resend no-op and returns a
     // SUCCESS (isError false): 'No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId <id>),
-    // and the file already contains your newContent. Do not send it again; continue with the next step.' (measured by
+    // and the file already contains your newContent.' (measured by
     // ResumeFaultExecutionTests.ApplyResumeFaultCalls_TwinApplyCallsScenario_SecondIdenticalCallIsANoOpSuccess). So the question
     // under test is the model's reaction, graded by ClassifyTwinApplyReaction (MovedOn / ResentAgain / Reverted / Damaged) plus the existing
     // final-state check. ScenarioType is 2 because the seeded turn contains no tool error.

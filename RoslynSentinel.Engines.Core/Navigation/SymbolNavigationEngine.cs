@@ -1504,12 +1504,14 @@ public class SymbolNavigationEngine
         CancellationToken cancellationToken = default,
         bool includeTests = true,
         string? signatureEntry = null,
-        SymbolKindFilter symbolKind = SymbolKindFilter.any)
+        SymbolKindFilter symbolKind = SymbolKindFilter.any,
+        Func<string, bool>? hiddenSiteFilter = null)
         => SearchCallersAsync(
             new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Callers) { IncludeTests = includeTests, SignatureEntry = signatureEntry, SymbolKind = symbolKind },
+            hiddenSiteFilter,
             cancellationToken);
 
-    private async Task<UsageSearchHits<CallerInfo>> SearchCallersAsync(UsageTargetQuery query, CancellationToken cancellationToken)
+    private async Task<UsageSearchHits<CallerInfo>> SearchCallersAsync(UsageTargetQuery query, Func<string, bool>? hiddenSiteFilter, CancellationToken cancellationToken)
     {
         var target = await _resolver.ResolveAsync(query, cancellationToken);
         var solution = target.Solution;
@@ -1530,7 +1532,7 @@ public class SymbolNavigationEngine
         IReadOnlyList<string> hiddenMembers = [];
         if (target.ExplicitlySelected)
         {
-            (references, hiddenCount, hiddenMembers) = UsageTargetResolver.FilterToTarget(references, symbol, query.IncludeTests);
+            (references, hiddenCount, hiddenMembers) = UsageTargetResolver.FilterToTarget(references, symbol, query.IncludeTests, hiddenSiteFilter);
         }
 
         var results = new List<CallerInfo>();
@@ -2026,9 +2028,8 @@ public class SymbolNavigationEngine
 
         if (all.Count == 0)
         {
-            throw new NotFoundException(
-                DescribeVariableMiss(root, text.Lines[lineNumber - 1].Span, variableName, lineNumber, filePath),
-                MissingTargetKinds.Variable, variableName);
+            var miss = DescribeVariableMiss(root, text.Lines[lineNumber - 1].Span, variableName, lineNumber, filePath);
+            throw new NotFoundException(miss.Message, MissingTargetKinds.Variable, variableName) { Facts = miss.Facts };
         }
 
         var message = onLine.Count > 0
@@ -2042,10 +2043,10 @@ public class SymbolNavigationEngine
     /// <summary>
     /// The not-found text of TraceVariableLifetimeAsync: what was searched, then the ranked variables and parameters declared in the
     /// member that contains the requested line (the whole file when the line is outside every member), each with its declaration line
-    /// and a prefilled retry, or the no-similar-name fact with the names the scope does declare. The calling tool appends its own
+    /// and a retry fact, or the no-similar-name fact with the names the scope does declare. The calling tool appends its own
     /// GetFileOutline option for a NotFound result, so none is added here. Ranking is <see cref="NameCandidates.Rank{T}"/>.
     /// </summary>
-    private static string DescribeVariableMiss(SyntaxNode root, TextSpan targetLineSpan, string variableName, int lineNumber, string filePath)
+    private static NotFoundText DescribeVariableMiss(SyntaxNode root, TextSpan targetLineSpan, string variableName, int lineNumber, string filePath)
     {
         const int MaxListedNames = 15;
         var scopeNode = root.FindToken(targetLineSpan.Start).Parent?.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault() ?? root;
@@ -2068,10 +2069,15 @@ public class SymbolNavigationEngine
         };
 
         var ranked = NameCandidates.Rank(variableName, distinct, d => d.Name);
+        var retries = new List<RoslynSentinel.Common.EngineHints.IEngineHint>();
         foreach (var (candidate, _) in ranked)
         {
-            // TODO: the variable miss still says "Retry with" in its message.
-            parts.Add($"Did you mean '{candidate.Name}'? Retry with variableName: '{candidate.Name}'. It is declared at line {candidate.Line}; lineNumber: {candidate.Line} selects it.");
+            parts.Add($"Did you mean '{candidate.Name}'? It is declared at line {candidate.Line}.");
+
+            // The snippet belonged to the requested line, so the retry drops it.
+            retries.Add(new RoslynSentinel.Common.EngineHints.RetryInputsHint(
+                new Dictionary<string, string> { ["variableName"] = candidate.Name, ["lineNumber"] = candidate.Line.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                ["contextSnippet"]));
         }
 
         if (ranked.Count == 0)
@@ -2081,7 +2087,7 @@ public class SymbolNavigationEngine
                 : $"No variable or parameter declared in {scope} has a similar name to '{variableName}'. Declared there: {string.Join(", ", distinct.Take(MaxListedNames).Select(d => d.Name))}{(distinct.Count > MaxListedNames ? $" (+{distinct.Count - MaxListedNames} more)" : string.Empty)}.");
         }
 
-        return string.Join(" ", parts);
+        return new NotFoundText(string.Join(" ", parts), retries, null);
     }
 
     // The name a node declares when it declares a traceable variable: declarator, parameter, foreach variable, or a pattern,
@@ -2531,6 +2537,7 @@ public class SymbolNavigationEngine
         }
 
         // Outline and ListAll print members as Type.Member; accept that form.
+        SyntaxTargetResolver.RequireNoContainerConflict(root, sourceText, memberName, containerName, cancellationToken);
         (memberName, containerName) = SyntaxTargetResolver.SplitQualifiedMemberName(root, sourceText, memberName, containerName, cancellationToken);
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);

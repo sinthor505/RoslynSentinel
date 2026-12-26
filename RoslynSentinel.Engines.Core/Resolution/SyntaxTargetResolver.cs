@@ -64,7 +64,6 @@ public static class SyntaxTargetResolver
         var prefix = memberName[..dotIndex];
         var suffix = memberName[(dotIndex + 1)..];
         var hasContainer = !string.IsNullOrWhiteSpace(containerName);
-        // TODO: the NotFound that follows a conflicting prefix does not name the conflict with containerName or offer a retry.
         if (hasContainer && !string.Equals(NormalizeTypeName(containerName!), NormalizeTypeName(prefix), StringComparison.Ordinal))
         {
             return unchanged;
@@ -77,6 +76,45 @@ public static class SyntaxTargetResolver
         }
 
         return new MemberNameTarget(suffix, hasContainer ? containerName : prefix);
+    }
+
+    /// <summary>
+    /// Refuses a <c>Type.Member</c> <paramref name="memberName"/> whose prefix names another type than <paramref name="containerName"/>,
+    /// when the dotted text resolves to nothing and the bare member exists in one of the two: the error names both and carries one
+    /// retry per type that declares the member. Returns otherwise, so the caller's own lookup reports the miss.
+    /// </summary>
+    public static void RequireNoContainerConflict(SyntaxNode root, SourceText sourceText, string memberName, string? containerName, CancellationToken cancellationToken = default)
+    {
+        var dotIndex = memberName.IndexOf('.');
+        if (string.IsNullOrWhiteSpace(containerName) || dotIndex <= 0 || dotIndex != memberName.LastIndexOf('.') || dotIndex == memberName.Length - 1)
+        {
+            return;
+        }
+
+        var prefix = memberName[..dotIndex];
+        var suffix = memberName[(dotIndex + 1)..];
+        if (string.Equals(NormalizeTypeName(containerName), NormalizeTypeName(prefix), StringComparison.Ordinal)
+            || ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true).Count > 0)
+        {
+            return;
+        }
+
+        var candidates = ResolveCandidates(root, sourceText, suffix, cancellationToken, includeLocalFunctions: true);
+        var declaring = new[] { containerName, prefix }
+            .Where(type => FilterByContainingTypeStrict(candidates, type).Count > 0)
+            .ToList();
+        if (declaring.Count == 0)
+        {
+            return;
+        }
+
+        throw new NotFoundException(
+            $"memberName '{memberName}' names the type '{prefix}' and containerName is '{containerName}'; no member is named '{memberName}' literally. "
+            + $"'{suffix}' is declared in {string.Join(" and ", declaring.Select(type => $"'{type}'"))}.",
+            MissingTargetKinds.Member, memberName)
+        {
+            Facts = [.. declaring.Select(type => new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { ["memberName"] = suffix, ["containerName"] = type }, []))],
+        };
     }
 
     /// <summary>

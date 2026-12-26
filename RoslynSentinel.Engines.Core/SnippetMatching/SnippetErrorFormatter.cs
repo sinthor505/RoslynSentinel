@@ -468,15 +468,14 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
             var groups = Enumerable.Range(0, Math.Min(listed, before.Count))
                 .GroupBy(i => (before[i], after[i])).Where(g => g.Count() > 1);
-            // TODO: the tie note still orders the caller ("Use matchLine", "Widen ... or use a different tool"); reword as facts.
             foreach (var group in groups)
             {
                 var numbers = string.Join(" and ", group.Select(i => i + 1));
                 sb.Append('\n').Append(
                     $"Candidates {numbers} have identical surrounding lines, so lineBefore/lineAfter cannot tell them apart. " +
                     (selectorsSupported
-                        ? $"Use matchLine (and withinMember where listed), or widen {label}."
-                        : $"Widen {label} with distinguishing text, or use a different tool."));
+                        ? $"matchLine (and withinMember where listed) or a wider {label} tells them apart."
+                        : $"A wider {label} with distinguishing text tells them apart."));
             }
         }
 

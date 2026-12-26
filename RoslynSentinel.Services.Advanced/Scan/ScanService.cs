@@ -100,6 +100,9 @@ public class ScanService
     {
         //string? resolvedFilePath = scope == "file" ? scopeName : null;
         string? projectName = scope == ScopeLevel.project ? scopeName : null;
+        // Kept as sent: both are rewritten below, and a refusal echoes what the caller passed.
+        string? callerFilePath = filePath;
+        string? callerScopeName = scopeName;
         try
         {
             // scope=file with no filePath reads the file named in scopeName; duplicate_blocks_in_hierarchy takes a type name there.
@@ -113,6 +116,12 @@ public class ScanService
                 filePath = scopeName;
             }
             FilePathWrapper resolvedFilePath = String.IsNullOrEmpty(filePath) && scope == ScopeLevel.file ? default : _workspaceManager.ResolveFromWire(filePath!);
+            // The detectors that call RequireFile read scopeName, so a file passed as filePath goes there too.
+            if (scope == ScopeLevel.file && !String.IsNullOrEmpty(filePath) && detector != DetectorId.duplicate_blocks_in_hierarchy)
+            {
+                scopeName = resolvedFilePath.Absolute;
+            }
+
             switch (detector)
             {
                 // ── async ──────────────────────────────────────────────────────────
@@ -303,7 +312,7 @@ public class ScanService
                     var result60 = await _deadCodeEngine.DetectUnusedPrivateFieldsAsync(RequireFile(scope, scopeName), cancellationToken: cancellationToken);
                     return result60;
                 case DetectorId.unused_references:
-                    var result61 = await _solutionStructureEngine.FindUnusedReferencesAsync(RequireProject(scope, scopeName), cancellationToken: cancellationToken);
+                    var result61 = await _solutionStructureEngine.FindUnusedReferencesAsync(RequireProject(scope, callerScopeName, callerFilePath), cancellationToken: cancellationToken);
                     return result61;
                 // ── misc ───────────────────────────────────────────────────────────
                 case DetectorId.anti_patterns:
@@ -490,10 +499,10 @@ public class ScanService
         return scopeName;
     }
 
-    private static string RequireProject(ScopeLevel scope, string? scopeName)
+    private static string RequireProject(ScopeLevel scope, string? scopeName, string? filePath)
     {
         if (scope != ScopeLevel.project || string.IsNullOrEmpty(scopeName))
-            throw new ArgumentException($"This detector requires scope=\"project\" with a valid projectName as scopeName. " + $"Received scope=\"{scope}\", scopeName={(scopeName == null ? "null" : $"\"{scopeName}\"")}.");
+            throw new ArgumentException($"This detector requires scope=\"project\" with a valid projectName as scopeName. " + $"Received scope=\"{scope}\", scopeName={(scopeName == null ? "null" : $"\"{scopeName}\"")}{(string.IsNullOrEmpty(filePath) ? "" : $", filePath=\"{filePath}\"")}.");
         return scopeName;
     }
 

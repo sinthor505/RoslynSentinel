@@ -189,3 +189,22 @@ internal static class TestCategoryApplyReport
     private static string? Truncate(string? value) =>
         value is null || value.Length <= MaxErrorDetailChars ? value : value[..MaxErrorDetailChars] + "... (truncated)";
 }
+/// <summary>
+/// The solution-wide view of <c>TagTestCategoriesTool(dryRun: true)</c> without reportProject. It is a named type, not an
+/// anonymous one, so that it can carry the next-call fact.
+/// </summary>
+public sealed record TestCategoryDryRunSummary(
+    string Mode,
+    string View,
+    object ParametersUsed,
+    IReadOnlyList<string>? ApplyProjects,
+    int TotalTestsScanned,
+    object AutoExcludedTypes,
+    object CollisionGroups,
+    IReadOnlyList<string> Warnings,
+    object Projects) : RoslynSentinel.Common.EngineHints.IHasFacts
+{
+    /// <summary>Next-call facts, rendered into the response hints.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+}

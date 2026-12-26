@@ -366,9 +366,8 @@ public static class MemberRefactoringNotFound
         var listed = orderedNames.Count == 0
             ? "none"
             : string.Join(", ", orderedNames.Take(listCap)) + (orderedNames.Count > listCap ? $" (+{orderedNames.Count - listCap} more)" : string.Empty);
-        // TODO: the anchor miss still says "Retry with" in its message and reports no retry fact.
         var similarNote = candidateNames.Count > 0
-            ? string.Concat(candidateNames.Select(c => $"Did you mean '{c}'? Retry with {anchorParam}: '{c}'. "))
+            ? string.Concat(candidateNames.Select(c => $"Did you mean '{c}'? "))
             : $"No member of {containerKind} '{containerName}' has a similar name to '{anchorName}'. ";
         var notFoundNote = candidateNames.Count == 0
             ? " " + SpeculativeAdvice.Resolve($"'{anchorName}' is not among those members, so it does not exist in '{containerName}'.")
@@ -383,7 +382,15 @@ public static class MemberRefactoringNotFound
             + $"Searched: the direct members of that {containerKind} by exact name ('{anchorName}' is taken as a literal member name, not a prefixed value such as 'after:Name'). "
             + $"Anchors available: {listed}.{unnamedNote} "
             + similarNote
-            + $"Next: retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
-        return new NotFoundText(message, [new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath)], null);
+            + $"Any of them is accepted as {anchorParam}; with both anchors omitted the member is appended.{notFoundNote}{clashNote}";
+
+        // One retry per near name, then the append (the anchor dropped).
+        List<RoslynSentinel.Common.EngineHints.IEngineHint> facts =
+        [
+            .. candidateNames.Select(c => new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string> { [anchorParam] = c }, [])),
+            new RoslynSentinel.Common.EngineHints.RetryInputsHint(new Dictionary<string, string>(), [anchorParam]),
+            new DeclarationNotFoundHint(DeclarationNotFoundHintKey.NoSimilarName, filePath),
+        ];
+        return new NotFoundText(message, facts, null);
     }
 }

@@ -26,10 +26,12 @@ internal static class GitTruncationWarnings
                     return "Status is truncated.";
                 }
 
-                // TODO: a status returned by stage/unstage/reset/abort keeps this sentence, but those calls ignore maxEntries; only a status call reads it.
+                var capFact = callReadsCap
+                    ? "maxEntries (up to 5000) lists every entry."
+                    : "This operation ignores maxEntries; operation status reads it (up to 5000) and lists every entry.";
                 return $"Status is truncated: {s.TotalStagedCount} staged, {s.TotalUnstagedCount} unstaged and {s.TotalUntrackedCount} untracked entries in total, " +
                     $"and each list shows only its first {Math.Max(s.Staged.Count, Math.Max(s.Unstaged.Count, s.Untracked.Count))}. " +
-                    "stagedByStatus and unstagedByStatus hold the per-status counts; maxEntries (up to 5000) lists every entry.";
+                    "stagedByStatus and unstagedByStatus hold the per-status counts; " + capFact;
             case GitTagResult t when t.TotalCount > t.Tags.Count:
                 if (callReadsCap && t.TotalCount <= MaxCount)
                 {

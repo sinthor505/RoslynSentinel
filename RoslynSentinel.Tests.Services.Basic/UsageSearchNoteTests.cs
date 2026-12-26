@@ -67,6 +67,19 @@ public class UsageSearchNoteTests
         Assert.That(retry.Set, Is.Empty);
     }
 
+    [TestCase(FindReferencesKind.callers)]
+    [TestCase(FindReferencesKind.all)]
+    public async Task HiddenFamilySitesOutsideFileGlob_AreNotOfferedAsync(FindReferencesKind kind)
+    {
+        using var h = Create(FamilySource);
+
+        var result = await h.Service.FindReferences(Reason, "Run", kind, containingType: "Impl", fileGlob: "Elsewhere*.cs");
+
+        Assert.That(ServiceError.IsError(result), Is.False);
+        var facts = ((RoslynSentinel.Common.EngineHints.IHasFacts)result).Facts.OfType<RetryInputsHint>().ToList();
+        Assert.That(facts.SelectMany(f => f.Remove), Does.Not.Contain(SelectorParameters.ContainerName));
+    }
+
     [Test]
     public async Task ContainerHidesNothing_AddsNoSearchNote()
     {

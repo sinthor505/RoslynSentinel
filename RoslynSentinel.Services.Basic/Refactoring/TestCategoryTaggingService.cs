@@ -220,14 +220,13 @@ public class TestCategoryTaggingService
         return WithNextSteps(summary);
     }
 
-    private static object BuildSummary(TestCategoryPlan plan, IReadOnlyList<TestProjectPlan> shownProjects, IReadOnlyList<string>? applyProjects) => new
-    {
-        mode = "dryRun",
-        view = "summary",
-        parametersUsed = ShapeParameters(plan.Parameters),
-        applyProjects,
-        totalTestsScanned = plan.TotalTestsScanned,
-        autoExcludedTypes = plan.AutoExcludedTypes.Select(u => new
+    private static TestCategoryDryRunSummary BuildSummary(TestCategoryPlan plan, IReadOnlyList<TestProjectPlan> shownProjects, IReadOnlyList<string>? applyProjects) => new(
+        Mode: "dryRun",
+        View: "summary",
+        ParametersUsed: ShapeParameters(plan.Parameters),
+        ApplyProjects: applyProjects,
+        TotalTestsScanned: plan.TotalTestsScanned,
+        AutoExcludedTypes: plan.AutoExcludedTypes.Select(u => new
         {
             category = u.CategoryName,
             type = u.TypeFullName,
@@ -235,13 +234,13 @@ public class TestCategoryTaggingService
             totalTests = u.TotalTests,
             share = Round(u.Share),
         }).ToList(),
-        collisionGroups = plan.CollisionGroups.Select(g => new
+        CollisionGroups: plan.CollisionGroups.Select(g => new
         {
             simpleName = g.SimpleName,
             members = g.Members.Select(m => new { type = m.TypeFullName, category = m.CategoryName }).ToList(),
         }).ToList(),
-        warnings = plan.Warnings,
-        projects = shownProjects.Select(p => new
+        Warnings: plan.Warnings,
+        Projects: shownProjects.Select(p => new
         {
             project = p.ProjectName,
             framework = p.Framework.ToString(),
@@ -253,9 +252,12 @@ public class TestCategoryTaggingService
             uncategorized = p.UncategorizedTests.Count,
             staleToRemove = p.StaleToRemove,
             skippedExisting = p.SkippedExisting,
-        }).ToList(),
-        // TODO: next-call advice in this anonymous result is text, not yet a fact in hints.
-        next = "Pass reportProject: <project name> to page in one project's fixtures, uncategorized tests, stale attributes and planned edits.",
+        }).ToList())
+    {
+        // Paging in one project's detail: the same call with reportProject set to a scanned, applied project.
+        Facts = shownProjects.Count == 0
+            ? []
+            : [new RetryInputsHint(new Dictionary<string, string> { ["reportProject"] = shownProjects[0].ProjectName }, [])],
     };
 
     private static object BuildDetail(TestCategoryPlan plan, TestProjectPlan project) => new
