@@ -29,6 +29,7 @@ public static class EolFileWriter
         return await WriteAllTextResolvedAsync(filePath, text, preImage: null, cancellationToken);
     }
 
+    // TODO: Second copy of DiskFileSystem.HasUtf8Bom; call DiskFileSystem.Instance.HasUtf8Bom and delete this one.
     private static bool HasUtf8Bom(string filePath)
     {
         try
