@@ -79,7 +79,6 @@ WorkspaceReadNavigationTools.ListAllTool | object
 WorkspaceTools.BuildTool | object
 WorkspaceTools.CreateFileTool | object
 WorkspaceTools.CreateProjectTool | object
-WorkspaceTools.GetDiagnosticsTool | object
 WorkspaceTools.ReadFileTool | object
 WorkspaceTools.RetryFailedChangesTool | object
 WorkspaceTools.RunTestTool | object

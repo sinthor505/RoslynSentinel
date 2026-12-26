@@ -43,14 +43,20 @@ public class BuildDiagnosticsAttributionFindingsTests
         _dir = null;
     }
 
-    private WorkspaceBuildTestService CreateService(string? foreignAgentId)
+    private WorkspaceBuildTestService CreateService(string? foreignAgentId, bool withSolutionPath = false)
     {
         _dir = Path.Combine(Path.GetTempPath(), "BuildDiagnosticsAttributionFindings", Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(_dir);
         var file = Path.Combine(_dir, "C.cs");
         File.WriteAllText(file, BrokenSource);
         var projectId = ProjectId.CreateNewId();
-        var solution = new AdhocWorkspace().CurrentSolution
+        var adhoc = new AdhocWorkspace();
+        if (withSolutionPath)
+        {
+            adhoc.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Default, Path.Combine(_dir, "Broken.sln")));
+        }
+
+        var solution = adhoc.CurrentSolution
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Default, "Broken", "Broken", LanguageNames.CSharp,
                 metadataReferences: new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) }))
             .AddDocument(DocumentId.CreateNewId(projectId), "C.cs", SourceText.From(BrokenSource), filePath: file);
@@ -71,30 +77,6 @@ public class BuildDiagnosticsAttributionFindingsTests
             Support.Basic.TestEngines.TestRunEngine(_manager),
             NullLogger<WorkspaceBuildTestService>.Instance,
             editAttributionLedgerProvider: ledger);
-    }
-
-    [Test]
-    public async Task GetDiagnostics_ErrorFileLastWrittenByOtherAgent_CarriesFinding()
-    {
-        var impl = CreateService("agent-b");
-
-        var result = await impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution);
-
-        var summary = (DiagnosticSummary)result;
-        var attribution = (summary.OtherData ?? []).Where(f => f.Source == "EditAttribution").ToList();
-        Assert.That(attribution, Has.Count.EqualTo(1));
-        Assert.That(attribution[0].Message, Does.Contain("agent-b"));
-    }
-
-    [Test]
-    public async Task GetDiagnostics_NoForeignEntry_HasNoFinding()
-    {
-        var impl = CreateService(null);
-
-        var result = await impl.GetDiagnostics("diagnostics attribution check", ScopeLevel.solution);
-
-        var summary = (DiagnosticSummary)result;
-        Assert.That((summary.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
     }
 
     [Test]
@@ -120,6 +102,20 @@ public class BuildDiagnosticsAttributionFindingsTests
 
         var build = ex!.Result;
         Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution"), Is.False);
+    }
+
+    // With a solution file path, quick-build error paths are relative; the ledger is keyed by absolute path.
+    [Test]
+    public async Task Build_FailedWithSolutionRelativeErrorPaths_StillCarriesFindingAsync()
+    {
+        var impl = CreateService("agent-b", withSolutionPath: true);
+
+        var ex = await Assert.ThrowsAsync<BuildFailedException>(async () =>
+            await impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ScopeLevel.solution));
+
+        var build = ex!.Result;
+        Assert.That(Path.IsPathRooted(build.Errors[0].FilePath.ToString()), Is.False, "precondition: the wire path is relative");
+        Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);
     }
 
 }

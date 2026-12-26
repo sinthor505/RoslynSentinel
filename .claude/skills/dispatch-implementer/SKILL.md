@@ -166,7 +166,7 @@ way that breaks this change, while the call ran; nothing was written. In a share
 then: re-read and retry. Refusal texts state facts only, so this rule reaches the agent through the brief's
 `Other agents:` line; a conflict between slices comes back as `MULTI-AGENT:` plus the writer named in the
 refusal, and you re-slice. `otherData` items with source
-`EditAttribution` on `Build`, `GetDiagnostics`, `Git(status)` and not-found errors are evidence about the last writer, not a cause.
+`EditAttribution` on `Build`, `Git(status)` and not-found errors are evidence about the last writer, not a cause.
 
 ## Briefing an orchestrator
 

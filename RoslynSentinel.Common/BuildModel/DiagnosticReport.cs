@@ -41,9 +41,9 @@ public static class DiagnosticReportExtensions
 
     /// <summary>
     /// Groups diagnostics by <see cref="DiagnosticInfo.Id"/>, sorted by group size descending and
-    /// capped to the top <paramref name="topN"/> groups. Shared by GetDiagnostics' summarize=true
-    /// path and Build's ErrorSummary/WarningSummary -> call this on the full, uncapped diagnostic
-    /// list (before any maxDetails truncation) so the summary reflects the whole run.
+    /// capped to the top <paramref name="topN"/> groups. Feeds Build's ErrorSummary/WarningSummary ->
+    /// call this on the full, uncapped diagnostic list (before any maxDetails truncation) so the
+    /// summary reflects the whole run.
     /// </summary>
     public static List<DiagnosticGroupSummary> GroupBySeverity(this IEnumerable<DiagnosticInfo> diagnostics, int topN)
     {
@@ -132,14 +132,3 @@ public record DiagnosticGroupSummary(
     List<string> Locations
 );
 
-public record DiagnosticsSummaryResult(
-    int TotalIssues,
-    int Errors,
-    int Warnings,
-    List<DiagnosticGroupSummary> TopIssues,
-    BuildResult? BuildVerification = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOtherDataResult
-{
-    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-}

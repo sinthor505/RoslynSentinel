@@ -80,7 +80,7 @@ public static class ErrorPolicyIntentTable
         ["GetCallGraph"] = Fixed(L),
         ["GetCodeInventory"] = Fixed(L),
         ["GetComprehensiveHealthReport"] = Fixed(L),
-        ["GetDiagnostics"] = Fixed(L),
+        
         ["GetDiRegistrations"] = Fixed(L),
         ["GetFileOutline"] = Fixed(L),
         ["GetLargeResult"] = Fixed(L),

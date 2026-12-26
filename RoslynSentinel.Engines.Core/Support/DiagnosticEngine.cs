@@ -17,17 +17,10 @@ public record DiagnosticSummary(
     int Errors,
     int Warnings,
     List<DiagnosticInfo> Details,
-    BuildResult? BuildVerification = null,
-    // Absolute paths of every file with an error, uncapped, for last-writer findings. Not sent: Details is the wire list.
-    [property: JsonIgnore] IReadOnlyList<string>? ErrorFilePaths = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
 ) : IOperationSuccess, IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-
-    /// <summary>The build verification's facts, so they are not dropped by this wrapper; never serialized.</summary>
-    [JsonIgnore]
-    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => BuildVerification?.Facts ?? [];
 }
 
 public class DiagnosticEngine
@@ -68,7 +61,8 @@ public class DiagnosticEngine
     public async Task<DiagnosticSummary> GetProjectDiagnosticsAsync(string projectName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName) ?? throw ProjectLookup.NotFound(projectName, solution);
+        // The caller names the project through a scopeName argument, so the retry names that parameter.
+        var project = ProjectLookup.FindProject(solution, projectName) ?? throw ProjectLookup.NotFound(projectName, solution, "scopeName");
         var compilation = await project.GetCompilationAsync(cancellationToken);
         IEnumerable<Diagnostic> diagnostics = compilation is null
             ? Enumerable.Empty<Diagnostic>()
@@ -159,8 +153,6 @@ public class DiagnosticEngine
         var solutionDir = Path.GetDirectoryName(solution.FilePath ?? "") ?? "";
         var allDiagnostics = new List<DiagnosticInfo>();
 
-        var errorFilePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
         foreach (var project in solution.Projects)
         {
             var compilation = await project.GetCompilationAsync(cancellationToken);
@@ -174,15 +166,6 @@ public class DiagnosticEngine
                 .Where(d => d.Severity != DiagnosticSeverity.Hidden)
                 .Where(d => !(isBlazor && _blazorGeneratorFalsePositiveIds.Contains(d.Id)))
                 .ToList();
-
-            foreach (var info in diagnostics.Select(d => d.ToInfo()).Where(i => i.Severity == "Error"))
-            {
-                var path = info.FilePath.ToString();
-                if (!string.IsNullOrEmpty(path))
-                {
-                    errorFilePaths.Add(path);
-                }
-            }
 
             allDiagnostics.AddRange(diagnostics.Select(d => d.ToInfo().WithRelativePath(solutionDir) with { Project = project.Name }));
         }
@@ -201,11 +184,10 @@ public class DiagnosticEngine
         {
             details.Add(new DiagnosticInfo(
                 "SENTINEL-TRUNCATED", "Info",
-                $"Showing {maxDetails} of {sorted.Count} diagnostics (errors first). " +
-                $"Call with maxDetails={sorted.Count} or use get_project_diagnostics for full detail.",
+                $"Showing {maxDetails} of {sorted.Count} diagnostics (errors first); the rest are cut by maxDetails={maxDetails}.",
                 "", 0, 0, 0, 0));
         }
 
-        return new DiagnosticSummary(totalErrors, totalWarnings, details, ErrorFilePaths: errorFilePaths.ToList());
+        return new DiagnosticSummary(totalErrors, totalWarnings, details);
     }
 }

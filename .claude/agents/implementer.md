@@ -52,7 +52,7 @@ New file: CreateFile(filePath, content) with the complete body in one call; Repl
    rewrote a file, confirm its line endings with `ReadFile(showLineEndings: Summary)`, never a shell byte count.
 5. Do not run tests (no `RunTest`, no `dotnet test`): the dispatcher runs them in the background
    after committing your slice, so a test run never holds up the next slice. If a diagnostic was named
-   as the completion criterion, verify it via `GetDiagnostics`. In your report, list the test classes
+   as the completion criterion, verify it via `Build(level: quickBuild, includeWarnings: true)`. In your report, list the test classes
    you added or touched so the dispatcher can filter its run to them.
 
 ## Preflight: is this slice the size the brief says?

@@ -115,7 +115,6 @@
 | WorkspaceTools | Build | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | - | Creates a new file; fails if it already exists (never overwrites). |
 | WorkspaceTools | CreateProject | - | Creates a new project and adds it to the loaded solution. |
-| WorkspaceTools | GetDiagnostics | - | Gets compiler diagnostics for a file, project, or the whole solution. |
 | WorkspaceTools | ReadFile | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |
 | WorkspaceTools | ReplaceRange | - | Replaces or deletes the block of whole lines from firstLineText through lastLineText. |
 | WorkspaceTools | ReplaceSnippet | - | Replaces one text block with another in a file, for small localized edits. |

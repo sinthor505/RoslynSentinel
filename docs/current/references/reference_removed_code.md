@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### GetDiagnostics tool (folded into Build)
+- Removed: 2026-12-26
+- Was: `WorkspaceTools.GetDiagnosticsTool`; `WorkspaceBuildTestService.GetDiagnostics`, `RunVerificationBuildAsync`, `VerificationBuildLevel`; `DiagnosticsSummaryResult`; `DiagnosticSummary.BuildVerification` and `.ErrorFilePaths`.
+- Did: returned compiler diagnostics (all severities) for a file, project or solution, optionally grouped by ID (`summarize`/`topN`) and with an attached build verdict (`verify`, never writing the solution's bin/obj).
+- Why removed: `Build(level: quickBuild)` runs the same `DiagnosticEngine` (owner decision 5.5.6, 2026-12-22).
+- Bring back if: a caller needs Info diagnostics, or a read-only-annotated diagnostics call.
+- Last commit containing it: bc2ee5340
+
 ### ReplaceSnippet lineBefore/lineAfter anchors
 - Removed: 2026-12-25
 - Was: `lineBefore`/`lineAfter` on `WorkspaceTools.ReplaceSnippetTool`, `WorkspaceFileEditService.ReplaceSnippet` and `SnippetEdit`; the nested `RemoveAnchorProperties` helper in `McpToolSchemaPatcher.ApplyReplaceSnippetLimits` that hid them from the schema.

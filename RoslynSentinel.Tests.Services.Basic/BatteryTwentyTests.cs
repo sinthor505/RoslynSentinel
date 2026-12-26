@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Snippets;
@@ -1080,11 +1081,14 @@ Assert.That(result.Message, Is.EqualTo("ApplyUnifiedDiff: 'unifiedDiff' is requi
     // --- GetDiagnosticsTool (consolidated: file, project, solution) ---
 
     [Test]
-    public async Task GetDiagnostics_File_ValidFile_ReturnsSummary()
+    public async Task Build_QuickBuild_FileScope_ValidFile_SucceedsAsync()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.file, scopeName: "Test.cs");
-        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.file, scopeName: "Test.cs");
+
+        var data = (BuildResult)result;
+        Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
+        Assert.That(data.ProjectsCompiled, Has.Count.EqualTo(1));
     }
 
     // --- SafeDelete ---
@@ -1243,19 +1247,14 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Asser
     }
 
     [Test]
-    public async Task GetDiagnostics_Project_KnownProject_ReturnsSummary()
+    public async Task Build_QuickBuild_ProjectScope_KnownProject_SucceedsAsync()
     {
         SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.project, scopeName: "TestProj");
-        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
-    }
+        var result = await _workspaceTools.WorkspaceBuildTest.Build(reason: "test message", level: BuildVerifyLevel.quickBuild, scope: ScopeLevel.project, scopeName: "TestProj");
 
-    [Test]
-    public async Task GetDiagnostics_Solution_ReturnsSummary()
-    {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.solution);
-        Assert.That(ServiceError.IsError(result), Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result), Is.EqualTo("{\"Errors\":0,\"Warnings\":0,\"Details\":[],\"BuildVerification\":null}"));
+        var data = (BuildResult)result;
+        Assert.That(data.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
+        Assert.That(data.ProjectsCompiled, Is.EqualTo(new[] { "TestProj" }));
     }
 
     // --- BuildTool ---
@@ -1306,19 +1305,6 @@ Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Asser
         Assert.That(group.Count, Is.EqualTo(3));
         Assert.That(group.Locations, Has.Count.EqualTo(3));
         Assert.That(data.WarningSummary, Is.Empty);
-    }
-
-    [Test]
-    [Category("DiagnosticSummary")] // sentinel:auto-category
-    public async Task GetDiagnostics_VerifyQuickBuild_AttachesBuildVerification()
-    {
-        SetSource(SimpleSource, "Test.cs");
-        var result = await _workspaceTools.WorkspaceBuildTest.GetDiagnostics(reason: "test message", scope: ScopeLevel.solution, verify: BuildVerifyLevel.quickBuild);
-
-        Assert.That(ServiceError.IsError(result), Is.False);
-        var data = (DiagnosticSummary)result;
-        Assert.That(data.BuildVerification, Is.Not.Null);
-        Assert.That(data.BuildVerification!.Outcome, Is.EqualTo(BuildOutcome.Succeeded));
     }
     [Test]
     public async Task Build_QuickBuild_ZeroProjectScope_ReturnsStructuredErrorWithScopeResolvedNothingFact()

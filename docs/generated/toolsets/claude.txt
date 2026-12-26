@@ -18,7 +18,6 @@ ExtractMembers
 ExtractMethod
 FindReferences
 GetBestInsertionPoint
-GetDiagnostics
 GetFileOutline
 GetLargeResult
 GetMethodSource

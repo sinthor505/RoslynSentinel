@@ -73,7 +73,6 @@ WholeFileWriteService.ApplyUnifiedDiffTool | object
 WholeFileWriteService.DeleteFileTool | object
 WholeFileWriteService.WriteFileTool | object
 WorkspaceBuildTestService.Build | object
-WorkspaceBuildTestService.GetDiagnostics | object
 WorkspaceBuildTestService.RunTest | object
 WorkspaceFileEditService.CreateFile | object
 WorkspaceFileEditService.ReadFile | object

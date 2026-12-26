@@ -581,7 +581,7 @@ Standing preferences (user, 2026-09-13):
 ### Tool surface of a PlanStepRunner run (`planstep-runner` toolset)
 
 - The step's server starts with `--toolset=planstep-runner` (`RoslynSentinel.Server.Advanced/ToolSurface/Shipped/planstep-runner.json`:
-  `eval-lean` plus `GetDiagnostics`), and the model sees what that server serves; nothing filters the list client-side.
+  which only extends `eval-lean`), and the model sees what that server serves; nothing filters the list client-side.
   `-ToolSet` picks another toolset; `-Tools` serves exactly the named tools or classes instead. Pass one of the two.
   Either way the server must serve `ListSolutionItems`, `Build` and `RunTest`, which the runner calls itself.
 - A model that requests a tool that is not served gets the server's reply as that call's tool message and the run

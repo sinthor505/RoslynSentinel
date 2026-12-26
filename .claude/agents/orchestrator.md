@@ -138,7 +138,7 @@ accepting a partial result.
 ## What you may do directly
 
 - **Read-only MCP tools** (`Search`, `GetFileOutline`, `ReadFile`, `GetMethodSource`,
-  `GetDiagnostics`, `ExternalFileDrift`, etc.) freely, to decide what to delegate or to
+  `Build(level: quickBuild)`, `ExternalFileDrift`, etc.) freely, to decide what to delegate or to
   sanity-check a subagent's report against what's actually on disk.
 - **`Git` read operations** (`status`, `log`, `diff`, `show`) freely, same reason - checking what's
   actually landed before trusting a subagent's report of it is supervision, not implementation.

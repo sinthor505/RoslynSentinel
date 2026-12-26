@@ -43,74 +43,6 @@ public class WorkspaceBuildTestService
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
-    public async Task<object> GetDiagnostics(ToolCallReason reason, ScopeLevel scope = ScopeLevel.solution,
-        string? scopeName = null, bool summarize = false, int maxDetails = 50, int topN = 20,
-        BuildVerifyLevel verify = BuildVerifyLevel.noBuild, CancellationToken cancellationToken = default)
-    {
-        DiagnosticSummary summary;
-        if (scope == ScopeLevel.file)
-        {
-            if (string.IsNullOrEmpty(scopeName))
-            {
-                throw new InvalidArgumentException("scopeName (filePath) is required when scope=file.");
-            }
-
-            // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
-            // wire form (solution-root-relative '/' or absolute) here, and reuse it for the quickBuild
-            // file scope below so both agree on the file.
-            var file = _workspaceManager.ResolveFromWire(scopeName);
-            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), file);
-            scopeName = file.Absolute;
-            summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
-        }
-        else if (scope == ScopeLevel.project)
-        {
-            if (string.IsNullOrEmpty(scopeName))
-            {
-                throw new InvalidArgumentException("scopeName (projectName) is required when scope=project.");
-            }
-
-            summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
-        }
-        else if (scope == ScopeLevel.solution)
-        {
-            summary = await _diagnosticEngine.GetSolutionDiagnosticsAsync(maxDetails, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            throw new System.Diagnostics.UnreachableException($"Unhandled scope '{scope}'.");
-        }
-
-        BuildResult? buildVerification = null;
-        IReadOnlyList<OtherDataItem> buildFindings = [];
-        if (verify != BuildVerifyLevel.noBuild)
-        {
-            var (rawBuild, notRunFinding) = await RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                ? _buildEngine.RunFullBuildAsync(cancellationToken, level: VerificationBuildLevel(verify))
-                : _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken));
-            if (notRunFinding is not null)
-            {
-                buildFindings = [notRunFinding];
-            }
-
-            if (rawBuild is not null)
-            {
-                // Project like Build does (breakdown, root-cause order); every error is inline and the result marshaller pages a long list.
-                buildVerification = BuildResultProjector.Project(
-                    rawBuild, new BuildProjection(maxDetails, IncludeOutput: false, IncludeWarnings: false), await GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken));
-            }
-        }
-
-        if (!summarize)
-        {
-            return summary with { BuildVerification = buildVerification, OtherData = OtherDataItem.Merge(summary.OtherData, WithForeignWriterFindings(buildFindings, summary)) };
-        }
-
-        var relevant = summary.Details.Where(d => d.Severity is "Error" or "Warning").ToList();
-        var groups = relevant.GroupBySeverity(topN);
-        return new DiagnosticsSummaryResult(TotalIssues: relevant.Count, Errors: summary.Errors, Warnings: summary.Warnings, TopIssues: groups, BuildVerification: buildVerification, OtherData: OtherDataItem.Merge(null, WithForeignWriterFindings(buildFindings, summary)));
-    }
-
     // Raw stdout/stderr tails are diagnostic material for a run that went wrong. The engines return
     // them for every run on purpose - other consumers of the engine result may want them, and the
     // engine should not need to change for that - so the decision to drop them is made here, at the
@@ -190,22 +122,14 @@ public class WorkspaceBuildTestService
 
     // Appends Info otherData items for error files whose latest edit attribution ledger entry was written by another agent.
     // Returns existing unchanged (same reference) when there are none, so single-agent output stays byte-identical.
+    // Solution-scope quick builds report paths relative to the solution root; the ledger is keyed by absolute path.
     private IReadOnlyList<OtherDataItem> WithForeignWriterFindings(IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> diagnostics)
     {
-        var errorFiles = diagnostics.Where(d => d.Severity == "Error").Select(d => d.FilePath.ToString());
+        var root = _workspaceManager.GetSolutionRoot() ?? "";
+        var errorFiles = diagnostics.Where(d => d.Severity == "Error").Select(d => d.FilePath.ToString())
+            .Where(p => p.Length > 0)
+            .Select(p => Path.Combine(root, p));
         var attribution = EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, errorFiles);
-        return attribution.Count == 0 ? existing : existing.Concat(attribution).ToList();
-    }
-
-    // GetDiagnostics form: solution scope caps Details and relativizes its paths, so it carries the uncapped absolute list instead.
-    private IReadOnlyList<OtherDataItem> WithForeignWriterFindings(IReadOnlyList<OtherDataItem> existing, DiagnosticSummary summary)
-    {
-        if (summary.ErrorFilePaths is null)
-        {
-            return WithForeignWriterFindings(existing, summary.Details);
-        }
-
-        var attribution = EditAttributionFindings.ForCurrentCaller(_editAttributionLedgerProvider, summary.ErrorFilePaths);
         return attribution.Count == 0 ? existing : existing.Concat(attribution).ToList();
     }
 
@@ -264,32 +188,6 @@ public class WorkspaceBuildTestService
             return existing;
         }
     }
-
-    // A red verification build (BuildFailedException) is data here: its BuildResult is returned. A build that did not run
-    // (BuildNotRunException: competing build, no project path; BuildGateBusyException) yields no BuildResult and one Caution
-    // finding naming the cause. Any other exception, including other SentinelExceptions and OperationCanceledException,
-    // propagates to the caller's outer catch.
-    internal static async Task<(BuildResult? Result, OtherDataItem? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
-    {
-        try
-        {
-            return (await run(), null);
-        }
-        catch (BuildFailedException ex)
-        {
-            return (ex.Result, null);
-        }
-        catch (SentinelException ex) when (ex is BuildNotRunException or BuildGateBusyException)
-        {
-            return (null, new OtherDataItem(
-                "BuildVerification",
-                $"The requested build verification did not run, so this result has no build verdict: {ex.Message}",
-                FindingSeverity.Caution));
-        }
-    }
-
-    // Read-only tools must not write the solution's own bin/obj; the Build tool is the way to write them.
-    internal static BuildVerifyLevel VerificationBuildLevel(BuildVerifyLevel verify) => verify == BuildVerifyLevel.fullBuild ? BuildVerifyLevel.fullBuildThrowaway : verify;
 
     // Loads the solution only when a CS0246/CS0234 error exists; maps an error to its .csproj by project name, then by
     // the file's owning project (quick builds and multi-targeted names carry no usable Project name).
@@ -356,13 +254,14 @@ public class WorkspaceBuildTestService
         string? repoPath = null, CancellationToken cancellationToken = default)
     {
         {
-            var rateLimitError = _workspaceManager.RateLimiter.CheckRateLimit("Build", 10);
+            var isFullBuild = level is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway;
+
+            // Only builds that start a dotnet process are rate limited; an in-memory quick build is a read.
+            var rateLimitError = isFullBuild ? _workspaceManager.RateLimiter.CheckRateLimit("Build", 10) : null;
             if (rateLimitError is not null)
             {
                 throw new OperationBlockedException(FailureCode.RateLimited, rateLimitError);
             }
-
-            var isFullBuild = level is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway;
 
             if (!string.IsNullOrWhiteSpace(repoPath) && !isFullBuild)
             {
@@ -423,6 +322,7 @@ public class WorkspaceBuildTestService
 
                 // CS0246/CS0234 in a project with no current restore assets: name that as the likely cause.
                 findings.AddRange(await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken));
+
                 payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = facts };
             }
 

@@ -35,7 +35,7 @@ or generic REST/CLI verbs.
 
 `RenameSymbol`, `ExtractMethodSafe`, `ExtractLocalVariable`, `PullUpMember`,
 `ChangeSignature`, `MoveType`, `FindReferences`, `InspectSymbol`,
-`QuerySymbolRelationships`, `GetTypeInfo`, `GetDiagnostics`, `Build`, `LoadSolution`,
+`QuerySymbolRelationships`, `GetTypeInfo`, `Build`, `LoadSolution`,
 `CreateProject`, `SearchSolutionText`, `UndoChange`, `AddCancellationToken`,
 `GetCallGraph`, `ReadFile`.
 

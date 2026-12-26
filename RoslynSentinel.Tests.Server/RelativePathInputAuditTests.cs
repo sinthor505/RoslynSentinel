@@ -256,19 +256,20 @@ public class RelativePathInputAuditTests
             $"DeleteUnusedSymbol did not reach the TargetIneligible refusal: {text}");
     }
 
-    // Row 7: GetDiagnosticsTool with relative file path (scope=file)
+    // Row 7: BuildTool quickBuild with relative file path (scope=file)
     [Test]
     [Category("RelativePathInputAudit")]
-    public async Task GetDiagnostics_FileScope_AcceptsRelativePath()
+    public async Task Build_QuickBuildFileScope_AcceptsRelativePath()
     {
-        var (result, text) = await CallAsync("GetDiagnostics", new Dictionary<string, object?>
+        var (result, text) = await CallAsync("Build", new Dictionary<string, object?>
         {
             ["reason"] = "audit test",
+            ["level"] = "quickBuild",
             ["scope"] = "file",
             ["scopeName"] = _relativeProbeFilePath,
         });
 
-        AssertCallSucceeded("GetDiagnostics", result, text);
+        AssertCallSucceeded("Build", result, text);
     }
 
     // Row 8: MemberTool (operation view) with relative path

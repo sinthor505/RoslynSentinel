@@ -13,7 +13,7 @@
                 the warm-up to report a final state, so the call lands within about a second of the end
       s8        first Search references on ReadSource, 8 s after load (stage 2 running in the models arm)
       b8        Build(level: quickBuild) 8 s after load (compilations and models arms)
-      diag      GetDiagnostics on RoslynSentinel.Common right after load (off arm, one restart)
+      diag      Build(level: quickBuild) on project RoslynSentinel.Common right after load (off arm, one restart)
       tc-idle   models arm TypeConsumers after IdleMinutes (default 10) of idle: the instance is prepared
                 (loaded, warm-up Completed) before the last three serial restarts so the idle gap overlaps
                 them (an idle process uses no CPU) and its call is made last, alone on the machine.
@@ -270,7 +270,7 @@ function Invoke-MeasuredCall($Instance, [string]$Measure) {
         { $_ -in 'tc', 'tc-idle' } { return Invoke-Tool $Instance.Url 'TypeConsumers' @{ reason = 'warm-up A/B first TypeConsumers'; project = 'RoslynSentinel.Common'; includeTests = $false; treatAsTestProjects = @('RoslynSentinel.Tests.Support.Basic', 'RoslynSentinel.Tests.Support.Advanced') } }
         's8' { return Invoke-Tool $Instance.Url 'Search' @{ reason = 'warm-up A/B first Search references'; mode = 'references'; query = 'ReadSource' } }
         'b8' { return Invoke-Tool $Instance.Url 'Build' @{ reason = 'warm-up A/B quick build'; level = 'quickBuild'; scope = 'solution' } }
-        'diag' { return Invoke-Tool $Instance.Url 'GetDiagnostics' @{ reason = 'warm-up A/B cold diagnostics'; scope = 'project'; scopeName = 'RoslynSentinel.Common' } }
+        'diag' { return Invoke-Tool $Instance.Url 'Build' @{ reason = 'warm-up A/B cold diagnostics'; level = 'quickBuild'; scope = 'project'; scopeName = 'RoslynSentinel.Common' } }
     }
     throw "Unknown measure $Measure"
 }
@@ -316,7 +316,7 @@ function Invoke-Smoke {
         $s = Invoke-MeasuredCall $inst 's8'
         Write-Host ("Search references: {0} ms, isError={1}; {2}" -f $s.Ms, $s.IsError, $s.Text.Substring(0, [Math]::Min(300, $s.Text.Length)))
         $d = Invoke-MeasuredCall $inst 'diag'
-        Write-Host ("GetDiagnostics: {0} ms, isError={1}; {2}" -f $d.Ms, $d.IsError, $d.Text.Substring(0, [Math]::Min(300, $d.Text.Length)))
+        Write-Host ("Build quickBuild (project): {0} ms, isError={1}; {2}" -f $d.Ms, $d.IsError, $d.Text.Substring(0, [Math]::Min(300, $d.Text.Length)))
         $b = Invoke-MeasuredCall $inst 'b8'
         Write-Host ("Build quickBuild: {0} ms, isError={1}; {2}" -f $b.Ms, $b.IsError, $b.Text.Substring(0, [Math]::Min(300, $b.Text.Length)))
     }

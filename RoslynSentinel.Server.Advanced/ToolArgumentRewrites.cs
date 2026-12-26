@@ -71,13 +71,17 @@ public static class ToolArgumentRewrites
                 "search" => RewriteSearchHeadLimit(arguments, declared),
                 "readfile" => RewriteReadFileRange(arguments, declared),
                 "runtest" => RewriteRunTestProject(arguments, declared, properties),
-                "getdiagnostics" => RewriteGetDiagnosticsFile(arguments, declared, properties),
                 "build" => RewriteBuildLevel(arguments, declared, properties),
                 "externalfiledrift" => RewriteExternalFileDriftFiles(arguments, declared),
                 _ => null,
             };
             if (rewriteNote is not null)
                 (notes ??= new List<string>()).Add(rewriteNote);
+
+            // Independent of the level rewrite: one Build call can need both.
+            if (string.Equals(toolName, "Build", StringComparison.OrdinalIgnoreCase)
+                && RewriteBuildFile(arguments, declared, properties) is { } fileNote)
+                (notes ??= new List<string>()).Add(fileNote);
 
             return notes;
         }
@@ -453,10 +457,10 @@ public static class ToolArgumentRewrites
     }
 
     /// <summary>
-    /// GetDiagnostics <c>filePath: X</c> becomes <c>scope: "file", scopeName: X</c>, only when filePath is not
+    /// Build <c>filePath: X</c> becomes <c>scope: "file", scopeName: X</c>, only when filePath is not
     /// itself declared, neither scope nor scopeName is supplied and the scope enum has a "file" member.
     /// </summary>
-    private static string? RewriteGetDiagnosticsFile(
+    private static string? RewriteBuildFile(
         IDictionary<string, JsonElement> arguments,
         IReadOnlySet<string> declared,
         IReadOnlyDictionary<string, JsonElement> properties)
@@ -475,7 +479,7 @@ public static class ToolArgumentRewrites
         Remove(arguments, "filePath");
         arguments["scope"] = JsonSerializer.SerializeToElement(scope);
         arguments["scopeName"] = JsonSerializer.SerializeToElement(file);
-        return $"Note: 'filePath' is not a parameter of GetDiagnostics; it was treated as scope: \"{scope}\", scopeName: \"{file}\". Use {ToolCallHint.Call("GetDiagnostics", ("scope", scope), ("scopeName", file))} in future calls.";
+        return $"Note: 'filePath' is not a parameter of Build; it was treated as scope: \"{scope}\", scopeName: \"{file}\". Use {ToolCallHint.Call("Build", ("scope", scope), ("scopeName", file))} in future calls.";
     }
 
     /// <summary>

@@ -257,17 +257,17 @@ public class ToolArgumentRewritesTests
     }
 
     [Test]
-    public void GetDiagnostics_FilePath_BecomesScopeFile()
+    public void Build_FilePath_BecomesScopeFile()
     {
         var arguments = Args(("filePath", "RoslynSentinel.Common/SentinelException.cs"));
 
-        var notes = ApplyWithSchema("GetDiagnostics", arguments, "scope", "scopeName");
+        var notes = ApplyWithSchema("Build", arguments, "scope", "scopeName");
 
         Assert.That(arguments.ContainsKey("filePath"), Is.False);
         Assert.That(arguments["scope"].GetString(), Is.EqualTo("file"));
         Assert.That(arguments["scopeName"].GetString(), Is.EqualTo("RoslynSentinel.Common/SentinelException.cs"));
         Assert.That(notes, Has.Count.EqualTo(1));
-        Assert.That(notes![0], Does.StartWith("Note: 'filePath' is not a parameter of GetDiagnostics; it was treated as scope: \"file\""));
+        Assert.That(notes![0], Does.StartWith("Note: 'filePath' is not a parameter of Build; it was treated as scope: \"file\""));
     }
 
     [Test]

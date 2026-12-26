@@ -136,7 +136,7 @@ public class MsToolAugmentEngine : IMethodExtractor
     // with a specific, actionable error (naming the ambiguity and what a wider
     // contextSnippet should cover) over guessing a narrower scope than the caller
     // likely intended. When diagnosing a NEW report of "ExtractMethod did
-    // something weird," reproduce with a real dotnet build first -> GetDiagnostics'
+    // something weird," reproduce with a real dotnet build first -> an in-memory
     // error *count* is not enough, and neither is the tool's own IsError flag.
 
     /// <summary>

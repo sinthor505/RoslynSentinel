@@ -2,7 +2,6 @@
 ChangeAccessibility
 ChangeSignature
 CreateFile
-GetDiagnostics
 GetFileOutline
 GetLargeResult
 GetMethodSource

@@ -91,21 +91,6 @@ public sealed class AmbiguousScopeNameRetryTests
     }
 
     [Test]
-    public async Task GetDiagnostics_AmbiguousBareName_EachRetrySucceedsAsync()
-    {
-        using var workspace = CreateWorkspace();
-        var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspace.Manager).WorkspaceBuildTest;
-        Task<object> CallAsync(string scopeName) => tools.GetDiagnostics(reason: "test message", scope: ScopeLevel.file, scopeName: scopeName);
-
-        var refused = await ServiceError.ExpectAsync(() => CallAsync(BareName));
-
-        foreach (var scopeName in ScopeNameRetries(refused))
-        {
-            Assert.That(ServiceError.IsError(await CallAsync(scopeName)), Is.False);
-        }
-    }
-
-    [Test]
     public async Task Build_FileScopeAmbiguousBareName_EachRetrySucceedsAsync()
     {
         using var workspace = CreateWorkspace();

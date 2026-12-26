@@ -66,14 +66,14 @@ public class ToolSurfaceArgsTests
         var path = Path.Combine(Path.GetTempPath(), $"toolset-{Guid.NewGuid():N}.json");
         try
         {
-            File.WriteAllText(path, """{"name":"surface-test","extends":["claude-lean"],"exclude":["GetDiagnostics"]}""");
+            File.WriteAllText(path, """{"name":"surface-test","extends":["claude-lean"],"exclude":["InspectSymbol"]}""");
 
             var report = Configure([$"--toolset-file={path}"]);
 
             Assert.That(report.Halted, Is.False);
             var served = await ServedNamesAsync(ResolvedOrHalted());
-            Assert.That(served, Is.EquivalentTo(ClaudeLeanModeTests.CoreTools.Where(n => n != "GetDiagnostics")));
-            Assert.That(served, Does.Not.Contain("GetDiagnostics"));
+            Assert.That(served, Is.EquivalentTo(ClaudeLeanModeTests.CoreTools.Where(n => n != "InspectSymbol")));
+            Assert.That(served, Does.Not.Contain("InspectSymbol"));
         }
         finally
         {

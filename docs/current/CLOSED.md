@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Fold GetDiagnostics into Build - resolved (2026-12-26)
+
+Fold `GetDiagnostics` into `Build` (2026-12-22) - quickBuild already uses the same `DiagnosticEngine`, so retire the tool (no `summarize`/`topN`), keep quickBuild unthrottled, update agent and toolset lists, move `BuildResult` to `Engines.BuildTest`; also fixes solution `summarize` grouping only the first 50 (`WorkspaceBuildTestService.cs:73,:105`) and the message naming the nonexistent `get_project_diagnostics` (`DiagnosticEngine.cs:205`); effort M - [5.5 plan, Decision 5.5.6](plans/closed/plan_services_core_tools_core_workspace.md)
+
+Evidence: batch K2: tool retired, BuildResult moved to Engines.BuildTest, quickBuild unthrottled; fast suites and BuildRunTest full 0 failures. Info diagnostics are no longer returned by any tool.
+
 ## GitEngine's unused ISolutionProvider constructor parameter dropped - resolved (2026-12-26)
 
 Drop `GitEngine`'s unused `ISolutionProvider` constructor parameter after a server restart (batch J3 fixed the `ChangeSignature` refusals) - internal constructor first, then the two public ones (three `// TODO:` in `GitEngine.cs`); effort S - [plan](plans/closed/plan_query_kind_result_shapes.md) Step 6

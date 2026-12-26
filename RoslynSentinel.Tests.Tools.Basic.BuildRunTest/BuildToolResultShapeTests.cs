@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Tools.Basic;
 

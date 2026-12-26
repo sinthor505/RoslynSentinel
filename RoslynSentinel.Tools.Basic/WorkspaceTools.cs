@@ -164,27 +164,6 @@ public class WorkspaceTools
         [ToolOption(ToolOptionTag.RetryCount)] int retryCount = 3,
         CancellationToken cancellationToken = default)
         => _fileEdit.RetryFailedChanges(reason, specificFiles, retryCount, cancellationToken);
-
-    // WriteBlobForApplyAsync moved to OperationBlobHelper.WriteBlobForApplyAsync (Decision 7 step 1).
-    [McpServerTool(Name = "GetDiagnostics", ReadOnly = true)]
-    [Produces(DataTag.Report)]
-    [Description("Gets compiler diagnostics for a file, project, or the whole solution.")]
-    public Task<object> GetDiagnosticsTool(
-        [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("file/project: also pass scopeName. solution: scopeName ignored.")]
-        [Consumes(DataTag.ProjectName, required: true)][Consumes(DataTag.SourceFilepath, required: false)] ScopeLevel scope = ScopeLevel.solution,
-        [Description("Required for scope=file/project (filePath or projectName). Ignored for solution.")]
-        string? scopeName = null,
-        [Description("Groups results by diagnostic ID with counts instead of a raw list.")]
-        bool summarize = false,
-        [Description("Caps the raw diagnostics list. Ignored when summarize=true.")]
-        [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxDetails = 50,
-        [Description("Caps groups returned. Only used when summarize=true.")]
-        [ToolOptionAttribute(ToolOptionTag.TopN)] int topN = 20,
-        [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
-        BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
-        CancellationToken cancellationToken = default)
-        => _buildTest.GetDiagnostics(reason, scope, scopeName, summarize, maxDetails, topN, verify, cancellationToken);
     [McpServerTool(Name = "Build")]
     [Produces(DataTag.Report)]
     [Description(ToolParams.BuildDescription)]

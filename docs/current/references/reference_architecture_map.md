@@ -339,7 +339,7 @@ wrote anywhere since the call started and re-running the compile gate now finds 
 only for a call whose gate passed, `OperationContext.GatePassed`). `UndoChange` refuses over another agent's later write, using
 `OperationItemRecord.AppliedByAgentId`. These refusals, `WriteLockBusy` and `ScopedLedgerOwnedByOtherAgent` name the other
 agent in a typed `OtherAgentHint` fact (rendered by `Rendering/OtherAgentHintRenderer.cs`). `Common/OperationLedger/EditAttributionFindings.cs` adds last-writer `Findings` to `Build`,
-`GetDiagnostics`, compile-gate failures and `Git(status)`. `Common/NotFound/NotFoundEvidence.cs` adds them to not-found errors by searching
+compile-gate failures and `Git(status)`. `Common/NotFound/NotFoundEvidence.cs` adds them to not-found errors by searching
 the operation blobs, which every window shares, and then Git. It also adds the zero-hit `Search` hint (`ForZeroHitSearch` /
 `FindAcrossFiles`: a foreign write that removed the term in the last 60 minutes, or put it on disk under 15 s ago); text mode calls it
 inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `DispatchSearch` (`reference_file_watcher_and_drift_detection.md`

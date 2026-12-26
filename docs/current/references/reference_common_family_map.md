@@ -114,9 +114,8 @@ The swept families each have a folder of the same name. `ToolSurface/` predates 
 | RoslynSentinel.Common/AnalyzerRules/AnalyzerRuleCatalog.cs | 64 | AnalyzerRuleCategory, AnalyzerRule, AnalyzerRuleCatalog | ~.AnalyzerRules | AnalyzerRules | EASY |  |
 | RoslynSentinel.Common/AnalyzerRules/AnalyzerRuleStatus.cs | 5 | AnalyzerRuleStatus | ~.AnalyzerRules | AnalyzerRules | EASY |  |
 | RoslynSentinel.Common/AnalyzerRules/AnalyzerRuleStore.cs | 83 | AnalyzerRuleStore | ~.AnalyzerRules | AnalyzerRules | EASY |  |
-| RoslynSentinel.Common/BuildModel/BuildResult.cs | 55 | BuildOutcome, BuildResult, BuildFailureBreakdown, BuildProjectErrorCount, BuildFileErrorCount | ~.BuildModel | BuildModel | EASY |  |
 | RoslynSentinel.Common/BuildModel/BuildVerifyLevel.cs | - | BuildVerifyLevel | ~.BuildModel | BuildModel | EASY | from ToolEnums.cs (Phase 6e) |
-| RoslynSentinel.Common/BuildModel/DiagnosticReport.cs | 137 | DiagnosticReport, DiagnosticReportExtensions, DiagnosticInfo, DiagnosticExtensions, DiagnosticGroupSummary, DiagnosticsSummaryResult  [EXT: DiagnosticReportExtensions, DiagnosticExtensions] | ~.BuildModel | BuildModel | EASY |  |
+| RoslynSentinel.Common/BuildModel/DiagnosticReport.cs | 137 | DiagnosticReport, DiagnosticReportExtensions, DiagnosticInfo, DiagnosticExtensions, DiagnosticGroupSummary  [EXT: DiagnosticReportExtensions, DiagnosticExtensions] | ~.BuildModel | BuildModel | EASY |  |
 | RoslynSentinel.Common/CallContext/ToolCallReason.cs | 53 | ToolCallReason, ToolCallReasonJsonConverter | ~.CallContext | CallContext | MEDIUM |  |
 | RoslynSentinel.Common/CallGuards/AsyncifyPhaseBreakdown.cs | 24 | AsyncifyPhaseBreakdown | ~.CallGuards | CallGuards | EASY | from Migration (phase 6a) |
 | RoslynSentinel.Common/CallGuards/AsyncifyPhaseCount.cs | 18 | AsyncifyPhaseCount | ~.CallGuards | CallGuards | EASY | from Migration (phase 6a) |

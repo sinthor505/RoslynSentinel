@@ -3,7 +3,6 @@ ChangeSignature
 CreateFile
 DeleteFile
 ExternalFileDrift
-GetDiagnostics
 GetFileOutline
 GetLargeResult
 GetMethodSource

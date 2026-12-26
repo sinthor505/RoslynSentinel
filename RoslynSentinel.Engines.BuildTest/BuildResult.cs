@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 
-namespace RoslynSentinel.Common.BuildModel;
+namespace RoslynSentinel.Engines.BuildTest;
 
 public enum BuildOutcome { Succeeded, Failed }
 

@@ -4,7 +4,6 @@ CreateFile
 CreateProject
 FindReferences
 GetBestInsertionPoint
-GetDiagnostics
 GetFileOutline
 GetLargeResult
 GetMethodSource

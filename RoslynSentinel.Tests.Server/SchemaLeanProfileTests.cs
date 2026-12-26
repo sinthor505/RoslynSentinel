@@ -278,7 +278,7 @@ public class SchemaLeanProfileTests
 
         var readOnlyByName = tools.ToDictionary(t => t.Name, t => t.ReadOnly);
 
-        foreach (var name in new[] { "ReadFile", "GetFileOutline", "Search", "GetDiagnostics", "GetWorkspaceHealth" })
+        foreach (var name in new[] { "ReadFile", "GetFileOutline", "Search", "GetWorkspaceHealth" })
         {
             Assert.That(readOnlyByName, Does.ContainKey(name), $"{name} should be listed by tools/list.");
             Assert.That(readOnlyByName[name], Is.EqualTo(true), $"{name} should advertise annotations.readOnlyHint = true.");

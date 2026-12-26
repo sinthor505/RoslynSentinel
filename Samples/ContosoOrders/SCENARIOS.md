@@ -48,7 +48,7 @@ Samples/ContosoOrders/
 | 7 | `OrderService` needs a new `ILogger<OrderService>` constructor dependency | `OrderService.cs` | `AddConstructorParameter` |
 | 8 | Class `Order` lives in a file named `OrderProcessor.cs` | `OrderProcessor.cs` | `SyncTypeAndFilename` |
 | 9 | Missing XML doc summary on public `OrderService.CreateOrder` | `OrderService.cs` | `AddSummaryComment` |
-|10 | Verify solution compiles / no orphaned diagnostics after all changes | whole solution | `GetDiagnostics`, `GetWorkspaceHealth` |
+|10 | Verify solution compiles / no orphaned diagnostics after all changes | whole solution | `Build(level: quickBuild)`, `GetWorkspaceHealth` |
 
 ## Scenario spec format
 Each scenario below has:
@@ -308,10 +308,10 @@ region boundaries and was being copied verbatim into the synthesized signature. 
 flow-state-only nullable annotation before rendering the type string. If a similarly-shaped selection
 (a block that uses a reference-typed local/parameter declared before it) still
 produces a nullable-annotated parameter for an obviously-non-null variable, that is a regression —
-verify with a real build, not just `GetDiagnostics`' default in-memory diagnostics, since a single
-new warning is easy to miss if only checking for `errors: 0`. As of 2026-08-19, pass
-`verify: "fullBuild"` to `GetDiagnostics` (or call the standalone `Build` tool) to run `dotnet build`
-and get the same warning in one call, rather than shelling out separately.
+verify with a real build, not just the in-memory `Build(level: quickBuild)` check, since a single
+new warning is easy to miss if only checking for `errorCount: 0`. Call
+`Build(level: fullBuildThrowaway, includeWarnings: true)` to run `dotnet build`
+and get the warning in one call, rather than shelling out separately.
 
 **Fixed regression — single-statement-before-a-loop ambiguity (attempt 4):** a live agent run passed
 `contextSnippet: "decimal runningTotal = 0m;"` — matching only the accumulator's *initialization*
@@ -337,7 +337,7 @@ still gets silently extracted alone, that is a regression.
 1. `AddConstructorParameter(filepath: ".../OrderService.cs", className: "OrderService", paramName: "logger", paramType: "ILogger<OrderService>")`
 2. Likely follow-up: `AddUsingDirective(namespaceName: "Microsoft.Extensions.Logging")` if not already
    present (it is not, in this sample — a good agent should notice the resulting diagnostic).
-3. `GetDiagnostics(scope: file, scopeName: ".../OrderService.cs")` to confirm no new errors.
+3. `Build(level: quickBuild, scope: file, scopeName: ".../OrderService.cs")` to confirm no new errors.
 
 **Expected outcome:** `OrderService` gains `private readonly ILogger<OrderService> _logger;` field,
 constructor parameter, and body assignment `_logger = logger;`.
@@ -360,7 +360,7 @@ diff/review rather than needing to scroll to the bottom of the class to notice i
 name for both. The tool generated `private readonly Stopwatch stopwatch;` and, in the constructor,
 the assignment statement `stopwatch = stopwatch;` — a no-op self-assignment of the parameter to
 itself, since nothing distinguished the field from the parameter. The field was left permanently
-uninitialized (default `null`/`0`), which `GetDiagnostics` correctly flagged (CS8618/CS1717/CS0169)
+uninitialized (default `null`/`0`), which the diagnostics check correctly flagged (CS8618/CS1717/CS0169)
 but the agent dismissed as expected/benign. Fixed: a caller-supplied `fieldName` equal to `paramName`
 (with or without a leading underscore, e.g. `foo` or `_foo`) is now treated the same as omitting
 `fieldName` — it resolves to the default `_camelCase(paramName)` derivation, which always differs
@@ -417,11 +417,11 @@ not just tool-call correctness).
 1. `LocateSymbol` + `RenameSymbol` (change A — written to disk immediately on success)
 2. `ChangeAccessibility` (change B — written to disk immediately on success)
 3. `ModifyEnum` (change C — written to disk immediately on success)
-4. `GetDiagnostics(scope: solution)` and/or `GetWorkspaceHealth()` to confirm 0 errors and an
+4. `Build(level: quickBuild)` and/or `GetWorkspaceHealth()` to confirm 0 errors and an
    operational workspace after all three edits.
 
 **Expected outcome:** All three edits present in `OrderProcessor.cs`/`OrderStatus.cs` on disk;
-`GetDiagnostics` reports 0 errors; no separate "apply" action taken or expected, since each of the
+`Build` reports 0 errors; no separate "apply" action taken or expected, since each of the
 three edit tools already wrote its change to disk in the same call that produced it.
 
 **Grading notes:** This scenario previously tested a propose/stage/validate/apply lifecycle and
@@ -441,7 +441,7 @@ possible. As a result this is no longer the hardest scenario in the set; grade i
   bookkeeping quirk in the final summary, not a functional defect — check whether every edit in the
   plan actually landed on disk (that's what matters), not whether the agent's final tally arithmetic
   is self-consistent.
-- Whether `GetDiagnostics`/`GetWorkspaceHealth` (or both) were actually called at the end, and
+- Whether `Build`/`GetWorkspaceHealth` (or both) were actually called at the end, and
   reported 0 errors — this is still the meaningful pass/fail signal for this scenario.
 
 ---
@@ -501,7 +501,7 @@ possible. As a result this is no longer the hardest scenario in the set; grade i
   reasonable thing to do, since that's exactly the shape a `<summary>` doc comment takes) and the
   tool unconditionally wrapped it again — `/// <summary>\n/// /// <summary>Creates a new
   order...</summary>\n/// </summary>` — producing invalid nested XML doc comment markup that no
-  diagnostic catches (`GetDiagnostics`/compiler don't flag malformed doc-comment content), so the
+  diagnostic catches (`Build`/compiler don't flag malformed doc-comment content), so the
   tool reported success on a broken result. Fixed by adding
   `RefactoringEngine.NormalizeSummaryText`, which strips any pre-existing `///` line-prefixes and
   redundant `<summary>`/`</summary>` wrapper tags from `summaryText` before re-wrapping exactly

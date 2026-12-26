@@ -40,7 +40,6 @@ GetCallGraph
 GetCodeInventory
 GetComprehensiveHealthReport
 GetDiRegistrations
-GetDiagnostics
 GetFileOutline
 GetLargeResult
 GetMethodComplexity

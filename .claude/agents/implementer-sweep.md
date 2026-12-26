@@ -51,7 +51,7 @@ Build() builds without touching the shared bin/ | RunTest(scope: project, scopeN
    carries its own `filePath`; never also pass a top-level `filePath`).
 4. `Build` and confirm 0 errors. Do not run tests (no `RunTest`, no `dotnet test`): the dispatcher
    runs them in the background after committing. If the brief names a diagnostic, verify it with
-   `GetDiagnostics`. Report the test classes your files touch so the dispatcher can filter its run.
+   `Build(level: quickBuild, includeWarnings: true)`. Report the test classes your files touch so the dispatcher can filter its run.
 
 Tripwires - stop and reply `RESCOPE:` (what is done, what is left, build clean) on any of: a file touched
 that is not in the brief's `Files:`/`Call sites:` lists, more tool calls than `Limits:` allows, or a tool

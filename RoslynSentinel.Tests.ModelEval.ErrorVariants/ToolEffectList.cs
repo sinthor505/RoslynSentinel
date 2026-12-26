@@ -29,6 +29,7 @@ public static class ToolEffectList
     private static readonly string[] ReadNames =
     [
         "ListSolutionItems",
+        // Retired (folded into Build); kept because the checked-in transcripts name and call it.
         "GetDiagnostics",
         "ReadFile",
         "GetWorkspaceHealth",
