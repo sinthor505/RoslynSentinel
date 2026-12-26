@@ -60,7 +60,7 @@ public sealed class MemberLocalFunctionRemoveTests
         const string src = "public class Other\n{\n    public int Helper() => 1;\n    public int Use() => Helper();\n}\n\npublic class Order\n{\n    public void Run()\n    {\n        int Helper() => 2;\n    }\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Order.cs", src));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, memberName: "Helper", containerName: "Run", autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.remove, containerName: "Run", memberName: "Helper", autoStage: true);
         Assert.That(ServiceError.IsError(result), Is.False);
         var orderText = workspace.ReadText("Order.cs");
         Assert.That(orderText, Does.Not.Contain("int Helper() => 2;"));

@@ -721,7 +721,7 @@ public class WorkspaceFileEditService
 
     private async Task<object> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
     {
-        var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
+        var diskContent = await _fileSystem.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
         if (diskContent == null)
         {
             throw new NotFoundException($"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}", MissingTargetKinds.File, absolutePath) { Facts = SolutionNotLoadedMessage.FactsFor(_workspaceManager.LoadState) };
@@ -851,7 +851,7 @@ public class WorkspaceFileEditService
         }
         else
         {
-            var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
+            var diskContent = await _fileSystem.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
             if (diskContent == null)
             {
                 // A bare file name that is the only loaded document with that name continues with that document.
@@ -1066,7 +1066,7 @@ public class WorkspaceFileEditService
             return (null, null, lookup);
         }
 
-        var diskText = await FileIoHelper.ReadAllTextIfExistsAsync(path, cancellationToken);
+        var diskText = await _fileSystem.ReadAllTextIfExistsAsync(path, cancellationToken);
         return diskText is null ? (null, null, lookup) : (null, SourceText.From(diskText), lookup);
     }
 

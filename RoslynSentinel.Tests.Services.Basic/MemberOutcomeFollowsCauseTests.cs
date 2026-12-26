@@ -63,8 +63,8 @@ public class MemberOutcomeFollowsCauseTests
 
         var result = await tools.Member(
             reason: "test enum replace identical source outcome",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Pending",
             newMemberSource: "Pending", autoStage: true);
 
@@ -81,8 +81,8 @@ public class MemberOutcomeFollowsCauseTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum replace invalid value outcome",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Pending",
             newMemberSource: "Pending = notanint", autoStage: true));
 
@@ -122,8 +122,8 @@ public class MemberOutcomeFollowsCauseTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum replace invalid value recovery hint",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Pending",
             newMemberSource: "Pending = notanint", autoStage: true));
 
@@ -144,8 +144,8 @@ public class MemberOutcomeFollowsCauseTests
 
         var result = await tools.Member(
             reason: "test method replace identical source outcome",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Existing",
             newMemberSource: "public int Existing() => 1;", autoStage: true);
 
@@ -162,8 +162,8 @@ public class MemberOutcomeFollowsCauseTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test addMember unparsable source outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "OrderTarget",
             newMemberSource: "public int Broken( =>",
             insertAfterMemberName: "Existing", autoStage: true));

@@ -32,6 +32,7 @@ public class ReadFileRecordsObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "ReadFileRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
+        _fake.Files.ReadThroughToDisk = true;
         _tools =RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(_fake);
     }
 

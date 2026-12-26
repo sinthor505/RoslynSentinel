@@ -97,7 +97,7 @@ public sealed class DeclarationModifierTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
         // containerName selects the class member; without it the interface declaration is an equal candidate.
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "GetLabel", newMemberSource: "public string GetLabel() => $\"{OrderId}: {CustomerName}\";", containerName: "Order", autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, containerName: "Order", memberName: "GetLabel", newMemberSource: "public string GetLabel() => $\"{OrderId}: {CustomerName}\";", autoStage: true);
         Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText("Order.cs");
         Assert.That(text, Does.Contain("public string GetLabel() => $\"{OrderId}: {CustomerName}\";"));
@@ -110,12 +110,12 @@ public sealed class DeclarationModifierTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true, autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", autoStage: true, dryRun: true));
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // A mismatching snippet is an error now (D11), so there is no Member warning item; nothing is written.
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
 
-        var matching = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", dryRun: true, autoStage: true);
+        var matching = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", autoStage: true, dryRun: true);
         Assert.That(ServiceError.IsError(matching), Is.False);
         var matchingSummary = (AppliedChangeSummary)matching;
         Assert.That(matchingSummary.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Member) ?? false, Is.False);

@@ -42,7 +42,10 @@ public abstract class LargeResultPagingFixtureBase
     [SetUp]
     public void SetUp()
     {
-        _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        var fake = FakeWorkspaceManager.ReadWrite();
+        // The fixtures write their source files to the real disk.
+        fake.Files.ReadThroughToDisk = true;
+        _workspaceManager = fake;
         _tempDir = Path.Combine(Path.GetTempPath(), TempDirPrefix + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");

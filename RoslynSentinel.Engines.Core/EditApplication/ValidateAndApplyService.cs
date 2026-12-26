@@ -41,8 +41,6 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
         string operationName,
         bool dryRun = false,
         bool returnDiff = false,
-        // TODO: progress is no longer read (the chokepoint dropped it); remove it and the callers' own now-dead progress parameters
-        IProgress<EngineProgress>? progress = default,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,

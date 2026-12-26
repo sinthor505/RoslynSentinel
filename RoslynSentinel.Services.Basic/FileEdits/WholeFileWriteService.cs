@@ -88,8 +88,7 @@ public class WholeFileWriteService
         if (exists)
         {
             // NOTE: reads disk, not the workspace document, on purpose: the text only picks the target EOL of the file being overwritten, which may be outside every project.
-            // TODO: this and the other FileIoHelper.ReadAllTextIfExistsAsync reads of the two file-edit services still bypass IFileSystem
-            var existingText = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
+            var existingText = await _fileSystem.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
             if (!string.IsNullOrEmpty(existingText))
             {
                 var targetEol = _workspaceManager.ResolveEol((string)filePathResolved, existingText);
@@ -306,10 +305,10 @@ public class WholeFileWriteService
             // movableSubsetOnly: the step rewrites `resolved` to the files that move; the whole normal route below then runs on them (nothing is written by the step).
             // copyAndObsolete takes no subset; its branch below refuses the combination through the keep decision.
             var leftBehind = movableSubsetOnly && namespaceHandling != MoveFileNamespaceHandling.copyAndObsolete
-                ? (await MoveFileSubsetStep.PlanAsync(resolved, solution, addProjectReferences, _workspaceManager.GetSolutionRoot(), cancellationToken))?.LeftBehind
+                ? (await MoveFileSubsetStep.PlanAsync(resolved, solution, addProjectReferences, _workspaceManager.GetSolutionRoot(), _fileSystem, cancellationToken))?.LeftBehind
                 : null;
 
-            var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
+            var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken, _fileSystem);
             if (plan.Moves.Count == 0)
             {
                 throw new InvalidArgumentException("MoveFile: the move set expands to no files; a folder pair moves the files inside the folder (bin/ and obj/ are skipped), and this folder holds none. Nothing was moved.");
@@ -360,7 +359,7 @@ public class WholeFileWriteService
                 return new NamespaceChangeView(await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], WithKeep, cancellationToken, _validateAndApply));
             }
 
-            plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, solution, cancellationToken);
+            plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, solution, cancellationToken, _fileSystem);
             var solutionRoot = _workspaceManager.GetSolutionRoot();
             string Display(FilePathWrapper path) => EditEffectNames.DisplayPath(path.Absolute, solutionRoot);
             var movesText = DescribeMoves(plan.Moves, Display);
@@ -757,7 +756,7 @@ public class WholeFileWriteService
 
         try
         {
-            var kept = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, committed, cancellationToken);
+            var kept = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, committed, cancellationToken, _fileSystem);
             IReadOnlyList<NeededProjectEdge> gateEdges = [];
             if (addProjectReferences || addInternalsVisibleTo)
             {
@@ -996,9 +995,11 @@ public class WholeFileWriteService
                 }
                 catch (TimeoutException ex)
                 {
-                    // TODO: this edge-gate WriteLockBusy carries no OtherAgentHint holder fact; EdgeGateLease records only the holder's tool name.
-                    var busy = new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment.");
-                    throw new WriteRejectedException(busy, new WriteFailure(busy.Message, new Dictionary<FilePathWrapper, string>()));
+                    var busy = new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment.")
+                    {
+                        Facts = ex.Data[EdgeGateLease.HolderHintDataKey] is OtherAgentHint blocker ? [blocker] : []
+                    };
+                    throw new WriteRejectedException(busy, new WriteFailure(busy.Message, new Dictionary<FilePathWrapper, string>()) { Facts = busy.Facts });
                 }
             }
 

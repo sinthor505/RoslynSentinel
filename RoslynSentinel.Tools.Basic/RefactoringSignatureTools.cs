@@ -48,8 +48,8 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams.ToEngineProgress(cancellationToken), cancellationToken,
-            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts);
+        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, cancellationToken, filePath,
+            contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts);
 
     [McpServerTool(Name = "MethodSignature")]
     [Produces(DataTag.ChangeId)]

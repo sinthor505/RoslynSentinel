@@ -53,7 +53,7 @@ public sealed class MemberRemoveSetTests
         using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", autoStage: true, memberNames: ["Ping", "Pong"]);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FileName);
@@ -71,7 +71,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", autoStage: true, memberNames: ["Ping", "Pong"]));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var blockers = result.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
@@ -86,7 +86,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", memberNames: ["Ping", "Pong", "Missing"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, containerName: "Helper", autoStage: true, memberNames: ["Ping", "Pong", "Missing"]));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var blockers = result.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
@@ -101,7 +101,7 @@ public sealed class MemberRemoveSetTests
         var before = workspace.ReadText(FileName);
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, memberName: "Keep", memberNames: ["Ping"], autoStage: true));
+        var result = await ServiceError.ExpectAsync(() => tools.Member(reason: "test message", filePath: workspace.PathOf(FileName), operation: MemberAction.remove, memberName: "Keep", autoStage: true, memberNames: ["Ping"]));
 
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));

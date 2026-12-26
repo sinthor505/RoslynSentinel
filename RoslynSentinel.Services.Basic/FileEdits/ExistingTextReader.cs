@@ -2,6 +2,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
+
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
 internal static class ExistingTextReader
@@ -33,6 +35,6 @@ internal static class ExistingTextReader
             // No loaded solution: the disk is the only source.
         }
 
-        return await FileIoHelper.ReadAllTextIfExistsAsync(path, cancellationToken);
+        return await workspaceManager.FileSystemOrDisk().ReadAllTextIfExistsAsync(path, cancellationToken);
     }
 }

@@ -20,7 +20,7 @@ public sealed class DryRunWordingTests
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", Source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", dryRun: true, autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.addMember, containerName: "Foo", newMemberSource: "public int Y() => 1;", autoStage: true, dryRun: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var summary = (AppliedChangeSummary)result;

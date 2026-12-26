@@ -67,14 +67,12 @@ public class RefactoringExtractionDocsService
         string operationName,
         bool dryRun = false,
         bool returnDiff = false,
-        IProgress<EngineProgress>? progress = default,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null) =>
         _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
-            dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
+            dryRun, returnDiff, removePaths, cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList()),
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths));
 
     public async Task<object> UsingDirective(

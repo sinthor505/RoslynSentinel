@@ -53,6 +53,7 @@ public class WorkspaceFileEditExceptionShapeTests
     {
         OperationContext.Set(null);
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
+        _workspaceManager.Files.ReadThroughToDisk = true;
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
         _dir = Path.Combine(Path.GetTempPath(), "WorkspaceFileEditExceptionShape", Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(_dir);

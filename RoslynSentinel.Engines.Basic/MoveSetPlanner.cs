@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.EditApplication;
 using RoslynSentinel.Engines.Core.Lookup;
 using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -22,14 +23,15 @@ public static class MoveSetPlanner
     public const int MaxFilesPerCall = 200;
 
     /// <summary>Stage 1: expands the request to files and checks each move's eligibility.</summary>
-    public static async Task<MoveSetPlanResult> ExpandAndCheckAsync(MoveSetRequest request, CancellationToken cancellationToken)
+    public static async Task<MoveSetPlanResult> ExpandAndCheckAsync(MoveSetRequest request, CancellationToken cancellationToken, IFileSystem? fileSystem = null)
     {
+        var disk = fileSystem ?? DiskFileSystem.Instance;
         var expanded = new List<PlannedFileMove>();
         var offenders = new List<MoveOffender>();
         var expansionFacts = new List<MoveFact>();
         foreach (var pair in request.Pairs)
         {
-            ExpandPair(pair, expanded, offenders, expansionFacts);
+            ExpandPair(pair, expanded, offenders, expansionFacts, disk);
         }
 
         if (expanded.Count > MaxFilesPerCall)
@@ -44,10 +46,10 @@ public static class MoveSetPlanner
         var deletePaths = new List<FilePathWrapper>(expanded.Count);
         foreach (var move in expanded)
         {
-            var offender = CheckPaths(move, destinationSources);
+            var offender = CheckPaths(move, destinationSources, disk);
             if (offender is null)
             {
-                var bytes = await File.ReadAllBytesAsync(move.Source.Absolute, cancellationToken);
+                var bytes = await disk.ReadAllBytesAsync(move.Source.Absolute, cancellationToken);
                 offender = CheckBytes(move.Source.Absolute, bytes, out var text);
                 if (offender is null)
                 {
@@ -70,27 +72,27 @@ public static class MoveSetPlanner
             throw new MoveSetRefusedException($"MoveFile: {details} Nothing was moved.", offenders);
         }
 
-        var sourceFolders = request.Pairs.Where(pair => Directory.Exists(pair.SourcePath)).Select(pair => pair.SourcePath).ToList();
+        var sourceFolders = request.Pairs.Where(pair => disk.DirectoryExists(pair.SourcePath)).Select(pair => pair.SourcePath).ToList();
         return new MoveSetPlanResult(moves, changes, deletePaths, expansionFacts, Array.Empty<NeededProjectEdge>(), sourceFolders);
     }
 
     /// <summary>Expands one pair: a file pair stays one entry; a folder pair expands to its files with subfolders preserved, bin/ and obj/ left out.</summary>
-    private static void ExpandPair(FileMovePair pair, List<PlannedFileMove> expanded, List<MoveOffender> offenders, List<MoveFact> facts)
+    private static void ExpandPair(FileMovePair pair, List<PlannedFileMove> expanded, List<MoveOffender> offenders, List<MoveFact> facts, IFileSystem disk)
     {
-        if (!Directory.Exists(pair.SourcePath))
+        if (!disk.DirectoryExists(pair.SourcePath))
         {
             expanded.Add(new PlannedFileMove(pair.SourcePath, pair.DestinationPath, null, null, false));
             return;
         }
 
-        if (File.Exists(pair.DestinationPath))
+        if (disk.FileExists(pair.DestinationPath))
         {
             offenders.Add(DestinationExistsOffender(pair.SourcePath, pair.DestinationPath, "file"));
             return;
         }
 
         var skipped = 0;
-        foreach (var file in Directory.EnumerateFiles(pair.SourcePath, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        foreach (var file in EnumerateFilesRecursive(disk, pair.SourcePath).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
             var relative = Path.GetRelativePath(pair.SourcePath, file);
             if (IsInBuildOutput(relative))
@@ -108,13 +110,17 @@ public static class MoveSetPlanner
         }
     }
 
+    private static IEnumerable<string> EnumerateFilesRecursive(IFileSystem disk, string folder) =>
+        disk.EnumerateFileSystemEntries(folder)
+            .SelectMany(entry => disk.DirectoryExists(entry) ? EnumerateFilesRecursive(disk, entry) : [entry]);
+
     private static bool IsInBuildOutput(string relativeFile) =>
         Path.GetDirectoryName(relativeFile) is { Length: > 0 } folders
         && folders.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .Any(folder => folder.Equals("bin", StringComparison.OrdinalIgnoreCase) || folder.Equals("obj", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Path-level reasons for one file pair, in legacy order; also records the destination for the duplicate check.</summary>
-    private static MoveOffender? CheckPaths(PlannedFileMove move, Dictionary<string, string> destinationSources)
+    private static MoveOffender? CheckPaths(PlannedFileMove move, Dictionary<string, string> destinationSources, IFileSystem disk)
     {
         var source = move.Source.Absolute;
         var destination = move.Destination.Absolute;
@@ -126,14 +132,14 @@ public static class MoveSetPlanner
             return new MoveOffender(source, MoveOffenderReason.SamePath, $"{MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath} resolve to the same path '{source}'.");
         }
 
-        if (!File.Exists(source))
+        if (!disk.FileExists(source))
         {
             return new MoveOffender(source, MoveOffenderReason.Missing, $"'{source}' does not exist on disk (path comparison ignores case).");
         }
 
-        if (File.Exists(destination) || Directory.Exists(destination))
+        if (disk.FileExists(destination) || disk.DirectoryExists(destination))
         {
-            return DestinationExistsOffender(source, destination, Directory.Exists(destination) ? "directory" : "file");
+            return DestinationExistsOffender(source, destination, disk.DirectoryExists(destination) ? "directory" : "file");
         }
 
         if (earlierSource is null)
@@ -168,8 +174,9 @@ public static class MoveSetPlanner
         new(source, MoveOffenderReason.DestinationExists, $"the destination '{destination}' already exists as a {kind}; a move does not overwrite. Options: pass a {MoveFileParameterNames.DestinationPath} that does not exist, or remove the existing {kind} first.");
 
     /// <summary>Stage 2: checks the projects touched by the plan and collects its facts.</summary>
-    public static async Task<MoveSetPlanResult> CheckProjectsAndCollectFactsAsync(MoveSetPlanResult plan, Solution committed, CancellationToken cancellationToken)
+    public static async Task<MoveSetPlanResult> CheckProjectsAndCollectFactsAsync(MoveSetPlanResult plan, Solution committed, CancellationToken cancellationToken, RoslynSentinel.Engines.Core.WorkspaceManagement.IFileSystem? fileSystem = null)
     {
+        var disk = fileSystem ?? DiskFileSystem.Instance;
         const string options = "Options: LoadSolution with forceReload after adding a project that covers the destination folder, or a destination inside a loaded project.";
         var moves = new List<PlannedFileMove>(plan.Moves.Count);
         var facts = new List<MoveFact>(plan.Facts);
@@ -209,13 +216,13 @@ public static class MoveSetPlanner
         {
             var sourceProject = SolutionProjectLocator.FindContainingProject(committed, root);
             if (sourceProject?.FilePath is { } csprojPath
-                && File.Exists(csprojPath)
+                && disk.FileExists(csprojPath)
                 && Path.GetDirectoryName(csprojPath) is { } projectDirectory)
             {
                 var relative = Path.GetRelativePath(projectDirectory, root).Replace('/', '\\');
                 if (relative != "." && relative != ".." && !relative.StartsWith("..\\", StringComparison.Ordinal))
                 {
-                    var csprojText = await File.ReadAllTextAsync(csprojPath, cancellationToken);
+                    var csprojText = await disk.ReadAllTextUnlockedAsync(csprojPath, cancellationToken);
                     foreach (var rawLine in csprojText.Split('\n'))
                     {
                         var line = rawLine.Trim();

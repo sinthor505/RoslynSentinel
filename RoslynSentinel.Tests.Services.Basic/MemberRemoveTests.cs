@@ -462,7 +462,7 @@ public sealed class MemberRemoveTests
                 """)));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.remove, memberName: "Foo", containerName: "Foo", autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Foo.cs"), operation: MemberAction.remove, containerName: "Foo", memberName: "Foo", autoStage: true);
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(AllText(workspace), Does.Contain("class Foo"));
         Assert.That(AllText(workspace), Does.Contain("class Other"));
@@ -700,7 +700,7 @@ public sealed class MemberRemoveTests
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
         var before = AllText(workspace);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Greeter.cs"), operation: MemberAction.remove, memberName: "Hello", dryRun: true, autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Greeter.cs"), operation: MemberAction.remove, memberName: "Hello", autoStage: true, dryRun: true);
         Assert.That(ServiceError.IsError(result), Is.False);
         var summary = (AppliedChangeSummary)result;
         Assert.That(summary.DryRun, Is.True);
@@ -823,7 +823,7 @@ public sealed class MemberRemoveTests
         using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Greeter.cs"), operation: MemberAction.remove, containerName: "IGreeter", memberNames: ["Greet", "Wave"], skipPrecheck: true, autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Greeter.cs"), operation: MemberAction.remove, containerName: "IGreeter", skipPrecheck: true, autoStage: true, memberNames: ["Greet", "Wave"]);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Not.Contain("string Greet();"));

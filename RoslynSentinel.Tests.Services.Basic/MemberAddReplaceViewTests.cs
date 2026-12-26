@@ -258,7 +258,7 @@ public sealed class MemberAddReplaceViewTests
         // With preferredTarget: class the type declaration wins over the same-named constructor, and no hint is raised.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "Order", preferredTarget: RoslynSentinel.Engines.Core.Vocabulary.PreferredTarget.@class, autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Order.cs"), operation: MemberAction.view, memberName: "Order", autoStage: true, preferredTarget: RoslynSentinel.Engines.Core.Vocabulary.PreferredTarget.@class);
         Assert.That(ServiceError.IsError(result), Is.False);
         var view = result as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);

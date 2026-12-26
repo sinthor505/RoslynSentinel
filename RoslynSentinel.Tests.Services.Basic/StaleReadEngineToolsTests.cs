@@ -129,7 +129,7 @@ public class StaleReadEngineToolsTests
             var tools = BuildStructuralTools(manager);
 
             var result = await ServiceError.ExpectAsync(() => tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             AssertStaleRead(result, Path.GetFileName(file));
@@ -212,7 +212,7 @@ public class StaleReadEngineToolsTests
             var tools = BuildStructuralTools(manager);
 
             var result = await tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
 
             Assert.That(ServiceError.IsError(result), Is.False);
@@ -244,8 +244,8 @@ public class StaleReadEngineToolsTests
             var tools = BuildStructuralTools(manager);
 
             var error = await ServiceError.CaptureAsync(() => tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
-                memberName: "X", newMemberSource: "public int X() => 2;", dryRun: true, autoStage: true));
+                reason: "test message", filePath: file, operation: MemberAction.replace,
+                memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true, dryRun: true));
 
             Assert.That(error == null || error.ErrorCode != FailureCode.StaleRead, Is.True,
                 "dryRun never reaches the chokepoint, so it must not be refused as StaleRead");
@@ -273,7 +273,7 @@ public class StaleReadEngineToolsTests
             var tools = BuildStructuralTools(manager);
 
             var refused = await ServiceError.ExpectAsync(() => tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true));
 
             AssertStaleRead(refused, Path.GetFileName(file));
@@ -281,7 +281,7 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
             var retry = await tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
 
             Assert.That(ServiceError.IsError(retry), Is.False);
@@ -308,13 +308,13 @@ public class StaleReadEngineToolsTests
             var tools = BuildStructuralTools(manager);
 
             var first = await tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
             Assert.That(ServiceError.IsError(first), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
             var second = await tools.Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true);
 
             Assert.That(ServiceError.IsError(second), Is.False);
@@ -347,7 +347,7 @@ public class StaleReadEngineToolsTests
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
 
             var member = await BuildStructuralTools(manager).Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 3;", autoStage: true);
 
             Assert.That(ServiceError.IsError(member), Is.False);
@@ -373,7 +373,7 @@ public class StaleReadEngineToolsTests
             manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var member = await BuildStructuralTools(manager).Member(
-                reason: "test message", operation: MemberAction.replace, filePath: file,
+                reason: "test message", filePath: file, operation: MemberAction.replace,
                 memberName: "X", newMemberSource: "public int X() => 2;", autoStage: true);
             Assert.That(ServiceError.IsError(member), Is.False);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));

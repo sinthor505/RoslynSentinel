@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
@@ -70,6 +71,9 @@ public readonly record struct EdgeGateWaitResult(TimeSpan Waited, string? Holder
 /// </summary>
 public sealed class EdgeGateLease
 {
+    /// <summary>Key in <see cref="Exception.Data"/> of the acquire <see cref="TimeoutException"/> that holds the holder's <see cref="OtherAgentHint"/>.</summary>
+    public const string HolderHintDataKey = "EdgeGateHolderHint";
+
     /// <summary>Default for <see cref="MaxWait"/> (writer wait bound); the order of <c>SolutionLoadWait.DefaultTimeout</c>, not measured.</summary>
     public static readonly TimeSpan DefaultMaxWait = TimeSpan.FromSeconds(30);
 
@@ -118,7 +122,9 @@ public sealed class EdgeGateLease
     {
         // Not async on purpose: see the class comment (the fallback token must be set in the caller's execution context).
         var identity = ResolveIdentity(createFallback: true)!;
-        return AcquireCoreAsync(identity, OperationContext.Current?.OperationName, cancellationToken);
+        var context = OperationContext.Current;
+        var self = new OtherAgentHint(OtherAgentHintKey.EdgeGateHolder, context?.AgentId, Tool: context?.OperationName, Reason: context?.Reason);
+        return AcquireCoreAsync(identity, self, cancellationToken);
     }
 
     /// <summary>
@@ -171,36 +177,36 @@ public sealed class EdgeGateLease
         }
     }
 
-    private async Task<Holder> AcquireCoreAsync(object identity, string? toolName, CancellationToken cancellationToken)
+    private async Task<Holder> AcquireCoreAsync(object identity, OtherAgentHint self, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
         while (true)
         {
             Task signal;
-            string? holderToolName;
+            OtherAgentHint blocker;
             lock (_sync)
             {
                 var current = _current;
                 if (current is null)
                 {
-                    var holder = new Holder(this, identity, toolName, owning: true);
+                    var holder = new Holder(this, identity, self with { UtcTime = DateTime.UtcNow }, owning: true);
                     Volatile.Write(ref _current, holder);
                     return holder;
                 }
 
                 if (ReferenceEquals(current.Identity, identity))
                 {
-                    return new Holder(this, identity, toolName, owning: false);
+                    return new Holder(this, identity, self, owning: false);
                 }
 
-                holderToolName = current.ToolName;
+                blocker = current.Hint;
                 signal = _released.Task;
             }
 
             var remaining = AcquireMaxWait - stopwatch.Elapsed;
             if (remaining <= TimeSpan.Zero)
             {
-                throw AcquireTimeout(holderToolName, stopwatch.Elapsed);
+                throw AcquireTimeout(blocker, stopwatch.Elapsed);
             }
 
             try
@@ -209,15 +215,17 @@ public sealed class EdgeGateLease
             }
             catch (TimeoutException)
             {
-                throw AcquireTimeout(holderToolName, stopwatch.Elapsed);
+                throw AcquireTimeout(blocker, stopwatch.Elapsed);
             }
         }
     }
 
-    private static TimeoutException AcquireTimeout(string? holderToolName, TimeSpan waited)
+    private static TimeoutException AcquireTimeout(OtherAgentHint blocker, TimeSpan waited)
     {
-        var holder = holderToolName is null ? "another tool call" : $"tool '{holderToolName}'";
-        return new TimeoutException($"The edge-gate lease is held by {holder}; waited {waited.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s without it being released.");
+        var holder = blocker.Tool is null ? "another tool call" : $"tool '{blocker.Tool}'";
+        var timeout = new TimeoutException($"The edge-gate lease is held by {holder}; waited {waited.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s without it being released.");
+        timeout.Data[HolderHintDataKey] = blocker;
+        return timeout;
     }
 
     // The ambient flow identity: the tool call context when one is set, else the fallback token (created here only when asked).
@@ -269,11 +277,11 @@ public sealed class EdgeGateLease
         private readonly EdgeGateLease _owner;
         private int _disposed;
 
-        internal Holder(EdgeGateLease owner, object identity, string? toolName, bool owning)
+        internal Holder(EdgeGateLease owner, object identity, OtherAgentHint hint, bool owning)
         {
             _owner = owner;
             Identity = identity;
-            ToolName = toolName;
+            Hint = hint;
             Owning = owning;
         }
 
@@ -281,7 +289,10 @@ public sealed class EdgeGateLease
         public object Identity { get; }
 
         /// <summary>Tool name of the acquiring flow's <see cref="OperationContext"/>; null when it had none.</summary>
-        public string? ToolName { get; }
+        public string? ToolName => Hint.Tool;
+
+        /// <summary>Who holds the lease and since when, for a refused acquirer.</summary>
+        public OtherAgentHint Hint { get; }
 
         /// <summary>False for the no-op holder given to a nested acquire by the flow that already holds the lease.</summary>
         public bool Owning { get; }

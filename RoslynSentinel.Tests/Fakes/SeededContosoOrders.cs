@@ -35,6 +35,11 @@ public sealed class SeededContosoOrders : IDisposable
             seeded.Write(path, content);
         }
 
+        // A test may add a file on disk only, e.g. binary bytes the in-memory system cannot hold.
+        // Set after seeding: with read-through on, Write would see the disk copy and skip the in-memory one,
+        // and folder members answer from memory only.
+        seeded.Manager.Files.ReadThroughToDisk = true;
+
         foreach (var project in new[] { ContosoOrdersInMemory.CoreProject, ContosoOrdersInMemory.TestsProject })
         {
             RecordedRestore.ForAsync(seeded.PathOf(project + "/" + project + ".csproj")).GetAwaiter().GetResult();
@@ -45,7 +50,7 @@ public sealed class SeededContosoOrders : IDisposable
     /// <summary>The absolute path of a solution-root-relative path.</summary>
     public string PathOf(string relativePath) => _workspace.PathOf(relativePath.Replace('\\', '/'));
 
-    // Both file systems: MoveFile's planner reads the disk, the services read the workspace's file system.
+    // Both: the project restore needs the files on disk, the tools read the workspace's file system.
     private void Write(string relativePath, string content)
     {
         var path = PathOf(relativePath);

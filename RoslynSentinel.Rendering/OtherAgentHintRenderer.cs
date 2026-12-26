@@ -13,6 +13,7 @@ public sealed class OtherAgentHintRenderer : FactRenderer<OtherAgentHint>
         new OtherAgentHint(OtherAgentHintKey.FileWriter, "agent-1", "implementer", "SampleTool", new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc), "sample", "Sample.cs"),
         new OtherAgentHint(OtherAgentHintKey.WriteLockHolder, "agent-1"),
         new OtherAgentHint(OtherAgentHintKey.LedgerOpener, "agent-1"),
+        new OtherAgentHint(OtherAgentHintKey.EdgeGateHolder, "agent-1"),
     ];
 
     /// <summary>Renders one caveat; the file is named without its directory.</summary>
@@ -25,6 +26,7 @@ public sealed class OtherAgentHintRenderer : FactRenderer<OtherAgentHint>
             OtherAgentHintKey.FileWriter => fact.Path is null ? "Another agent's write" : $"Another agent's write of {System.IO.Path.GetFileName(fact.Path)}",
             OtherAgentHintKey.WriteLockHolder => "Write lock holder",
             OtherAgentHintKey.LedgerOpener => "Scoped operation ledger opener",
+            OtherAgentHintKey.EdgeGateHolder => "Edge-gate lease holder",
             _ => null,
         };
         if (subject is null)

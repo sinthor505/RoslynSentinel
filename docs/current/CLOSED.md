@@ -8,6 +8,10 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 12-25 16:15, 17:03, 17:09 (x2) write-path leftovers - resolved (2026-12-26)
+
+Evidence: batch L8, edge-gate refusal carries the holder fact, MoveFile and the file-edit services read through IFileSystem, the unread progress parameters are removed; Services.Basic 2475 passed.
+
 ## NOTE comments for leave-as-is decisions - resolved (2026-12-26)
 
 NOTE comments for leave-as-is decisions of the 2026-12-25 todo review (2026-12-25) - add `// NOTE:` (behaviour, reason, date) at: `TestCategoryTaggingEngine.PlanCoreAsync`, `CommentingService` per-file failures and `BridgeSkippedInfo` (causes stay text: no production code reads a typed field), `SentinelCallToolResult.Fail` (replaces its `TODO`: no production path carries a result of another type) and the 3-candidate cap of the near-miss list in `SymbolNavigationEngine`; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

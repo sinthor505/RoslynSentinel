@@ -56,20 +56,20 @@ public class MemberAddResultSizeTests
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
         tools.Member(
             reason: "test add member result size",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "MemberAddTarget",
             newMemberSource: "public int Added() => 42;",
-            dryRun: dryRun, autoStage: true);
+            autoStage: true, dryRun: dryRun);
 
     private static Task<object> AddTopLevelTypeAsync(
         RefactoringStructuralService tools, InMemoryWorkspace workspace, bool dryRun = false) =>
         tools.Member(
             reason: "test add top level type result size",
-            operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addTopLevelType,
             newMemberSource: "public class AddedTopLevelType\n{\n    public int Value => 7;\n}",
-            dryRun: dryRun, autoStage: true);
+            autoStage: true, dryRun: dryRun);
 
     [Test]
     public async Task Member_AddMember_AppliedResultDoesNotEchoWholeFileAsync()

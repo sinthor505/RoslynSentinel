@@ -225,8 +225,8 @@ public class FileNotFoundConsumerPathTests
     {
         var result = await ServiceError.ExpectAsync(() => _structuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addMember,
             filePath: NearPath,
+            operation: MemberAction.addMember,
             containerName: "OrderPricingCalculator",
             newMemberSource: "public void Noop() { }", autoStage: true));
 
@@ -238,8 +238,8 @@ public class FileNotFoundConsumerPathTests
     {
         var result = await ServiceError.ExpectAsync(() => _structuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addMember,
             filePath: NonePath,
+            operation: MemberAction.addMember,
             containerName: "OrderPricingCalculator",
             newMemberSource: "public void Noop() { }", autoStage: true));
 

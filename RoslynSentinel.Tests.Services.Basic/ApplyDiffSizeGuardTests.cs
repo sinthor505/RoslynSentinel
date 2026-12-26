@@ -146,6 +146,7 @@ public class ApplyDiffSizeGuardTests
     public async Task ApplyDiff_FilesFormatFileOutsideSolutionShrinksOver50Percent_RejectedViaDiskFallbackAsync()
     {
         using var workspace = InMemoryWorkspace.Create((TargetRelativePath, TargetContent));
+        workspace.Manager.Files.ReadThroughToDisk = true;
         var wholeFileWriteTools = BuildWholeFileWriteTools(workspace.Manager);
 
         var tempDirectory = Path.Combine(Path.GetTempPath(), "RoslynSentinelSizeGuard", Guid.NewGuid().ToString("n"));
@@ -173,6 +174,7 @@ public class ApplyDiffSizeGuardTests
     public async Task ExistingTextReader_NoSolutionLoaded_ReadsDiskAndMissingFileIsNullAsync()
     {
         using var workspaceManager = new FakeWorkspaceManager(WorkspaceAccess.ReadWrite);
+        workspaceManager.Files.ReadThroughToDisk = true;
 
         var tempDirectory = Path.Combine(Path.GetTempPath(), "RoslynSentinelSizeGuard", Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(tempDirectory);

@@ -7,6 +7,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.Lookup;
+using RoslynSentinel.Engines.Core.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -21,10 +22,10 @@ internal static class MoveFileSubsetStep
     /// when the request expands to no C# move, so the normal route reports it. The left-behind paths of the result are solution-relative.
     /// </summary>
     internal static async Task<MoveSetSubsetPlan?> PlanAsync(
-        List<FileMovePair> pairs, Solution solution, bool addProjectReferences, string? solutionRoot, CancellationToken cancellationToken)
+        List<FileMovePair> pairs, Solution solution, bool addProjectReferences, string? solutionRoot, IFileSystem fileSystem, CancellationToken cancellationToken)
     {
-        var expanded = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(pairs), cancellationToken);
-        var plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(expanded, solution, cancellationToken);
+        var expanded = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(pairs), cancellationToken, fileSystem);
+        var plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(expanded, solution, cancellationToken, fileSystem);
         var csharpMoves = plan.Moves.Where(m => string.Equals(Path.GetExtension(m.Source.Absolute), ".cs", StringComparison.OrdinalIgnoreCase)).ToList();
         if (csharpMoves.Count == 0)
         {
@@ -75,7 +76,7 @@ internal static class MoveFileSubsetStep
 
         if (leftBehind.Count > 0)
         {
-            var rebuilt = RebuildPairs(pairs, plan.Moves, new HashSet<string>(subset.MovedFiles, StringComparer.OrdinalIgnoreCase));
+            var rebuilt = RebuildPairs(pairs, plan.Moves, new HashSet<string>(subset.MovedFiles, StringComparer.OrdinalIgnoreCase), fileSystem);
             pairs.Clear();
             pairs.AddRange(rebuilt);
         }
@@ -110,14 +111,13 @@ internal static class MoveFileSubsetStep
 
     // The request for the files that move: a pair is kept as given when everything it expands to moves (a folder pair keeps its emptied-folder handling), else the
     // pair is replaced by one file pair per moved file.
-    private static List<FileMovePair> RebuildPairs(IReadOnlyList<FileMovePair> pairs, IReadOnlyList<PlannedFileMove> moves, HashSet<string> moved)
+    private static List<FileMovePair> RebuildPairs(IReadOnlyList<FileMovePair> pairs, IReadOnlyList<PlannedFileMove> moves, HashSet<string> moved, IFileSystem fileSystem)
     {
         var rebuilt = new List<FileMovePair>();
         foreach (var pair in pairs)
         {
             var folderPrefix = pair.SourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            // TODO: this step and MoveFile's planner still read the real disk, not IFileSystem, so a test double must hold each file in both.
-            var covered = Directory.Exists(pair.SourcePath)
+            var covered = fileSystem.DirectoryExists(pair.SourcePath)
                 ? moves.Where(m => m.Source.Absolute.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase)).ToList()
                 : moves.Where(m => string.Equals(m.Source.Absolute, pair.SourcePath, StringComparison.OrdinalIgnoreCase)).ToList();
             if (covered.All(m => moved.Contains(m.Source.Absolute)))

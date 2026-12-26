@@ -103,7 +103,7 @@ public class UnrestoredWriteRefusalTests
             "MethodSignature removeParams" => await signature.MethodSignature("remove the params modifier", ShelfFile, MethodParameterAction.removeParams, "Stock", dryRun: dryRun),
             "ConstructorParameter remove" => await signature.ConstructorParameter("remove a constructor parameter", ShelfFile, AddRemoveViewAction.remove, "Shelf", "stock", dryRun: dryRun),
             "Member remove" => await structural.Member("remove one member", ShelfFile, MemberAction.remove, memberName: "Use", dryRun: dryRun),
-            "Member remove set" => await structural.Member("remove several members", ShelfFile, MemberAction.remove, memberNames: ["Use", "Stock"], dryRun: dryRun),
+            "Member remove set" => await structural.Member("remove several members", ShelfFile, MemberAction.remove, dryRun: dryRun, memberNames: ["Use", "Stock"]),
             "ModifyModifier add static" => await structural.ModifyModifier("make the method static", ShelfFile, "Stock", NonAccessibilityModifier.@static, AddRemoveAction.add, dryRun: dryRun),
             "MoveFile update" => await MoveShelfFile(MoveFileNamespaceHandling.update),
             "MoveFile copyAndObsolete" => await MoveShelfFile(MoveFileNamespaceHandling.copyAndObsolete),

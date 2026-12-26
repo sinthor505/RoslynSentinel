@@ -60,8 +60,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test both insert anchors outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Existing",
@@ -86,8 +86,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test insert anchor on non-add operation outcome",
-            operation: operation,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: operation,
             containerName: "AnchorTarget",
             memberName: "Existing",
             newMemberSource: "public int Existing() => 2;",
@@ -110,8 +110,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test addTopLevelType with insert anchor outcome",
-            operation: MemberAction.addTopLevelType,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addTopLevelType,
             newMemberSource: "public class Extra { }",
             insertAfterMemberName: "Existing", autoStage: true));
 
@@ -132,8 +132,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test unknown insert anchor outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Missing", autoStage: true));
@@ -158,8 +158,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test typo insert anchor candidate outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Existng", autoStage: true));
@@ -183,8 +183,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test no-candidate insert anchor outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Archive", autoStage: true));
@@ -211,8 +211,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test typo container candidate outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTargt",
             newMemberSource: "public int Added() => 3;", autoStage: true));
 
@@ -233,8 +233,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test unknown container with no similar type outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "ShippingLabelPrinter",
             newMemberSource: "public int Added() => 3;", autoStage: true));
 
@@ -257,8 +257,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test prefixed anchor value outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "after:Existing", autoStage: true));
@@ -280,8 +280,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test overloaded insert anchor outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Added() => 3;",
             insertAfterMemberName: "Save", autoStage: true));
@@ -306,8 +306,8 @@ public class MemberInsertAnchorTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test enum container unknown anchor outcome",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "OrderState",
             newMemberSource: "Cancelled",
             insertAfterMemberName: "Missing", autoStage: true));
@@ -330,8 +330,8 @@ public class MemberInsertAnchorTests
 
         var result = await tools.Member(
             reason: "test insertAfterMemberName happy path",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int After() => 4;",
             insertAfterMemberName: "Existing", autoStage: true);
@@ -353,8 +353,8 @@ public class MemberInsertAnchorTests
 
         var result = await tools.Member(
             reason: "test insertBeforeMemberName happy path",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Before() => 5;",
             insertBeforeMemberName: "Existing", autoStage: true);
@@ -372,8 +372,8 @@ public class MemberInsertAnchorTests
 
         var result = await tools.Member(
             reason: "test addMember without anchors appends",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "AnchorTarget",
             newMemberSource: "public int Tail() => 6;", autoStage: true);
 

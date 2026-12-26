@@ -48,8 +48,8 @@ public class MemberAddManyGuardTests
         string? insertBeforeMemberName = null) =>
         tools.Member(
             reason: "test multi member add guard",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "SingleDeclTarget",
             newMemberSource: newMemberSource,
             insertAfterMemberName: insertAfterMemberName,

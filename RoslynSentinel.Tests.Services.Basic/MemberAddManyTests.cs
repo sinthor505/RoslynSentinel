@@ -66,13 +66,13 @@ public class MemberAddManyTests
         bool dryRun = false) =>
         tools.Member(
             reason: "test multi member add",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: containerName,
             newMemberSource: newMemberSource,
             insertAfterMemberName: insertAfterMemberName,
             insertBeforeMemberName: insertBeforeMemberName,
-            dryRun: dryRun, autoStage: true);
+            autoStage: true, dryRun: dryRun);
 
     private static void AssertInOrder(string text, params string[] fragments)
     {

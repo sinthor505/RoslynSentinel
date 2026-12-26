@@ -125,8 +125,8 @@ public class MemberLocalFunctionViewTests
             reason: "local function view test: containerName selects the local function inside method A",
             filePath: FileName,
             operation: MemberAction.view,
-            memberName: "Helper",
-            containerName: "A");
+            containerName: "A",
+            memberName: "Helper");
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var member = ((MemberSourceViewResult)result).Member;

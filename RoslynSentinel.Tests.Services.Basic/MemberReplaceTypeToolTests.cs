@@ -28,7 +28,7 @@ public sealed class MemberReplaceTypeToolTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
         var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager);
 
-        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, dryRun: dryRun, autoStage: true);
+        var result = await tools.Member(reason: "test message", filePath: workspace.PathOf("Totals.cs"), operation: MemberAction.replace, memberName: "Totals", newMemberSource: newMemberSource, autoStage: true, dryRun: dryRun);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var notes = MemberNotes(result);

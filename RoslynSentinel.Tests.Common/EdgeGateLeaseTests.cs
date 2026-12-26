@@ -197,4 +197,18 @@ public class EdgeGateLeaseTests
         current.Dispose();
         Assert.That(lease.IsHeld, Is.False);
     }
+
+    [Test]
+    public async Task AcquireAsync_AtTheBound_TimeoutCarriesTheHolderFact()
+    {
+        var lease = new EdgeGateLease { AcquireMaxWait = TimeSpan.Zero };
+        using var holder = await lease.AcquireAsync(CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<TimeoutException>(async () =>
+            await StartFromOtherFlow(() => lease.AcquireAsync(CancellationToken.None)).WaitAsync(GuardTimeout));
+
+        var hint = ex!.Data[EdgeGateLease.HolderHintDataKey] as RoslynSentinel.Common.EngineHints.OtherAgentHint;
+        Assert.That(hint?.Key, Is.EqualTo(RoslynSentinel.Common.EngineHints.OtherAgentHintKey.EdgeGateHolder));
+        Assert.That(hint!.UtcTime, Is.Not.Null);
+    }
 }

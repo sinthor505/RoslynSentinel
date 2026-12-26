@@ -15,7 +15,10 @@ public enum OtherAgentHintKey
     WriteLockHolder,
 
     /// <summary>The agent that opened the open scoped operation ledger.</summary>
-    LedgerOpener
+    LedgerOpener,
+
+    /// <summary>The holder of the in-process edge-gate lease.</summary>
+    EdgeGateHolder
 }
 
 /// <summary>

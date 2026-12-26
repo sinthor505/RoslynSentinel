@@ -53,8 +53,8 @@ public class MemberSingleDeclarationTests
 
         var result = await tools.Member(
             reason: "test replace with extra members",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Alpha",
             newMemberSource: "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n\nprivate string _delta = \"d\";", autoStage: true);
 
@@ -84,8 +84,8 @@ public class MemberSingleDeclarationTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test two same-name replace",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Alpha",
             newMemberSource: "public int Alpha() => 10;\n\npublic int Alpha(int extra) => extra;", autoStage: true));
 
@@ -109,8 +109,8 @@ public class MemberSingleDeclarationTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test malformed single replace",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Alpha",
             newMemberSource: "public int Alpha() { return ; + }", autoStage: true));
 
@@ -135,8 +135,8 @@ public class MemberSingleDeclarationTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test stray brace replace",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Alpha",
             newMemberSource: "public string Alpha() { return \"}\"; }\n}", autoStage: true));
 
@@ -159,8 +159,8 @@ public class MemberSingleDeclarationTests
 
         var result = await ServiceError.ExpectAsync(() => tools.Member(
             reason: "test stray brace add",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "SingleDeclTarget",
             newMemberSource: "public int Gamma() { return 3; }\n}", autoStage: true));
 
@@ -182,12 +182,12 @@ public class MemberSingleDeclarationTests
 
         var result = await tools.Member(
             reason: "test multi member add",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "SingleDeclTarget",
+            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";",
             insertAfterMemberName: insertAfterMemberName,
-            insertBeforeMemberName: insertBeforeMemberName,
-            newMemberSource: "public int Gamma() => 3;\n\npublic string Name { get; set; } = \"\";", autoStage: true);
+            insertBeforeMemberName: insertBeforeMemberName, autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         var text = workspace.ReadText(FixtureRelativePath);

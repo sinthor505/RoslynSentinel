@@ -933,8 +933,8 @@ public class CreateFileDeleteFileTests
         // Populate a member inside the type CreateFileTool seeded.
         var populateResult = await refactoringStructuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addMember,
             filePath: newFile,
+            operation: MemberAction.addMember,
             containerName: "Foo",
             newMemberSource: "public int Value { get; set; }", autoStage: true);
         Assert.That(ServiceError.IsError(populateResult), Is.False);
@@ -942,8 +942,8 @@ public class CreateFileDeleteFileTests
         // Add a second top-level type -> CreateFileTool only seeds the first.
         var secondTypeResult = await refactoringStructuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addTopLevelType,
             filePath: newFile,
+            operation: MemberAction.addTopLevelType,
             newMemberSource: "public class Bar { }", autoStage: true);
         Assert.That(ServiceError.IsError(secondTypeResult), Is.False);
 
@@ -1035,8 +1035,8 @@ public class CreateFileDeleteFileTests
 
         var result = await refactoringStructuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
+            operation: MemberAction.addTopLevelType,
             newMemberSource: "public class Bar { }", autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
@@ -1110,8 +1110,8 @@ public class CreateFileDeleteFileTests
 
         var result = await refactoringStructuralTools.Member(
             reason: "test message",
-            operation: MemberAction.addTopLevelType,
             filePath: sourceFile,
+            operation: MemberAction.addTopLevelType,
             newMemberSource: "public class Bar { }", autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);

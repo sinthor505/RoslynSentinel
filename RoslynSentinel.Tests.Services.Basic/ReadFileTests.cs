@@ -34,6 +34,7 @@ public class ReadFileTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
+        _workspaceManager.Files.ReadThroughToDisk = true;
         _documentPath = Path.Combine(Path.GetTempPath(), "ReadFileTests_" + Guid.NewGuid().ToString("N"), "Foo.cs");
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
@@ -445,8 +446,12 @@ public class ReadFileTests
     }
 
     // Deliberately no SetTestSolution: CurrentSolution stays null, so ResolveFromWire returns NoSolutionLoaded.
-    private WorkspaceServiceSet BuildToolsWithoutSolution() =>
-        RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(FakeWorkspaceManager.ReadOnly());
+    private WorkspaceServiceSet BuildToolsWithoutSolution()
+    {
+        var workspaceManager = FakeWorkspaceManager.ReadOnly();
+        workspaceManager.Files.ReadThroughToDisk = true;
+        return RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(workspaceManager);
+    }
 
     [Test]
     public async Task ReadFile_NoSolutionLoadedAndRootedPath_ReadsFromDiskWithExplanationAsync()

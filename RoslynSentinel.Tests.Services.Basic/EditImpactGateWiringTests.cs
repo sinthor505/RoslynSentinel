@@ -53,8 +53,8 @@ public class EditImpactGateWiringTests
     private static Task<object> RenameDeclarationThroughMemberAsync(InMemoryWorkspace workspace) =>
         RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
             reason: "rename the discount method on its declaration only",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(PricingRelativePath),
+            operation: MemberAction.replace,
             memberName: "CalcDisc",
             newMemberSource: "public decimal CalculateDiscountedTotal(decimal a) => a;", autoStage: true);
 

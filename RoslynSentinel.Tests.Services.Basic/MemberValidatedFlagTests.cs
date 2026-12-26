@@ -55,8 +55,8 @@ public class MemberValidatedFlagTests
 
         var result = await tools.Member(
             reason: "test validated flag on method replace",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.replace,
             memberName: "Alpha",
             newMemberSource: "public int Alpha() => 10;", autoStage: true);
 
@@ -72,10 +72,10 @@ public class MemberValidatedFlagTests
 
         var result = await tools.Member(
             reason: "test validated flag on method remove",
-            operation: MemberAction.remove,
             filePath: workspace.PathOf(FixtureRelativePath),
-            memberName: "Beta",
-            containerName: "ValidatedFlagTarget", autoStage: true);
+            operation: MemberAction.remove,
+            containerName: "ValidatedFlagTarget",
+            memberName: "Beta", autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((AppliedChangeSummary)result).Validated, Is.True, "A real remove ran the compile gate, so it is validated.");
@@ -89,10 +89,10 @@ public class MemberValidatedFlagTests
 
         var result = await tools.Member(
             reason: "test validated flag on enum member replace",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(FixtureRelativePath),
-            memberName: "Green",
+            operation: MemberAction.replace,
             containerName: "ValidatedFlagColor",
+            memberName: "Green",
             newMemberSource: "Green = 5", autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
@@ -107,10 +107,10 @@ public class MemberValidatedFlagTests
 
         var result = await tools.Member(
             reason: "test validated flag on enum member remove",
-            operation: MemberAction.remove,
             filePath: workspace.PathOf(FixtureRelativePath),
-            memberName: "Red",
-            containerName: "ValidatedFlagColor", autoStage: true);
+            operation: MemberAction.remove,
+            containerName: "ValidatedFlagColor",
+            memberName: "Red", autoStage: true);
 
         Assert.That(ServiceError.IsError(result), Is.False);
         Assert.That(((AppliedChangeSummary)result).Validated, Is.True, "A real enum member remove ran the compile gate, so it is validated.");
@@ -124,8 +124,8 @@ public class MemberValidatedFlagTests
 
         var result = await tools.Member(
             reason: "test validated flag stays true on addMember",
-            operation: MemberAction.addMember,
             filePath: workspace.PathOf(FixtureRelativePath),
+            operation: MemberAction.addMember,
             containerName: "ValidatedFlagTarget",
             newMemberSource: "public int Gamma() => 3;", autoStage: true);
 

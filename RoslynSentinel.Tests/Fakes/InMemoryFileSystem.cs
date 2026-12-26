@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Fakes;
 
 /// <summary>
 /// A file system held in memory: the injected solution's documents (read on demand) plus what was written or deleted since.
-/// Only .editorconfig files fall through to the real disk, read-only.
+/// Only .editorconfig files fall through to the real disk, read-only, unless <see cref="ReadThroughToDisk"/> is set.
 /// </summary>
 public sealed class InMemoryFileSystem : IFileSystem
 {
@@ -23,6 +23,12 @@ public sealed class InMemoryFileSystem : IFileSystem
     private readonly ConcurrentDictionary<string, bool> _directories = new(PathComparison.Comparer);
 
     private Solution? _seed;
+
+    /// <summary>
+    /// For a test that puts files on the real disk: a file this system holds no state for (not seeded, written or deleted) is read
+    /// from disk. File reads only; directory members stay in memory and nothing is ever written to disk.
+    /// </summary>
+    public bool ReadThroughToDisk { get; set; }
 
     public bool FileExists(string path) => Find(path) is not null;
 
@@ -117,6 +123,12 @@ public sealed class InMemoryFileSystem : IFileSystem
 
     public Task<byte[]> ReadAllBytesAsync(string path, CancellationToken cancellationToken)
     {
+        // The stored text of a disk file is decoded, so binary and non-UTF-8 content has to come from the disk itself.
+        if (ReadThroughToDisk && !_files.ContainsKey(path) && _seed?.GetDocumentIdsWithFilePath(path).Any() != true && File.Exists(path))
+        {
+            return File.ReadAllBytesAsync(path, cancellationToken);
+        }
+
         var entry = Find(path) ?? throw new FileNotFoundException("No such in-memory file.", path);
         byte[] preamble = entry.HasBom ? Encoding.UTF8.GetPreamble() : [];
         return Task.FromResult<byte[]>([.. preamble, .. Encoding.UTF8.GetBytes(entry.Text)]);
@@ -169,8 +181,9 @@ public sealed class InMemoryFileSystem : IFileSystem
         }
 
         // Tests place real .editorconfig files next to their in-memory documents.
-        return Path.GetFileName(path).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase) && File.Exists(path)
-            ? new Entry(File.ReadAllText(path), false, File.GetLastWriteTimeUtc(path))
+        var readsDisk = ReadThroughToDisk || Path.GetFileName(path).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase);
+        return readsDisk && File.Exists(path)
+            ? new Entry(File.ReadAllText(path), DiskFileSystem.Instance.HasUtf8Bom(path), File.GetLastWriteTimeUtc(path))
             : null;
     }
 }

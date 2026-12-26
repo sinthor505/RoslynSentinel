@@ -46,7 +46,7 @@ In order, the method:
    `RefuseIfForeignWriteBreaksBuildAsync` (a second compile gate when another agent wrote elsewhere). Both fail closed: if the
    check itself throws (cancellation excepted, which propagates) the whole batch is refused with the non-latching `ToolErrorCode.WriteGuardFailed`,
    the summary naming the failed check, nothing written. A refusal that names another agent also carries it as a typed
-   `OtherAgentHint` fact (`Common/EngineHints/OtherAgentHint.cs`: key `FileWriter`, `WriteLockHolder` or `LedgerOpener`, then
+   `OtherAgentHint` fact (`Common/EngineHints/OtherAgentHint.cs`: key `FileWriter`, `WriteLockHolder`, `LedgerOpener` or `EdgeGateHolder` (MoveFile's edge-gate lease timeout), then
    agent id, agent type, tool, time, reason, path), rendered into a response hint by `Rendering/OtherAgentHintRenderer.cs`.
    `ConcurrentEditRefused` (both guards and the `UndoChange` refusals), `WriteLockBusy` and `ScopedLedgerOwnedByOtherAgent`
    carry it. Texts and facts state what happened; what an agent reports, and to whom, is set by its dispatch brief. Then the cross-process write

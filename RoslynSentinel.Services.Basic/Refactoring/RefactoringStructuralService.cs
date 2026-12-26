@@ -101,15 +101,13 @@ public class RefactoringStructuralService
         string operationName,
         bool dryRun = false,
         bool returnDiff = false,
-        IProgress<EngineProgress>? progress = default,
         IReadOnlyCollection<FilePathWrapper>? removePaths = null,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FilePathWrapper>? deletePaths = null,
         Action? recordEffects = null) =>
         _validateAndApply.ValidateAndApplyAsync(
             _validationEngine, _workspaceManager, _logger, changes, operationName,
-            dryRun, returnDiff, progress, removePaths, cancellationToken, deletePaths,
-            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, changes.Keys.Select(k => (string)k).ToList()),
+            dryRun, returnDiff, removePaths, cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, changes.Keys.Select(k => (string)k).ToList()),
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, removePaths, deletePaths),
             recordEffects: recordEffects);
 
@@ -672,7 +670,6 @@ public class RefactoringStructuralService
         bool returnDiff = false,
         PreferredTarget? preferredTarget = null,
         string[]? memberNames = null,
-        IProgress<EngineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -693,7 +690,7 @@ public class RefactoringStructuralService
             return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken), writeTarget);
 
         if (operation == MemberAction.replace)
-            return WithFileFinding(await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, progress, cancellationToken), writeTarget);
+            return WithFileFinding(await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken), writeTarget);
 
         if (operation == MemberAction.remove && memberNames != null)
         {
@@ -757,7 +754,6 @@ public class RefactoringStructuralService
     string? lineAfter,
     bool dryRun,
     bool returnDiff,
-    IProgress<EngineProgress>? progress,
     CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(memberName) || string.IsNullOrEmpty(newMemberSource))
@@ -783,7 +779,7 @@ public class RefactoringStructuralService
                 return enumReplaceNoWrite;
 
             var enumReplaceChanges = new DocumentChangeSet { [filePathResolved] = enumReplaced.UpdatedText };
-            var enumReplaceApply = await ValidateAndApplyAsync(enumReplaceChanges, $"Replaced '{memberName}' in enum '{replaceEnumName}'.", "Member", dryRun, returnDiff, progress, cancellationToken: cancellationToken);
+            var enumReplaceApply = await ValidateAndApplyAsync(enumReplaceChanges, $"Replaced '{memberName}' in enum '{replaceEnumName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken);
             return AppliedChangeSummary.From(enumReplaceApply, [filePathResolved], $"Replaced '{memberName}' in enum '{replaceEnumName}' in {Path.GetFileName(filePathResolved)}.");
         }
 
@@ -791,7 +787,7 @@ public class RefactoringStructuralService
         if (result.Outcome == EditOutcome.AlreadyInTargetState && RefactoringToolHelpers.CheckUpdatedText(result, "Member", filePathResolved) is { } replaceAlreadyInStateResult)
             return replaceAlreadyInStateResult;
         var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
-        var apply = await ValidateAndApplyAsync(changes, $"Replace member '{memberName}'.", "Member", dryRun, returnDiff, progress, cancellationToken: cancellationToken);
+        var apply = await ValidateAndApplyAsync(changes, $"Replace member '{memberName}'.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken);
         var replaceAddedClause = AddedMembersClause(result.Message);
         var summary = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}.");
         var replaceNotes = (result.Warnings ?? []).ToList();

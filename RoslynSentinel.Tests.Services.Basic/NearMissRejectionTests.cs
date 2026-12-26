@@ -119,8 +119,8 @@ public class NearMissRejectionTests
 
         var result = await ServiceError.ExpectAsync(() => RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.RefactoringStructuralService>(workspace.Manager).Member(
             reason: "replace the Pick method with the enum member slip",
-            operation: MemberAction.replace,
             filePath: workspace.PathOf(CheckoutRelativePath),
+            operation: MemberAction.replace,
             memberName: "Pick",
             newMemberSource: "public ShippingKinds Pick() => ShippingKinds.Oovernight;", autoStage: true));
 
