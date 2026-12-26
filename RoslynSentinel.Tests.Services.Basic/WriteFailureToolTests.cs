@@ -489,6 +489,65 @@ public class WriteFailureToolTests
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Test]
+    public async Task RetryFailedChanges_ContentAddsErrors_WritesAndReturnsThemAsync()
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            using var manager = NewManager(fileA, fileB);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
+            var broken = OriginalA.Replace("public int X() => 1;", "public Nope X() => null;");
+            await FailWriteAsync(manager, (fileA, broken));
+
+            var retried = (ApplyChangesResult)await tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message");
+
+            Assert.That(retried.ValidationResult, Is.Not.Null);
+            Assert.That(retried.ValidationResult!.Diagnostics.Select(d => d.Id), Does.Contain("CS0246"));
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(broken));
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task RetryFailedChanges_OneOfTwoFilesUnreadable_IsWriteGuardFailed_AndOffersTheOtherAsync()
+    {
+        var dir = NewTempDir();
+        var (fileA, fileB) = SeedTwoFiles(dir);
+        try
+        {
+            using var manager = NewManager(fileA, fileB);
+            var tools = RoslynSentinel.Tests.Support.Basic.ToolServiceSets.WorkspaceServiceSet.Create(manager);
+            await FailWriteAsync(manager, (fileA, EditedA), (fileB, EditedB));
+            ResultError refused;
+            using (new FileStream(fileA, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                refused = await ServiceError.ExpectAsync(() => tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message"));
+            }
+
+            AssertErrorCode(refused, FailureCode.WriteGuardFailed);
+            Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
+            Assert.That(await File.ReadAllTextAsync(fileB), Is.EqualTo(OriginalB));
+            var retry = refused.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Single();
+            var offered = System.Text.Json.JsonSerializer.Deserialize<List<string>>(retry.Set["specificFiles"])!;
+            Assert.That(offered.Select(Path.GetFileName), Is.EqualTo(new[] { "B.cs" }));
+
+            await tools.WorkspaceFileEdit.RetryFailedChanges(reason: "test message", specificFiles: offered);
+
+            Assert.That(await File.ReadAllTextAsync(fileB), Is.EqualTo(EditedB));
+        }
+        finally
+        {
+            ClearReadOnly(fileA, fileB);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
 }
 // A validateOnApply:false write on a text tool still writes, compiles, and returns the errors it newly introduced.
 // B.cs holds a baseline error (CS0103) that must not be reported. In this file so it shares the real-manager allowance.

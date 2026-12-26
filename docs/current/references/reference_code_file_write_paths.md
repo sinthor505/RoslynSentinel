@@ -51,7 +51,10 @@ In order, the method:
    `ConcurrentEditRefused` (both guards and the `UndoChange` refusals), `WriteLockBusy` and `ScopedLedgerOwnedByOtherAgent`
    carry it. Texts and facts state what happened; what an agent reports, and to whom, is set by its dispatch brief. Then the cross-process write
    lock (7a, `AcquireOsLockOrRefuseAsync`), then captures a **pre-image** of every target (null = file did not exist), used for
-   `OperationItemRecord.BeforeSource` and `UndoChange`.
+   `OperationItemRecord.BeforeSource` and `UndoChange`. A target that exists but cannot be read (writes and deletes alike,
+   `exactRestore` and retries included) refuses the whole batch with `ToolErrorCode.WriteGuardFailed`, nothing written: the
+   summary names each unreadable file and the exception; a retry also offers `specificFiles` naming the files that were read and
+   are unchanged since the failed call. A file that does not exist is a normal create.
 7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Core.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
    `<solution root>/.roslynsentinel/write.lock`, taken after the checks above and before pre-image capture, so the stale-read and
    `FoldPending` checks and the writes see a disk no other RoslynSentinel process can change. Wait 10 s
@@ -67,9 +70,12 @@ In order, the method:
 7a2. Retry check (`RefuseIfChangedSinceFailedWrite`, only for `RetryFailedChanges`, after pre-image capture): each cached file must
    still hold the text it had before the failed call, or the half-written text that call left (a partial copy of what it was
    writing, read right after the failure; `FailedWrite.Leftover`). Otherwise the whole batch is refused: `StaleRead` for a changed
-   or deleted file or an unknown earlier content, `WriteFailed` when the file cannot be read now. The refusal carries a re-read
+   or deleted file. The refusal carries a re-read
    fact per changed file and, when some files of the batch are unchanged, a repeat call with `specificFiles` naming only those.
-   A refused or cancelled retry keeps the cached content.
+   A refused or cancelled retry keeps the cached content. A retry compile-checks in report mode (`WriteRequest.ReportCompileErrors`,
+   as `validateOnApply: false` does): it writes anyway and returns the errors it introduces in `validationResult`. The foreign-write
+   re-validation does not run (no gate was marked passed). If the compile check itself throws, the exception propagates before the
+   lock: nothing is written and the cached content is kept.
 7b. Stale-read check, only when the caller passes a `staleReadPolicy` other than `None` (the chokepoint's default is `None`;
    `exactRestore` is exempt): for each target with an observed-content entry under the writer's agent key, refuses
    the whole batch with `ToolErrorCode.StaleRead` if that hash differs from the disk pre-image or the in-memory document
@@ -127,8 +133,7 @@ In order, the method:
     `RetryFailedChanges`). A file whose restore failed is reported in `WriteFailure.RollbackFailedFiles` and STAYS in
     `SucceededFiles`, `PostImages` and `CreatedFiles`, so the observed state, the edit attribution and the in-memory sync see it
     (restored files are dropped from all three); messages and `PartialWriteException.Files` list it once, as not restored.
-    A file whose pre-image read threw is never deleted or rewritten by a rollback: it is left as written and counted as
-    not restored. A partial write records no undo blob (owner decision 2026-12-25).
+    Every written file has a pre-image (see the unreadable-target refusal above). A partial write records no undo blob (owner decision 2026-12-25).
     Multi-file writes that pass the flag include the `ReplaceSnippet`/`ReplaceRange` apply tail, `ApplyDiff` in files format,
     the rename lift, the near-miss corrector, `UndoChange`, `ValidateAndApplyService`, and the asyncify, batch-engine and
     comment-seed writes of engine-built change sets. Left out: the single-file writes, and `RetryFailedChanges` (its cache can

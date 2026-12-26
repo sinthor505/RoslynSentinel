@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
@@ -93,9 +94,10 @@ public class PartialWriteRollbackTests
         await AssertLeftChangedAndInSyncAsync(thrown);
     }
 
-    [Test]
-    public async Task UnreadablePreImage_RollbackKeepsTheFile()
+    // Makes the pre-image read of A throw and counts every write or delete that reaches the file system.
+    private Func<int> MakeAUnreadable()
     {
+        var changes = 0;
         _fake.Files.BeforeRead = path =>
         {
             if (string.Equals(path, _a, StringComparison.OrdinalIgnoreCase))
@@ -103,16 +105,43 @@ public class PartialWriteRollbackTests
                 throw new IOException("injected read failure");
             }
         };
-        _fake.Files.BeforeChange = path =>
+        _fake.Files.BeforeChange = _ => changes++;
+        return () => changes;
+    }
+
+    private void AssertRefusedForA(WriteRejectedException refused, int changes)
+    {
+        _fake.Files.BeforeRead = null;
+        using (Assert.EnterMultipleScope())
         {
-            if (string.Equals(path, _b, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new IOException("injected write failure");
-            }
-        };
+            Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.WriteGuardFailed));
+            Assert.That(refused.Failure.FailedFiles.Keys.Select(f => (string)f), Is.EqualTo(new[] { (string)_a }));
+            Assert.That(changes, Is.Zero);
+            Assert.That(_fake.ReadStoredText(_a), Is.EqualTo(SourceA));
+            Assert.That(_fake.ReadStoredText(_b), Is.EqualTo(SourceB));
+        }
+    }
 
-        var thrown = await ApplyExpectingPartialWriteAsync();
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnreadablePreImage_RefusesTheWholeWrite(bool exactRestore)
+    {
+        var changes = MakeAUnreadable();
 
-        await AssertLeftChangedAndInSyncAsync(thrown);
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
+            await _fake.ApplyProposedChangesAsync(EditBoth(), retryCount: 0, validateChanges: false, exactRestore: exactRestore));
+
+        AssertRefusedForA(refused!, changes());
+    }
+
+    [Test]
+    public async Task UnreadablePreImage_RefusesADelete()
+    {
+        var changes = MakeAUnreadable();
+
+        var refused = await Assert.ThrowsAsync<WriteRejectedException>(async () =>
+            await _fake.ApplyProposedChangesAsync([], retryCount: 0, validateChanges: false, deletePaths: [_a]));
+
+        AssertRefusedForA(refused!, changes());
     }
 }

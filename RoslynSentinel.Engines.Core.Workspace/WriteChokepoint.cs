@@ -44,10 +44,10 @@ internal sealed record WriteRequest(
 
 /// <summary>
 /// The retry cache entry of one failed write. <paramref name="Content"/> is the text the call tried to write,
-/// <paramref name="PreImage"/> the file before that call (null = did not exist; meaningless unless <paramref name="PreImageKnown"/>),
+/// <paramref name="PreImage"/> the file before that call (null = did not exist),
 /// <paramref name="Leftover"/> the half-written text the failure left on disk, null when it left none.
 /// </summary>
-internal sealed record FailedWrite(string Content, bool PreImageKnown, string? PreImage, string? Leftover);
+internal sealed record FailedWrite(string Content, string? PreImage, string? Leftover);
 
 /// <summary>Per-call mutable working state of one chokepoint write (never returned or serialized).</summary>
 internal sealed class WriteAttempt(WriteRequest request)
@@ -65,11 +65,8 @@ internal sealed class WriteAttempt(WriteRequest request)
 
     internal IReadOnlyList<OtherDataItem> EolFindings { get; set; } = [];
 
-    // Keys whose pre-image read returned null without throwing, i.e. the file did not exist (a failed read leaves this set alone).
+    // Keys whose pre-image read returned null, i.e. the file did not exist (an unreadable file refuses the write instead).
     internal HashSet<string> MissingBeforeWrite { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-    // Keys whose pre-image read threw: their pre-image is null but they may exist, so a rollback leaves them alone.
-    internal HashSet<string> UnreadableBeforeWrite { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     internal bool NeedsFullReload { get; set; }
 
@@ -544,8 +541,8 @@ internal sealed class WriteChokepoint(
         ApplyChangesResult result;
         try
         {
-            // TODO: a retry does not compile-check or report errors, though other files may have changed since the failure
-            result = await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, [], false, null, StaleReadPolicy.None, false, RetryOf: retryOf), cancellationToken, operationLabel);
+            // Report mode, not a refusal: other files may have changed since the failure, so the errors this retry introduces are returned.
+            result = await ApplyAsync(new WriteRequest(toRetry, retryCount, false, false, [], false, null, StaleReadPolicy.None, false, ReportCompileErrors: true, RetryOf: retryOf), cancellationToken, operationLabel);
         }
         catch (Exception ex) when (ex is OperationCanceledException or WriteRejectedException)
         {
@@ -585,34 +582,19 @@ internal sealed class WriteChokepoint(
         var refused = new Dictionary<FilePathWrapper, string>();
         var reread = new List<FilePathWrapper>();
         var unchanged = new List<string>();
-        var unreadable = false;
         foreach (var (file, failedWrite) in retryOf)
         {
             preImages.TryGetValue(file, out var current);
-            if (attempt.UnreadableBeforeWrite.Contains(file))
-            {
-                refused[file] = "The file cannot be read now, so it cannot be compared with its state at the failure.";
-                unreadable = true;
-            }
-            else if (!failedWrite.PreImageKnown)
-            {
-                refused[file] = "The content before the failed write could not be read, so a later change cannot be ruled out.";
-                if (current is not null)
-                {
-                    reread.Add(file);
-                }
-            }
-            else if (current != failedWrite.PreImage && (failedWrite.Leftover is null || current != failedWrite.Leftover))
-            {
-                refused[file] = current is null ? "Deleted after the failed write." : "Changed after the failed write.";
-                if (current is not null)
-                {
-                    reread.Add(file);
-                }
-            }
-            else
+            if (ChangedSinceFailedWriteReason(failedWrite, current) is not { } reason)
             {
                 unchanged.Add((string)file);
+                continue;
+            }
+
+            refused[file] = reason;
+            if (current is not null)
+            {
+                reread.Add(file);
             }
         }
 
@@ -621,22 +603,59 @@ internal sealed class WriteChokepoint(
             return;
         }
 
-        IReadOnlyList<IEngineHint> facts = RereadFacts(reread);
-        if (unchanged.Count > 0)
-        {
-            facts = [.. facts, new RetryInputsHint(new Dictionary<string, string> { ["specificFiles"] = JsonSerializer.Serialize(unchanged) }, [])];
-        }
-
-        var code = unreadable ? FailureCode.WriteFailed : FailureCode.StaleRead;
         var details = string.Join("; ", refused.Select(r => $"{Path.GetFileName((string)r.Key)}: {r.Value}"));
         throw new WriteRefusedException(Refuse(
-            code,
-            $"{code}: {refused.Count} of {retryOf.Count} file(s) of this retry cannot be written safely; nothing was written and the cached content is kept. {details}",
+            FailureCode.StaleRead,
+            $"{FailureCode.StaleRead}: {refused.Count} of {retryOf.Count} file(s) of this retry cannot be written safely; nothing was written and the cached content is kept. {details}",
             refused,
             workspaceInSync: true,
             workspaceVersion: _kernel.Version,
             preImages: preImages,
-            facts: facts));
+            facts: [.. RereadFacts(reread), .. RetrySubsetFacts(unchanged)]));
+    }
+
+    // Why the file no longer holds what the failed write left there, or null when a retry may replace it.
+    private static string? ChangedSinceFailedWriteReason(FailedWrite failedWrite, string? current)
+    {
+        if (current == failedWrite.PreImage || (failedWrite.Leftover is not null && current == failedWrite.Leftover))
+        {
+            return null;
+        }
+
+        return current is null ? "Deleted after the failed write." : "Changed after the failed write.";
+    }
+
+    // The one-call retry of a refused retry: the cached files that are still safe to write.
+    private static IReadOnlyList<IEngineHint> RetrySubsetFacts(IReadOnlyCollection<string> safeFiles)
+        => safeFiles.Count > 0
+            ? [new RetryInputsHint(new Dictionary<string, string> { ["specificFiles"] = JsonSerializer.Serialize(safeFiles) }, [])]
+            : [];
+
+    // Always throws. For a retry the refusal also offers the files that were read and still match the failed call.
+    private void RefuseUnreadableTargets(WriteAttempt attempt, Dictionary<string, string?> preImages, Dictionary<FilePathWrapper, string> unreadable)
+    {
+        List<string> safe = [];
+        if (attempt.Request.RetryOf is { } retryOf)
+        {
+            foreach (var (file, failedWrite) in retryOf)
+            {
+                if (preImages.TryGetValue(file, out var current) && ChangedSinceFailedWriteReason(failedWrite, current) is null)
+                {
+                    safe.Add((string)file);
+                }
+            }
+        }
+
+        var details = string.Join("; ", unreadable.Select(u => $"{(string)u.Key}: {u.Value}"));
+        throw new WriteRefusedException(Refuse(
+            FailureCode.WriteGuardFailed,
+            $"Refused - {unreadable.Count} target file(s) cannot be read, so they cannot be checked or restored. Nothing was written. {details} " +
+            "The same call can succeed once each listed file can be opened for reading.",
+            unreadable,
+            workspaceInSync: true,
+            workspaceVersion: _kernel.Version,
+            preImages: preImages,
+            facts: RetrySubsetFacts(safe)));
     }
 
     // Called right after a write failed for good. Keeps the state a later retry is compared against.
@@ -645,7 +664,6 @@ internal sealed class WriteChokepoint(
         // A failed retry keeps the baseline of the first failure: its own pre-image may already be half-written.
         FailedWrite? earlier = null;
         attempt.Request.RetryOf?.TryGetValue(filePath, out earlier);
-        var preImageKnown = earlier?.PreImageKnown ?? !attempt.UnreadableBeforeWrite.Contains(filePath);
         var original = earlier is null ? preImage : earlier.PreImage;
 
         string? leftover = null;
@@ -667,7 +685,7 @@ internal sealed class WriteChokepoint(
             }
         }
 
-        return new FailedWrite(content, preImageKnown, original, leftover);
+        return new FailedWrite(content, original, leftover);
     }
 
     // Unrecoverable blob-integrity halt (see IUnrecoverableBreaker), checked first. It has no reset. Enforced here, at the
@@ -931,9 +949,7 @@ internal sealed class WriteChokepoint(
     private async Task<Dictionary<string, string?>> CapturePreImagesAsync(WriteAttempt attempt, CancellationToken cancellationToken)
     {
         var preImages = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        // attempt.MissingBeforeWrite: keys whose pre-image read returned null without throwing, i.e. the file did not exist. A failed read
-        // also leaves preImages[key] null, so null alone cannot tell absent from unreadable: the catch block
-        // below leaves this set alone, so a file that may exist is never reported as created.
+        var unreadable = new Dictionary<FilePathWrapper, string>();
         foreach (var key in attempt.Request.Changes.Keys.Concat(attempt.Request.DeletePaths))
         {
             try
@@ -947,16 +963,17 @@ internal sealed class WriteChokepoint(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Cannot read pre-image -> log and record null so the caller knows undo
-                // for this specific file is unavailable, but do not abort the whole batch.
-                // TODO: an unreadable target stays writable and the guards reading a null pre-image (FoldPending, EOL) skip it; decide fail-closed
-                preImages[key] = null;
-                attempt.UnreadableBeforeWrite.Add(key);
+                unreadable[key] = $"The file cannot be read ({ex.GetType().Name}: {WorkspaceReloadCause.Sanitize(ex.Message).TrimEnd('.')}).";
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("Pre-image capture failed for {FilePathWrapper}: {Message}", key, ex.Message);
+                    _logger.LogWarning(ex, "Pre-image capture failed for {FilePathWrapper}; the write is refused.", key);
                 }
             }
+        }
+
+        if (unreadable.Count > 0)
+        {
+            RefuseUnreadableTargets(attempt, preImages, unreadable);
         }
 
         return preImages;
@@ -1274,17 +1291,6 @@ internal sealed class WriteChokepoint(
         {
             foreach (var filePath in write.Succeeded)
             {
-                // A null pre-image means "did not exist" only when the read worked; deleting an unreadable file would destroy it.
-                if (attempt.UnreadableBeforeWrite.Contains(filePath))
-                {
-                    if (_logger.IsEnabled(LogLevel.Error))
-                    {
-                        _logger.LogError("Rollback cannot restore {FilePathWrapper}: its content before the write could not be read. The file is left as written.", filePath);
-                    }
-                    write.RollbackFailed.Add(filePath);
-                    continue;
-                }
-
                 try
                 {
                     preImages.TryGetValue(filePath, out var original);

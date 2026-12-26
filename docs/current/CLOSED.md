@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 2026-12-25 16:02 RetryFailedChanges does not report introduced errors - resolved (2026-12-25)
+
+2026-12-25 16:02 RetryFailedChanges does not compile-check or report introduced errors, though other files may have changed since the failure; recommended: report mode (writes and lists errors), owner decision - noticed during "RetryFailedChanges can overwrite newer edits" - RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs RetryFailedChangesAsync (TODO:)
+
+Evidence: overnight batch I1 commit; PartialWriteRollbackTests, WriteFailureToolTests; owner ruling: report mode
+
+## INBOX 2026-12-25 16:30 failed pre-image read lets the write go on - resolved (2026-12-25)
+
+2026-12-25 16:30 A failed pre-image read is logged and the write goes on; FoldPending skips a null pre-image (read in source, not reproduced; EOL guard effect not verified) - noticed during "Write guards fail closed" - RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs CapturePreImagesAsync (TODO:)
+
+Evidence: overnight batch I1 commit; PartialWriteRollbackTests, WriteFailureToolTests; owner ruling: refuse with WriteGuardFailed
+
 ## MoveFile edge analysis and refusal - resolved (2026-12-25)
 
 MoveFile edge analysis and refusal (2026-12-23) - grant InternalsVisibleTo and references for internal members and extension methods of public moved types, treat a file the destination already links as at home, and stop telling callers to include files already in `moves`; effort M - [triage](findings/finding_inbox_triage_2026-12-25.md)
