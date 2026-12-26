@@ -1274,10 +1274,47 @@ internal sealed class WriteChokepoint(
 
             if (!success)
             {
-                // TODO: a failed write can leave a half-written file that is neither restored nor re-read into the workspace (unverified)
                 write.Failed[filePath] = lastError;
-                _failedChangesCache[filePath] = await CaptureFailedWriteAsync(attempt, filePath, newContent, preImage, contentAsRead); // Cache for efficient retry
+                var failedWrite = await CaptureFailedWriteAsync(attempt, filePath, newContent, preImage, contentAsRead);
+                if (failedWrite.Leftover is not null)
+                {
+                    failedWrite = await RestoreHalfWrittenAsync(filePath, failedWrite, write);
+                }
+                _failedChangesCache[filePath] = failedWrite; // Cache for efficient retry
             }
+        }
+    }
+
+    // A failed write that left a partial copy of its text is undone here, with or without a batch rollback: the file is
+    // reported as not written, so it has to hold its previous content. If the restore fails too, the file is reported as
+    // not restored and SyncInMemoryAsync reads the partial text back.
+    private async Task<FailedWrite> RestoreHalfWrittenAsync(string filePath, FailedWrite failedWrite, DiskWriteResult write)
+    {
+        try
+        {
+            var original = failedWrite.PreImage;
+            _fileBaseline.ExpectWrite(filePath, original ?? "");
+            if (original is null)
+            {
+                await _kernel.FileSystem.DeleteAsync(filePath, CancellationToken.None);
+                _fileBaseline.RemoveHash(filePath);
+            }
+            else
+            {
+                await _kernel.FileSystem.WriteAllTextAsync(filePath, original, _fileBaseline.TryGetBom(filePath, out var hadBom) && hadBom ? new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true) : null, CancellationToken.None);
+                _fileBaseline.RecordHash(filePath, WorkspaceFileContent.ComputeContentHash(original));
+            }
+
+            return failedWrite with { Leftover = null };
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Could not restore {FilePathWrapper} after its failed write left partial content.", filePath);
+            }
+            write.RollbackFailed.Add(filePath);
+            return failedWrite;
         }
     }
 
@@ -1394,7 +1431,9 @@ internal sealed class WriteChokepoint(
     // --- Proactive Workspace Sync ---
     private async Task SyncInMemoryAsync(WorkspaceWriteScope scope, WriteAttempt attempt, DiskWriteResult write)
     {
-        if (write.Succeeded.Count > 0)
+        // A file left half-written is changed on disk too, though it is not in Succeeded.
+        var changed = write.Succeeded.Union(write.RollbackFailed, StringComparer.OrdinalIgnoreCase).ToList();
+        if (changed.Count > 0)
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
@@ -1402,7 +1441,7 @@ internal sealed class WriteChokepoint(
             }
             try
             {
-                attempt.NeedsFullReload = await (_postWriteFoldOverride() ?? _folder.ApplyInMemoryDocumentUpdatesAsync)(scope, write.Succeeded, CancellationToken.None);
+                attempt.NeedsFullReload = await (_postWriteFoldOverride() ?? _folder.ApplyInMemoryDocumentUpdatesAsync)(scope, changed, CancellationToken.None);
                 // A changed file the fold could not read leaves the workspace behind disk, so it is not in sync either.
                 attempt.WorkspaceInSync = !attempt.NeedsFullReload && !_loadTracker.HasUnfoldedFiles;
                 if (!attempt.NeedsFullReload)

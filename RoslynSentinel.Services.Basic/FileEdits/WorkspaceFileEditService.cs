@@ -373,6 +373,12 @@ public class WorkspaceFileEditService
         var doc = JsonSerializer.Deserialize<JsonElement>(json);
         var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
         OperationItemRecord.ResolveAfterSources(allItems);
+        // Every item skipped (nothing to do, or a dry run): there is no write to take back, which is not a recording gap.
+        if (allItems.All(r => r.Outcome == ItemRecordOutcome.Skipped))
+        {
+            return new UndoChangeResult($"Reverted 0 files: the operation record of change '{changeId}' marks every item as skipped, so it holds no write to revert.", null);
+        }
+
         // Last-only rule: refuse when a newer, non-undone operation blob touched any of these files; the drift guard below still covers writes that left no blob.
         var targetPaths = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded).Select(r => r.FilePath).ToList();
         if (solutionRoot != null && targetPaths.Count > 0)

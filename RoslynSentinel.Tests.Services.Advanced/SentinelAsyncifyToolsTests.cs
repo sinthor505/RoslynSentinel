@@ -1691,6 +1691,62 @@ public static class DataHelper
         Assert.That(File.ReadAllText(path), Is.EqualTo(LoadListFlaggedSource));
     }
 
+    [Test, CancelAfter(60000)]
+    public async Task PropagateCt_NothingToForward_IsSkipped_AndUndoChangeIsNotRefused()
+    {
+        UseRealManager();
+        var source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+
+        public class Svc
+        {
+            public async Task RunAsync(CancellationToken cancellationToken)
+            {
+                await Task.CompletedTask;
+            }
+        }
+        """;
+        SetSource(source, "Svc.cs");
+        var path = PathOf("Svc.cs");
+
+        var propagated = await _asyncifyService.PropagateCancellationTokenTool(
+            reason: "test message", targets: [new BatchTarget { FilePath = path }]);
+
+        Assert.That(propagated.Succeeded, Is.Zero);
+        Assert.That(propagated.Skipped, Is.EqualTo(1));
+        await UndoAsync(propagated.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
+
+    // Phase 3b rewrites the migration flags of a handler it cannot convert; those writes are undoable too.
+    [Test, CancelAfter(60000)]
+    public async Task Asyncify_HandlerConvert_FlagWrites_UndoChangeRestoresTheFile()
+    {
+        UseRealManager();
+        var source = """
+            using System;
+            using System.Threading.Tasks;
+
+            public class RegionForm
+            {
+                [MigrationCandidate("AsyncHandlerCandidate", Score = 70, Reason = "non-void handler", FlaggedDate = "2026-06-01")]
+                public int OnClick(object s, EventArgs e)
+                {
+                    return 1;
+                }
+            }
+            """ + "\n" + AttrStub;
+        SetSource(source);
+        var path = PathOf("RegionForm.cs");
+
+        var result = await _asyncifyService.AsyncifyTool(reason: "test message");
+
+        Assert.That(File.ReadAllText(path), Does.Contain("\"NeedsManualReview\""), "The handler phase must have rewritten the flag.");
+        await UndoAsync(result.ChangeId);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
+
     private async Task UndoAsync(string changeId)
     {
         var edit = Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(_workspaceManager);

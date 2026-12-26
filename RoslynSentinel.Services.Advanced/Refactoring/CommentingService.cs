@@ -116,12 +116,17 @@ public class CommentingService
                 unresolvedProjects.Count, string.Join(", ", unresolvedProjects));
         }
 
-        // TODO: the seed-phase [ContentHash] writes are not recorded in the operation blob, so UndoChange does not restore them.
         if (seedChanges.Count > 0 && !dryRun)
         {
             try
             {
-                await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                var seedApply = await _workspaceManager.ApplyProposedChangesAsync(seedChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                // First in the record, so the first item of a file holds its text from before this call.
+                foreach (var item in OperationBlobWriter.BuildApplyItems(seedApply).Where(i => seedApply.NoOpFiles?.Contains(i.FilePath, StringComparer.OrdinalIgnoreCase) != true))
+                {
+                    item.Reason = "phase:seed";
+                    items.Add(item);
+                }
             }
             catch (Exception ex) when (ex is IWriteFailure)
             {
@@ -190,7 +195,9 @@ public class CommentingService
         // ── Phase 2: find stale members. When dryRun, the seed-phase changes were never applied,
         // so this walk sees the pre-seed workspace -> every never-tagged member is (correctly)
         // reported as stale/planned work, same as a real run would find before seeding lands. ──
-        var allStaleMembers = await _commentingEngine.FindStaleMembersAsync(scope, projectName, filePath, cancellationToken);
+        // Once the seed phase has written, a cancel is honoured only in the per-file loop, which saves the undo record.
+        var beforeLoopToken = items.Count > 0 ? CancellationToken.None : cancellationToken;
+        var allStaleMembers = await _commentingEngine.FindStaleMembersAsync(scope, projectName, filePath, beforeLoopToken);
 
         // Members in a project whose ContentHashAttribute couldn't be injected/verified were
         // already excluded from seedChanges above -> exclude them here too, otherwise Phase 2 would
@@ -254,7 +261,7 @@ public class CommentingService
         int commented = 0;
         int succeeded = 0;
         int failed = 0;
-        var baseSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var baseSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, beforeLoopToken);
 
         var membersByFile = staleMembers
             .GroupBy(m => m.FilePath)
@@ -347,7 +354,7 @@ public class CommentingService
 
                 string? beforeSource = null;
                 applyResult.PreImages?.TryGetValue(currentFilePath, out beforeSource);
-                // TODO: these items record no AfterSource, so UndoChange cannot detect a later change to the file (no drift check).
+                var afterSource = applyResult.WrittenTextFor(currentFilePath);
                 foreach (var site in toProcess.Where(s => succeededSites.Contains(s)))
                 {
                     items.Add(new OperationItemRecord
@@ -356,6 +363,7 @@ public class CommentingService
                         MethodName = site.MemberName,
                         Outcome = ItemRecordOutcome.Succeeded,
                         BeforeSource = beforeSource,
+                        AfterSource = afterSource,
                     });
                     touchedFiles.Add(site.FilePath);
                     succeeded++;

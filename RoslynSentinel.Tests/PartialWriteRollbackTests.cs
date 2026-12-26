@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests;
 
@@ -143,5 +144,53 @@ public class PartialWriteRollbackTests
             await _fake.ApplyProposedChangesAsync([], retryCount: 0, validateChanges: false, deletePaths: [_a]));
 
         AssertRefusedForA(refused!, changes());
+    }
+
+    // Makes the first write of A put only the start of the text on disk and then fail, like a disk that fills up mid-write.
+    private void FailWriteOfAHalfway(Action<string>? onLaterChange = null)
+    {
+        _fake.Files.BeforeChange = _ =>
+        {
+            _fake.Files.BeforeChange = null;
+            _fake.Files.WriteAllTextAsync(_a, (SourceA + "// edited\r\n")[..10], null, CancellationToken.None).GetAwaiter().GetResult();
+            _fake.Files.BeforeChange = onLaterChange;
+            throw new IOException("injected write failure");
+        };
+    }
+
+    [Test]
+    public async Task HalfWrittenFile_IsRestored_AndMemoryEqualsDisk()
+    {
+        FailWriteOfAHalfway();
+
+        var thrown = await Assert.CatchAsync<SentinelException>(async () =>
+            await _fake.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_a] = SourceA + "// edited\r\n" }, retryCount: 0, validateChanges: false));
+
+        var memory = await Memory(_a);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_fake.ReadStoredText(_a), Is.EqualTo(SourceA));
+            Assert.That(memory, Is.EqualTo(SourceA));
+            Assert.That(((IWriteFailure)thrown!).Failure.RollbackFailedFiles, Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task HalfWrittenFile_ThatCannotBeRestored_IsReportedNotRestored_AndReadBack()
+    {
+        FailWriteOfAHalfway(_ => throw new IOException("injected restore failure"));
+
+        var thrown = await Assert.ThrowsAsync<PartialWriteException>(async () =>
+            await _fake.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_a] = SourceA + "// edited\r\n" }, retryCount: 0, validateChanges: false));
+
+        var stored = _fake.ReadStoredText(_a);
+        var memory = await Memory(_a);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stored, Is.Not.EqualTo(SourceA));
+            Assert.That(memory, Is.EqualTo(stored));
+            Assert.That(thrown!.Failure.RollbackFailedFiles, Is.EqualTo(new[] { (string)_a }));
+            Assert.That(thrown.Files.Select(f => f.State), Is.EqualTo(new[] { WriteFailureFileState.NotRestored }));
+        }
     }
 }

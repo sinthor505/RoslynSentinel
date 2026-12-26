@@ -109,19 +109,21 @@ public static class WriteRefusal
     internal static List<WriteFailureFile> FilesOf(WriteFailure failure)
     {
         var entries = new List<WriteFailureFile>();
-        foreach (var failed in failure.FailedFiles)
-        {
-            entries.Add(new WriteFailureFile(failed.Key.ToString(), WriteFailureFileState.NotWritten, failed.Value));
-        }
-
-        foreach (var path in failure.RollbackFailedFiles ?? [])
-        {
-            entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, null));
-        }
-
-        // A file a rollback could not restore is in both lists; it is reported once, as NotRestored.
         var noOp = failure.NoOpFiles ?? [];
         var notRestored = failure.RollbackFailedFiles ?? [];
+        var failedReasons = failure.FailedFiles.ToDictionary(f => f.Key.ToString(), f => f.Value, StringComparer.OrdinalIgnoreCase);
+        // A failed write that left partial content it could not restore is in both lists; it is reported once, as NotRestored.
+        foreach (var failed in failedReasons.Where(f => !notRestored.Contains(f.Key, StringComparer.OrdinalIgnoreCase)))
+        {
+            entries.Add(new WriteFailureFile(failed.Key, WriteFailureFileState.NotWritten, failed.Value));
+        }
+
+        foreach (var path in notRestored)
+        {
+            entries.Add(new WriteFailureFile(path, WriteFailureFileState.NotRestored, failedReasons.GetValueOrDefault(path)));
+        }
+
+        // A file a rollback could not restore is in SucceededFiles too; it is not listed again.
         foreach (var path in (failure.SucceededFiles ?? []).Where(p => !noOp.Contains(p) && !notRestored.Contains(p)))
         {
             entries.Add(new WriteFailureFile(path, WriteFailureFileState.Written, null));
@@ -137,11 +139,12 @@ public static class WriteRefusal
     private static ResultError WriteFailedError(string toolName, WriteFailure failure)
     {
         var entries = FilesOf(failure);
-        var notWritten = entries.Where(e => e.State == WriteFailureFileState.NotWritten).ToList();
-        var count = notWritten.Count;
+        // Detail is set exactly for the files whose own write failed, restored or not.
+        var failedEntries = entries.Where(e => e.State == WriteFailureFileState.NotWritten || e.Detail is not null).ToList();
+        var count = failedEntries.Count;
         var list = count == 0
             ? "(no file names reported)"
-            : string.Join("; ", notWritten.Take(MaxListedFiles).Select(e => $"{e.FilePath} ({e.Detail})"))
+            : string.Join("; ", failedEntries.Take(MaxListedFiles).Select(e => $"{e.FilePath} ({e.Detail})"))
               + (count > MaxListedFiles ? $"; and {count - MaxListedFiles} more" : string.Empty);
         var notRestored = entries.Where(e => e.State == WriteFailureFileState.NotRestored).Select(e => e.FilePath).ToList();
         var written = entries.Where(e => e.State == WriteFailureFileState.Written).Select(e => e.FilePath).ToList();

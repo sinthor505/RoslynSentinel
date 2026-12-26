@@ -440,4 +440,42 @@ public class StaleReadCommentingTests
             File.SetAttributes(path, FileAttributes.Normal);
         }
     }
+
+    // The seed write ([ContentHash] stamp) and the comment write are both in the record, so one undo takes both back.
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_UndoChange_RestoresTheSeedAndCommentWritesAsync()
+    {
+        var source = """
+            using System;
+
+            public sealed class ContentHashAttribute(string purpose, string hash) : Attribute { }
+
+            public class OrderService
+            {
+                public int Count() => 1;
+            }
+            """.Replace("\r\n", "\n");
+        SetSource(source, "OrderService.cs");
+        var path = PathOf("OrderService.cs");
+
+        var result = await _commentingService.BulkCommentTool(
+            reason: "test message", scope: ScopeLevel.file, filePath: path, dryRun: false);
+
+        Assert.That(result.Seeded, Is.EqualTo(1));
+        Assert.That(result.CommentedThisCall, Is.EqualTo(1));
+        var blobPath = Directory.GetFiles(_tempDir, result.BlobName, SearchOption.AllDirectories).Single();
+        using var blob = System.Text.Json.JsonDocument.Parse(File.ReadAllText(blobPath));
+        var items = blob.RootElement.GetProperty("items").EnumerateArray()
+            .Select(e => System.Text.Json.JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!)
+            .ToList();
+        Assert.That(items.Select(i => i.AfterSource), Has.All.Not.Null);
+        Assert.That(items[^1].AfterSource, Is.EqualTo(File.ReadAllText(path)));
+
+        var changeId = Path.GetFileNameWithoutExtension(result.BlobName!).Split('_')[^1];
+        var edit = TestServices.Create<RoslynSentinel.Services.Basic.FileEdits.WorkspaceFileEditService>(_workspaceManager);
+        var undo = await edit.UndoChange(new ToolCallReason("undo the recorded change"), changeId);
+
+        Assert.That(ServiceError.IsError(undo), Is.False);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(source));
+    }
 }

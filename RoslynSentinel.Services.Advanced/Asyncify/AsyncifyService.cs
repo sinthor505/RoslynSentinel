@@ -774,10 +774,10 @@ public class AsyncifyService
             throw;
         }
 
-        // TODO: a file with nothing to forward counts as Succeeded here but is a Skipped record item, so UndoChange on that changeId refuses as "a gap in what was recorded" instead of saying nothing was written.
-        int succeeded = result.Applied.Count;
+        // A file with nothing to forward was not changed: it counts as skipped, like its record item.
+        int succeeded = result.Applied.Count(a => a.TotalForwarded > 0);
         int failed = result.Failed.Count;
-        int skipped = result.RemainingFiles;
+        int skipped = result.RemainingFiles + (result.Applied.Count - succeeded);
 
         _workspaceManager.Breakers.Manual.RecordBatchOutcome(succeeded, failed, rolledBack: 0, skipped: skipped);
 
@@ -2830,7 +2830,6 @@ public class AsyncifyService
                 _logger.LogInformation(
                     "AsyncifyCore Phase 3b: '{Method}' already async - stripping stale flag", handler.MethodName);
                 bool stripped = false;
-                // TODO: the flag-cleanup writes of this phase (and the engine's NeedsManualReview flag writes) put no pre-image in the operation record, so UndoChange cannot revert them and may refuse on drift.
                 try
                 {
                     var removeResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
@@ -2841,7 +2840,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await ApplyRecordedFlagWriteAsync(removeResult.Changes, handler, items);
                             stripped = true;
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2882,7 +2881,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await ApplyRecordedFlagWriteAsync(removeResult.Changes, handler, items);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2898,7 +2897,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(neeReviewResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await ApplyRecordedFlagWriteAsync(neeReviewResult.Changes, handler, items);
                         flagged = true;
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
@@ -2946,7 +2945,7 @@ public class AsyncifyService
                     {
                         try
                         {
-                            await _workspaceManager.ApplyProposedChangesAsync(removeResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                            await ApplyRecordedFlagWriteAsync(removeResult.Changes, handler, items);
                         }
                         catch (Exception writeEx) when (writeEx is IWriteFailure)
                         {
@@ -2962,7 +2961,7 @@ public class AsyncifyService
                         cancellationToken: state.InnerToken);
                     try
                     {
-                        await _workspaceManager.ApplyProposedChangesAsync(flagResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+                        await ApplyRecordedFlagWriteAsync(flagResult.Changes, handler, items);
                     }
                     catch (Exception writeEx) when (writeEx is IWriteFailure)
                     {
@@ -2997,6 +2996,19 @@ public class AsyncifyService
         }
 
         return false;
+    }
+
+    // Writes a migration-flag change of the handler phase and records each written file, so UndoChange can restore it.
+    // These items are part of the record only; the handler's own outcome is a separate item and alone counts.
+    private async Task ApplyRecordedFlagWriteAsync(DocumentChangeSet changes, MigrationCandidateFinding handler, List<OperationItemRecord> items)
+    {
+        var applied = await _workspaceManager.ApplyProposedChangesAsync(changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+        foreach (var item in OperationBlobWriter.BuildApplyItems(applied).Where(i => applied.NoOpFiles?.Contains(i.FilePath, StringComparer.OrdinalIgnoreCase) != true))
+        {
+            item.MethodName = handler.MethodName;
+            item.Reason = "phase:handler flag write";
+            items.Add(item);
+        }
     }
 
     // ── Phase 4: Propagate CT ───────────────────────────────────────────────

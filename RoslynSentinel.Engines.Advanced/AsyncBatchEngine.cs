@@ -801,6 +801,7 @@ public class AsyncBatchEngine
                                     {
                                         try
                                         {
+                                            // TODO: the flag strip and NeedsManualReview writes of the batch methods put no pre-image in any operation record, so UndoChange cannot revert them.
                                             wrote |= WroteFiles(await _workspaceManager.ApplyProposedChangesAsync(stripResult.Changes, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet));
                                         }
                                         catch (Exception writeEx) when (writeEx is IWriteFailure)

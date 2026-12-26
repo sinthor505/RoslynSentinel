@@ -116,13 +116,18 @@ In order, the method:
    keeps its cached content. A tool that calls the chokepoint several times handles a cancel between two calls itself:
    `CommentingService` (`BulkComment`) and the batch async engine stop after the first write and still save the operation
    blob, with `BulkComment` counting the rest under the `cancelled` skip reason; a cancel before any write propagates. The
-   `BulkComment` seed writes are not in the blob (`// TODO` in `CommentingService`).
+   `BulkComment` seed writes are in the blob (first, so the first item of a file holds its pre-call text), and count as a write
+   for that cancel rule. The batch async engine's flag strip and `NeedsManualReview` writes are not in any blob (`// TODO` in
+   `AsyncBatchEngine`).
 9. Processes deletes as their own pass, then writes each file: skips content byte-identical to the pre-image (compared to the
    EOL-converted bytes, so an EOL-only change is written, not dropped), optionally logs
    formatter divergence at Debug (observation only), preserves a UTF-8 BOM,
    registers the write in the `FileBaseline` expected-write registry (`ExpectWrite`; watcher-loop suppression), then writes through `FileIoHelper.WriteAllTextAsync`
    (per-path lock) with retry on `IOException` (`retryCount`, capped at 10, 500 ms apart). Failed content is cached in `WriteChokepoint`'s `_failedChangesCache`
-   (`WriteFilesAsync`) for `RetryFailedChanges`, with the content the file had before the call (step 7a2). A retry that lands
+   (`WriteFilesAsync`) for `RetryFailedChanges`, with the content the file had before the call (step 7a2). A failed write that left
+   a partial copy of its text on disk is restored at once (`RestoreHalfWrittenAsync`, whatever `rollbackOnPartialFailure` says); if
+   that restore fails too, the file is reported `NotRestored` (in `RollbackFailedFiles`, the call a `PartialWriteException`) and is
+   re-read into the workspace by step 11. A retry that lands
    gets an operation blob (`retry_failed_changes`) whose pre-images are those earlier contents, so `UndoChange` restores them.
 10. If `rollbackOnPartialFailure` and some files failed after others succeeded, restores the succeeded files to their pre-images
     (and the writer's EXISTING observed-content entries to the pre-image hashes; the restore never creates one). Inside the write
