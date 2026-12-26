@@ -1,6 +1,6 @@
 # Finding: the structure now matches the target architecture; tool-shaped services and two unenforced rules remain
 
-**Status:** OPEN 2026-12-25. Gaps 3, 5 and 6 are closed; gaps 1, 2, 4 and 7 are open in part. Gap 2 is APPROVED 2026-12-26: [plan_failure_and_tool_name_ratchets.md](../plans/plan_failure_and_tool_name_ratchets.md).
+**Status:** OPEN 2026-12-25. Gaps 3, 5 and 6 are closed; gaps 1, 2, 4 and 7 are open in part. Gap 1 is APPROVED 2026-12-26: [plan_service_api_library_shape.md](../plans/plan_service_api_library_shape.md). Gap 2 is APPROVED 2026-12-26: [plan_failure_and_tool_name_ratchets.md](../plans/plan_failure_and_tool_name_ratchets.md).
 
 ## Context
 
@@ -108,7 +108,7 @@ These are behaviour bugs in `WriteChokepoint`, not architecture gaps. All are RE
 
 | Item | State | Effort |
 | --- | --- | --- |
-| Gap 1: tool-shaped service methods | open, design in progress | DS |
+| Gap 1: tool-shaped service methods ([plan](../plans/plan_service_api_library_shape.md)) | approved, after `plan_declared_result_types` | L |
 | Gap 2: ratchets for returned failures and tool names in text ([plan](../plans/plan_failure_and_tool_name_ratchets.md)) | approved, after the overnight run of 2026-12-25 (session 17099ddd) | M |
 | Gaps 3, 5 and 6 | done | - |
 | Gap 4: half-migrations | partial | U |
