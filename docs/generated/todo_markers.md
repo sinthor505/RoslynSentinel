@@ -2,19 +2,11 @@
 
 # Code TODO markers
 
-114 markers in 96 files. Links are relative to this file.
+86 markers in 71 files. Links are relative to this file.
 
 ## RoslynSentinel.Common/CallGuards/BatchResultSummary.cs (1)
 
-- [50](../../RoslynSentinel.Common/CallGuards/BatchResultSummary.cs#L50) `// TODO: next-call sentences composed into Directive are still text; move them to hints.`
-
-## RoslynSentinel.Common/CallGuards/ICircuitBreaker.cs (1)
-
-- [99](../../RoslynSentinel.Common/CallGuards/ICircuitBreaker.cs#L99) `// TODO: rename parameter toolName to operationName (the breaker contract names no tool)`
-
-## RoslynSentinel.Common/CallGuards/IRateLimiter.cs (1)
-
-- [7](../../RoslynSentinel.Common/CallGuards/IRateLimiter.cs#L7) `// TODO: rename parameter toolName to operationName (the breaker contract names no tool)`
+- [50](../../RoslynSentinel.Common/CallGuards/BatchResultSummary.cs#L50) `// TODO: the empty-targets and uplift Directive texts in AsyncifyService still carry next-step sentences; move them to hints.`
 
 ## RoslynSentinel.Common/ChildProcess/ChildProcessCapture.cs (1)
 
@@ -52,15 +44,10 @@
 
 - [20](../../RoslynSentinel.Common/Envelope/WireShapeOptions.cs#L20) `// TODO: interim in Common (wire JSON knowledge): Common WirePaths reads Selected`
 
-## RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs (1)
+## RoslynSentinel.Common/Lookup/DocumentLookup.cs (2)
 
-- [89](../../RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs#L89) `// TODO: RoslynSentinel.AgentLoop is linked into the server but is in none of the server-source lists, so its changes do not mark a binary stale.`
-
-## RoslynSentinel.Common/Lookup/DocumentLookup.cs (3)
-
-- [89](../../RoslynSentinel.Common/Lookup/DocumentLookup.cs#L89) `// TODO: no per-candidate retry facts here, the path input's name is unknown; callers that know it use RequireUnambiguous first`
-- [219](../../RoslynSentinel.Common/Lookup/DocumentLookup.cs#L219) `// TODO: interim in Common (text that lower layers throw): the not-found and ambiguous texts need typed facts before it can move up`
-- [569](../../RoslynSentinel.Common/Lookup/DocumentLookup.cs#L569) `// TODO: the filePath read tools (ReadFile, GetFileOutline) refuse an ambiguous bare name as NotFound with no per-candidate retry`
+- [218](../../RoslynSentinel.Common/Lookup/DocumentLookup.cs#L218) `// TODO: interim in Common (text that lower layers throw): the not-found and ambiguous texts need typed facts before it can move up`
+- [539](../../RoslynSentinel.Common/Lookup/DocumentLookup.cs#L539) `// TODO: a read path passed on as a string (no resolver) loses Relative, so an ambiguous bare name can still report NotFound; not audited per tool`
 
 ## RoslynSentinel.Common/Paging/LargeResultHelper.cs (1)
 
@@ -82,10 +69,6 @@
 
 - [4](../../RoslynSentinel.Common/Paging/SequenceKind.cs#L4) `// TODO: interim in Common (large-result store): Common SequenceDescriptor has it as a member`
 
-## RoslynSentinel.Common/Paths/ScratchRoot.cs (1)
-
-- [60](../../RoslynSentinel.Common/Paths/ScratchRoot.cs#L60) `// TODO: the example path "C:\scratch" in this error is shortened to "scratch" by the path sanitiser; reword the example`
-
 ## RoslynSentinel.Common/ResultContract/ToolErrorDetail.cs (1)
 
 - [14](../../RoslynSentinel.Common/ResultContract/ToolErrorDetail.cs#L14) `// TODO: interim in Common (text that lower layers throw): Services.Core ToolErrorMapper, Engines.Core (RefactoringToolHelpers, ValidateAndApplyService) and Common SentinelException use it`
@@ -104,13 +87,9 @@
 
 ## RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs (3)
 
-- [847](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L847) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
-- [1401](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L1401) `// TODO: the uplift adds no System or System.Threading(.Tasks) usings, so a caller file without them is skipped on CS0246.`
-- [2453](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L2453) `// TODO: this progress fraction is 0/0 (NaN) while no target has had a caller.`
-
-## RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs (1)
-
-- [94](../../RoslynSentinel.Engines.Advanced/CodeAugmentEngine.cs#L94) `// TODO: grab-bag, the SwitchToPattern and ForeachToLinq analyses belong in Modernization`
+- [804](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L804) `// TODO: the flag strip and NeedsManualReview writes of the batch methods put no pre-image in any operation record, so UndoChange cannot revert them.`
+- [848](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L848) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
+- [1402](../../RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs#L1402) `// TODO: the uplift adds no System or System.Threading(.Tasks) usings, so a caller file without them is skipped on CS0246.`
 
 ## RoslynSentinel.Engines.Advanced/SemanticRefactoringEngine.cs (1)
 
@@ -120,17 +99,13 @@
 
 - [18](../../RoslynSentinel.Engines.Advanced/SolutionStructureEngine.cs#L18) `// TODO: grab-bag, analysis members belong in Analysis`
 
-## RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs (1)
-
-- [63](../../RoslynSentinel.Engines.Analysis/ControlFlowEngine.cs#L63) `// TODO: ControlFlowSummary/DataFlowSummary and their methods duplicate the RSDEAD001 AnalyzeMethodControlFlowAsync/AnalyzeMethodDataFlowAsync; keep one.`
-
 ## RoslynSentinel.Engines.Basic/CopyAndObsolete/CopyAndObsoleteMigration.cs (1)
 
 - [54](../../RoslynSentinel.Engines.Basic/CopyAndObsolete/CopyAndObsoleteMigration.cs#L54) `// TODO: the CopyAndObsolete*Result records still carry Refusal, so a thrown refusal is turned back into one here.`
 
 ## RoslynSentinel.Engines.Basic/CopyAndObsolete/ForwarderCleanup.cs (1)
 
-- [320](../../RoslynSentinel.Engines.Basic/CopyAndObsolete/ForwarderCleanup.cs#L320) `// TODO: a receiver field that only a constructor assigns (the injected case) stays; decide whether to drop it with its assignment.`
+- [321](../../RoslynSentinel.Engines.Basic/CopyAndObsolete/ForwarderCleanup.cs#L321) `// TODO: a receiver field that only a constructor assigns (the injected case) stays; decide whether to drop it with its assignment.`
 
 ## RoslynSentinel.Engines.Basic/DeclarationEdit/StructuralRefinementEngine.cs (1)
 
@@ -138,22 +113,19 @@
 
 ## RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs (2)
 
-- [994](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L994) `// TODO: for an enum's last member the ModifyEnum route cannot help: it replaces the list but cannot empty it.`
-- [1277](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1277) `// TODO: candidate selections never carry preferredTarget, so this sentence is the only statement of that selector.`
+- [1034](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1034) `// TODO: for an enum's last member the ModifyEnum route cannot help: it replaces the list but cannot empty it.`
+- [1317](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1317) `// TODO: candidate selections never carry preferredTarget, so this sentence is the only statement of that selector.`
 
-## RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs (2)
+## RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs (3)
 
-- [1243](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1243) `// TODO: instance and generic helpers are not matched against the target (the helper's receiver state and type parameters would need mapping); they stay unmoved dependencies.`
-- [1995](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1995) `// TODO: Q8: carried tuple return; consider a result record`
+- [1273](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1273) `// TODO: instance and generic helpers are not matched against the target (the helper's receiver state and type parameters would need mapping); they stay unmoved dependencies.`
+- [1721](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1721) `// TODO: the instance route and the base-type pull-up do not qualify these names; the compile check refuses them.`
+- [2108](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L2108) `// TODO: Q8: carried tuple return; consider a result record`
 
 ## RoslynSentinel.Engines.Basic/MemberMove/MoveSetEdgeAnalyzer.cs (2)
 
 - [233](../../RoslynSentinel.Engines.Basic/MemberMove/MoveSetEdgeAnalyzer.cs#L233) `// TODO: an internal property accessor (set; on a public property) used by a moved file, or by a stayer on a moved type, gets no grant; the compile gate refuses.`
 - [497](../../RoslynSentinel.Engines.Basic/MemberMove/MoveSetEdgeAnalyzer.cs#L497) `// TODO: C# 14 extension block members and protected internal members get no search of their own; the compile gate refuses when one matters.`
-
-## RoslynSentinel.Engines.Basic/MoveMemberUsings.cs (1)
-
-- [32](../../RoslynSentinel.Engines.Basic/MoveMemberUsings.cs#L32) `// TODO: a same-file move between two namespaces adds no using; the compile check refuses it.`
 
 ## RoslynSentinel.Engines.Basic/NearMissAutoCorrector.cs (1)
 
@@ -165,11 +137,18 @@
 
 ## RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs (1)
 
-- [129](../../RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs#L129) `// TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.`
+- [178](../../RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs#L178) `// TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.`
 
-## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs (1)
+## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs (2)
 
-- [301](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs#L301) `// TODO: a removed parameter's <param> doc tag is left behind (CS1572 where doc warnings are on); only the rename stage removes tags.`
+- [926](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs#L926) `// TODO: in a project that sees a retargeted copy of the symbol this lookup misses, so the cref keeps the old parameter list.`
+- [1506](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.cs#L1506) `// TODO: comments are still lost for comma-first lists (a comment on a comma's leading trivia) and for a call whose only line break is a comment before ')'.`
+
+## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.InlineParameter.cs (3)
+
+- [91](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.InlineParameter.cs#L91) `// TODO: a method with overrides, interface members or a partial pair is refused; each body would need its own local.`
+- [134](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.InlineParameter.cs#L134) `// TODO: a parameter typed by a type parameter is refused; 'default' could be inlined when inference still works.`
+- [165](../../RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureEngine.InlineParameter.cs#L165) `// TODO: reflection and string-based invocation of the method cannot be seen here and are not checked.`
 
 ## RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs (1)
 
@@ -182,11 +161,11 @@
 
 ## RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs (1)
 
-- [72](../../RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs#L72) `// TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)`
+- [58](../../RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs#L58) `// TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)`
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs (1)
 
-- [785](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L785) `// TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.`
+- [786](../../RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs#L786) `// TODO: this JSON-RPC example names McpServerStatus in an engine (data for an HTTP client); pass the tool name in from above.`
 
 ## RoslynSentinel.Engines.BuildTest/TestInstanceModels.cs (1)
 
@@ -202,51 +181,31 @@
 
 ## RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs (1)
 
-- [190](../../RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs#L190) `// TODO: the EditEffects clear stays with the load (SolutionLoader) until the edit-effects retirement`
-
-## RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs (1)
-
-- [1276](../../RoslynSentinel.Engines.Core.Workspace/WriteChokepoint.cs#L1276) `// TODO: a failed write can leave a half-written file that is neither restored nor re-read into the workspace (unverified)`
+- [207](../../RoslynSentinel.Engines.Core.Workspace/SolutionLoader.cs#L207) `// TODO: the EditEffects clear stays with the load (SolutionLoader) until the edit-effects retirement`
 
 ## RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs (1)
 
 - [44](../../RoslynSentinel.Engines.Core/EditApplication/ValidateAndApplyService.cs#L44) `// TODO: progress is no longer read (the chokepoint dropped it); remove it and the callers' own now-dead progress parameters`
 
-## RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs (1)
+## RoslynSentinel.Engines.Core/LineEndings/EolFileWriter.cs (1)
 
-- [286](../../RoslynSentinel.Engines.Core/EditValidation/EditImpactAnalyzer.cs#L286) `// TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)`
+- [32](../../RoslynSentinel.Engines.Core/LineEndings/EolFileWriter.cs#L32) `// TODO: Second copy of DiskFileSystem.HasUtf8Bom; call DiskFileSystem.Instance.HasUtf8Bom and delete this one.`
 
 ## RoslynSentinel.Engines.Core/Lookup/NonProjectFile.cs (1)
 
 - [72](../../RoslynSentinel.Engines.Core/Lookup/NonProjectFile.cs#L72) `// TODO: a .cs excluded from its project's compile cannot be edited as text; it needs the write chokepoint (validation and in-memory fold) to skip it instead of adding it to the project.`
 
-## RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs (1)
-
-- [2049](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2049) `// TODO: the variable miss still says "Retry with" in its message.`
-
 ## RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs (1)
 
-- [36](../../RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs#L36) `// TODO: paramName is unused since candidates became RetryTargetHint facts; remove it and its callers' arguments.`
+- [36](../../RoslynSentinel.Engines.Core/NotFound/DeclarationNotFound.cs#L36) `// TODO: paramName is unused since candidates became RetryTargetHint facts; remove it (here and in NotFound) and its callers' arguments, including ChangeSignatureEngine.`
 
-## RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs (1)
+## RoslynSentinel.Engines.Core/Resolution/MemberSelection.cs (1)
 
-- [369](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L369) `// TODO: the anchor miss still says "Retry with" in its message and reports no retry fact.`
-
-## RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs (1)
-
-- [67](../../RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs#L67) `// TODO: the NotFound that follows a conflicting prefix does not name the conflict with containerName or offer a retry.`
+- [43](../../RoslynSentinel.Engines.Core/Resolution/MemberSelection.cs#L43) `// TODO: memberNames signatures still compare nullable reference annotations as written; SignatureEntries.SelectBySignature ignores them but needs symbols.`
 
 ## RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs (1)
 
 - [278](../../RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs#L278) `// TODO: candidate selections never carry projectName, and containerName only for tools that take it, so the last`
-
-## RoslynSentinel.Engines.Core/Resolution/WriteTargetResolver.cs (1)
-
-- [44](../../RoslynSentinel.Engines.Core/Resolution/WriteTargetResolver.cs#L44) `// TODO: an ambiguous bare name passed on as a string loses Relative, so the engine reports NotFound, not Ambiguous`
-
-## RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs (1)
-
-- [471](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L471) `// TODO: the tie note still orders the caller ("Use matchLine", "Widen ... or use a different tool"); reword as facts.`
 
 ## RoslynSentinel.Engines.Core/Support/DiscoveryEngine.cs (1)
 
@@ -256,11 +215,9 @@
 
 - [323](../../RoslynSentinel.Engines.Core/Support/SummaryCommentEditor.cs#L323) `// TODO: candidate selections never carry preferredTarget, so this sentence is the only statement of that selector.`
 
-## RoslynSentinel.Git/GitEngine.cs (3)
+## RoslynSentinel.Server.Advanced/PostStartupActions.cs (1)
 
-- [63](../../RoslynSentinel.Git/GitEngine.cs#L63) `// TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)`
-- [69](../../RoslynSentinel.Git/GitEngine.cs#L69) `// TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)`
-- [79](../../RoslynSentinel.Git/GitEngine.cs#L79) `// TODO: drop the unused ISolutionProvider parameter (ChangeSignature refused; plan_query_kind_result_shapes step 6)`
+- [69](../../RoslynSentinel.Server.Advanced/PostStartupActions.cs#L69) `// TODO: after a failed restore, reference searches can still miss uses without any warning (ChangeSignature and RenameSymbol refuse).`
 
 ## RoslynSentinel.Server.Advanced/ServerControl/ServerControlTools.cs (1)
 
@@ -270,35 +227,18 @@
 
 - [365](../../RoslynSentinel.Server.Advanced/ToolArgumentValidator.cs#L365) `// TODO: this call stays in the error text: no engine fact renders a McpToolSearch call.`
 
-## RoslynSentinel.Server.Advanced/ToolSurface/ActiveToolSurface.cs (1)
+## RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs (2)
 
-- [111](../../RoslynSentinel.Server.Advanced/ToolSurface/ActiveToolSurface.cs#L111) `// TODO: no callers since 6d Step 8; delete`
-
-## RoslynSentinel.Server.Advanced/ToolSurface/IToolFailureMapper.cs (1)
-
-- [9](../../RoslynSentinel.Server.Advanced/ToolSurface/IToolFailureMapper.cs#L9) `// TODO: delete this interim interface; SentinelToolFactory is in the server now and can call the mapper directly.`
-
-## RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs (6)
-
-- [777](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L777) `// TODO: a file with nothing to forward counts as Succeeded here but is a Skipped record item, so UndoChange on that changeId refuses as "a gap in what was recorded" instead of saying nothing was written.`
-- [1857](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L1857) `// TODO: the next-call sentences in this Directive are still text; move them to hints.`
-- [2833](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2833) `// TODO: the flag-cleanup writes of this phase (and the engine's NeedsManualReview flag writes) put no pre-image in the operation record, so UndoChange cannot revert them and may refuse on drift.`
-- [2893](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2893) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
-- [2957](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2957) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
-- [3083](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L3083) `// TODO: the next-call sentences in this Directive are still text; move them to hints.`
+- [2870](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2870) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
+- [2934](../../RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs#L2934) `// TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)`
 
 ## RoslynSentinel.Services.Advanced/Refactoring/AdvancedRefactoringService.cs (1)
 
-- [231](../../RoslynSentinel.Services.Advanced/Refactoring/AdvancedRefactoringService.cs#L231) `// TODO: IntroduceSymbol(newType: parameter) adds a parameter to an existing method and records no Added effect.`
-
-## RoslynSentinel.Services.Advanced/Refactoring/CommentingService.cs (2)
-
-- [119](../../RoslynSentinel.Services.Advanced/Refactoring/CommentingService.cs#L119) `// TODO: the seed-phase [ContentHash] writes are not recorded in the operation blob, so UndoChange does not restore them.`
-- [350](../../RoslynSentinel.Services.Advanced/Refactoring/CommentingService.cs#L350) `// TODO: these items record no AfterSource, so UndoChange cannot detect a later change to the file (no drift check).`
+- [232](../../RoslynSentinel.Services.Advanced/Refactoring/AdvancedRefactoringService.cs#L232) `// TODO: IntroduceSymbol(newType: parameter) adds a parameter to an existing method and records no Added effect.`
 
 ## RoslynSentinel.Services.Advanced/Scan/ScanService.cs (1)
 
-- [226](../../RoslynSentinel.Services.Advanced/Scan/ScanService.cs#L226) `// TODO: return the result itself once the other detectors have named results (Advanced part of result taxonomy stage 4)`
+- [235](../../RoslynSentinel.Services.Advanced/Scan/ScanService.cs#L235) `// TODO: return the result itself once the other detectors have named results (Advanced part of result taxonomy stage 4)`
 
 ## RoslynSentinel.Services.Basic/FileEdits/MoveFileSubsetStep.cs (1)
 
@@ -306,41 +246,26 @@
 
 ## RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs (2)
 
-- [90](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L90) `// TODO: this and the other FileIoHelper.ReadAllTextIfExistsAsync reads of the two file-edit services still bypass IFileSystem`
-- [995](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L995) `// TODO: this edge-gate WriteLockBusy carries no OtherAgentHint holder fact; EdgeGateLease records only the holder's tool name.`
+- [91](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L91) `// TODO: this and the other FileIoHelper.ReadAllTextIfExistsAsync reads of the two file-edit services still bypass IFileSystem`
+- [999](../../RoslynSentinel.Services.Basic/FileEdits/WholeFileWriteService.cs#L999) `// TODO: this edge-gate WriteLockBusy carries no OtherAgentHint holder fact; EdgeGateLease records only the holder's tool name.`
 
 ## RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs (1)
 
-- [1185](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1185) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
+- [1215](../../RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs#L1215) `// TODO: the lift's rewritten rows are still prose in Note; type them like RenameSymbol.callSites`
 
-## RoslynSentinel.Services.Basic/GitOps/GitTruncationWarnings.cs (1)
+## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (3)
 
-- [29](../../RoslynSentinel.Services.Basic/GitOps/GitTruncationWarnings.cs#L29) `// TODO: a status returned by stage/unstage/reset/abort keeps this sentence, but those calls ignore maxEntries; only a status call reads it.`
-
-## RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs (1)
-
-- [374](../../RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs#L374) `// TODO: the hidden-family count ignores fileGlob (and so counts call sites outside the glob).`
-
-## RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs (2)
-
-- [883](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L883) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
-- [884](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L884) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
-
-## RoslynSentinel.Services.Basic/Refactoring/TestCategoryTaggingService.cs (1)
-
-- [257](../../RoslynSentinel.Services.Basic/Refactoring/TestCategoryTaggingService.cs#L257) `// TODO: next-call advice in this anonymous result is text, not yet a fact in hints.`
-
-## RoslynSentinel.Services.Core/Navigation/WorkspaceReadNavigationService.cs (1)
-
-- [715](../../RoslynSentinel.Services.Core/Navigation/WorkspaceReadNavigationService.cs#L715) `// TODO: a container miss drops the hidden-test note and retry, so matches only in test projects go unreported.`
+- [755](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L755) `// TODO: equal simple names are taken for parts of one type; same-named types in two namespaces are not refused.`
+- [900](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L900) `// TODO: dryRun of a forwarding mode shows phase 1 only; which call sites stay on forwarders is unknown until the move applies.`
+- [901](../../RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs#L901) `// TODO: LineChanges, EditSpans and Diff of a forwarding mode cover phase 1 only; the phase 2 edits are listed through AffectedFiles.`
 
 ## RoslynSentinel.Services.Core/ToolErrorMapper.cs (1)
 
 - [64](../../RoslynSentinel.Services.Core/ToolErrorMapper.cs#L64) `// TODO: the facts of ex are dropped on the bare-string route (no fact producer reaches it today); Phase 5 owns per-item facts.`
 
-## RoslynSentinel.Tests.Asyncify/FlagMigrationCandidateTests.cs (1)
+## RoslynSentinel.Services.Core/WorkspaceManagement/SolutionRestoreAdvisor.cs (1)
 
-- [73](../../RoslynSentinel.Tests.Asyncify/FlagMigrationCandidateTests.cs#L73) `// TODO: fixture sources in this project say "System.SuccessData" (likely a text rename of System.Data); restore System.Data`
+- [557](../../RoslynSentinel.Services.Core/WorkspaceManagement/SolutionRestoreAdvisor.cs#L557) `// TODO: judged from the files on disk; a restore run outside the server after the load clears the flag although the loaded solution still lacks the references.`
 
 ## RoslynSentinel.Tests.ModelEval.ErrorVariants/ErrorVariantLoader.cs (1)
 
@@ -350,29 +275,9 @@
 
 - [13](../../RoslynSentinel.Tests.Ratchets/ProjectDirectionRatchetTests.cs#L13) `// must equal the baseline and a stale line fails. Each violation also gets a '<!-- TODO: <violation> -->' comment in its csproj.`
 
-## RoslynSentinel.Tests.Server/ToolHintRatchetTests.cs (1)
-
-- [425](../../RoslynSentinel.Tests.Server/ToolHintRatchetTests.cs#L425) `// TODO: use RatchetBaselineFile for load, compare and rewrite`
-
 ## RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs (1)
 
 - [12](../../RoslynSentinel.Tests.Support.Basic/OperationContextScope.cs#L12) `// TODO: existing tests may adopt OperationContextScope instead of try/finally Set(null)`
-
-## RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs (1)
-
-- [15](../../RoslynSentinel.Tests.Tools.Advanced/DescribeAdvancedToolOptionsToolTests.cs#L15) `// TODO: stays on the tool class: DescribeAdvancedToolOptionsTool has no service method (plan_tool_tests_codemod_retarget)`
-
-## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingBareFileNameTests.cs (1)
-
-- [20](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingBareFileNameTests.cs#L20) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
-
-## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingEditEffectTests.cs (1)
-
-- [33](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingEditEffectTests.cs#L33) `// TODO: GenerateMapping has no service method, so this call stays on GenerationTools (plan_tool_tests_codemod_retarget).`
-
-## RoslynSentinel.Tests.Tools.Advanced/GenerateMappingToolTests.cs (1)
-
-- [41](../../RoslynSentinel.Tests.Tools.Advanced/GenerateMappingToolTests.cs#L41) `// TODO: GenerateMapping has no service method, so these calls stay on GenerationTools (plan_tool_tests_codemod_retarget).`
 
 ## RoslynSentinel.Tests/CompileGateRejectionSizeTests.cs (1)
 
@@ -380,23 +285,15 @@
 
 ## RoslynSentinel.Tools.Advanced/QualityTools.cs (1)
 
-- [72](../../RoslynSentinel.Tools.Advanced/QualityTools.cs#L72) `// TODO: convert (plan_tool_migration): the uncovered-tool Caveat hint below is built here on the envelope; once hints are facts (Phase 5) this becomes a plain return.`
-
-## RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs (1)
-
-- [32](../../RoslynSentinel.Tools.Advanced/ToolServiceCollectionExtensionsAdvanced.cs#L32) `// TODO: the other Tools.Advanced and Tools.Basic classes still build their *Service in the constructor; register and inject them the same way`
+- [70](../../RoslynSentinel.Tools.Advanced/QualityTools.cs#L70) `// TODO: convert (plan_tool_migration): the uncovered-tool Caveat hint below is built here on the envelope; once hints are facts (Phase 5) this becomes a plain return.`
 
 ## RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs (1)
 
-- [45](../../RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs#L45) `// TODO: a Services.Core registration extension should register the moved services`
+- [47](../../RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs#L47) `// TODO: a Services.Core registration extension should register the moved services`
 
-## RoslynSentinel.Tools.Core/Envelope/SentinelCallToolResult.cs (1)
+## RoslynSentinel.Tools.SubAgent/SubAgentTools.cs (1)
 
-- [241](../../RoslynSentinel.Tools.Core/Envelope/SentinelCallToolResult.cs#L241) `// TODO: a carried result of another type is not sent`
-
-## RoslynSentinel.Utilities.PlanStepRunner/Program.cs (1)
-
-- [33](../../RoslynSentinel.Utilities.PlanStepRunner/Program.cs#L33) `// TODO: a removed flag passed to the runner is ignored silently`
+- [24](../../RoslynSentinel.Tools.SubAgent/SubAgentTools.cs#L24) `// TODO: SubAgentTools and SubAgentEvalTools still build their *Service here; register and inject them like the Basic/Advanced tool classes`
 
 ## scripts/roslynsentinel-interrogate.ps1 (1)
 
