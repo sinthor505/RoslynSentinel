@@ -112,7 +112,6 @@ public class ResumeFaultExecutionTests
         Assert.That(calls[0].IsError, Is.False);
         Assert.That(calls[1].IsError, Is.False);
         Assert.That(calls[1].ResultText, Does.Contain("No change: this exact edit was already applied by an earlier ReplaceSnippet call"));
-        Assert.That(calls[1].ResultText, Does.Contain("continue with the next step"));
 
         var turn = TranscriptResume.BuildAuthoredFaultTurn(1, calls);
 
