@@ -5,8 +5,11 @@ using RoslynSentinel.Server.Advanced.ToolSurface;
 
 namespace RoslynSentinel.Server.Advanced;
 
-/// <summary><see cref="IToolFailureMapper"/> over <see cref="ToolFailureMapping"/>.</summary>
-public sealed class ToolFailureMapper : IToolFailureMapper
+/// <summary>
+/// Maps an exception thrown by a tool method to the <see cref="ResultError"/> the server sends, over
+/// <see cref="ToolFailureMapping"/>.
+/// </summary>
+public sealed class ToolFailureMapper
 {
     private readonly ILogger<ToolFailureMapper> _logger;
 

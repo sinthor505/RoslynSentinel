@@ -21,20 +21,20 @@ public class ToolCallRateLimiter : IRateLimiter
     /// Returns <c>null</c> if the call is within the allowed rate, or a diagnostic error
     /// message if the limit is exceeded. The caller should return that message as an error.
     /// </summary>
-    /// <param name="toolName">The MCP tool name (used as the per-tool counter key).</param>
+    /// <param name="operationName">The MCP tool name (used as the per-tool counter key).</param>
     /// <param name="defaultLimit">Calls-per-minute limit to use when no override is configured.</param>
-    public string? CheckRateLimit(string toolName, int defaultLimit)
+    public string? CheckRateLimit(string operationName, int defaultLimit)
     {
         const int WindowSeconds = 60;
         long windowTicks = TimeSpan.FromSeconds(WindowSeconds).Ticks;
         long now = DateTime.UtcNow.Ticks;
         long cutoff = now - windowTicks;
 
-        int limit = DefaultRateLimits.TryGetValue(toolName, out int configured)
+        int limit = DefaultRateLimits.TryGetValue(operationName, out int configured)
             ? configured
             : defaultLimit;
 
-        var queue = _rateLimitWindows.GetOrAdd(toolName, _ => new ConcurrentQueue<long>());
+        var queue = _rateLimitWindows.GetOrAdd(operationName, _ => new ConcurrentQueue<long>());
 
         // Drain expired entries from the front.
         while (queue.TryPeek(out long oldest) && oldest < cutoff)
@@ -45,7 +45,7 @@ public class ToolCallRateLimiter : IRateLimiter
         int count = queue.Count;
         if (count >= limit)
         {
-            return $"Rate limit: '{toolName}' called {count} times in {WindowSeconds}s (limit {limit}). "
+            return $"Rate limit: '{operationName}' called {count} times in {WindowSeconds}s (limit {limit}). "
                  + "This usually indicates a retry loop or thrashing. Stop, assess what is failing, "
                  + "and either fix the root cause or - if this is legitimate high-volume work - "
                  + "propose a batch tool that accomplishes it in fewer calls.";

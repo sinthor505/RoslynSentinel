@@ -246,48 +246,47 @@ public static class EditImpactAnalyzer
 
     /// <summary>
     /// The wire handle (declaring project name plus documentation comment id) of the declaration a diff entry removed or renamed,
-    /// looked up in the baseline. Null when it cannot be pinned down: a generic type in the path, a missing container, or
-    /// several overloads that the syntax-only signature text does not tell apart.
+    /// looked up in the baseline. Null when it cannot be pinned down: a generic type in the path, a missing container, a type
+    /// declared in several places, or several overloads that the syntax-only signature text does not tell apart.
     /// </summary>
     private static async Task<SymbolHandle?> ResolveOldHandleAsync(Solution baseline, SymbolChange change, CancellationToken cancellationToken)
     {
-        foreach (var project in baseline.Projects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation is null)
-            {
-                continue;
-            }
-
-            var symbol = ResolveOldSymbol(compilation, change);
-            var id = symbol?.GetDocumentationCommentId();
-            if (symbol is null || id is null)
-            {
-                continue;
-            }
-
-            // A dependent project also sees the symbol, as metadata; only the project that declares it in source counts.
-            var tree = symbol.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree;
-            if (tree is null)
-            {
-                continue;
-            }
-
-            return new SymbolHandle(baseline.GetDocument(tree)?.Project.Name ?? project.Name, id);
-        }
-
-        return null;
+        var symbol = await ResolveOldSymbolAsync(baseline, change, cancellationToken);
+        var id = symbol?.GetDocumentationCommentId();
+        var tree = symbol?.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree;
+        return id is not null && tree is not null && baseline.GetDocument(tree) is { } document
+            ? new SymbolHandle(document.Project.Name, id)
+            : null;
     }
 
-    public static ISymbol? ResolveOldSymbol(Compilation compilation, SymbolChange change)
+    /// <summary>
+    /// The declaration the diff entry's old name denotes in <paramref name="solution"/>, or null when it cannot be pinned down:
+    /// the type (or the member's containing type) is not declared in source exactly once, or overloads cannot be told apart.
+    /// </summary>
+    public static async Task<ISymbol?> ResolveOldSymbolAsync(Solution solution, SymbolChange change, CancellationToken cancellationToken)
     {
-        if (change.DeclarationKind is "class" or "struct" or "record" or "record struct" or "interface" or "enum" or "delegate")
+        var isType = change.DeclarationKind is "class" or "struct" or "record" or "record struct" or "interface" or "enum" or "delegate";
+        if (!isType && change.Container.Length == 0)
         {
-            // TODO: GetFirstSymbolForDeclarationId takes the first match; should use DocCommentIdResolver (plan_resolver_writing_tools Step 18)
-            return DocumentationCommentId.GetFirstSymbolForDeclarationId("T:" + (change.Container.Length == 0 ? change.OldName : change.Container + "." + change.OldName), compilation);
+            return null;
         }
 
-        if (change.Container.Length == 0 || DocumentationCommentId.GetFirstSymbolForDeclarationId("T:" + change.Container, compilation) is not INamedTypeSymbol owner)
+        var typeName = !isType ? change.Container : change.Container.Length == 0 ? change.OldName : change.Container + "." + change.OldName;
+        var resolved = await RoslynSentinel.Engines.Core.Resolution.DocCommentIdResolver.ResolveAsync(solution, "T:" + typeName, null, cancellationToken);
+
+        // A same-named type that only exists as metadata is not what a source diff renamed or removed.
+        var declared = resolved.Declarations.Where(d => d.DeclaringFilePaths.Count > 0).ToList();
+        if (declared is not [var onlyDeclared])
+        {
+            return null;
+        }
+
+        if (isType)
+        {
+            return onlyDeclared.Symbol;
+        }
+
+        if (onlyDeclared.Symbol is not INamedTypeSymbol owner)
         {
             return null;
         }
@@ -302,9 +301,9 @@ public static class EditImpactAnalyzer
                 _ => false,
             })
             .ToList();
-        if (members.Count == 1)
+        if (members is [var onlyMember])
         {
-            return members[0];
+            return onlyMember;
         }
 
         // Overloads: the diff's OldSignature is "(type,type) : ret" in source text with whitespace removed; match it against each
@@ -315,7 +314,7 @@ public static class EditImpactAnalyzer
                 .Where(m => Regex.Replace($"({string.Join(",", m.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)))}) : {m.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}", @"\s+", string.Empty)
                     == Regex.Replace(wanted, @"\s+", string.Empty))
                 .ToList();
-            return matching.Count == 1 ? matching[0] : null;
+            return matching is [var onlyMatch] ? onlyMatch : null;
         }
 
         return null;

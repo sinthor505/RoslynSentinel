@@ -93,9 +93,8 @@ public interface IUnrecoverableBreaker : ICircuitBreaker
     /// life of the process. Idempotent: the first trip's detail is kept, since it is the one closest
     /// to the root cause.
     /// </summary>
-    /// <param name="toolName">The tool whose apply produced the fault.</param>
+    /// <param name="operationName">The tool whose apply produced the fault.</param>
     /// <param name="changeId">The changeId that was returned but has no resolvable blob.</param>
     /// <param name="diagnostic">Why the blob write failed. Included verbatim in the halt message.</param>
-    // TODO: rename parameter toolName to operationName (the breaker contract names no tool)
-    void Trip(string toolName, string changeId, string diagnostic);
+    void Trip(string operationName, string changeId, string diagnostic);
 }

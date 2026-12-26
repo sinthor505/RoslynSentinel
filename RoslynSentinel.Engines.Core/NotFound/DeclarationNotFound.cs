@@ -33,7 +33,7 @@ public static class DeclarationNotFound
     /// <returns>The message and its facts.</returns>
     public static DeclarationNotFoundText Describe(string kindLabel, string paramName, string wanted, IEnumerable<string> declaredNames, string filePath, bool includeOutlineCall = true)
     {
-        // TODO: paramName is unused since candidates became RetryTargetHint facts; remove it and its callers' arguments.
+        // TODO: paramName is unused since candidates became RetryTargetHint facts; remove it (here and in NotFound) and its callers' arguments, including ChangeSignatureEngine.
         var names = declaredNames.Distinct(StringComparer.Ordinal).ToList();
         var candidates = NameCandidates.Rank(wanted, names, name => name);
         if (candidates.Count > 0)

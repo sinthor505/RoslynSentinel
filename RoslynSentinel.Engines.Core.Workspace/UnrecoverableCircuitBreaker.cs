@@ -42,7 +42,7 @@ public class UnrecoverableCircuitBreaker
     /// Records an unrecoverable blob-integrity fault. Not reversible: see
     /// <see cref="IUnrecoverableBreaker"/> for why no reset exists.
     /// </summary>
-    public void Trip(string toolName, string changeId, string diagnostic)
+    public void Trip(string operationName, string changeId, string diagnostic)
     {
         lock (_unrecoverableBreakerLock)
         {
@@ -54,7 +54,7 @@ public class UnrecoverableCircuitBreaker
             }
 
             _unrecoverableHaltMessage =
-                $"The server recorded an unrecoverable operation-blob integrity failure while applying '{toolName}' " +
+                $"The server recorded an unrecoverable operation-blob integrity failure while applying '{operationName}' " +
                 $"(changeId {changeId}): {diagnostic}. Changes may have been written to disk without an undo record, " +
                 "so the server cannot reverse them. All mutating tools are disabled for the remainder of this " +
                 "session; there is no way to clear this from here. A server restart clears the halt, and the server " +
@@ -64,7 +64,7 @@ public class UnrecoverableCircuitBreaker
         _logger.LogError(
             "UNRECOVERABLE breaker TRIPPED by {ToolName} (changeId {ChangeId}): {Diagnostic}. " +
             "A change may have applied with no undo record. All mutating tools are now disabled for this process.",
-            toolName, changeId, diagnostic);
+            operationName, changeId, diagnostic);
     }
 
        public bool IsTripped()

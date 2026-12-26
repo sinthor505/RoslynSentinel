@@ -50,7 +50,7 @@ internal sealed class ErrorRouteAIFunction : DelegatingAIFunction
         catch (Exception exception)
         {
             if (_services?.GetService<IToolResultMarshaller>() is not { } marshaller ||
-                _services.GetService<IToolFailureMapper>() is not { } mapper)
+                _services.GetService<ToolFailureMapper>() is not { } mapper)
             {
                 throw;
             }

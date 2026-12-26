@@ -150,7 +150,7 @@ public sealed class ToolResponseRouteTests
     [Test]
     public async Task Thrown_MapperNotRegistered_Rethrows()
     {
-        // Without IToolFailureMapper the wrapper steps aside, so the exception reaches CallToolFailureHandler. That route has no
+        // Without ToolFailureMapper the wrapper steps aside, so the exception reaches CallToolFailureHandler. That route has no
         // path-relativize stage, so the absolute path of the message is still in the body: this is the evidence the wrapper did not act.
         await using var rig = await RouteRig.StartAsync(removeMapper: true);
 
@@ -341,7 +341,7 @@ public sealed class ToolResponseRouteTests
             services.AddWorkspaceRoles(fake);
             if (removeMapper)
             {
-                services.RemoveAll<IToolFailureMapper>();
+                services.RemoveAll<ToolFailureMapper>();
             }
 
             // The probes carry ProbeToolAttribute, not McpServerToolAttribute: McpServerStatus lists every [McpServerTool] method of the

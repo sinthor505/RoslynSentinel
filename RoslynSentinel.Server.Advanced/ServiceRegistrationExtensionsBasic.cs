@@ -53,7 +53,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // The rendering decorator turns the result's engine facts into hints, then delegates to the wire marshaller.
         // The fact renderers are registered in every mode; both render points skip rendering when the mode is off.
         services.AddRendering();
-        services.AddSingleton<IToolFailureMapper, ToolFailureMapper>();
+        services.AddSingleton<ToolFailureMapper>();
         if (ResultMarshallerOptions.Mode != ResultMarshallerMode.Off)
         {
             services.AddSingleton<ToolResultMarshaller>();

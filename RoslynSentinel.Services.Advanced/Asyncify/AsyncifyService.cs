@@ -1854,14 +1854,17 @@ public class AsyncifyService
             _workspaceManager.Breakers.Unrecoverable, "flag_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger);
         var status = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
-        // TODO: the next-call sentences in this Directive are still text; move them to hints.
         var flagDirective = status.Open ? status.Directive
             : succeeded > 0 ? status.Directive
             : skipped > 0
                 ? $"No methods were flagged - {skipped} candidate(s) were skipped (scored below minScore={input.MinScore} or already flagged). " +
-                  $"Default minScore is {DefaultMinScore}. Lower minScore or use forceRescan=true to re-evaluate existing flags."
-                : $"No methods in the solution qualified for flagging at minScore={input.MinScore}. " +
-                  $"Try lowering minScore (e.g., minScore=25), or run forceRescan=true to re-evaluate already-flagged methods.";
+                  $"Default minScore is {DefaultMinScore}."
+                : $"No methods in the solution qualified for flagging at minScore={input.MinScore}.";
+        if (!status.Open && succeeded == 0)
+        {
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.LowerMinScore, MinScore: input.MinScore));
+            facts.Add(new AsyncMigrationHint(AsyncMigrationHintKey.RescanCandidates));
+        }
 
         return new BatchResultSummary
         {
@@ -3067,7 +3070,6 @@ public class AsyncifyService
             _workspaceManager.Breakers.Unrecoverable, "asyncify", changeId, state.Items, _workspaceManager.GetSolutionRoot(), _logger);
         var status2 = _workspaceManager.Breakers.Manual.GetBreakerStatus();
 
-        // TODO: the next-call sentences in this Directive are still text; move them to hints.
         string directive;
         // The next steps that go with the directive and the suggestions; rendered beside them.
         var nextSteps = new List<IEngineHint>();
@@ -3086,15 +3088,15 @@ public class AsyncifyService
             }
             else
             {
-                directive = "No [MigrationCandidate] attributes found in the solution. A candidate scan identifies and flags them.";
+                directive = "No [MigrationCandidate] attributes found in the solution.";
                 nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.ScanForCandidates, MinScore: DefaultMinScore, ProjectName: input.ProjectName));
             }
         }
         else if (state.Succeeded == 0 && !status2.Open && !state.StoppedEarly && state.BridgeMinScore.HasValue)
         {
             directive = $"No candidates scored at or above scoreThreshold={input.ScoreThreshold}; " +
-                        $"the highest-scoring candidate found has score={state.BridgeMinScore.Value}. " +
-                        $"Re-run with scoreThreshold={state.BridgeMinScore.Value} (or lower) to include it.";
+                        $"the highest-scoring candidate found has score={state.BridgeMinScore.Value}.";
+            nextSteps.Add(new RetryInputsHint(new Dictionary<string, string> { ["scoreThreshold"] = state.BridgeMinScore.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }, []));
         }
         else if (state.Succeeded == 0 && !status2.Open && !state.StoppedEarly
                  && state.BridgeStopReason == "batch_complete" && state.BridgeSkippedCount > 0)
@@ -3110,7 +3112,7 @@ public class AsyncifyService
             {
                 directive = $"{state.BridgeStaleFlagSkips} candidate(s) skipped - async overloads already exist with CancellationToken " +
                             $"(stale [AsyncBridgeCandidate] flags from a prior run). " +
-                            $"A forced rescan refreshes the candidate list; the blob of change {changeId} holds the skip reasons.";
+                            $"The blob of change {changeId} holds the skip reasons.";
                 nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.RescanCandidates));
                 nextSteps.Add(new AsyncMigrationHint(AsyncMigrationHintKey.SkippedDetail, ChangeId: changeId));
             }
@@ -3120,11 +3122,16 @@ public class AsyncifyService
             var stopDesc = state.BridgeStopReason switch
             {
                 "batch_complete" => "All eligible candidates were processed in this run.",
-                "budget_exhausted" => $"Stopped after maxMethods={input.MaxMethods} limit - {state.BridgeRemainingCandidates} eligible candidate(s) remain; re-run to continue.",
+                "budget_exhausted" => $"Stopped after maxMethods={input.MaxMethods} limit - {state.BridgeRemainingCandidates} eligible candidate(s) remain.",
                 "dry_run" => string.Empty,
                 _ when state.BridgeStopReason.Length > 0 => $"Bridge phase ended: {state.BridgeStopReason}.",
                 _ => string.Empty,
             };
+            if (state.BridgeStopReason == "budget_exhausted")
+            {
+                nextSteps.Add(new RetryInputsHint(new Dictionary<string, string> { ["maxMethods"] = $"{input.MaxMethods}" }, []));
+            }
+
             directive = stopDesc.Length > 0
                 ? $"{stopDesc} {status2.Directive}".TrimEnd()
                 : status2.Directive.TrimEnd();

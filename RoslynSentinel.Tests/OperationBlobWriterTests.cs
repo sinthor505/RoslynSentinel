@@ -412,10 +412,10 @@ public class OperationBlobWriterTests
         public bool Tripped { get; private set; }
         public string? Message { get; private set; }
 
-        public void Trip(string toolName, string changeId, string diagnostic)
+        public void Trip(string operationName, string changeId, string diagnostic)
         {
             Tripped = true;
-            Message = $"{toolName}/{changeId}: {diagnostic}";
+            Message = $"{operationName}/{changeId}: {diagnostic}";
         }
 
         bool ICircuitBreaker.IsTripped() => Tripped;

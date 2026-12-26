@@ -441,32 +441,13 @@ public static class RenameLifter
 
     /// <summary>
     /// The declaration the diff entry's old name denotes in the baseline, or null unless it is exactly one symbol: found
-    /// in no project, declared at more than one source location (a same-named type in two projects), or a method whose
+    /// in no project, declared in more than one place (a same-named type in two projects), or a method whose
     /// name is overloaded in its type (the syntax-only diff pairs one overload by signature; the lift stays away from the set).
     /// </summary>
     private static async Task<ISymbol?> ResolveUniqueOldSymbolAsync(Solution baseline, SymbolChange change, CancellationToken cancellationToken)
     {
-        ISymbol? found = null;
-        var declarations = new HashSet<(string? File, int Start)>();
-        foreach (var project in baseline.Projects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation is null || EditImpactAnalyzer.ResolveOldSymbol(compilation, change) is not { } symbol)
-            {
-                continue;
-            }
-
-            // A dependent project reaches the symbol through a compilation reference: the same declaration, so it adds no entry.
-            if (symbol.Locations.FirstOrDefault(l => l.IsInSource) is not { SourceTree: { } tree } location)
-            {
-                continue;
-            }
-
-            declarations.Add((tree.FilePath, location.SourceSpan.Start));
-            found ??= symbol;
-        }
-
-        if (declarations.Count != 1 || found is null)
+        var found = await EditImpactAnalyzer.ResolveOldSymbolAsync(baseline, change, cancellationToken);
+        if (found is null || !found.Locations.Any(l => l.IsInSource))
         {
             return null;
         }

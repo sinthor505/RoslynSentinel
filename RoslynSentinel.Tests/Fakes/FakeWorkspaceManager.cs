@@ -275,7 +275,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
-    public string? CheckRateLimit(string toolName, int defaultLimit) => EnforceRateLimits ? _rateLimiter.CheckRateLimit(toolName, defaultLimit) : null;
+    public string? CheckRateLimit(string operationName, int defaultLimit) => EnforceRateLimits ? _rateLimiter.CheckRateLimit(operationName, defaultLimit) : null;
 
     /// <summary>Paths a test adds here to simulate external drift; the fake runs no watcher and no disk scan.</summary>
     public List<string> ExternalFileChanges { get; } = [];
