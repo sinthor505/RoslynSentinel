@@ -1440,6 +1440,8 @@ public partial class ChangeSignatureEngine
     /// (indentation, line ends) go to the item now at position i, an unchanged slot keeps its trivia verbatim, a new item copies its neighbours' layout, and an
     /// item's own comments travel with it. The line ends come from the existing trivia, never from a literal. <paramref name="items"/> pairs each new node with
     /// the index it had in <paramref name="current"/>, or -1 for an added one.
+    /// Comment rule: an item's own comments are the ones on the lines above it and the ones behind it or behind its comma. A removed item takes its own
+    /// comments with it (so a comment or commented-out code directly above a removed item goes too); every comment of a kept item is kept.
     /// </summary>
     internal static SeparatedSyntaxList<TNode> RebuildListKeepingLayout<TNode>(SeparatedSyntaxList<TNode> current, IReadOnlyList<(TNode Node, int SourceIndex)> items) where TNode : SyntaxNode
     {
@@ -1501,7 +1503,58 @@ public partial class ChangeSignatureEngine
             }
         }
 
+        // TODO: comments are still lost for comma-first lists (a comment on a comma's leading trivia) and for a call whose only line break is a comment before ')'.
+        EndLineComments(current, rebuilt);
         return SyntaxFactory.SeparatedList<TNode>(rebuilt);
+    }
+
+    // A `//` comment runs to the end of its line, and it travels with its item while the line break belongs to the slot. A comment that lands where the slot
+    // has no line break would swallow the tokens behind it (the next item, a comma, the closing parenthesis), so it gets the list's own line end here,
+    // followed by the indentation of an item line when the next element brings none. A moved comment that sat on its own line gets its line back the same way.
+    private static void EndLineComments<TNode>(SeparatedSyntaxList<TNode> current, List<SyntaxNodeOrToken> rebuilt) where TNode : SyntaxNode
+    {
+        var afterOpen = current[0].GetFirstToken().GetPreviousToken().TrailingTrivia;
+        var lineEnd = afterOpen
+            .Concat(current.GetSeparators().SelectMany(separator => separator.TrailingTrivia))
+            .Concat(current.SelectMany(item => item.GetLeadingTrivia().Concat(item.GetTrailingTrivia())))
+            .FirstInOrderOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        if (!lineEnd.IsKind(SyntaxKind.EndOfLineTrivia))
+        {
+            return; // a list without any line end holds no `//` comment
+        }
+
+        // Leading trivia starts on a line of its own, so a first item that brings a comment there needs the line end the parenthesis does not give it.
+        if (rebuilt.Count > 0 && rebuilt[0].GetLeadingTrivia().Any(IsCommentTrivia) && !afterOpen.Any(SyntaxKind.EndOfLineTrivia))
+        {
+            rebuilt[0] = rebuilt[0].WithLeadingTrivia(rebuilt[0].GetLeadingTrivia().Insert(0, lineEnd));
+        }
+
+        var indent = current.Select(item => item.GetLeadingTrivia().LastInOrderOrDefault()).FirstInOrderOrDefault(trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia));
+        for (var index = 0; index < rebuilt.Count; index++)
+        {
+            var trailing = rebuilt[index].GetTrailingTrivia().ToList();
+            var next = index + 1 < rebuilt.Count ? rebuilt[index + 1].GetLeadingTrivia().ToList() : [];
+            var comment = trailing.FindLastIndex(trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia));
+            var openComment = comment >= 0 && trailing.FindIndex(comment, trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia)) < 0;
+            var ownLineComment = next.Any(IsCommentTrivia) && !trailing.Any(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+            if ((!openComment && !ownLineComment) || next.FirstInOrderOrDefault(trivia => !trivia.IsKind(SyntaxKind.WhitespaceTrivia)).IsKind(SyntaxKind.EndOfLineTrivia))
+            {
+                continue;
+            }
+
+            while (trailing.Count > 0 && trailing[^1].IsKind(SyntaxKind.WhitespaceTrivia))
+            {
+                trailing.RemoveAt(trailing.Count - 1);
+            }
+
+            trailing.Add(lineEnd);
+            if (indent.IsKind(SyntaxKind.WhitespaceTrivia) && (next.Count == 0 || !next[0].IsKind(SyntaxKind.WhitespaceTrivia)))
+            {
+                trailing.Add(indent);
+            }
+
+            rebuilt[index] = rebuilt[index].WithTrailingTrivia(trailing);
+        }
     }
 
     /// <summary>

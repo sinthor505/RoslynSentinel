@@ -721,4 +721,50 @@ public class ChangeSignatureLayoutTests
         Assert.That(change.LinesAdded, Is.EqualTo(3));
         Assert.That(change.LinesRemoved, Is.EqualTo(3));
     }
+
+    private static IEnumerable<TestCaseData> LineCommentCases()
+    {
+        static TestCaseData Case(string name, string[] before, int[] kept, string[] after) =>
+            new TestCaseData(Wrap(before), kept, Wrap(after)).SetArgDisplayNames(name);
+        static string[] Wrap(string[] members) => ["public class Svc", "{", .. members, "}"];
+
+        yield return Case("comment after the comma of a kept parameter",
+            ["    public int Foo(int a, int b, // about b", "        int c, int d) => 0;"],
+            [1, 2, 3],
+            ["    public int Foo(int b, // about b", "        int c,", "        int d) => 0;"]);
+        yield return Case("comment on its own line between parameters",
+            ["    public int Foo(int a, int b,", "        // about c", "        int c) => 0;"],
+            [1, 2],
+            ["    public int Foo(int b,", "        // about c", "        int c) => 0;"]);
+        yield return Case("comment of the removed parameter goes with it",
+            ["    public int Foo(", "        int a, // about a", "        int b,", "        int c) => 0;"],
+            [1, 2],
+            ["    public int Foo(", "        int b,", "        int c) => 0;"]);
+        yield return Case("commented-out parameter before the last one",
+            ["    public int Foo(", "        int a,", "        int b,", "        // int skipped = 0,", "        int c = 0) => 0;"],
+            [1, 2],
+            ["    public int Foo(", "        int b,", "        // int skipped = 0,", "        int c = 0) => 0;"]);
+        yield return Case("comment moved into the last slot",
+            ["    public int Foo(", "        int a, // about a", "        int b) => 0;"],
+            [1, 0],
+            ["    public int Foo(", "        int b,", "        int a // about a", "        ) => 0;"]);
+        yield return Case("comment in a call's argument list",
+            ["    public int Foo(int a, int b, int c) => 0;", "    public int Run() => Foo(1, 2, // two", "        3);"],
+            [1, 2],
+            ["    public int Foo(int b, int c) => 0;", "    public int Run() => Foo(2, // two", "        3);"]);
+    }
+
+    // Each case puts a `//` comment where the rewrite used to move it in front of code on the same line. The source is asserted whole.
+    [TestCaseSource(nameof(LineCommentCases))]
+    public async Task ChangeSignatureLayout_ListWithLineComments_KeepsTheCommentsOfKeptItems(string[] before, int[] keptIndexes, string[] after)
+    {
+        SetFile("Svc.cs", Lines(before));
+        var result = await Change("Svc.cs", "Foo", keptIndexes.Select(index => (SignatureParameterSpec)new ExistingParameterSpec(index)).ToArray());
+
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        var text = result.Changes["Svc.cs"];
+        Assert.That(text, Is.EqualTo(Lines(after)));
+        AssertNoBareLineFeed(text);
+        AssertCompiles(text);
+    }
 }
