@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## One comment rule for every type and member move - resolved (2026-12-25)
+
+One comment rule for every type and member move (2026-12-25) - decided 2026-12-25 (owner), replaces the 2026-12-23 ruling "drop detached comments", because a type split loses that text from both files: doc comments and the `//` or `/* */` comments directly above a declaration move with it; a comment separated by a blank line (section divider, detached note) stays in the source file, or goes with the next type when the source file is deleted; `#region` lines stay dropped in type splits; one shared helper for `SplitFileRewriter` and `MoveMemberTextEdits`, with the reason as a `// NOTE:`; flip `MoveTypeToFile_DropsDetachedPlainComment`; effort M
+
+Evidence: overnight batch H5 commit; DeclarationComments.cs; BasicRefactoringEngineFormatCharacterizationTests, MoveMemberCommentRuleTests. No split path deletes its source file, so the goes-with-the-next-type branch has no caller; the NOTE in DeclarationComments.cs records it
+
 ## INBOX 2026-12-25 05:52 MoveAllTypesToFiles solution-relative target NotFound - resolved (2026-12-25)
 
 2026-12-25 05:52 MoveAllTypesToFiles refuses a solution-relative `target` as NotFound while its message suggests that same path; the absolute path works - scope `file`, target RoslynSentinel.Common/ToolEnums.cs, Phase 6e probe (journal 2026-12-25_831d7a04, 04:35) - no code spot

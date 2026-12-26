@@ -91,7 +91,7 @@ public class TypeStructureEngine
         var targetDirectory = string.IsNullOrEmpty(targetFolder) ? sourceDirectory : targetFolder;
         var newPath = string.IsNullOrEmpty(targetDirectory) ? $"{typeName}.cs" : Path.Combine(targetDirectory, $"{typeName}.cs");
 
-        var updatedOrig = SplitFileRewriter.RemoveOrphanedRegionDirectives(root!.RemoveNode(typeNode, SyntaxRemoveOptions.KeepNoTrivia)!);
+        var updatedOrig = SplitFileRewriter.RemoveOrphanedRegionDirectives(SplitFileRewriter.RemoveTypesKeepingDetachedComments(root!, [typeNode], document.Project.ParseOptions));
         // Usings are bound with the type already removed from the original: two declarations of a name merge into one symbol and
         // the second one's primary-constructor parameter list is never bound, so its usings would look unused.
         var trimmedProject = document.WithSyntaxRoot(updatedOrig).Project;

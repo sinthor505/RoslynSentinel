@@ -2019,7 +2019,7 @@ public class MemberMoveEngine
                 for (var i = 0; i < membersToMove.Count; i++)
                 {
                     var member = membersToMove[i];
-                    movedRegions.Add(new MovedMemberRegion(sourceFilePath, member.FullSpan, targetFilePath, insertion.Span.Start, blocks[i], insideMovedMemberEdits.Where(e => member.FullSpan.Contains(e.Span)).ToList()));
+                    movedRegions.Add(new MovedMemberRegion(sourceFilePath, MoveMemberTextEdits.GetMovedSpan(member), targetFilePath, insertion.Span.Start, blocks[i], insideMovedMemberEdits.Where(e => member.FullSpan.Contains(e.Span)).ToList()));
                 }
             }
 

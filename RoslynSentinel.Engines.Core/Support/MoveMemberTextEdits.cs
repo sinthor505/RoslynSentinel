@@ -17,20 +17,32 @@ namespace RoslynSentinel.Engines.Core.Support;
 public static class MoveMemberTextEdits
 {
     /// <summary>
-    /// The span to delete when a member is removed: its full span (leading doc comment and trivia, trailing
+    /// The span to delete when a member is removed: its moved span (leading doc comment and trivia, trailing
     /// line break) plus, when the member had no blank line of its own above it, the one blank line that
     /// follows it - so removing the first member of a class does not leave a blank line after the open brace.
     /// </summary>
     public static TextSpan GetRemovalSpan(SourceText text, MemberDeclarationSyntax member)
     {
-        var start = member.FullSpan.Start;
-        var end = member.FullSpan.End;
+        var moved = GetMovedSpan(member);
+        var start = moved.Start;
+        var end = moved.End;
         if (!IsBlankLineStartingAt(text, start) && end < text.Length && IsBlankLineStartingAt(text, end))
         {
             end = text.Lines.GetLineFromPosition(end).EndIncludingLineBreak;
         }
 
         return TextSpan.FromBounds(start, end);
+    }
+
+    /// <summary>
+    /// The part of a member's <c>FullSpan</c> that a move takes: all of it, unless a detached comment or #region line
+    /// stands above the member (see <see cref="DeclarationComments"/>), which stays in the source file.
+    /// </summary>
+    public static TextSpan GetMovedSpan(MemberDeclarationSyntax member)
+    {
+        var leading = member.GetLeadingTrivia();
+        var start = DeclarationComments.MemberMoveStart(leading);
+        return start == 0 ? member.FullSpan : TextSpan.FromBounds(start < leading.Count ? leading[start].FullSpan.Start : member.SpanStart, member.FullSpan.End);
     }
 
     /// <summary>Merges overlapping or touching spans so adjacent removals produce non-overlapping edits.</summary>
@@ -95,9 +107,9 @@ public static class MoveMemberTextEdits
     /// </summary>
     public static string BuildMovedMemberText(SourceText sourceText, MemberDeclarationSyntax member, IReadOnlyList<TextChange> inMemberEdits, string fromIndent, string toIndent, string eol)
     {
-        var full = member.FullSpan;
+        var full = GetMovedSpan(member);
         var raw = sourceText.ToString(full);
-        foreach (var edit in inMemberEdits.OrderByDescending(e => e.Span.Start))
+        foreach (var edit in inMemberEdits.Where(e => full.Contains(e.Span)).OrderByDescending(e => e.Span.Start))
         {
             var offset = edit.Span.Start - full.Start;
             raw = raw.Remove(offset, edit.Span.Length).Insert(offset, edit.NewText ?? string.Empty);
@@ -239,7 +251,7 @@ public static class MoveMemberTextEdits
     public static List<TextChange> BuildSourceEdits(SourceText sourceText, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IEnumerable<TextChange> sourceReferenceEdits, ISet<MemberDeclarationSyntax> keptMembers, Func<MemberDeclarationSyntax, string> forwarderText, out List<TextChange> insideMovedMemberEdits)
     {
         var all = sourceReferenceEdits.ToList();
-        insideMovedMemberEdits = all.Where(e => membersToMove.Any(m => m.FullSpan.Contains(e.Span))).ToList();
+        insideMovedMemberEdits = all.Where(e => membersToMove.Any(m => GetMovedSpan(m).Contains(e.Span))).ToList();
         var edits = all.Except(insideMovedMemberEdits).ToList();
         foreach (var removal in MergeSpans(membersToMove.Where(m => !keptMembers.Contains(m)).Select(m => GetRemovalSpan(sourceText, m))))
         {

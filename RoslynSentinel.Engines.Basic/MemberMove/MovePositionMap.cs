@@ -55,7 +55,7 @@ public readonly record struct LineMapResult(bool IsMapped, FilePathWrapper Docum
 /// everything is in the ORIGINAL texts' coordinates.
 /// </summary>
 /// <param name="SourceDocument">Document the member is removed from.</param>
-/// <param name="SourceSpan">The member's <c>FullSpan</c> in the source document's original text (the span
+/// <param name="SourceSpan">The member's moved span (<c>MoveMemberTextEdits.GetMovedSpan</c>) in the source document's original text (the span
 /// <c>BuildMovedMemberText</c> reads). Must start at the start of a line.</param>
 /// <param name="TargetDocument">Document the member is inserted into (may equal <paramref name="SourceDocument"/>).</param>
 /// <param name="TargetInsertionOffset">Start of the zero-length insertion <c>TextChange</c> (<c>BuildInsertion</c>) in the

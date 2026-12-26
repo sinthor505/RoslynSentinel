@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Core.Support;
 
@@ -12,13 +13,11 @@ public static class SplitFileRewriter
     // - file-scoped types promoted to internal (file modifier = visible only in declaring file)
     public static (CompilationUnitSyntax newRoot, BaseTypeDeclarationSyntax cleanNode) BuildSplitFileRoot(CompilationUnitSyntax root, BaseTypeDeclarationSyntax typeNode)
     {
-        // Keeps every doc comment (/// and /** */) in the type's leading trivia, as before, plus the contiguous block of
-        // // comments directly above the type: walking up from the type, a comment joins the block while no blank line
-        // separates it from the item below. A blank line, a #region or any other directive ends the block, so anything
-        // above it is dropped (a detached // comment is dropped; #region/#endregion are always dropped).
+        // The new file takes every doc comment plus the comments directly above the type (DeclarationComments);
+        // directives are dropped. Detached comments stay in the source file: RemoveTypesKeepingDetachedComments.
         var leading = typeNode.GetLeadingTrivia();
-        var blockStart = PlainCommentBlockStart(leading);
-        var keptTrivia = leading.Where((t, j) => j >= blockStart ? !(j == leading.Count - 1 && t.IsKind(SyntaxKind.WhitespaceTrivia)) : IsDocComment(t));
+        var blockStart = DeclarationComments.AttachedStart(leading, anyDirectiveSeparates: true);
+        var keptTrivia = leading.Where((t, j) => j >= blockStart ? !(j == leading.Count - 1 && t.IsKind(SyntaxKind.WhitespaceTrivia)) : DeclarationComments.IsDocComment(t));
         var cleanNode = typeNode.WithoutLeadingTrivia().WithLeadingTrivia(SyntaxFactory.TriviaList(keptTrivia.Prepend(SyntaxFactory.ElasticCarriageReturnLineFeed)));
         // Promote `file` modifier to `internal` -> the type is now in its own file and must be accessible
         if (cleanNode.Modifiers.Any(m => m.IsKind(SyntaxKind.FileKeyword)))
@@ -39,34 +38,38 @@ public static class SplitFileRewriter
     // Index in the leading trivia where the // and doc comment block directly above the type starts (the trivia count when there is none).
     // A comment belongs to the block when the line breaks between it and the item below it total exactly one (no blank line).
     // Whitespace and end-of-line trivia are walked over; any other trivia (a directive, a block comment, a token) ends the block.
-    private static int PlainCommentBlockStart(SyntaxTriviaList leading)
+    /// <summary>
+    /// Removes the types that moved to their own files. Their detached comments (see <see cref="DeclarationComments"/>)
+    /// stay where they stood; everything else in their full span goes.
+    /// </summary>
+    public static CompilationUnitSyntax RemoveTypesKeepingDetachedComments(CompilationUnitSyntax root, IReadOnlyList<BaseTypeDeclarationSyntax> types, ParseOptions? parseOptions)
     {
-        var start = leading.Count;
-        for (var i = leading.Count - 1; i >= 0; i--)
+        var detached = types.Select(type =>
         {
-            var t = leading[i];
-            if (t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia))
-            {
-                continue;
-            }
-
-            if (!IsLineCommentTrivia(t))
-            {
-                break;
-            }
-
-            // A doc comment's text carries its own trailing newline; the gap holds the line breaks up to the item below.
-            var gap = string.Concat(leading.Skip(i + 1).Take(start - i - 1).Select(x => x.ToFullString()));
-            var breaks = (t.ToFullString().EndsWith('\n') ? 1 : 0) + gap.Count(c => c == '\n');
-            if (breaks != 1)
-            {
-                break;
-            }
-
-            start = i;
+            var leading = type.GetLeadingTrivia();
+            return (Type: type, Comments: DeclarationComments.DetachedCommentText(leading, DeclarationComments.AttachedStart(leading, anyDirectiveSeparates: true)));
+        }).ToList();
+        if (detached.All(d => d.Comments.Length == 0))
+        {
+            return root.RemoveNodes(types, SyntaxRemoveOptions.KeepNoTrivia)!;
         }
 
-        return start;
+        var text = root.GetText();
+        var changes = new List<TextChange>();
+        foreach (var (type, comments) in detached.OrderBy(d => d.Type.FullSpan.Start))
+        {
+            var replacement = comments;
+            var rest = text.ToString(TextSpan.FromBounds(type.FullSpan.End, text.Length));
+            // Keep a blank line between the comment and a declaration that would otherwise follow it directly.
+            if (comments.Length > 0 && rest.TrimStart() is { Length: > 0 } next && next[0] != '}' && rest.Split('\n')[0].Trim().Length > 0)
+            {
+                replacement += comments.EndsWith("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            }
+
+            changes.Add(new TextChange(type.FullSpan, replacement));
+        }
+
+        return (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(text.WithChanges(changes), parseOptions as CSharpParseOptions).GetRoot();
     }
 
     private static bool IsLineCommentTrivia(SyntaxTrivia t) =>

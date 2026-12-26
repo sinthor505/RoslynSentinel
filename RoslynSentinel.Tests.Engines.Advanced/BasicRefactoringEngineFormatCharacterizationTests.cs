@@ -328,32 +328,115 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Not.Contain("// First line of the block comment."), "original file");
     }
 
-    [Test]
-    public async Task MoveTypeToFile_DropsDetachedPlainComment()
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task MoveTypeToFile_DetachedPlainComment_StaysInSource(bool crlf, bool withFollowingType)
     {
-        SetSource(Src(false,
+        const string divider = "    // Detached comment, separated by a blank line.";
+        SetSource(Src(crlf, DividerInput(divider, withFollowingType)));
+
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(crlf, DividerKept(divider, withFollowingType))), "original file");
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain(divider.Trim()), "new file");
+    }
+
+    // Keep, a detached comment, Moved and (when withFollowingType) Other.
+    private static string[] DividerInput(string divider, bool withFollowingType)
+    {
+        List<string> lines =
         [
-            "using System;",
-            "",
             "namespace Demo",
             "{",
             "    public class Keep",
             "    {",
             "    }",
             "",
-            "    // Detached comment, separated by a blank line.",
+            divider,
             "",
             "    public class Moved",
             "    {",
-            "        public int Value;",
             "    }",
+        ];
+        if (withFollowingType)
+        {
+            lines.AddRange(["", "    public class Other", "    {", "    }"]);
+        }
+
+        lines.AddRange(["}", ""]);
+        return [.. lines];
+    }
+
+    private static string[] DividerKept(string divider, bool withFollowingType)
+    {
+        List<string> lines = ["namespace Demo", "{", "    public class Keep", "    {", "    }", "", divider];
+        if (withFollowingType)
+        {
+            lines.AddRange(["", "    public class Other", "    {", "    }"]);
+        }
+
+        lines.AddRange(["}", ""]);
+        return [.. lines];
+    }
+
+    [TestCase("    // Section divider")]
+    [TestCase("    /* Section divider */")]
+    public async Task MoveAllTypesToFiles_DetachedComment_StaysInSource(string divider)
+    {
+        SetSource(Src(false, DividerInput(divider, withFollowingType: true)));
+
+        var result = (await _engine.MoveAllTypesToFilesAsync("Test.cs")).Changes;
+
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Contain(divider.Trim()), "original file");
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain(divider.Trim()), "moved type file");
+        Assert.That(ValueOfKeyContaining(result, "Other.cs"), Does.Not.Contain(divider.Trim()), "following type file");
+    }
+
+    [Test]
+    public async Task MoveTypeToFile_AdjacentBlockComment_Moves()
+    {
+        SetSource(Src(false,
+        [
+            "namespace Demo;",
+            "",
+            "public class Keep",
+            "{",
+            "}",
+            "",
+            "/* About the moved type. */",
+            "public class Moved",
+            "{",
             "}",
             "",
         ]));
 
         var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
 
-        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain("// Detached comment, separated by a blank line."), "new file drops the detached comment");
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Contain("/* About the moved type. */"), "new file");
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Not.Contain("/* About the moved type. */"), "original file");
+    }
+
+    [Test]
+    public async Task MoveTypeToFile_OnlyTypeBelowDetachedHeader_CommentStaysInSource()
+    {
+        SetSource(Src(false,
+        [
+            "namespace Demo;",
+            "",
+            "// Detached header note.",
+            "",
+            "public class Moved",
+            "{",
+            "}",
+            "",
+        ]));
+
+        var result = await _typeStructureEngine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Does.Contain("// Detached header note."), "original file");
+        Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Does.Not.Contain("// Detached header note."), "new file");
     }
 
     [Test]

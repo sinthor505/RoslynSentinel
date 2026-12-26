@@ -161,7 +161,7 @@ public class BasicRefactoringEngine
             newPathOwners[candidatePath] = typeNode.Identifier.Text;
         }
 
-        var updatedRoot = SplitFileRewriter.RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
+        var updatedRoot = SplitFileRewriter.RemoveOrphanedRegionDirectives(SplitFileRewriter.RemoveTypesKeepingDetachedComments(root, typesToMove, document.Project.ParseOptions));
         // All new files join the trimmed original before any usings are bound, so each moved type is declared exactly once.
         var splitProject = document.WithSyntaxRoot(updatedRoot).Project;
         var splitDocuments = new List<(string Path, DocumentId Id)>();
