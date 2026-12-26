@@ -22,7 +22,7 @@ namespace RoslynSentinel.Tests.Fakes;
 // ApplyProposedChangesAsync (it throws and counts RejectedWriteAttempts) and suits a test that never applies edits;
 // ReadWrite runs the real write path, so a refused or failed write throws what production throws.
 // External file changes, load status, stale count and candidates are test controls (no watcher, no disk scan).
-// LoadSolutionAsync refuses a missing file and otherwise throws NotImplementedException. If a test needs a real
+// LoadSolutionAsync refuses a missing file and otherwise throws LoadException, or NotImplementedException when unset. If a test needs a real
 // on-disk solution (file I/O, MSBuild load, watcher behavior), use RoslynSentinel.Tests.TestSolutionFixture instead.
 public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolutionProvider, IWorkspaceMutator, IRateLimiter, IWorkspaceReader, IObservedContentLedger, IWorkspaceDrift, IWorkspaceStatusReporter, IFileSystemSource
 {
@@ -336,7 +336,18 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
             throw new NotFoundException($"Solution '{resolved}' failed to load: the file does not exist.", missingTargetKind: MissingTargetKinds.File, missingTargetName: resolved);
         }
 
+        if (LoadException is not null)
+        {
+            throw LoadException;
+        }
+
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");
+    }
+
+    /// <summary>Thrown by <c>LoadSolutionAsync</c> for a solution file that exists, to stand in for a load that failed; null means no failure is staged.</summary>
+    public Exception? LoadException
+    {
+        get; set;
     }
 
     public Task RemoveDocumentByPathAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default) => _inner.RemoveDocumentByPathAsync(filePath, cancellationToken);

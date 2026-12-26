@@ -169,6 +169,19 @@ public class NotFoundException : SentinelException
 }
 
 /// <summary>
+/// The solution file exists but could not be loaded. Not a lookup miss: a path that does not exist is
+/// <see cref="NotFoundException"/>. Maps to <see cref="FailureCode.LoadFailed"/>.
+/// </summary>
+public sealed class SolutionLoadFailedException : SentinelException
+{
+    public override string ErrorCode => FailureCode.LoadFailed;
+
+    public SolutionLoadFailedException(string message, Exception? innerException = null) : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
 /// A caller-supplied argument is well-formed at the schema level but cannot be honored given the
 /// actual code it targets (e.g. a MoveMember callSiteFixups value of "new" against a type with no
 /// zero-argument constructor). Thrown from the engine layer, where the semantic facts are known,

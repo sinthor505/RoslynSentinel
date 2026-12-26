@@ -233,7 +233,8 @@ Work that is not holding, loading, reading or writing the solution lives in thre
 carries `[WorkspaceView]` (`WorkspaceViewRatchetTests`).
 `GetCurrentSolutionAsync` and `ResolveFromWire` wait up to 30 s while `SolutionLoadStatus` is `Loading`
 (`NotLoaded`, `Loading`, `Loaded`, `Failed`); a load that exceeds its timeout (`LoadSolution(timeoutSeconds)`,
-default 30) is cancelled and surfaces `SolutionLoadTimeout`.
+default 30) is cancelled and surfaces `SolutionLoadTimeout`. An explicit load of an existing path that does not open
+surfaces `LoadFailed` (`SolutionLoadFailedException`); a path that does not exist surfaces `NotFound`.
 
 **File-system seam and test double.** The workspace's disk access goes through `IFileSystem`
 (`Engines.Core/WorkspaceManagement/IFileSystem.cs`; `DiskFileSystem` is the default, an optional last constructor

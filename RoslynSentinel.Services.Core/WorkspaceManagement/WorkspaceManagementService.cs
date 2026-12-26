@@ -356,6 +356,13 @@ public class WorkspaceManagementService
                 : [.. ex.Facts, new SolutionSearchHint(SearchDirectoryFor(solutionPath))];
             throw new NotFoundException($"LoadSolution '{solutionPath}' {ex.Message}", ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates, innerException: ex) { Facts = facts };
         }
+        catch (SolutionLoadFailedException ex)
+        {
+            throw new SolutionLoadFailedException($"LoadSolution '{solutionPath}' {ex.Message}", ex)
+            {
+                Facts = [.. ex.Facts, new WorkspaceReloadHint(SolutionRestoreAdvisor.ResolveSolutionPathForRestore(solutionPath, baseRepoDir) ?? solutionPath)]
+            };
+        }
         catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);

@@ -88,4 +88,29 @@ public sealed class MoveAllTypesToFilesTests
         Assert.That(ServiceError.IsError(retry), Is.False);
         Assert.That(workspace.ReadText("Models/Status.cs"), Does.Contain("enum Status"));
     }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    public async Task MoveAllTypesToFiles_FileScope_AmbiguousBareName_EachRetrySetsTargetAndSucceeds()
+    {
+        const string first = "namespace A;\r\n\r\npublic class Order\r\n{\r\n}\r\n\r\npublic enum Status\r\n{\r\n    Open,\r\n}\r\n";
+        using var workspace = InMemoryWorkspace.Create(("A/Order.cs", first), ("B/Order.cs", first.Replace("namespace A;", "namespace B;")));
+        workspace.Manager.SolutionPath = workspace.PathOf("InMemory.sln");
+        var tools = RoslynSentinel.Tests.Support.Basic.TestServices.Create<RoslynSentinel.Services.Basic.Refactoring.CoreRefactoringService>(workspace.Manager);
+
+        var refused = await ServiceError.ExpectAsync(() => tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.file, target: "Order.cs"));
+
+        Assert.That(refused.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
+        var retries = refused.Facts.OfType<RoslynSentinel.Common.EngineHints.RetryInputsHint>().Select(h => h.Set["target"]).ToList();
+        Assert.That(retries, Has.Count.EqualTo(2));
+
+        foreach (var target in retries)
+        {
+            var retry = await tools.MoveAllTypesToFilesTool(reason: "test message", scope: ScopeLevel.file, target: target);
+            Assert.That(ServiceError.IsError(retry), Is.False);
+        }
+
+        Assert.That(workspace.ReadText("A/Status.cs"), Does.Contain("enum Status"));
+        Assert.That(workspace.ReadText("B/Status.cs"), Does.Contain("enum Status"));
+    }
 }

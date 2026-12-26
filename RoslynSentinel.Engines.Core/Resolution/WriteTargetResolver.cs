@@ -41,6 +41,7 @@ public static class WriteTargetResolver
             return new WriteTargetPath(requested, null);
         }
 
+        // TODO: an ambiguous bare name passed on as a string loses Relative, so the engine reports NotFound, not Ambiguous
         // Ambiguous means the name matches several files (the engine reports that itself). Found at the requested
         // path itself is an exact hit. Found at another path is the lookup's own bare-name rule: ResolveFromWire
         // puts a bare name directly under the solution root, so the lookup reports the unique real file as Found

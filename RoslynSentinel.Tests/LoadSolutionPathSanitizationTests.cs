@@ -7,6 +7,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests;
@@ -30,21 +31,21 @@ public class LoadSolutionPathSanitizationTests
     {
         // An absolute path wrapped in quotes/whitespace must still resolve to the real file
         // (i.e. the quotes must be stripped, not treated as part of the filename), so loading
-        // proceeds to MSBuild instead of failing fast with ToolNotFoundException from
-        // ResolveSolutionPath. The temp file has no real projects, so MSBuild itself finds
-        // nothing to load -> that failure is distinguishable by its message (which names the
-        // resolved, unquoted path) from a path-resolution failure (which says "Tried: ...").
+        // proceeds to MSBuild instead of failing in ResolveSolutionPath. The temp file has no
+        // projects, so the load itself fails: SolutionLoadFailedException is thrown only for a
+        // path that exists, while a path that did not resolve is a NotFoundException.
         var tempFile = Path.Combine(Path.GetTempPath(), $"RoslynSentinelTests_{Guid.NewGuid()}.sln");
         await File.WriteAllTextAsync(tempFile, "Microsoft Visual Studio Solution File, Format Version 12.00");
         try
         {
             var wrappedPath = $"  '{tempFile}'  ";
 
-            var ex = await Assert.ThrowsAsync<NotFoundException>(
+            var ex = await Assert.ThrowsAsync<SolutionLoadFailedException>(
                 async () => await _workspaceManager.LoadSolutionAsync(wrappedPath));
 
-            Assert.That(ex!.Message, Does.Contain(tempFile).And.Not.Contain("Tried: "),
-                "Failure must come from MSBuild finding no projects in the resolved path, not from path resolution itself.");
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.LoadFailed));
+            Assert.That(ex.Message, Does.Contain($"'{Path.GetFileName(tempFile)}'").And.Not.Contain("Tried: "),
+                "The failure must name the unquoted file and come from the load, not from path resolution.");
         }
         finally
         {

@@ -26,6 +26,11 @@ public static class FailureCode
     /// <summary>The scope holds no project to build, or no test project to run.</summary>
     public const string NoProjects = "NoProjects";
     public const string NotFound = "NotFound";
+    /// <summary>
+    /// The solution file exists but could not be loaded; the message names the load errors and the server log holds them in full.
+    /// A path that does not exist is <see cref="NotFound"/>. Maps to <see cref="ResultStatus.Failed"/>.
+    /// </summary>
+    public const string LoadFailed = "LoadFailed";
     public const string Ambiguous = "Ambiguous";
 
     /// <summary>

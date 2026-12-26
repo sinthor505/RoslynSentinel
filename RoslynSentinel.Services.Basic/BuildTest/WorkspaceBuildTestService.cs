@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Core.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.WorkspaceManagement;
 using RoslynSentinel.Services.Core.WorkspaceManagement;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Services.Basic.BuildTest;
 
@@ -57,7 +58,9 @@ public class WorkspaceBuildTestService
             // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
             // wire form (solution-root-relative '/' or absolute) here, and reuse it for the quickBuild
             // file scope below so both agree on the file.
-            scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
+            var file = _workspaceManager.ResolveFromWire(scopeName);
+            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), file, nameof(scopeName));
+            scopeName = file.Absolute;
             summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
         else if (scope == ScopeLevel.project)
@@ -372,7 +375,13 @@ public class WorkspaceBuildTestService
             // (solution-root-relative '/' or absolute) here. Project scope is a name; full builds map file scope to its containing project.
             if (scope == ScopeLevel.file && !string.IsNullOrEmpty(scopeName))
             {
-                scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
+                var file = _workspaceManager.ResolveFromWire(scopeName);
+                if (await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken) is { } loaded)
+                {
+                    DocumentLookup.RequireUnambiguous(loaded, file, nameof(scopeName));
+                }
+
+                scopeName = file.Absolute;
             }
 
             // useScratchDir is obsolete: true with level=fullBuild means the throwaway level.

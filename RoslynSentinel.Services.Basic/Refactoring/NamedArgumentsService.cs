@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Engines.Core.Vocabulary;
 using RoslynSentinel.Services.Core.Vocabulary;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -81,6 +82,8 @@ public class NamedArgumentsService
         if (scope == NamedArgumentsScope.file)
         {
             writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!, cancellationToken);
+            // Checked here, not in the engine: only this wrapper still knows that the caller passed a bare name.
+            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.IncludeStaged, cancellationToken), writeTarget.Path, nameof(scopeName));
             resolvedScopeName = writeTarget.Path;
         }
 

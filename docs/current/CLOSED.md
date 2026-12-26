@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## INBOX 2026-12-25 17:49 MoveAllTypesToFiles ambiguous retry names filePath - resolved (2026-12-25)
+
+2026-12-25 17:49 MoveAllTypesToFiles ambiguous bare-name refusal says "as filePath" but the parameter is target - noticed during batch H4 - RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs MoveAllTypesToFilesTool (TODO:), text in DocumentLookup
+
+Evidence: overnight batch I3 commit; one retry per candidate; MoveAllTypesToFilesTests, AmbiguousScopeNameRetryTests
+
+## A solution that fails to load has its own LoadFailed error code - resolved (2026-12-25)
+
+A solution that fails to load gets its own `LoadFailed` error code (2026-12-25) - decided 2026-12-25 (owner): `NotFound` stays for a path that does not exist; the two `NotFoundException` throws in `SolutionLoader`; effort S - [finding](findings/finding_todo_markers_overnight_review_2026-12-23.md)
+
+Evidence: overnight batch I3 commit; LoadSolutionPathSanitizationTests, WorkspaceReloadFailureStatusTests, FailureMessageNextStepTests
+
 ## PropagateCancellationToken cannot be undone - resolved (2026-12-25)
 
 PropagateCancellationToken cannot be undone (2026-12-24) - its operation record drops the pre-image the engine captured, so UndoChange refuses it and also blocks undo of earlier changes to the same files; record BeforeSource/AfterSource; `AsyncifyService.PropagateCancellationTokenCore`; effort S - [triage](findings/finding_inbox_triage_2026-12-25.md)

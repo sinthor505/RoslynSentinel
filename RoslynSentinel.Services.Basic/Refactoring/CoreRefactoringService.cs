@@ -565,8 +565,8 @@ public class CoreRefactoringService
             }
 
             // A relative target is anchored at the solution root; the engine's lookup compares absolute document paths.
-            // TODO: the ambiguous bare-name refusal from DocumentLookup says "as filePath", but this tool's parameter is target
             var targetFile = _workspaceManager.ResolveFromWire(target);
+            DocumentLookup.RequireUnambiguous(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), targetFile, nameof(target));
             return await MoveAllTypesToFilesCore((await _refactoringEngine.MoveAllTypesToFilesAsync(targetFile, cancellationToken: cancellationToken)).Changes, autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(targetFile.Absolute)}'", previewFiles: true, cancellationToken: cancellationToken);
         }
 

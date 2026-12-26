@@ -138,8 +138,7 @@ internal sealed class SolutionLoader(
                     {
                         // Keep the previously loaded solution and workspace untouched; report the failure to the caller.
                         newWorkspace.Dispose();
-                        // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
-                        throw new NotFoundException($"Solution '{solutionPath}' failed to load: {string.Join(" ", _workspaceLoadErrors)} The previously loaded solution is still active.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+                        throw LoadFailure(solutionPath, $"{DescribeLoadErrors()} The previously loaded solution is still active.");
                     }
 
                     // First load: even if the solution fails to open, keep the partial solution if any (existing behaviour).
@@ -219,11 +218,7 @@ internal sealed class SolutionLoader(
                 // correct IsError=true SentinelCallToolResult.
                 if (_kernel.Solution == null || _kernel.Solution.ProjectIds.Count == 0)
                 {
-                    var detail = _workspaceLoadErrors.Count > 0
-                        ? string.Join(" ", _workspaceLoadErrors)
-                        : "no projects were found.";
-                    // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
-                    throw new NotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+                    throw LoadFailure(solutionPath, DescribeLoadErrors());
                 }
 
                 _kernel.MarkSuccessfulLoad(scope, DateTime.UtcNow);
@@ -339,5 +334,24 @@ internal sealed class SolutionLoader(
                 }
             }
         }
+    }
+
+    // A path that does not exist stays a lookup miss; one that exists and will not open is a load failure.
+    private static SentinelException LoadFailure(string solutionPath, string detail) => Path.Exists(solutionPath)
+        ? new SolutionLoadFailedException($"Solution '{Path.GetFileName(solutionPath)}' failed to load: {detail}")
+        : new NotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+
+    // The block reason shown to the caller: path-free first lines of the load errors. The server log holds them in full.
+    private string DescribeLoadErrors()
+    {
+        const int shown = 3;
+        var errors = _workspaceLoadErrors.Select(WorkspaceReloadCause.Sanitize).Distinct().ToList();
+        if (errors.Count == 0)
+        {
+            return "no projects were found.";
+        }
+
+        var rest = errors.Count > shown ? $" ({errors.Count - shown} more in the server log.)" : "";
+        return string.Join(" ", errors.Take(shown)) + rest;
     }
 }

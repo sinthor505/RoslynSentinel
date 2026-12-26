@@ -14,6 +14,7 @@ using RoslynSentinel.Server.Advanced.ToolSurface;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Core.Envelope;
+using RoslynSentinel.Common.ResultContract;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -168,7 +169,8 @@ public class WorkspaceReloadFailureStatusTests
         var versionBefore = Manager.WorkspaceVersion;
         Manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
 
-        await Assert.ThrowsAsync<NotFoundException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
+        var refused = await Assert.ThrowsAsync<SolutionLoadFailedException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
+        Assert.That(refused!.ErrorCode, Is.EqualTo(FailureCode.LoadFailed));
 
         Assert.That(ReferenceEquals(Manager.CurrentSolution, before), Is.True, "a failed reload must keep the previous solution instance");
         Assert.That(Manager.WorkspaceVersion, Is.EqualTo(versionBefore), "a failed reload must not bump the workspace version");
@@ -189,7 +191,7 @@ public class WorkspaceReloadFailureStatusTests
         // Capture the default open seam so it can be restored exactly after the failing override.
         var defaultOpen = Manager.OpenSolutionOverride;
         Manager.OpenSolutionOverride = (ws, path, ct) => throw new IOException("boom");
-        await Assert.ThrowsAsync<NotFoundException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
+        await Assert.ThrowsAsync<SolutionLoadFailedException>(async () => await Manager.LoadSolutionAsync(_fixture.SolutionPath));
         Assert.That(Manager.LoadTracking.ReloadFailure, Is.Not.Null, "precondition: the failed reload must be recorded");
 
         var versionBeforeRetry = Manager.WorkspaceVersion;

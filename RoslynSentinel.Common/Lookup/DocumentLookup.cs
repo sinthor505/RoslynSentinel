@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ResultContract;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.Lookup;
 
@@ -85,6 +86,7 @@ public sealed record DocumentLookupResult(
         var text = DescribeWithFacts();
         if (Status == DocumentLookupStatus.Ambiguous)
         {
+            // TODO: no per-candidate retry facts here, the path input's name is unknown; callers that know it use RequireUnambiguous first
             throw new AmbiguousTargetException(text.Message) { Facts = text.Facts };
         }
 
@@ -103,7 +105,7 @@ public sealed record DocumentLookupResult(
     {
         var list = string.Join("\n", CandidatePaths.Select(c => $"  - {c}"));
         return $"'{RequestedPath}' matches {CandidatePaths.Count} different files in the solution, so a bare file name is ambiguous. " +
-               "Pass the full path of the one you meant as filePath:\n" + list;
+               "Pass the full path of the one you meant:\n" + list;
     }
 
     /// <summary>
@@ -229,7 +231,8 @@ public static class DocumentLookup
     /// Resolves <paramref name="path"/> to a document. Rules, in order:
     /// 1) exact path, ignoring case (a file shared by several projects, e.g. a multi-targeted one, is one file and
     /// resolves to its first document);
-    /// 2) a bare file name (no directory part), but only if exactly one distinct file in the solution has that name --
+    /// 2) a bare file name (no directory part), matched against the document name and the file name of its path (a
+    /// document's name is not always the file name), but only if exactly one distinct file in the solution has that name --
     /// two or more is <see cref="DocumentLookupStatus.Ambiguous"/>, never first-wins;
     /// 3) otherwise <see cref="DocumentLookupStatus.NotFound"/> with the closest real paths (same file name).
     /// A path directly under the solution root whose file does not exist is indistinguishable from a bare name
@@ -258,7 +261,8 @@ public static class DocumentLookup
         {
             var byName = solution.Projects
                 .SelectMany(p => p.Documents)
-                .Where(d => PathComparison.Comparer.Equals(d.Name, bareName))
+                .Where(d => PathComparison.Comparer.Equals(d.Name, bareName)
+                    || PathComparison.Comparer.Equals(Path.GetFileName(d.FilePath), bareName))
                 .ToList();
             var distinctPaths = byName
                 .Select(d => d.FilePath ?? d.Name)
@@ -293,6 +297,25 @@ public static class DocumentLookup
         }
 
         return (currentPath, toolName);
+    }
+
+    /// <summary>
+    /// Throws <see cref="AmbiguousTargetException"/> when <paramref name="path"/> is a bare name matching several files, with one
+    /// <see cref="RetryInputsHint"/> per candidate that sets <paramref name="inputName"/> (the caller's name for the path input) to
+    /// that file's full path. Every other outcome returns, so the caller keeps its own handling of a miss.
+    /// </summary>
+    public static void RequireUnambiguous(Solution solution, FilePathWrapper path, string inputName)
+    {
+        var result = TryGetDocument(solution, path);
+        if (result.Status != DocumentLookupStatus.Ambiguous)
+        {
+            return;
+        }
+
+        throw new AmbiguousTargetException(result.Describe())
+        {
+            Facts = [.. result.CandidatePaths.Select(candidate => (IEngineHint)new RetryInputsHint(new Dictionary<string, string> { [inputName] = candidate }, []))]
+        };
     }
 
     /// <summary>
@@ -543,6 +566,7 @@ public static class DocumentLookup
     /// has a directory part, when no loaded document has that file name, or when two or more distinct
     /// paths do.
     /// </summary>
+    // TODO: the filePath read tools (ReadFile, GetFileOutline) refuse an ambiguous bare name as NotFound with no per-candidate retry
     public static FileCandidate? TryResolveUniqueBareName(Solution solution, string requestedPath)
     {
         if (string.IsNullOrEmpty(requestedPath) || requestedPath.Contains('/') || requestedPath.Contains('\\'))

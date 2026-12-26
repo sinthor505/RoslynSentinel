@@ -33,6 +33,8 @@ public class ExceptionFamilyShapeTests
         "ResultErrorException",
         "SubAgentLaunchException",
         "PartialWriteException",
+        // Like BuildFailedException: the operation ran and failed. Not a lookup miss, not a precondition, not a gate block.
+        "SolutionLoadFailedException",
     };
 
     // (child, parent) rows from the design table of plan_exception_taxonomy.md.

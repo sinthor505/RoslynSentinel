@@ -97,7 +97,9 @@ and `Tools.Advanced/AsyncifyTools.cs`), and flows through other variable names d
 
 Decided in plan_exception_taxonomy (Q2). The family is `SentinelException` and its kinds (`NotFoundException`, `InvalidArgumentException`,
 `AmbiguousTargetException`, `TargetIneligibleException`, `PreconditionNotMetException`, `TimedOutException`,
-`OperationNotImplementedException`, `EditRefusedException`, `OperationBlockedException`).
+`OperationNotImplementedException`, `EditRefusedException`, `OperationBlockedException`), plus direct children that are not
+kinds because the operation ran and failed (for example `BuildFailedException`, `SolutionLoadFailedException`; the full list
+is in `ExceptionFamilyShapeTests`).
 
 1. **Exceptions pass through by default.** A layer lets a family exception travel up; it neither wraps nor re-creates it.
 2. **Catch only to recover, or to throw a more specific type** with the original as the inner exception (`SentinelException` has a

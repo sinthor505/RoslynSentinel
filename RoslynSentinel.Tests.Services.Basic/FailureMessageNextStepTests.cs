@@ -10,6 +10,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tests.Support.Basic.ToolServiceSets;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -59,5 +60,27 @@ public class FailureMessageNextStepTests
         Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.Message);
         Assert.That(result.Message, Does.Contain("failed to load"));
         Assert.That(result.Facts, Has.Some.TypeOf<SolutionSearchHint>());
+    }
+
+    [Test]
+    public async Task LoadSolution_ExistingFileThatCannotOpen_IsLoadFailedAsync()
+    {
+        using var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.LoadException = new SolutionLoadFailedException("Solution 'Broken.sln' failed to load: no projects were found.");
+        var workspaceTools = BuildTools(workspaceManager);
+        var directory = Directory.CreateTempSubdirectory("loadfailed").FullName;
+        var broken = Path.Combine(directory, "Broken.sln");
+        await File.WriteAllTextAsync(broken, "this is not a solution file");
+        try
+        {
+            var result = await ServiceError.ExpectAsync(() => workspaceTools.WorkspaceManagement.LoadSolution(reason: "test message", solutionPath: broken));
+
+            Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.LoadFailed), result.Message);
+            Assert.That(result.Facts, Has.Some.TypeOf<WorkspaceReloadHint>());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 }
