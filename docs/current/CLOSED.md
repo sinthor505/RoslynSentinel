@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## WorkspaceReadNavigationService is over 1500 lines - resolved (2026-12-26)
+
+`WorkspaceReadNavigationService` is over 1500 lines (2026-12-23) - move the test-glob helpers to `SearchGlob` and the zero-hit recovery pass to its own static class; no plan needed; effort S - [triage](findings/finding_inbox_triage_2026-12-23.md)
+
+Evidence: 775fa4771; glob helpers split out to SearchGlob, ZeroHitRecovery class
+
+## Leftovers of roadmap Phase 5 area plans 6 and 7 - resolved (2026-12-26)
+
+Leftovers of roadmap Phase 5 area plans 6 and 7 (2026-12-20) - delete the `[Obsolete]` `ControlFlowEngine` analyses that have no caller left (`ControlFlowEngine.cs:155,:252`), logged in `reference_removed_code.md`; effort S - [plan](plans/closed/plan_lookup_helpers_and_advanced_typed_facts.md)
+
+Evidence: 6eb2e4f60; uncalled ControlFlowEngine analyses deleted, logged in reference_removed_code.md
+
+## GenerateCallTreeAsync and AddBenchmarkStubAsync return their own report types - resolved (2026-12-26)
+
+`GenerateCallTreeAsync` and `AddBenchmarkStubAsync` return their own report types, not `DocumentEditResult` with `Outcome = Modified` and report text in `UpdatedText` (one production caller each: `IntelligenceService.cs:99`, `CodeTransformTools.cs:1217`); wire change accepted (2026-12-23); effort S - [plan](plans/closed/plan_resolver_write_residue.md) Q33
+
+Evidence: 23d87e3db; CallTreeResult, BenchmarkStubResult
+
+## Move the switch and foreach pattern analyses to Engines.Modernization - resolved (2026-12-26)
+
+Move `AnalyzeSwitchForPatternConversionAsync` and `AnalyzeForeachForLinqConversionAsync` with their result records from `Engines.Advanced/CodeAugmentEngine` to `Engines.Modernization`, tests follow (grab-bag marker at `CodeAugmentEngine.cs:94`; destination ruled in the closed Analysis/Modernization plan) (2026-12-23); effort S - [proposal](proposals/proposal_engines_basic_regrouping.md)
+
+Evidence: faa19a9e4; PatternConversionAnalysisEngineTests
+
 ## Constructor-injection cleanup - resolved (2026-12-26)
 
 Constructor-injection cleanup (2026-12-18) - 6 `Tools.Advanced` and 8 `Tools.Basic` classes still build their `*Service` in the constructor; register and inject them like `AsyncifyService`; effort M - [plan](plans/closed/plan_tool_migration.md)
